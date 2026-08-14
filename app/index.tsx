@@ -249,7 +249,7 @@ export default function Index() {
           <View
             style={[
               styles.disclaimerCard,
-              { paddingBottom: Math.max(insets.bottom + 24, 30) },
+              { paddingBottom: Math.max(insets.bottom, 16) },
             ]}
           >
             <ScrollView
@@ -284,7 +284,9 @@ export default function Index() {
               <Text style={styles.disclaimerText}>
                 By using SpiceStrong, you acknowledge that you are solely responsible for your dietary choices and health decisions. Use all information at your own risk.
               </Text>
+            </ScrollView>
 
+            <View style={styles.disclaimerActions}>
               {/* Terms checkbox */}
               <TouchableOpacity
                 style={styles.checkboxRow}
@@ -311,29 +313,29 @@ export default function Index() {
                   </Text>
                 </Text>
               </TouchableOpacity>
-            </ScrollView>
 
-            {/* Accept button */}
-            <TouchableOpacity
-              style={[styles.acceptBtn, !termsChecked && styles.acceptBtnDisabled]}
-              onPress={handleAccept}
-              disabled={!termsChecked}
-              activeOpacity={0.85}
-            >
-              <LinearGradient
-                colors={termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.acceptBtnGradient}
+              {/* Accept button */}
+              <TouchableOpacity
+                style={[styles.acceptBtn, !termsChecked && styles.acceptBtnDisabled]}
+                onPress={handleAccept}
+                disabled={!termsChecked}
+                activeOpacity={0.85}
               >
-                <Text style={styles.acceptBtnText}>I Agree & Continue</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+                <LinearGradient
+                  colors={termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.acceptBtnGradient}
+                >
+                  <Text style={styles.acceptBtnText}>I Agree & Continue</Text>
+                </LinearGradient>
+              </TouchableOpacity>
 
-            {/* Cancel */}
-            <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowDisclaimer(false)} activeOpacity={0.75}>
-              <Text style={styles.cancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              {/* Cancel */}
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowDisclaimer(false)} activeOpacity={0.75}>
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -544,10 +546,16 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
   },
   disclaimerScroll: {
-    maxHeight: '80%',
+    flexShrink: 1,
   },
   disclaimerScrollContent: {
-    paddingBottom: 18,
+    paddingBottom: 20,
+  },
+  disclaimerActions: {
+    backgroundColor: '#1A1A1A',
+    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopWidth: 1,
+    paddingTop: 14,
   },
   disclaimerEmoji: { fontSize: 40, textAlign: 'center', marginBottom: 8 },
   disclaimerTitle: {
@@ -574,8 +582,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    marginTop: 24,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   checkbox: {
     width: 24,
@@ -604,7 +611,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   acceptBtn: {
-    marginTop: 16,
     borderRadius: 16,
     overflow: 'hidden',
   },
