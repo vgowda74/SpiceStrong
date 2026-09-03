@@ -32,7 +32,9 @@ const FEATURES = [
   { emoji: '💪', label: 'Fitness Profile with AI Body Composition Scan', soon: false },
 ];
 
-const DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
+const TERMS_VERSION = '2026-08-14';
+const TERMS_ACCEPTANCE_KEY = 'spicestrong_terms_accepted_version';
+const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
 const DIETARY_RESTRICTIONS_KEY = 'spicestrong_dietary_restrictions';
 
 export default function Index() {
@@ -47,10 +49,10 @@ export default function Index() {
 
   useEffect(() => {
     Promise.all([
-      AsyncStorage.getItem(DISCLAIMER_KEY),
+      AsyncStorage.getItem(TERMS_ACCEPTANCE_KEY),
       getDietPreference(),
-    ]).then(([disclaimer, pref]) => {
-      if (disclaimer === 'true') setDisclaimerAccepted(true);
+    ]).then(([acceptedTermsVersion, pref]) => {
+      if (acceptedTermsVersion === TERMS_VERSION) setDisclaimerAccepted(true);
       if (pref) {
         setSavedPreference(pref);
         setShowReturnModal(true);
@@ -60,6 +62,10 @@ export default function Index() {
 
   const handleContinue = () => {
     setShowReturnModal(false);
+    if (!disclaimerAccepted) {
+      setShowDisclaimer(true);
+      return;
+    }
     router.push('/screens/ProteinSelectionScreen');
   };
 
@@ -80,8 +86,9 @@ export default function Index() {
   };
 
   const handleAccept = async () => {
-    await AsyncStorage.setItem(DISCLAIMER_KEY, 'true');
-    await setDietPreference(selectedPreference ?? 'nonveg');
+    await AsyncStorage.setItem(TERMS_ACCEPTANCE_KEY, TERMS_VERSION);
+    await AsyncStorage.removeItem(LEGACY_DISCLAIMER_KEY);
+    await setDietPreference(selectedPreference ?? savedPreference ?? 'nonveg');
     setDisclaimerAccepted(true);
     setShowDisclaimer(false);
     router.push('/screens/ProteinSelectionScreen');
