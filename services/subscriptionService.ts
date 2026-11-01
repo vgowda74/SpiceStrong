@@ -2,9 +2,9 @@
  * subscriptionService.ts — SpiceStrong
  *
  * Manages freemium limits and premium subscription status.
- * Usage counts stored in AsyncStorage, keyed by feature + month.
+ * Usage counts stored in AsyncStorage: lifetime for free, yearly for premium.
  *
- * Free Tier:
+ * Free Tier (one-time allowances, no monthly reset):
  *   - Curated recipes: unlimited (225+ recipes, $0 to serve)
  *   - AI recipes (SpiceBuilder): 5
  *   - Nutrition/menu scans: 10
@@ -29,7 +29,7 @@ export type Feature = 'ai_recipe' | 'scan' | 'meal_plan' | 'nutrition_iq';
 
 interface UsageData {
   count: number;
-  resetDate: string; // ISO date string — monthly reset for free, yearly for premium
+  resetDate: string; // Legacy field: record creation time, not a free-tier reset deadline
 }
 
 // ── Limits ──
@@ -55,10 +55,10 @@ const FEATURE_LABELS: Record<Feature, string> = {
 };
 
 const FREE_LABEL: Record<Feature, string> = {
-  ai_recipe: '5 AI recipes',
-  scan: '10 nutrition scans',
-  meal_plan: '2 meal plans',
-  nutrition_iq: '5 Nutrition IQ reports',
+  ai_recipe: '5 AI recipes total',
+  scan: '10 nutrition scans total',
+  meal_plan: '2 meal plans total',
+  nutrition_iq: '5 Nutrition IQ reports total',
 };
 
 // ── Admin bypass — unlimited access for admin devices ──
@@ -115,29 +115,50 @@ export async function revokePremium(): Promise<void> {
 // ── Usage Tracking ──
 
 function getUsageKey(feature: Feature, premium: boolean): string {
-  // Free users reset monthly, premium users reset yearly
-  const now = new Date();
-  const period = premium
-    ? `${now.getFullYear()}`
-    : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // Free allowances never reset; premium usage keeps its calendar-year period.
+  const period = premium ? `${new Date().getFullYear()}` : 'lifetime';
   return `${USAGE_PREFIX}${feature}_${period}`;
 }
 
 async function getUsage(feature: Feature, premium: boolean): Promise<UsageData> {
-  try {
-    const key = getUsageKey(feature, premium);
-    const data = await AsyncStorage.getItem(key);
-    if (data) return JSON.parse(data);
-  } catch {}
+  const key = getUsageKey(feature, premium);
+  const data = await AsyncStorage.getItem(key);
+  if (data) return JSON.parse(data);
+
+  if (!premium) {
+    // Carry all previously recorded free months forward. Annual premium keys
+    // must not consume the free allowance. The first new use saves this total
+    // to the lifetime key; subsequent reads use that key exclusively.
+    const legacyPattern = new RegExp(`^${USAGE_PREFIX}${feature}_\\d{4}-\\d{2}$`);
+    const keys = (await AsyncStorage.getAllKeys()).filter((storedKey) => legacyPattern.test(storedKey));
+    const records = keys.length > 0 ? await AsyncStorage.multiGet(keys) : [];
+    const count = records.reduce((total, [, value]) => {
+      if (!value) return total;
+      const usage: UsageData = JSON.parse(value);
+      if (!Number.isSafeInteger(usage.count) || usage.count < 0) {
+        throw new Error('Invalid saved free allowance usage');
+      }
+      return total + usage.count;
+    }, 0);
+    return { count, resetDate: new Date().toISOString() };
+  }
   return { count: 0, resetDate: new Date().toISOString() };
 }
 
+// Serialize read/modify/write operations so overlapping completions cannot
+// overwrite each other's usage, including the first lifetime write.
+let usageWriteQueue: Promise<void> = Promise.resolve();
+
 async function incrementUsage(feature: Feature, premium: boolean): Promise<number> {
-  const key = getUsageKey(feature, premium);
-  const current = await getUsage(feature, premium);
-  current.count += 1;
-  await AsyncStorage.setItem(key, JSON.stringify(current));
-  return current.count;
+  const write = usageWriteQueue.then(async () => {
+    const key = getUsageKey(feature, premium);
+    const current = await getUsage(feature, premium);
+    current.count += 1;
+    await AsyncStorage.setItem(key, JSON.stringify(current));
+    return current.count;
+  });
+  usageWriteQueue = write.then(() => undefined, () => undefined);
+  return write;
 }
 
 // ── Public API ──

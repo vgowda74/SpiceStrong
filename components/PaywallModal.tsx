@@ -29,10 +29,10 @@ const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'ser
 
 const BASE_FEATURES = [
   { label: 'Curated recipes', free: '300+', pro: '300+', freeCheck: true, proCheck: true },
-  { label: 'AI recipe builder', free: '5/month', pro: '50/year', freeCheck: true, proCheck: true },
-  { label: 'Nutrition scans', free: '10/month', pro: 'Unlimited', freeCheck: true, proCheck: true },
-  { label: 'Meal plans', free: '2/month', pro: 'Unlimited', freeCheck: true, proCheck: true },
-  { label: 'Nutrition IQ', free: '5/month', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'AI recipe builder', free: '5 total', pro: '50/year', freeCheck: true, proCheck: true },
+  { label: 'Nutrition scans', free: '10 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Meal plans', free: '2 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Nutrition IQ', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Ingredient info', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Protein tier ratings', free: '—', pro: '✓', freeCheck: false, proCheck: true },
   { label: 'Clean ingredient scan', free: '—', pro: '✓', freeCheck: false, proCheck: true },
@@ -147,7 +147,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
               {/* Table header */}
               <View style={styles.compHeaderRow}>
                 <Text style={styles.compFeatureHeader}>Feature</Text>
-                <Text style={styles.compFreeHeader}>Free</Text>
+                <Text style={styles.compFreeHeader}>Free (once)</Text>
                 <Text style={styles.compProHeader}>Pro</Text>
               </View>
 
