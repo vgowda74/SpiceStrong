@@ -21,7 +21,7 @@ export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessage
   }
 
   if ((data as { error?: string } | null)?.error) {
-    const proxyMessage = (data as { error: string }).error;
+    const proxyMessage = getApiErrorMessage(data, 'Anthropic proxy failed');
     if (process.env.EXPO_PUBLIC_ANTHROPIC_KEY) {
       return invokeAnthropicDirect<T>(payload, proxyMessage);
     }
@@ -29,6 +29,13 @@ export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessage
   }
 
   return data as T;
+}
+
+function getApiErrorMessage(data: any, fallback: string): string {
+  if (typeof data?.error === 'string') return data.error;
+  if (typeof data?.error?.message === 'string') return data.error.message;
+  if (typeof data?.message === 'string') return data.message;
+  return fallback;
 }
 
 async function getFunctionErrorMessage(error: any): Promise<string> {
@@ -40,7 +47,7 @@ async function getFunctionErrorMessage(error: any): Promise<string> {
     if (!text) return fallback;
     try {
       const parsed = JSON.parse(text);
-      return parsed?.error || parsed?.message || fallback;
+      return getApiErrorMessage(parsed, fallback);
     } catch {
       return text.slice(0, 220);
     }
@@ -71,7 +78,11 @@ async function invokeAnthropicDirect<T>(payload: AnthropicMessageRequest, proxyM
       const parsed = JSON.parse(text);
       message = parsed?.error?.message || parsed?.error || parsed?.message || text;
     } catch {}
-    throw new Error(message || proxyMessage || 'Food analysis failed. Try another photo or use gallery.');
+    // Preserve both failures when the fallback cannot recover from a proxy error.
+    const detail = typeof message === 'string' ? message : 'Anthropic request failed';
+    throw new Error(proxyMessage && proxyMessage !== detail
+      ? `${proxyMessage}\nDirect fallback: ${detail}`
+      : detail || proxyMessage || 'Food analysis failed. Try another photo or use gallery.');
   }
 
   return JSON.parse(text) as T;

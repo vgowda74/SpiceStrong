@@ -26,12 +26,14 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
+    const workspaceId = Deno.env.get('ANTHROPIC_WORKSPACE_ID')?.trim();
     const upstream = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
+        ...(workspaceId ? { 'anthropic-workspace-id': workspaceId } : {}),
       },
       body: JSON.stringify(body),
     });
