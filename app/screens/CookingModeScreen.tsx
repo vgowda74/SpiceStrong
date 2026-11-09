@@ -654,7 +654,7 @@ export default function CookingModeScreen() {
   if (done && recipe) {
     const stats = getCompletionStats(recipe, selectedTier);
     const handleCookAnother = () => {
-      router.replace('/screens/ProteinSelectionScreen');
+      router.dismissTo('/screens/ProteinSelectionScreen');
     };
     const handleSaveFavourites = async () => {
       if (!recipe?.id) return;

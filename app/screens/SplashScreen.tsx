@@ -14,7 +14,7 @@ export default function SplashScreen() {
       />
       <TouchableOpacity
         style={styles.content}
-        onPress={() => router.push('/screens/ProteinSelectionScreen')}
+        onPress={() => router.dismissTo('/screens/ProteinSelectionScreen')}
         activeOpacity={0.9}
       >
         <View style={styles.mark}>

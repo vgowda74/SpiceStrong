@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getDietPreference, setDietPreference, DIET_PREFERENCE_KEY, type DietPreference } from '../src/utils/dietPreference';
+import { getDietPreference, setDietPreference, type DietPreference } from '../src/utils/dietPreference';
 
 const PLAYFAIR = Platform.select({
   ios: 'PlayfairDisplay_700Bold',
@@ -35,7 +35,7 @@ const FEATURES = [
 const TERMS_VERSION = '2026-08-14';
 const TERMS_ACCEPTANCE_KEY = 'spicestrong_terms_accepted_version';
 const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
-const DIETARY_RESTRICTIONS_KEY = 'spicestrong_dietary_restrictions';
+
 
 export default function Index() {
   const router = useRouter();
@@ -45,7 +45,7 @@ export default function Index() {
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [selectedPreference, setSelectedPreference] = useState<DietPreference | null>(null);
   const [savedPreference, setSavedPreference] = useState<DietPreference | null>(null);
-  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [checkingPreferences, setCheckingPreferences] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -55,31 +55,21 @@ export default function Index() {
       if (acceptedTermsVersion === TERMS_VERSION) setDisclaimerAccepted(true);
       if (pref) {
         setSavedPreference(pref);
-        setShowReturnModal(true);
+        if (acceptedTermsVersion === TERMS_VERSION) {
+          router.replace('/screens/ProteinSelectionScreen');
+          return;
+        }
+        setShowDisclaimer(true);
       }
-    });
-  }, []);
-
-  const handleContinue = () => {
-    setShowReturnModal(false);
-    if (!disclaimerAccepted) {
-      setShowDisclaimer(true);
-      return;
-    }
-    router.push('/screens/ProteinSelectionScreen');
-  };
-
-  const handleResetDiet = async () => {
-    await AsyncStorage.multiRemove([DIET_PREFERENCE_KEY, DIETARY_RESTRICTIONS_KEY]);
-    setSavedPreference(null);
-    setShowReturnModal(false);
-  };
+      setCheckingPreferences(false);
+    }).catch(() => setCheckingPreferences(false));
+  }, [router]);
 
   const handleDietSelect = async (preference: DietPreference) => {
     setSelectedPreference(preference);
     await setDietPreference(preference);
     if (disclaimerAccepted) {
-      router.push('/screens/ProteinSelectionScreen');
+      router.replace('/screens/ProteinSelectionScreen');
     } else {
       setShowDisclaimer(true);
     }
@@ -91,8 +81,10 @@ export default function Index() {
     await setDietPreference(selectedPreference ?? savedPreference ?? 'nonveg');
     setDisclaimerAccepted(true);
     setShowDisclaimer(false);
-    router.push('/screens/ProteinSelectionScreen');
+    router.replace('/screens/ProteinSelectionScreen');
   };
+
+  if (checkingPreferences) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>
@@ -175,7 +167,7 @@ export default function Index() {
         </ScrollView>
 
         {/* Sticky footer CTA — only shown on first launch or after a reset */}
-        {!savedPreference && (
+        {(!savedPreference || !disclaimerAccepted) && (
           <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
             <Pressable
               style={styles.buttonWrapper}
@@ -206,49 +198,6 @@ export default function Index() {
           </View>
         )}
       </View>
-
-      {/* Returning user modal */}
-      <Modal visible={showReturnModal} transparent animationType="slide" onRequestClose={handleContinue}>
-        <View style={styles.returnOverlay}>
-          <View style={[styles.returnCard, { paddingBottom: insets.bottom + 24 }]}>
-            <View style={styles.returnHandle} />
-            <Text style={styles.returnEmoji}>
-              {savedPreference === 'veg' ? '🥦' : '🍗'}
-            </Text>
-            <Text style={styles.returnTitle}>Welcome back!</Text>
-            <Text style={styles.returnSubtitle}>
-              You're on the{' '}
-              <Text style={styles.returnHighlight}>
-                {savedPreference === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'}
-              </Text>
-              {' '}plan with your dietary preferences saved.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.continueBtn}
-              onPress={handleContinue}
-              activeOpacity={0.88}
-            >
-              <LinearGradient
-                colors={savedPreference === 'veg' ? ['#2F8A45', '#155A2B'] : ['#A94724', '#742B17']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.continueBtnGradient}
-              >
-                <Text style={styles.continueBtnText}>Continue</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.resetBtn}
-              onPress={handleResetDiet}
-              activeOpacity={0.78}
-            >
-              <Text style={styles.resetBtnText}>Reset Dietary Choices</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
 
       {/* Disclaimer Modal */}
       <Modal visible={showDisclaimer} transparent animationType="slide" onRequestClose={() => setShowDisclaimer(false)}>

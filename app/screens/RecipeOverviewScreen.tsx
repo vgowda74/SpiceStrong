@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 
-import { getRecipeById, getCompletionStats, type SavedRecipe, type QuantityTier } from '../../src/store/recipes';
+import { getRecipeById, getCompletionStats, type SavedRecipe, type QuantityTier, QUANTITY_TIERS, isDessertRecipe } from '../../src/store/recipes';
 import { type BuiltInRecipe } from '../../src/data/builtInRecipes';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
 import { incrementCookCount } from '../../src/store/ratingsFavourites';
@@ -38,13 +38,24 @@ export default function RecipeOverviewScreen() {
   }>();
 
   const recipeId = params.recipeId ?? '';
-  const quantityTier = (params.quantityTier ?? '2-3 servings') as QuantityTier;
+  const [selectedTier, setSelectedTier] = useState<QuantityTier>(
+    QUANTITY_TIERS.includes(params.quantityTier as QuantityTier) ? params.quantityTier as QuantityTier : '2-3 servings',
+  );
+  const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
 
   useEffect(() => {
     logScreenView('RecipeOverviewScreen');
+    setLoading(true);
+    setLoadFailed(false);
+    setRecipe(null);
+    setHeroImageUri(null);
+    setCheckedIngredients({});
+    setSelectedTier(QUANTITY_TIERS.includes(params.quantityTier as QuantityTier) ? params.quantityTier as QuantityTier : '2-3 servings');
     getRecipeById(recipeId).then((r) => {
       setRecipe(r);
       if (r) {
@@ -52,10 +63,10 @@ export default function RecipeOverviewScreen() {
           screen: 'RecipeOverviewScreen',
           recipeId,
           proteinId: (r as { proteinId?: string }).proteinId,
-          metadata: { recipeName: r.name, quantityTier },
+          metadata: { recipeName: r.name, quantityTier: params.quantityTier },
         });
       }
-    });
+    }).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
 
     // Load hero image from Supabase → AI → built-in fallback chain
     (async () => {
@@ -71,17 +82,22 @@ export default function RecipeOverviewScreen() {
         if (aiImgs?.dishImage) { setHeroImageUri(aiImgs.dishImage); return; }
       } catch { /* continue */ }
     })();
-  }, [recipeId]);
+  }, [recipeId, params.quantityTier]);
 
   if (!recipe) {
     return (
       <View style={styles.loadingWrap}>
-        <Text style={styles.loadingText}>Loading...</Text>
+        <Text style={styles.loadingText}>{loading ? 'Loading...' : loadFailed ? 'Could not load recipe. Please try again.' : 'Recipe not found.'}</Text>
+        {!loading && <TouchableOpacity onPress={() => router.back()}><Text style={styles.loadingText}>Go back</Text></TouchableOpacity>}
       </View>
     );
   }
 
-  const ingredients = recipe.ingredients[quantityTier] ?? recipe.ingredients['2-3 servings'] ?? [];
+  const availableTiers = QUANTITY_TIERS.filter(tier => recipe.ingredients[tier]?.some(ingredient => ingredient.name.trim()));
+  const quantityTier = availableTiers.includes(selectedTier) ? selectedTier : availableTiers[0] ?? '2-3 servings';
+  const ingredients = (recipe.ingredients[quantityTier] ?? []).filter(ingredient => ingredient.name.trim());
+  const singleServing = isDessertRecipe(recipe.mealType);
+  const gatheredCount = ingredients.filter((_, index) => checkedIngredients[quantityTier + '-' + index]).length;
   const timeMinutes = (recipe as BuiltInRecipe).timeMinutes ?? null;
   const stats = getCompletionStats(recipe, quantityTier);
   const gradient: readonly [string, string] = (recipe as BuiltInRecipe).gradient ?? ['#8B4513', '#5D2E0C'];
@@ -137,7 +153,7 @@ export default function RecipeOverviewScreen() {
               )}
               <View style={styles.statBadge}>
                 <Text style={styles.statEmoji}>🍽</Text>
-                <Text style={styles.statText}>{stats.servings} servings</Text>
+                <Text style={styles.statText}>{singleServing ? '1 serving' : quantityTier}</Text>
               </View>
             </View>
 
@@ -176,18 +192,37 @@ export default function RecipeOverviewScreen() {
               </Text>
             ) : null}
 
-            {/* Ingredients (names only) */}
-            {ingredients.length > 0 && (
-              <View style={styles.ingredientSection}>
-                <Text style={styles.sectionTitle}>Ingredients</Text>
-                {ingredients.map((ing, i) => (
-                  <View key={i} style={styles.ingredientRow}>
-                    <View style={styles.bulletDot} />
-                    <Text style={styles.ingredientName}>{ing.name}</Text>
-                  </View>
+            {/* Serving choices and optional preparation checklist */}
+            <Text style={styles.sectionTitle}>Servings</Text>
+            {singleServing ? <Text style={styles.ingredientName}>1 serving</Text> : (
+              <View style={styles.statsRow}>
+                {availableTiers.map(tier => (
+                  <TouchableOpacity key={tier} accessibilityRole="radio" accessibilityState={{ selected: quantityTier === tier }}
+                    onPress={() => setSelectedTier(tier)}
+                    style={[styles.statBadge, quantityTier === tier && { borderWidth: 1, borderColor: ORANGE }]}>
+                    <Text style={styles.statText}>{tier}</Text>
+                  </TouchableOpacity>
                 ))}
               </View>
             )}
+            {ingredients.length > 0 && (
+              <View style={styles.ingredientSection}>
+                <Text style={styles.sectionTitle}>Ingredients · {gatheredCount}/{ingredients.length} ready</Text>
+                {ingredients.map((ing, i) => (
+                  <TouchableOpacity key={quantityTier + '-' + i} style={styles.ingredientRow}
+                    accessibilityRole="checkbox" accessibilityState={{ checked: !!checkedIngredients[quantityTier + '-' + i] }}
+                    accessibilityLabel={[ing.quantity, ing.name].filter(Boolean).join(' ')}
+                    onPress={() => setCheckedIngredients(current => ({ ...current, [quantityTier + '-' + i]: !current[quantityTier + '-' + i] }))}>
+                    <Text style={styles.ingredientName}>{checkedIngredients[quantityTier + '-' + i] ? '☑' : '☐'}  {ing.quantity} {ing.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+            <TouchableOpacity style={styles.ingredientRow} onPress={() => router.push({
+              pathname: '/screens/IngredientChecklistScreen', params: { recipeId: recipe.id, quantityTier },
+            })}>
+              <Text style={styles.ingredientName}>Shopping tools & ingredient details →</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
 
@@ -198,11 +233,11 @@ export default function RecipeOverviewScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.startButton}
-            onPress={async () => {
-              await incrementCookCount(recipe.id);
+            onPress={() => {
+              incrementCookCount(recipe.id).catch(() => {});
               submitCookCount(recipe.id).catch(() => {}); // Community count (fire-and-forget)
               router.push({
-                pathname: '/screens/IngredientChecklistScreen',
+                pathname: '/screens/CookingModeScreen',
                 params: { recipeId: recipe.id, quantityTier },
               });
             }}

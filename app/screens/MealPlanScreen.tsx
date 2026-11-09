@@ -2119,7 +2119,7 @@ ${cookTimeInstruction}
               style={styles.browseHelpPrimary}
               onPress={() => {
                 setBrowseHelpVisible(false);
-                router.push('/screens/ProteinSelectionScreen');
+                router.dismissTo('/screens/ProteinSelectionScreen');
               }}
               activeOpacity={0.85}
             >

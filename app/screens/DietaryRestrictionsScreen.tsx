@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -24,7 +25,7 @@ import {
   saveDietaryRestrictions,
 } from '../../services/dietaryService';
 import { PremiumScreen } from '../../components/PremiumScreen';
-import { getDietPreference, type DietPreference } from '../../src/utils/dietPreference';
+import { getDietPreference, setDietPreference, type DietPreference } from '../../src/utils/dietPreference';
 import { HomeButton } from '../../components/HomeButton';
 
 const ORANGE = '#8F3A1F';
@@ -114,15 +115,15 @@ export default function DietaryRestrictionsScreen() {
     Promise.all([getDietaryRestrictions(), getDietPreference()]).then(([r, preference]) => {
       setDietPreferenceState(preference);
       setDietaryTags(r.dietaryTags);
-      setAllergenTags(r.allergenTags.filter((tag) => !getHiddenAllergenTags(preference).includes(tag)));
+      setAllergenTags(r.allergenTags);
       setLoading(false);
     });
   }, []);
 
   const hiddenAllergenTags = useMemo(() => getHiddenAllergenTags(dietPreference), [dietPreference]);
   const visibleAllergenOptions = useMemo(
-    () => ALLERGEN_OPTIONS.filter((option) => !hiddenAllergenTags.includes(option.key)),
-    [hiddenAllergenTags],
+    () => ALLERGEN_OPTIONS.filter((option) => !hiddenAllergenTags.includes(option.key) || allergenTags.includes(option.key)),
+    [hiddenAllergenTags, allergenTags],
   );
 
   const toggle = useCallback((list: string[], setList: (v: string[]) => void, key: string) => {
@@ -131,12 +132,15 @@ export default function DietaryRestrictionsScreen() {
 
   const handleSave = async () => {
     setSaving(true);
-    await saveDietaryRestrictions({
-      dietaryTags,
-      allergenTags: allergenTags.filter((tag) => !hiddenAllergenTags.includes(tag)),
-    });
-    setSaving(false);
-    router.back();
+    try {
+      await saveDietaryRestrictions({ dietaryTags, allergenTags });
+      if (dietPreference) await setDietPreference(dietPreference);
+      router.back();
+    } catch {
+      Alert.alert('Could not save preferences', 'Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleClear = () => {
@@ -144,8 +148,7 @@ export default function DietaryRestrictionsScreen() {
     setAllergenTags([]);
   };
 
-  const visibleAllergenTags = allergenTags.filter((tag) => !hiddenAllergenTags.includes(tag));
-  const totalSelected = dietaryTags.length + visibleAllergenTags.length;
+  const totalSelected = dietaryTags.length + allergenTags.length;
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
@@ -154,7 +157,7 @@ export default function DietaryRestrictionsScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dietary Restrictions</Text>
+        <Text style={styles.headerTitle}>Dietary Preferences</Text>
         {totalSelected > 0 ? (
           <TouchableOpacity onPress={handleClear}>
             <Text style={styles.clearBtn}>Clear all</Text>
@@ -173,6 +176,13 @@ export default function DietaryRestrictionsScreen() {
           contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
           showsVerticalScrollIndicator={false}
         >
+          <Text style={styles.chipLabel}>Diet preference</Text>
+          {(['veg', 'nonveg'] as const).map((preference) => (
+            <Chip key={preference} label={preference === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'}
+              emoji={preference === 'veg' ? '🥦' : '🍗'} selected={dietPreference === preference}
+              onPress={() => setDietPreferenceState(preference)} />
+          ))}
+
           <Text style={styles.intro}>
             Set your preferences and SpiceStrong will only show recipes that match — including AI-generated recipes.
           </Text>

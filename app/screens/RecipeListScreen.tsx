@@ -134,7 +134,7 @@ export default function RecipeListScreen() {
   useEffect(() => {
     getDietPreference().then((preference) => {
       if (preference === 'veg' && isNonVegProteinId(proteinId)) {
-        router.replace('/screens/ProteinSelectionScreen');
+        router.dismissTo('/screens/ProteinSelectionScreen');
       }
     });
   }, [proteinId, router]);

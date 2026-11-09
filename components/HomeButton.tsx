@@ -7,7 +7,7 @@ export function HomeButton() {
   return (
     <TouchableOpacity
       style={styles.btn}
-      onPress={() => router.push('/screens/ProteinSelectionScreen')}
+      onPress={() => router.dismissTo('/screens/ProteinSelectionScreen')}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       activeOpacity={0.75}
     >
