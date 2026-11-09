@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
   Alert,
+  Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -22,7 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -34,21 +36,20 @@ import {
   type GroceryItem,
 } from '../../services/pantryService';
 import { addPantryItem } from '../../services/pantryService';
-import { getIngredientEmoji } from '../../src/data/ingredientEmojis';
+import { getIngredientImage } from '../../src/data/ingredientImages';
 import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
 import PaywallModal from '../../components/PaywallModal';
-import { PremiumScreen } from '../../components/PremiumScreen';
 import { getIngredientInfo } from '../../services/ingredientInfoService';
 import { trackEvent } from '../../services/analyticsService';
 import { getDietPreference, isNonVegIngredientName, type DietPreference } from '../../src/utils/dietPreference';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-const ORANGE = '#8F3A1F';
-const ACCENT = '#E8A87C';
+const ORANGE = '#B64213';
+const ACCENT = '#A43E18';
 const ACCENT_BG = 'rgba(232,168,124,0.12)';
 const ACCENT_BORDER = 'rgba(232,168,124,0.28)';
-const SURFACE = 'rgba(248,241,232,0.08)';
-const BORDER = 'rgba(248,241,232,0.12)';
+const SURFACE = '#FFFFFF';
+const BORDER = '#DED6CF';
 const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 export default function GroceryListScreen() {
@@ -260,34 +261,31 @@ Keep it under 250 words. Be specific to THEIR items.` }],
   const checkedItems = items.filter((i) => i.checked);
 
   return (
-    <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
+    <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
+          <Ionicons name="chevron-back" size={26} color="#292520" />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.headerTitle}>Grocery List</Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity style={styles.shareBtn} onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'list' } })} activeOpacity={0.8}>
-            <Text style={styles.shareBtnText}>📸 Scan</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.shareBtn} onPress={handleShare} activeOpacity={0.8}>
-            <Text style={styles.shareBtnText}>📤 Share</Text>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          <View style={[styles.tab, styles.activeTab]} accessibilityRole="tab" accessibilityState={{ selected: true }}>
+            <Text style={[styles.tabText, styles.activeTabText]}>Shopping List</Text>
+          </View>
+          <TouchableOpacity style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: false }} onPress={() => router.navigate('/screens/MyPantryScreen')}>
+            <Text style={styles.tabText}>Pantry</Text>
           </TouchableOpacity>
         </View>
       </View>
-
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
+        <Text style={styles.addTitle}>Add your shopping item</Text>
         <View style={styles.addRow}>
           <TextInput
             style={styles.addNameInput}
             value={addName}
             onChangeText={setAddName}
-            placeholder="Add item..."
-            placeholderTextColor="rgba(255,255,255,0.30)"
+            placeholder="Item name" accessibilityLabel="Shopping item name"
+            placeholderTextColor="#81786F"
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
@@ -295,17 +293,89 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             style={styles.addQtyInput}
             value={addQty}
             onChangeText={setAddQty}
-            placeholder="Qty"
-            placeholderTextColor="rgba(255,255,255,0.20)"
+            placeholder="Qty" accessibilityLabel="Quantity and unit"
+            placeholderTextColor="#81786F"
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
-          <TouchableOpacity style={styles.addBtn} onPress={handleAdd} activeOpacity={0.8}>
-            <Text style={styles.addBtnText}>+</Text>
+          <TouchableOpacity style={[styles.addBtn, !addName.trim() && { opacity: 0.5 }]} disabled={!addName.trim()} accessibilityRole="button" accessibilityLabel="Add shopping item" onPress={handleAdd} activeOpacity={0.8}>
+            <Ionicons name="add" size={28} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
+        <TouchableOpacity style={styles.receiptButton} accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'list' } })}>
+          <Ionicons name="scan-outline" size={23} color={ORANGE} />
+          <Text style={styles.receiptText}>Add to Shopping List by scanning a list</Text>
+        </TouchableOpacity>
       </View>
+      <TouchableOpacity style={styles.shareAction} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share shopping list">
+        <Ionicons name="share-outline" size={20} color={ORANGE} /><Text style={styles.shareBtnText}>Share list</Text>
+      </TouchableOpacity>
+        {/* Empty state */}
+        {items.length === 0 && (
+          <View style={styles.emptyWrap}>
+            <Text style={styles.emptyEmoji}>🛒</Text>
+            <Text style={styles.emptyTitle}>Nothing to buy</Text>
+            <Text style={styles.emptySub}>Add items above or add ingredients from a recipe.</Text>
+          </View>
+        )}
 
+        {/* Unchecked items */}
+        {uncheckedItems.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.doneHeader}><Text style={styles.sectionLabel}>To buy · {uncheckedItems.length}</Text></View>
+            {uncheckedItems.map((item) => (
+              <View
+                key={item.name}
+                style={styles.itemCard}
+              >
+                <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
+                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ORANGE} />}
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
+                  <Text style={styles.itemName}>{item.name}</Text>
+                  {item.fromRecipe && <Text style={styles.itemRecipe}>{item.fromRecipe}</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
+                  <Text style={styles.itemQty}>{item.quantity}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={'Mark ' + item.name + ' bought'} hitSlop={10} style={styles.checkbox} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
+                  <View style={styles.checkboxInner} />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Checked items */}
+        {checkedItems.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.doneHeader}>
+              <Text style={styles.sectionLabelDone}>Bought · {checkedItems.length}</Text>
+              <TouchableOpacity onPress={handleClearChecked} activeOpacity={0.7}>
+                <Text style={styles.clearBtn}>Clear all</Text>
+              </TouchableOpacity>
+            </View>
+            {checkedItems.map((item) => (
+              <View
+                key={item.name}
+                style={[styles.itemCard, styles.itemCardDone]}
+              >
+                <TouchableOpacity style={[styles.itemIcon, { opacity: 0.4 }]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
+                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ORANGE} />}
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
+                  <Text style={[styles.itemName, styles.itemNameDone]}>{item.name}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
+                  <Text style={[styles.itemQty, styles.itemQtyDone]}>{item.quantity}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: true }} accessibilityLabel={'Mark ' + item.name + ' to buy'} hitSlop={10} style={[styles.checkbox, styles.checkboxDone]} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
+                  <Ionicons name="checkmark" size={19} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
       {/* Smart Summary button */}
       {items.length > 0 && (
         <TouchableOpacity style={styles.smartSummaryBtn} onPress={handleSmartSummary} activeOpacity={0.8}>
@@ -318,79 +388,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         </TouchableOpacity>
       )}
 
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="on-drag"
-      >
-        {/* Empty state */}
-        {items.length === 0 && (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>🛒</Text>
-            <Text style={styles.emptyTitle}>Nothing to buy</Text>
-            <Text style={styles.emptySub}>Add items below or recipes will auto-populate your list</Text>
-          </View>
-        )}
 
-        {/* Unchecked items */}
-        {uncheckedItems.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>TO BUY</Text>
-            {uncheckedItems.map((item) => (
-              <View
-                key={item.name}
-                style={styles.itemCard}
-              >
-                <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-                  <Text style={styles.itemIconText}>{getIngredientEmoji(item.name)}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  {item.fromRecipe && <Text style={styles.itemRecipe}>{item.fromRecipe}</Text>}
-                  <Text style={styles.itemHint}>Tap text to edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
-                  <Text style={styles.itemQty}>{item.quantity}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.checkbox} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
-                  <View style={styles.checkboxInner} />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Checked items */}
-        {checkedItems.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.doneHeader}>
-              <Text style={styles.sectionLabelDone}>DONE</Text>
-              <TouchableOpacity onPress={handleClearChecked} activeOpacity={0.7}>
-                <Text style={styles.clearBtn}>Clear all</Text>
-              </TouchableOpacity>
-            </View>
-            {checkedItems.map((item) => (
-              <View
-                key={item.name}
-                style={[styles.itemCard, styles.itemCardDone]}
-              >
-                <TouchableOpacity style={[styles.itemIcon, { opacity: 0.4 }]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-                  <Text style={styles.itemIconText}>{getIngredientEmoji(item.name)}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
-                  <Text style={[styles.itemName, styles.itemNameDone]}>{item.name}</Text>
-                  <Text style={[styles.itemHint, styles.itemQtyDone]}>Tap text to edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
-                  <Text style={[styles.itemQty, styles.itemQtyDone]}>{item.quantity}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.checkbox, styles.checkboxDone]} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
-                  <Text style={styles.checkboxCheck}>✓</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-        )}
       </ScrollView>
 
       {/* Bottom action bar */}
@@ -412,7 +410,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           }}
           activeOpacity={0.8}
         >
-          <Text style={styles.moveToPantryText}>📦 Pantry</Text>
+          <Text style={styles.moveToPantryText}>Move bought to Pantry</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.deleteCheckedBtn}
@@ -511,14 +509,14 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 onChangeText={setEditName}
                 autoFocus
                 placeholder="Item name"
-                placeholderTextColor="rgba(255,255,255,0.28)"
+                placeholderTextColor="#81786F"
               />
               <TextInput
                 style={styles.editInput}
                 value={editQty}
                 onChangeText={setEditQty}
                 placeholder="Quantity"
-                placeholderTextColor="rgba(255,255,255,0.28)"
+                placeholderTextColor="#81786F"
               />
               <View style={styles.editActions}>
                 <TouchableOpacity style={styles.editCancelBtn} onPress={() => setEditingItemName(null)} activeOpacity={0.8}>
@@ -534,35 +532,34 @@ Keep it under 250 words. Be specific to THEIR items.` }],
       </Modal>
 
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); /* TODO: IAP */ }} />
-    </PremiumScreen>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  backBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(13,11,9,0.54)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.32)',
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOpacity: 0.32, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-      android: { elevation: 6 },
-    }),
-  },
+  shareAction: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 8, padding: 12, marginBottom: 8 },
+
+  ingredientImage: { width: 36, height: 42 },
+
+  receiptText: { flex: 1, textAlign: 'center', color: ORANGE, fontSize: 18, fontWeight: '700' },
+
+  receiptButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: ORANGE, borderRadius: 14, padding: 14, marginTop: 12, minHeight: 70 },
+
+  addTitle: { color: '#776D64', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+
+  activeTabText: { color: '#FFFFFF', fontWeight: '700' },
+
+  tabText: { color: '#776D64', fontSize: 15, fontWeight: '500' },
+
+  activeTab: { backgroundColor: ORANGE },
+
+  tab: { flex: 1, minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 11 },
+
+  tabs: { flex: 1, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: '#FFFFFF' },
+
+  container: { flex: 1, backgroundColor: '#FFFAF6' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
+  backBtn: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
   shareBtn: {
@@ -575,109 +572,41 @@ const styles = StyleSheet.create({
   },
   shareBtnText: { fontSize: 13, fontWeight: '700', color: ACCENT },
 
-  addTopBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  scroll: { paddingHorizontal: 20, paddingTop: 16 },
-
-  // Empty
+  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: '#FFFFFF', marginBottom: 18 },
+  scroll: { paddingHorizontal: 20, paddingTop: 10 },
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyEmoji: { fontSize: 64 },
-  emptyTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  emptySub: { fontSize: 14, color: 'rgba(255,255,255,0.50)', textAlign: 'center' },
-
-  // Sections
-  section: { marginBottom: 20 },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: 'rgba(255,255,255,0.40)',
-    letterSpacing: 1.5,
-    marginBottom: 10,
-  },
-  doneHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  sectionLabelDone: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: 'rgba(248,241,232,0.44)',
-    letterSpacing: 1.5,
-  },
-  clearBtn: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.35)' },
-
-  // Item cards — ingredient checklist style
-  itemCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
+  emptyTitle: { fontSize: 22, fontWeight: '700', color: '#292520' },
+  emptySub: { fontSize: 14, color: '#776D64', textAlign: 'center' },
+  section: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  sectionLabel: { flex: 1, fontSize: 20, fontWeight: '700', color: '#292520', textAlign: 'center' },
+  doneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: '#F7E5D7', borderBottomWidth: 1, borderBottomColor: BORDER },
+  sectionLabelDone: { fontSize: 20, fontWeight: '700', color: '#292520' },
+  clearBtn: { fontSize: 13, fontWeight: '600', color: ORANGE },
+  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEE8E2', backgroundColor: '#FFFFFF' },
   itemCardDone: {
     backgroundColor: 'rgba(248,241,232,0.04)',
     borderColor: 'rgba(248,241,232,0.08)',
   },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 10,
-  },
+  checkbox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: '#CFC5BC', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
   checkboxInner: {},
   checkboxDone: {
     backgroundColor: ACCENT,
     borderColor: ACCENT,
   },
   checkboxCheck: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  itemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-  },
+  itemIcon: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   itemIconText: { fontSize: 18 },
   itemContent: { flex: 1 },
-  itemName: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 2 },
-  itemNameDone: { color: 'rgba(255,255,255,0.35)', textDecorationLine: 'line-through' },
-  itemRecipe: { fontSize: 11, color: 'rgba(255,255,255,0.30)', marginTop: 2 },
+  itemName: { fontSize: 16, fontWeight: '500', color: '#292520', marginBottom: 2, textTransform: 'capitalize' },
+  itemNameDone: { color: '#81786F', textDecorationLine: 'line-through' },
+  itemRecipe: { fontSize: 11, color: '#776D64', marginTop: 2 },
   itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.26)', marginTop: 2 },
-  itemQty: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.50)', marginLeft: 8 },
-  itemQtyDone: { color: 'rgba(255,255,255,0.25)' },
+  itemQty: { fontSize: 14, fontWeight: '700', color: ORANGE, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
 
-  // Bottom action bar
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(13,11,9,0.92)',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    flexDirection: 'row',
-    gap: 10,
-  },
+  // Add footer
+  itemQtyDone: { color: '#81786F' },
+  bottomBar: { backgroundColor: '#FFFAF6', borderTopWidth: 1, borderTopColor: BORDER, paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', gap: 10 },
   moveToPantryBtn: {
     flex: 2,
     backgroundColor: ACCENT_BG,
@@ -709,36 +638,9 @@ const styles = StyleSheet.create({
   orderBtnText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
 
   addRow: { flexDirection: 'row', gap: 8 },
-  addNameInput: {
-    flex: 2,
-    backgroundColor: SURFACE,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-  },
-  addQtyInput: {
-    flex: 1,
-    backgroundColor: SURFACE,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  addBtn: {
-    width: 46,
-    backgroundColor: ORANGE,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  addNameInput: { flex: 1, minWidth: 0, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: '#292520', fontSize: 16 },
+  addQtyInput: { width: 70, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: '#292520', fontSize: 16, textAlign: 'center' },
+  addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   addBtnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
 
   // Smart Summary button
@@ -757,7 +659,7 @@ const styles = StyleSheet.create({
   },
   smartSummaryEmoji: { fontSize: 28 },
   smartSummaryTitle: { fontSize: 15, fontWeight: '800', color: ACCENT },
-  smartSummarySub: { fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 1 },
+  smartSummarySub: { fontSize: 11, color: '#776D64', marginTop: 1 },
   smartSummaryArrow: { fontSize: 24, color: 'rgba(232,168,124,0.50)', fontWeight: '300' },
 
   // Modals
@@ -767,7 +669,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: '#FFFAF6',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '75%',
@@ -783,12 +685,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  modalClose: { fontSize: 18, color: 'rgba(255,255,255,0.50)', fontWeight: '600' },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#292520', fontFamily: PLAYFAIR },
+  modalClose: { fontSize: 18, color: '#776D64', fontWeight: '600' },
   modalLoading: { alignItems: 'center', paddingVertical: 50, gap: 16 },
-  modalLoadingText: { fontSize: 14, color: 'rgba(255,255,255,0.45)' },
+  modalLoadingText: { fontSize: 14, color: '#776D64' },
   modalScroll: { paddingHorizontal: 20, paddingTop: 16 },
-  modalBody: { fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
+  modalBody: { fontSize: 15, color: '#292520', lineHeight: 24 },
   editModalBody: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 12 },
   editModalOverlay: {
     justifyContent: 'flex-start',
@@ -810,7 +712,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: '#FFFFFF',
+    color: '#292520',
     fontSize: 15,
   },
   editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
@@ -828,6 +730,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: ORANGE,
   },
-  editCancelText: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '700' },
+  editCancelText: { color: '#776D64', fontSize: 14, fontWeight: '700' },
   editSaveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 });
