@@ -7,7 +7,6 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Dimensions,
   Modal,
@@ -87,19 +86,6 @@ export function ProfileMenu() {
   const handleUpgradePro = () => closeMenu(() => {
     setPaywallVisible(true);
   });
-  const handleRestorePurchase = () => closeMenu(async () => {
-    try {
-      const { restorePurchases } = require('../services/purchaseService');
-      const result = await restorePurchases();
-      if (result.isPremium) {
-        Alert.alert('Restored!', 'Your Premium subscription has been restored.');
-      } else {
-        Alert.alert('No Subscription Found', 'No active Premium subscription found for this Apple ID.');
-      }
-    } catch {
-      Alert.alert('Error', 'Could not restore purchases.');
-    }
-  });
   const handleCreateRecipe = () => closeMenu(() => router.push('/screens/CreateRecipeScreen'));
   const handleFitnessProfile = () => closeMenu(() => router.push('/screens/FitnessProfileScreen'));
   const handleBodyScan = () => closeMenu(() => router.push('/screens/BodyScanScreen'));
@@ -123,7 +109,6 @@ export function ProfileMenu() {
         { icon: 'basket-outline',        label: 'My Pantry',             onPress: handleMyPantry },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
         { icon: 'star-outline',          label: 'Upgrade to Pro',        onPress: handleUpgradePro },
-        { icon: 'refresh-outline',       label: 'Restore Purchase',      onPress: handleRestorePurchase },
       ],
     },
   ];
