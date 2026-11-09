@@ -1,0 +1,99 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
+import { useAppTheme } from '@/src/theme/AppTheme';
+
+interface NutritionTotals {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+const MACROS = [
+  { key: 'proteinG', label: 'Protein', color: '#E67B87', icon: 'barbell-outline' },
+  { key: 'carbsG', label: 'Carbs', color: '#DCA463', icon: 'leaf-outline' },
+  { key: 'fatG', label: 'Fat', color: '#739CD9', icon: 'water-outline' },
+] as const;
+
+const safeAmount = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+
+function NutritionRing({ consumed, target, size, color, track, icon }: {
+  consumed: number;
+  target: number;
+  size: number;
+  color: string;
+  track: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}) {
+  const stroke = size > 90 ? 10 : 7;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const progress = target > 0 ? Math.min(1, Math.max(0, consumed / target)) : 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={track} strokeWidth={stroke} />
+        {progress > 0 && (
+          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth={stroke}
+            strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - progress)}
+            strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />
+        )}
+      </Svg>
+      <Ionicons name={icon} size={size > 90 ? 34 : 22} color={color} />
+    </View>
+  );
+}
+
+export function TrackerNutritionSummary({ totals, targets }: { totals: NutritionTotals; targets: NutritionTotals }) {
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const palette = light
+    ? { card: '#FFFFFF', ink: '#19191D', secondary: '#74747C', track: '#F0F0F2', border: '#ECECF0' }
+    : { card: '#1D1814', ink: '#F8F1E8', secondary: '#D8C8B8', track: '#352C25', border: '#44352B' };
+  const calories = safeAmount(totals.calories);
+  const calorieGoal = safeAmount(targets.calories);
+  const calorieDifference = calorieGoal - calories;
+  const cardStyle = { backgroundColor: palette.card, borderColor: palette.border };
+  return (
+    <View style={styles.summary}>
+      <View style={[styles.calorieCard, cardStyle]} accessible accessibilityLabel={`${Math.round(Math.abs(calorieDifference))} calories ${calorieDifference < 0 ? 'over goal' : 'left'}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
+        <View style={styles.calorieCopy}>
+          <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(Math.abs(calorieDifference)).toLocaleString()}</Text>
+          <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {calorieDifference < 0 ? 'over' : 'left'}</Text>
+          <Text style={[styles.goalCaption, { color: palette.secondary }]}>{Math.round(calories).toLocaleString()} / {Math.round(calorieGoal).toLocaleString()} kcal</Text>
+        </View>
+        <NutritionRing consumed={calories} target={calorieGoal} size={110} color={palette.ink} track={palette.track} icon="flame" />
+      </View>
+      <View style={styles.macros}>
+        {MACROS.map(macro => {
+          const consumed = safeAmount(totals[macro.key]);
+          const target = safeAmount(targets[macro.key]);
+          const difference = target - consumed;
+          return (
+            <View key={macro.key} style={[styles.macroCard, cardStyle]} accessible accessibilityLabel={`${macro.label}: ${Math.round(Math.abs(difference))} grams ${difference < 0 ? 'over goal' : 'left'}. ${Math.round(consumed)} of ${Math.round(target)} grams consumed.`}>
+              <Text style={[styles.macroNumber, { color: palette.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{Math.round(Math.abs(difference))}<Text style={styles.unit}>g</Text></Text>
+              <Text style={[styles.macroLabel, { color: palette.secondary }]}>{macro.label} {difference < 0 ? 'over' : 'left'}</Text>
+              <NutritionRing consumed={consumed} target={target} size={64} color={macro.color} track={palette.track} icon={macro.icon} />
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  summary: { gap: 12, marginBottom: 20 },
+  calorieCard: { borderWidth: 1, borderRadius: 24, padding: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  calorieCopy: { flex: 1 },
+  calorieNumber: { fontSize: 42, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  calorieLabel: { fontSize: 16, fontWeight: '500', marginTop: 3 },
+  goalCaption: { fontSize: 12, marginTop: 10, fontVariant: ['tabular-nums'] },
+  macros: { flexDirection: 'row', gap: 10 },
+  macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 15, alignItems: 'center', gap: 12 },
+  macroNumber: { fontSize: 25, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 18, fontWeight: '500' },
+  macroLabel: { fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: -7 },
+});

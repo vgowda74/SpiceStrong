@@ -1,3 +1,4 @@
+import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MealPlanScreen.tsx — SpiceStrong
@@ -48,7 +49,6 @@ import { getRecipeImageUrls, saveAIRecipe, uploadRecipeHeroImage, updateRecipeSt
 import { loadRecipeImages } from '../../services/imageGenerationService';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
 import { getFitnessProfile, calculateMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
-import Svg, { Circle } from 'react-native-svg';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
@@ -56,7 +56,6 @@ import { logScreenView } from '../../services/firebaseAnalytics';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
-const TRACKING_START_KEY = 'spicestrong_tracking_start_date';
 const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
 const TRACKER_CACHE_VERSION = 2;
 
@@ -310,7 +309,6 @@ CONFIDENCE: "high" = label or single obvious item; "medium" = recognizable dish;
 const ORANGE = '#8F3A1F';
 const TRACKER_ACCENT = '#B6532B';
 const TRACKER_ACCENT_SOFT = '#E8A87C';
-const TRACKER_CREAM = '#F8F1E8';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const PLAYFAIR = Platform.select({
@@ -339,109 +337,6 @@ function getFirstDayOfWeek(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-const RING_SIZE = Math.floor((Dimensions.get('window').width - 56) / 4);
-const RING_STROKE = 8;
-const RING_R = RING_SIZE / 2 - RING_STROKE / 2 - 2;
-const RING_CIRC = 2 * Math.PI * RING_R;
-
-function formatMacroRingValue(value: number, unit: string, showPositiveSign: boolean): string {
-  const rounded = Math.round(value);
-  const prefix = showPositiveSign && rounded > 0 ? '+' : '';
-  return `${prefix}${rounded}${unit}`;
-}
-
-function getMacroRingModeMeta(displayMode: 'diff' | 'target' | 'consumed', diff: number) {
-  if (displayMode === 'diff') {
-    return {
-      icon: diff >= 0 ? '▲' : '▼',
-      label: 'Diff',
-      color: TRACKER_CREAM,
-      bg: diff >= 0 ? 'rgba(232,168,124,0.16)' : 'rgba(248,241,232,0.10)',
-      border: diff >= 0 ? 'rgba(232,168,124,0.36)' : 'rgba(248,241,232,0.20)',
-    };
-  }
-  if (displayMode === 'target') {
-    return {
-      icon: '◎',
-      label: 'Target',
-      color: TRACKER_CREAM,
-      bg: 'rgba(232,168,124,0.14)',
-      border: 'rgba(232,168,124,0.32)',
-    };
-  }
-  return {
-    icon: '✓',
-    label: 'Eaten',
-    color: TRACKER_CREAM,
-    bg: 'rgba(248,241,232,0.10)',
-    border: 'rgba(248,241,232,0.20)',
-  };
-}
-
-function MacroRing({
-  label, color, target, consumed, displayMode, onPress, unit = 'g',
-}: {
-  label: string;
-  color: string;
-  target: number;
-  consumed: number;
-  displayMode: 'diff' | 'target' | 'consumed';
-  onPress: () => void;
-  unit?: string;
-}) {
-  const ratio = target > 0 ? Math.min(consumed / target, 1) : 0;
-  const dashOffset = RING_CIRC * (1 - ratio);
-  const diff = consumed - target;
-  const cx = RING_SIZE / 2;
-  const cy = RING_SIZE / 2;
-  const displayValue = displayMode === 'diff' ? diff : displayMode === 'target' ? target : consumed;
-  const modeMeta = getMacroRingModeMeta(displayMode, diff);
-
-  return (
-    <View style={{ alignItems: 'center', width: RING_SIZE }}>
-      <Text style={{ color, fontSize: 8, fontWeight: '800', letterSpacing: 0.7, marginBottom: 4, textTransform: 'uppercase' }}>
-        {label}
-      </Text>
-      <Pressable
-        style={{ width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' }}
-        onPress={onPress}
-      >
-        <Svg width={RING_SIZE} height={RING_SIZE} style={{ position: 'absolute' }}>
-          <Circle
-            cx={cx} cy={cy} r={RING_R}
-            fill="none"
-            stroke="rgba(255,255,255,0.10)"
-            strokeWidth={RING_STROKE}
-          />
-          <Circle
-            cx={cx} cy={cy} r={RING_R}
-            fill="none"
-            stroke={color}
-            strokeWidth={RING_STROKE}
-            strokeDasharray={RING_CIRC}
-            strokeDashoffset={dashOffset}
-            strokeLinecap="round"
-            rotation="-90"
-            origin={`${cx},${cy}`}
-          />
-        </Svg>
-        <View style={{ alignItems: 'center', maxWidth: RING_SIZE - 10 }}>
-          <View style={{ borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: modeMeta.bg, borderWidth: 1, borderColor: modeMeta.border, marginBottom: 3 }}>
-            <Text style={{ fontSize: 7.5, fontWeight: '900', color: modeMeta.color, letterSpacing: 0.2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-              {modeMeta.icon} {modeMeta.label}
-            </Text>
-          </View>
-          <View style={{ borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: modeMeta.bg, borderWidth: 1, borderColor: modeMeta.border }}>
-            <Text style={{ fontSize: 12.5, fontWeight: '900', color: modeMeta.color, lineHeight: 16, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.62}>
-              {formatMacroRingValue(displayValue, unit, displayMode === 'diff')}
-            </Text>
-          </View>
-        </View>
-      </Pressable>
-    </View>
-  );
-}
-
 interface EnrichedEntry extends MealPlanEntry {
   recipe: SavedRecipe | null;
   imageUri: string | null;
@@ -459,13 +354,6 @@ interface TrackerCacheSnapshot {
   date: string;
   savedAt: number;
   entries: EnrichedEntry[];
-}
-
-interface MacroTotals {
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
 }
 
 function dateFromString(dateStr: string): Date {
@@ -533,93 +421,6 @@ async function resolveImage(recipeId: string, recipe: SavedRecipe | null): Promi
   return null;
 }
 
-function hasLoggedMacros(totals: MacroTotals): boolean {
-  return totals.calories > 0 || totals.proteinG > 0 || totals.carbsG > 0 || totals.fatG > 0;
-}
-
-function scoreMacroTotals(totals: MacroTotals, targets: MacroTargets): number {
-  const score = (consumed: number, target: number) =>
-    target > 0 ? Math.max(0, 1 - Math.abs(consumed - target) / target) : 0;
-  return (
-    score(totals.calories, targets.calories) +
-    score(totals.proteinG, targets.proteinG) +
-    score(totals.carbsG, targets.carbsG) +
-    score(totals.fatG, targets.fatG)
-  ) / 4;
-}
-
-function getInclusiveDayCount(startDate: string | null, endDate: string): number {
-  if (!startDate) return 0;
-  const diff = Math.floor((dateFromString(endDate).getTime() - dateFromString(startDate).getTime()) / 86400000);
-  return Math.max(0, diff + 1);
-}
-
-function getTrackingDates(startDate: string | null, endDate: string): string[] {
-  if (!startDate) return [];
-  const dates: string[] = [];
-  const cursor = dateFromString(startDate);
-  const end = dateFromString(endDate);
-  while (cursor.getTime() <= end.getTime()) {
-    dates.push(stringFromDate(cursor));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return dates;
-}
-
-async function getMealEntryMacros(entry: MealPlanEntry): Promise<MacroTotals> {
-  let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
-
-  const applyOverride = async () => {
-    try {
-      const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
-      if (overrideStr) {
-        const o: MacroOverride = JSON.parse(overrideStr);
-        calories = o.calories;
-        proteinG = o.proteinG;
-        carbsG = o.carbsG;
-        fatG = o.fatG;
-        return true;
-      }
-    } catch {}
-    return false;
-  };
-
-  if (await applyOverride()) return { calories, proteinG, carbsG, fatG };
-
-  const recipe = await getRecipeById(entry.recipeId);
-  const isAutoplan = entry.recipeId.startsWith('autoplan_');
-
-  if (isAutoplan && recipe?.aiNutrition && recipe.status !== 'ready') {
-    calories = Math.round(recipe.aiNutrition.calories / 2.5);
-    proteinG = Math.round(recipe.aiNutrition.proteinG / 2.5);
-    carbsG = Math.round(recipe.aiNutrition.carbsG / 2.5);
-    fatG = Math.round(recipe.aiNutrition.fatG / 2.5);
-  } else if (recipe) {
-    if (recipe.pipelineCalories || recipe.pipelineProteinG) {
-      calories = recipe.pipelineCalories ?? 0;
-      proteinG = recipe.pipelineProteinG ?? 0;
-      carbsG = recipe.pipelineCarbsG ?? 0;
-      fatG = recipe.pipelineFatG ?? 0;
-    } else {
-      const stats = getCompletionStats(recipe, '2-3 servings');
-      calories = stats.calories;
-      proteinG = stats.proteinG;
-      carbsG = stats.carbsG;
-      fatG = stats.fatG;
-    }
-  }
-
-  if (isAutoplan && calories === 0) {
-    const desc = entry.recipeName + ' ' + (recipe?.description ?? '');
-    const calMatch = desc.match(/~?(\d+)\s*cal/i);
-    const proMatch = desc.match(/~?(\d+)g?\s*protein/i);
-    if (calMatch) calories = parseInt(calMatch[1], 10);
-    if (proMatch) proteinG = parseInt(proMatch[1], 10);
-  }
-
-  return { calories, proteinG, carbsG, fatG };
-}
-
 export default function MealPlanScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
@@ -632,13 +433,6 @@ export default function MealPlanScreen() {
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
   const [macroTargets, setMacroTargets] = useState<MacroTargets | null>(null);
-  const [overallAdherencePct, setOverallAdherencePct] = useState<number | null>(null);
-  const [overallAdherenceLoading, setOverallAdherenceLoading] = useState(false);
-  const [overallLoggedDays, setOverallLoggedDays] = useState(0);
-  const [cronometerMode, setCronometerMode] = useState<'diff' | 'target' | 'consumed'>('diff');
-  const [trackingStartDate, setTrackingStartDate] = useState<string | null>(null);
-  const [showStartDatePicker, setShowStartDatePicker] = useState(false);
-  const [pickerDate, setPickerDate] = useState(today);
 
   // Macro correction modal state
   const [correctEntry, setCorrectEntry] = useState<EnrichedEntry | null>(null);
@@ -1405,79 +1199,12 @@ export default function MealPlanScreen() {
       if (profile) setMacroTargets(calculateMacroTargets(profile));
       else setMacroTargets(null);
     }).catch(() => {});
-    AsyncStorage.getItem(TRACKING_START_KEY).then((v) => {
-      if (!cancelled) setTrackingStartDate(v);
-    }).catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [currentDate, loadEntries]));
 
   useEffect(() => { logScreenView('MealPlanScreen'); }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadOverallAdherence = async () => {
-      if (!macroTargets || !trackingStartDate) {
-        setOverallAdherencePct(null);
-        setOverallLoggedDays(0);
-        setOverallAdherenceLoading(false);
-        return;
-      }
-
-      const trackingDates = getTrackingDates(trackingStartDate, currentDate);
-      if (trackingDates.length === 0) {
-        setOverallAdherencePct(null);
-        setOverallLoggedDays(0);
-        setOverallAdherenceLoading(false);
-        return;
-      }
-
-      setOverallAdherenceLoading(true);
-      try {
-        let scoreSum = 0;
-        let loggedDays = 0;
-
-        for (const date of trackingDates) {
-          const entries = await getMealPlanForDate(date);
-          const entryMacros = await Promise.all(entries.map(getMealEntryMacros));
-          const totalsForDate = entryMacros.reduce(
-            (acc, macros) => ({
-              calories: acc.calories + macros.calories,
-              proteinG: acc.proteinG + macros.proteinG,
-              carbsG: acc.carbsG + macros.carbsG,
-              fatG: acc.fatG + macros.fatG,
-            }),
-            { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
-          );
-
-          if (hasLoggedMacros(totalsForDate)) {
-            loggedDays += 1;
-            scoreSum += scoreMacroTotals(totalsForDate, macroTargets);
-          }
-        }
-
-        if (!cancelled) {
-          setOverallLoggedDays(loggedDays);
-          setOverallAdherencePct(loggedDays > 0 ? Math.round((scoreSum / trackingDates.length) * 100) : null);
-        }
-      } catch {
-        if (!cancelled) {
-          setOverallLoggedDays(0);
-          setOverallAdherencePct(null);
-        }
-      } finally {
-        if (!cancelled) setOverallAdherenceLoading(false);
-      }
-    };
-
-    loadOverallAdherence();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [currentDate, macroTargets, trackingStartDate]);
 
   const goToPrev = () => {
     const d = dateFromString(currentDate);
@@ -1652,10 +1379,6 @@ ${cookTimeInstruction}
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
   );
 
-  const daysTracked = getInclusiveDayCount(trackingStartDate, currentDate);
-
-  const displayedAdherencePct = trackingStartDate ? overallAdherencePct : null;
-
   const grouped: Record<MealSlot, EnrichedEntry[]> = {
     breakfast: [],
     lunch_dinner: [],
@@ -1665,8 +1388,6 @@ ${cookTimeInstruction}
   enriched.forEach((e) => { if (grouped[e.slot]) grouped[e.slot].push(e); });
 
   const isToday = currentDate === today;
-  const cycleCronometerMode = () =>
-    setCronometerMode((m) => m === 'consumed' ? 'target' : m === 'target' ? 'diff' : 'consumed');
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
@@ -1820,95 +1541,16 @@ ${cookTimeInstruction}
             </View>
           )}
 
-          <View style={styles.ringsPanel}>
-            <View style={styles.ringsRow}>
-            <MacroRing
-              label="Calories"
-              color={themeColor(TRACKER_ACCENT_SOFT)}
-              target={macroTargets?.calories ?? 2000}
-              consumed={totals.calories}
-              displayMode={cronometerMode}
-              onPress={cycleCronometerMode}
-              unit=""
-            />
-            <MacroRing
-              label="Protein"
-              color={themeColor(TRACKER_ACCENT_SOFT)}
-              target={macroTargets?.proteinG ?? 120}
-              consumed={totals.proteinG}
-              displayMode={cronometerMode}
-              onPress={cycleCronometerMode}
-            />
-            <MacroRing
-              label="Carbs"
-              color={themeColor(TRACKER_ACCENT_SOFT)}
-              target={macroTargets?.carbsG ?? 150}
-              consumed={totals.carbsG}
-              displayMode={cronometerMode}
-              onPress={cycleCronometerMode}
-            />
-            <MacroRing
-              label="Fat"
-              color={themeColor(TRACKER_ACCENT_SOFT)}
-              target={macroTargets?.fatG ?? 80}
-              consumed={totals.fatG}
-              displayMode={cronometerMode}
-              onPress={cycleCronometerMode}
-            />
-          </View>
-          </View>
-          {/* Calorie equation — Target − Consumed = Diff */}
-
-          {/* Diet adherence + days tracking */}
-          {!macroTargets ? (
-            <TouchableOpacity
-              style={styles.fitnessNudge}
-              onPress={() => router.push('/screens/FitnessProfileScreen')}
-              activeOpacity={0.82}
-            >
+          <TrackerNutritionSummary
+            totals={totals}
+            targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
+          />
+          {!macroTargets && (
+            <TouchableOpacity style={styles.fitnessNudge} onPress={() => router.push('/screens/FitnessProfileScreen')} activeOpacity={0.82}>
               <Ionicons name="fitness-outline" size={20} color={themeColor(ORANGE)} />
-              <Text style={styles.fitnessNudgeText}>Set your fitness goals to track diet adherence</Text>
-              <Ionicons name="chevron-forward" size={16} color={themeColor("rgba(248,241,232,0.44)")} />
+              <Text style={styles.fitnessNudgeText}>Set your daily calorie and macro goals</Text>
+              <Ionicons name="chevron-forward" size={16} color={themeColor('rgba(248,241,232,0.44)')} />
             </TouchableOpacity>
-          ) : (
-            <View style={styles.adherencePanel}>
-              <View style={styles.adherenceTopRow}>
-                <View>
-                  <Text style={styles.adherenceLabel}>Overall Adherence</Text>
-                  <Text style={styles.adherencePct}>
-                    {overallAdherenceLoading ? '...' : displayedAdherencePct !== null ? `${displayedAdherencePct}%` : '—'}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.daysBtn}
-                  onPress={() => { setPickerDate(trackingStartDate ?? today); setShowStartDatePicker(true); }}
-                  activeOpacity={0.82}
-                >
-                  <Ionicons name="calendar-outline" size={14} color={themeColor(ORANGE)} />
-                  <Text style={styles.daysBtnText}>Day {daysTracked}</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.adherenceTrack}>
-                <View style={[
-                  styles.adherenceFill,
-                  {
-                    width: `${Math.min(100, displayedAdherencePct ?? 0)}%`,
-                    backgroundColor:
-                      themeColor(displayedAdherencePct === null ? 'rgba(248,241,232,0.15)' : TRACKER_ACCENT_SOFT),
-                  },
-                ]} />
-              </View>
-              {displayedAdherencePct === null && !overallAdherenceLoading && (
-                <Text style={styles.adherenceHint}>
-                  {trackingStartDate
-                    ? 'Log meals from your start date to see overall adherence'
-                    : 'Set a start date to track overall adherence'}
-                </Text>
-              )}
-              {displayedAdherencePct !== null && trackingStartDate && (
-                <Text style={styles.adherenceHint}>{overallLoggedDays}/{daysTracked} days logged since start</Text>
-              )}
-            </View>
           )}
 
           {false && (() => {
@@ -2976,60 +2618,6 @@ ${cookTimeInstruction}
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Tracking start date picker */}
-      <Modal visible={showStartDatePicker} transparent animationType="slide" onRequestClose={() => setShowStartDatePicker(false)}>
-        <View style={styles.datePickerOverlay}>
-          <View style={styles.datePickerSheet}>
-            <Text style={styles.datePickerTitle}>Tracking Start Date</Text>
-            <Text style={styles.datePickerSub}>When did you start following your diet plan?</Text>
-
-            <View style={styles.datePickerNav}>
-              <TouchableOpacity
-                style={styles.datePickerArrow}
-                onPress={() => {
-                  const d = new Date(pickerDate);
-                  d.setDate(d.getDate() - 1);
-                  setPickerDate(d.toISOString().slice(0, 10));
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="chevron-back" size={22} color={themeColor("#FFFFFF")} />
-              </TouchableOpacity>
-              <Text style={styles.datePickerDate}>
-                {new Date(pickerDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-              </Text>
-              <TouchableOpacity
-                style={styles.datePickerArrow}
-                onPress={() => {
-                  const d = new Date(pickerDate);
-                  d.setDate(d.getDate() + 1);
-                  const next = d.toISOString().slice(0, 10);
-                  if (next <= today) setPickerDate(next);
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="chevron-forward" size={22} color={themeColor("#FFFFFF")} />
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity
-              style={styles.datePickerSetBtn}
-              onPress={async () => {
-                await AsyncStorage.setItem(TRACKING_START_KEY, pickerDate);
-                setTrackingStartDate(pickerDate);
-                setShowStartDatePicker(false);
-              }}
-              activeOpacity={0.86}
-            >
-              <Text style={styles.datePickerSetBtnText}>Set Start Date</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.datePickerCancel} onPress={() => setShowStartDatePicker(false)} activeOpacity={0.7}>
-              <Text style={styles.datePickerCancelText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </PremiumScreen>
   );
 }
@@ -3348,201 +2936,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
-  // Diet adherence panel
-  adherencePanel: {
-    backgroundColor: 'rgba(248,241,232,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.12)',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 14,
-  },
-  adherenceTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  adherenceLabel: {
-    color: 'rgba(248,241,232,0.54)',
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 3,
-  },
-  adherencePct: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  daysBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(232,168,124,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(232,168,124,0.30)',
-    borderRadius: 12,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-  },
-  daysBtnText: {
-    color: '#E8A87C',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  adherenceTrack: {
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: 'rgba(248,241,232,0.10)',
-    overflow: 'hidden',
-  },
-  adherenceFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  adherenceHint: {
-    color: 'rgba(248,241,232,0.40)',
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: 8,
-    textAlign: 'center',
-  },
-
-  // Date picker modal
-  datePickerOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.60)',
-    justifyContent: 'flex-end',
-  },
-  datePickerSheet: {
-    backgroundColor: '#1A1410',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: 24,
-    paddingBottom: 40,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(248,241,232,0.12)',
-  },
-  datePickerTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  datePickerSub: {
-    color: 'rgba(248,241,232,0.50)',
-    fontSize: 13,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 28,
-    lineHeight: 20,
-  },
-  datePickerNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 28,
-  },
-  datePickerArrow: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: 'rgba(248,241,232,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  datePickerDate: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-    flex: 1,
-    textAlign: 'center',
-  },
-  datePickerSetBtn: {
-    backgroundColor: '#8F3A1F',
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  datePickerSetBtnText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  datePickerCancel: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  datePickerCancelText: {
-    color: 'rgba(248,241,232,0.45)',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-
-  quickActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  inlineLoadingCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: 14,
-    backgroundColor: 'rgba(232,168,124,0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(232,168,124,0.22)',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-  },
-  inlineLoadingText: {
-    color: 'rgba(248,241,232,0.70)',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  quickActionPrimary: {
-    flex: 1.4,
-    minHeight: 44,
-    borderRadius: 15,
-    backgroundColor: '#B6532B',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: { shadowColor: '#B6532B', shadowOpacity: 0.34, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
-      android: { elevation: 5 },
-    }),
-  },
-  quickActionPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
-  quickActionSecondary: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 15,
-    backgroundColor: 'rgba(248,241,232,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.12)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  quickActionSecondaryText: { color: '#F8F1E8', fontSize: 13, fontWeight: '800' },
-  quickActionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(248,241,232,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.12)',
-  },
-
   // Servings selector
   servingsRow: {
     flexDirection: 'row',
@@ -3573,23 +2966,6 @@ const styles = StyleSheet.create({
   servingsBtnText: { fontSize: 18, fontWeight: '700', color: ORANGE },
   servingsValue: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', minWidth: 24, textAlign: 'center' },
 
-  // Macro summary bar
-  // Macro rings
-  ringsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingHorizontal: 0,
-  },
-  ringsPanel: {
-    backgroundColor: 'rgba(248,241,232,0.06)',
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.10)',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    marginBottom: 12,
-  },
   // Calorie equation card
   calEqCard: {
     backgroundColor: 'rgba(13,11,9,0.46)',
