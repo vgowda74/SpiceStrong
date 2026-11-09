@@ -23,7 +23,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -326,11 +325,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.receiptButton} accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}>
-          <Ionicons name="receipt-outline" size={23} color={ORANGE} />
-          <Text style={styles.receiptText}>Add to Pantry by scanning receipt</Text>
-        </TouchableOpacity>
       </View>
 
         {/* Empty state */}
@@ -338,16 +332,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           <View style={styles.emptyWrap}>
             <Text style={styles.emptyEmoji}>🛒</Text>
             <Text style={styles.emptyTitle}>Pantry is empty</Text>
-            <Text style={styles.emptySub}>Scan a grocery receipt or add items manually</Text>
-            <TouchableOpacity
-              style={styles.emptyScanBtn}
-              onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}
-              activeOpacity={0.8}
-            >
-              <LinearGradient colors={['#A94724', '#742B17']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyScanGradient}>
-                <Text style={styles.emptyScanText}>🧾 Scan Receipt</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+            <Text style={styles.emptySub}>Add your pantry items above to get started.</Text>
           </View>
         )}
 
@@ -558,13 +543,10 @@ const styles = StyleSheet.create({
   selectionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: '#F7E5D7', borderBottomWidth: 1, borderBottomColor: BORDER },
   catSection: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' },
-  emptyScanText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 
   // Category sections
 
-  emptyScanGradient: { paddingVertical: 14, paddingHorizontal: 32, borderRadius: 16 },
 
-  emptyScanBtn: { marginTop: 20, borderRadius: 16, overflow: 'hidden' },
 
   emptySub: { fontSize: 14, color: '#776D64', textAlign: 'center' },
   emptyTitle: { fontSize: 22, fontWeight: '700', color: '#292520' },
@@ -578,8 +560,6 @@ const styles = StyleSheet.create({
   tabText: { color: '#776D64', fontSize: 15, fontWeight: '500' },
   activeTabText: { color: '#FFFFFF', fontWeight: '700' },
   addTitle: { color: '#776D64', fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  receiptButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: ORANGE, borderRadius: 14, padding: 14, marginTop: 12, minHeight: 70 },
-  receiptText: { flex: 1, textAlign: 'center', color: ORANGE, fontSize: 18, fontWeight: '700' },
   ingredientImage: { width: 36, height: 42 },
   container: { flex: 1, backgroundColor: '#FFFAF6' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
