@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * RecipeOverviewScreen.tsx — SpiceStrong
  * Shows a quick overview of a recipe when the user taps a recipe card,
@@ -33,7 +33,36 @@ const CARD_WHITE = '#FFFFFF';
 
 export default function RecipeOverviewScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const themedStyles = useThemedStyles(baseStyles);
+  const styles = theme === 'performance' ? {
+    ...themedStyles,
+    screen: [themedStyles.screen, lightStyles.screen],
+    overlay: [themedStyles.overlay, lightStyles.overlay],
+    loadingWrap: [themedStyles.loadingWrap, lightStyles.screen],
+    loadingText: [themedStyles.loadingText, lightStyles.text],
+    infoCard: [themedStyles.infoCard, lightStyles.infoCard],
+    recipeName: [themedStyles.recipeName, lightStyles.text],
+    sectionTitle: [themedStyles.sectionTitle, lightStyles.text],
+    description: [themedStyles.description, lightStyles.secondaryText],
+    ingredientName: [themedStyles.ingredientName, lightStyles.text],
+    ingredientRow: [themedStyles.ingredientRow, lightStyles.ingredientRow],
+    macroCard: [themedStyles.macroCard, lightStyles.macroCard],
+    macroCardTitle: [themedStyles.macroCardTitle, lightStyles.secondaryText],
+    macroCardValue: [themedStyles.macroCardValue, lightStyles.text],
+    macroCardProtein: [themedStyles.macroCardProtein, lightStyles.blueText],
+    macroCardLabel: [themedStyles.macroCardLabel, lightStyles.secondaryText],
+    macroCardDivider: [themedStyles.macroCardDivider, lightStyles.divider],
+    statBadge: [themedStyles.statBadge, lightStyles.statBadge],
+    statText: [themedStyles.statText, lightStyles.blueText],
+    backBtn: [themedStyles.backBtn, lightStyles.backBtn],
+    backText: [themedStyles.backText, lightStyles.backText],
+    bottomBar: [themedStyles.bottomBar, lightStyles.bottomBar],
+    backButton: [themedStyles.backButton, lightStyles.backButton],
+    backButtonText: [themedStyles.backButtonText, lightStyles.text],
+    startButton: [themedStyles.startButton, lightStyles.startButton],
+    startButtonText: [themedStyles.startButtonText, lightStyles.onPrimary],
+  } : themedStyles;
   const router = useRouter();
   const params = useLocalSearchParams<{
     recipeId: string;
@@ -488,3 +517,23 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
+// Explicit light surfaces avoid translating legacy light-card text into white.
+const lightStyles = StyleSheet.create({
+  screen: { backgroundColor: '#FFFFFF' },
+  overlay: { backgroundColor: 'transparent' },
+  infoCard: { backgroundColor: '#FFFFFF', shadowOpacity: 0.06 },
+  text: { color: '#172334' },
+  secondaryText: { color: '#526175' },
+  blueText: { color: '#1664D9' },
+  onPrimary: { color: '#FFFFFF' },
+  macroCard: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
+  divider: { backgroundColor: '#DCE4EF' },
+  ingredientRow: { borderBottomColor: '#E4E9F0' },
+  statBadge: { backgroundColor: '#EDF4FF' },
+  backBtn: { backgroundColor: 'rgba(255,255,255,0.94)', borderColor: '#D7E0EC' },
+  backText: { color: '#172334', textShadowColor: 'transparent', textShadowRadius: 0 },
+  bottomBar: { backgroundColor: '#FFFFFF', borderTopColor: '#DCE4EF' },
+  backButton: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
+  startButton: { backgroundColor: '#1664D9', shadowColor: '#1664D9', shadowOpacity: 0.16 },
+});
