@@ -298,7 +298,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           </View>
         </View>
       </View>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scroll, { paddingBottom: isSelecting ? 24 : insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
         <Text style={styles.addTitle}>Add your pantry item</Text>
@@ -332,17 +332,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           <Text style={styles.receiptText}>Add to Pantry by scanning receipt</Text>
         </TouchableOpacity>
       </View>
-      {/* Action bar — always visible when items selected */}
-      {selectedItems.size > 0 && (
-        <View style={styles.selectionBar}>
-          <TouchableOpacity style={styles.selectionAction} onPress={handleMoveSelectedToGrocery} activeOpacity={0.75}>
-            <Text style={styles.selectionActionText}>🛒 Move to Grocery</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.selectionAction, styles.selectionActionDanger]} onPress={handleDeleteSelected} activeOpacity={0.75}>
-            <Text style={styles.selectionActionDangerText}>🗑 Delete</Text>
-          </TouchableOpacity>
-        </View>
-      )}
 
         {/* Empty state */}
         {items.length === 0 && (
@@ -426,6 +415,24 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
 
       </ScrollView>
+
+      {isSelecting && (
+        <View style={[styles.selectionBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Text style={styles.selectionCount}>{selectedItems.size} selected</Text>
+          <View style={styles.selectionButtons}>
+            <TouchableOpacity style={styles.selectionAction} onPress={handleMoveSelectedToGrocery} activeOpacity={0.75}
+              accessibilityRole="button" accessibilityLabel="Move selected items to Grocery">
+              <Ionicons name="cart-outline" size={22} color="#FFFFFF" />
+              <Text style={styles.selectionActionText}>Move to Grocery</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.selectionAction, styles.selectionActionDanger]} onPress={handleDeleteSelected} activeOpacity={0.75}
+              accessibilityRole="button" accessibilityLabel="Delete selected pantry items">
+              <Ionicons name="trash-outline" size={22} color="#944028" />
+              <Text style={[styles.selectionActionText, styles.selectionActionDangerText]}>Delete</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       {/* Nutrition IQ Summary Modal */}
       <Modal visible={summaryVisible} transparent animationType="slide" onRequestClose={() => setSummaryVisible(false)}>
@@ -547,7 +554,8 @@ const styles = StyleSheet.create({
 
   itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.28)', marginTop: 2 },
 
-  selectionBar: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 10, gap: 10 },
+  selectionBar: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, gap: 10, backgroundColor: '#FFFAF6', borderTopWidth: 1, borderTopColor: BORDER },
+  selectionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: '#F7E5D7', borderBottomWidth: 1, borderBottomColor: BORDER },
   catSection: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   emptyScanText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
@@ -591,21 +599,29 @@ const styles = StyleSheet.create({
   addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: '#FFFFFF', marginBottom: 18 },
   scroll: { paddingHorizontal: 20, paddingTop: 10 },
   catLabel: { fontSize: 20, fontWeight: '700', color: '#292520', flex: 1, textAlign: 'center', paddingRight: 28 },
-  selectionCount: { fontSize: 13, fontWeight: '700', color: ORANGE, flex: 1 },
+  selectionCount: { fontSize: 13, fontWeight: '700', color: '#776D64' },
   selectionAction: {
-    backgroundColor: ACCENT_BG,
-    borderRadius: 8,
+    flexGrow: 1,
+    flexBasis: 180,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    backgroundColor: ORANGE,
+    borderRadius: 14,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 14,
     borderWidth: 1,
-    borderColor: ACCENT_BORDER,
+    borderColor: ORANGE,
   },
-  selectionActionText: { fontSize: 12, fontWeight: '700', color: ACCENT },
+  selectionActionText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', flexShrink: 1, textAlign: 'center' },
   selectionActionDanger: {
-    backgroundColor: 'rgba(248,241,232,0.08)',
-    borderColor: 'rgba(248,241,232,0.14)',
+    flexBasis: 110,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#944028',
   },
-  selectionActionDangerText: { fontSize: 12, fontWeight: '700', color: '#944028' },
+  selectionActionDangerText: { color: '#944028' },
   selectionCancel: { fontSize: 12, fontWeight: '600', color: '#776D64' },
 
   // Select checkbox
