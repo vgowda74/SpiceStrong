@@ -23,6 +23,10 @@ const strings = (value: unknown): string[] => Array.isArray(value) ? value.filte
 function checkCancelled(signal: AbortSignal) {
   if (signal.aborted) throw new Error('Import cancelled.');
 }
+function sourceImage(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  try { return normalizeRecipeUrl(value); } catch { return undefined; }
+}
 function cancellable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const cancel = () => reject(new Error('Import cancelled.'));
@@ -69,6 +73,10 @@ export async function importSocialRecipe(input: ImportInput): Promise<SocialReci
       }
       if (!data) throw new Error('The recipe service returned an empty response. Please retry.');
       return data;
+    } catch (error) {
+      checkCancelled(input.signal);
+      if (controller.signal.aborted) throw new Error('Reading the recipe took too long. Your link is kept; please try again or add its caption.');
+      throw error;
     } finally { clearTimeout(timeout); input.signal.removeEventListener('abort', cancel); }
   };
   input.onProgress('Reading the link, caption, and available transcript…');
@@ -96,7 +104,7 @@ export async function importSocialRecipe(input: ImportInput): Promise<SocialReci
   if (!Number.isFinite(sourceServings) || sourceServings <= 0 || sourceServings > 100) {
     throw new Error('The source does not specify servings. Enter the original number of servings and try again.');
   }
-  if (raw.ingredients.some((i: any) => typeof i.name !== 'string' || !i.name.trim() || i.quantity_missing
+  if (raw.ingredients.some((i: any) => !i || typeof i.name !== 'string' || !i.name.trim() || i.quantity_missing
     || !Number.isFinite(Number(i.amount)) || Number(i.amount) <= 0)) {
     throw new Error('Some ingredient amounts are missing. Add their exact measurements in the caption field, then retry.');
   }
@@ -121,7 +129,7 @@ Keep source step order; merge or split only for readable cooking actions, withou
   const normalized = JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim());
   const protein = PROTEINS.find(p => p.id === normalized.proteinId);
   if (!protein || !Array.isArray(normalized.steps) || !normalized.steps.length
-    || normalized.steps.some((s: any) => typeof s.title !== 'string' || typeof s.description !== 'string' || !s.description.trim())) {
+    || normalized.steps.some((s: any) => !s || typeof s.title !== 'string' || typeof s.description !== 'string' || !s.description.trim())) {
     throw new Error('The imported cooking steps could not be verified. Please add the original directions and retry.');
   }
   const warnings = [...strings(result.extraction?.warnings)];
@@ -138,6 +146,7 @@ Keep source step order; merge or split only for readable cooking actions, withou
     chefTip: '', createdAt: Date.now(), mealType: input.mealType, source: 'user', status: 'ready',
     timeMinutes: Number.isFinite(raw.duration_mins) && raw.duration_mins > 0 ? raw.duration_mins : undefined,
     sourceUrl: url, sourceLabel: typeof result.source?.label === 'string' ? result.source.label : 'Social media import',
+    sourceImageUrl: sourceImage(raw.image_url),
     sourceServings, importWarnings: warnings,
   };
   input.onProgress('Checking nutrition and SpiceStrong recipe criteria…');
@@ -166,6 +175,7 @@ Keep source step order; merge or split only for readable cooking actions, withou
     checkCancelled(input.signal);
     recipe.reviewResult = review;
     const issues = [...new Set([...criteria, ...review.issues])];
+    if (!review.approved && review.issues.length === 0) issues.push(`Recipe quality review did not approve this recipe (score: ${review.score}/100).`);
     if (!n) issues.push('Nutrition could not be calculated, so certification cannot be verified.');
     if (result.extraction?.approximate || raw.approximate) issues.push('Estimated source details prevent certification.');
     certification = { status: !n ? 'unverified' : review.approved && issues.length === 0 ? 'certified' : 'not_certified',

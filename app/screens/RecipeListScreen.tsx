@@ -621,7 +621,7 @@ export default function RecipeListScreen() {
     // AI recipes: AI-generated → Supabase Storage → emoji
     const cardImage = isNativeRecipe
       ? (supabaseHeroUri ? { uri: supabaseHeroUri } : builtInImage)
-      : (aiDishUri ? { uri: aiDishUri } : supabaseHeroUri ? { uri: supabaseHeroUri } : undefined);
+      : (aiDishUri ? { uri: aiDishUri } : supabaseHeroUri ? { uri: supabaseHeroUri } : item.sourceImageUrl ? { uri: item.sourceImageUrl } : undefined);
     const cardIndex = listData.findIndex((recipe) => recipe.id === item.id);
     // All nutrition displayed as PER SERVING using getCompletionStats
     const stats = getCompletionStats(item, '2-3 servings');

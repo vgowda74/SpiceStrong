@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platfo
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/RecipeCreationHeader';
 import { importSocialRecipe, normalizeRecipeUrl, type SocialRecipeDraft } from '@/services/socialRecipeImportService';
 import { checkLimit, recordUsage } from '@/services/subscriptionService';
@@ -79,6 +80,10 @@ export default function SocialRecipeImportScreen() {
     <Text style={[styles.heading, { color: color.text }]}>{CERTIFICATION_LABEL[draft.certification.status]}</Text>
     <Text style={[styles.body, { color: color.secondary }]}>This checks SpiceStrong’s protein, calorie, ingredient, cooking-step, and recipe-quality rules. Nutrition is an estimate.</Text>
     {draft.certification.issues.map((issue, i) => <Text key={i} style={[styles.body, { color: color.secondary }]}>• {issue}</Text>)}
+    {!!draft.recipe.reviewResult?.suggestions.length && <>
+      <Text style={[styles.label, { color: color.text }]}>Suggested improvements</Text>
+      {draft.recipe.reviewResult.suggestions.map((suggestion, i) => <Text key={i} style={[styles.body, { color: color.secondary }]}>• {suggestion}</Text>)}
+    </>}
     {draft.warnings.length > 0 && <Text style={[styles.body, { color: color.secondary }]}>{draft.warnings.join('\n')}</Text>}
     <Text style={[styles.body, { color: color.secondary }]}>You can save this recipe privately even if it is not certified, or discard it.</Text>
   </>;
@@ -106,6 +111,7 @@ export default function SocialRecipeImportScreen() {
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
         </> : <>
           <View style={[styles.statusCard, { backgroundColor: color.card, borderColor: color.border }]}>{decisionBody}</View>
+          {draft.recipe.sourceImageUrl && <Image source={{ uri: draft.recipe.sourceImageUrl }} style={styles.recipeImage} contentFit="cover" accessibilityLabel={draft.recipe.name} />}
           <Text style={[styles.heading, { color: color.text }]}>{draft.recipe.name}</Text>
           <Text style={[styles.body, { color: color.secondary }]}>{draft.recipe.description}</Text>
           <Text selectable style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel} · {draft.recipe.sourceUrl}</Text>
@@ -142,6 +148,7 @@ const styles = StyleSheet.create({
   secondaryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10 },
   progress: { padding: 20, borderWidth: 1, borderRadius: 18, gap: 12 },
   statusCard: { padding: 20, borderWidth: 1, borderRadius: 20, gap: 12 }, step: { gap: 8, paddingBottom: 12 },
+  recipeImage: { width: '100%', height: 200, borderRadius: 20 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   modal: { maxHeight: '85%', borderRadius: 24, padding: 20 }, decisionContent: { gap: 12, paddingBottom: 20 },
 });

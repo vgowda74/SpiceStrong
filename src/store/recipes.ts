@@ -76,6 +76,7 @@ export interface SavedRecipe {
   /** Attribution and review retained for private social-media imports. */
   sourceUrl?: string;
   sourceLabel?: string;
+  sourceImageUrl?: string;
   sourceServings?: number;
   importWarnings?: string[];
   certification?: {

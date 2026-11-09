@@ -135,7 +135,7 @@ export default function RecipeOverviewScreen() {
   const gradient: readonly [string, string] = (recipe as BuiltInRecipe).gradient ?? ['#8B4513', '#5D2E0C'];
   const builtInImage = getRecipeCardImage(recipe.id);
   // Image fallback: Supabase/AI URI → built-in static → null (emoji)
-  const cardImage = heroImageUri ? { uri: heroImageUri } : builtInImage;
+  const cardImage = heroImageUri ? { uri: heroImageUri } : recipe.sourceImageUrl ? { uri: recipe.sourceImageUrl } : builtInImage;
   const stepsCount = recipe.steps?.length ?? 0;
   const hasNutrition = stats.calories > 0;
 
