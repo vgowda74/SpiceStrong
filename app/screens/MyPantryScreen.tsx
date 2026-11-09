@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
   Alert,
+  Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -32,26 +34,28 @@ import {
   addToGroceryList,
   type PantryItem,
 } from '../../services/pantryService';
-import { getIngredientEmoji } from '../../src/data/ingredientEmojis';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { getIngredientImage } from '../../src/data/ingredientImages';
 import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
 import PaywallModal from '../../components/PaywallModal';
-import { PremiumScreen } from '../../components/PremiumScreen';
 import { getIngredientInfo } from '../../services/ingredientInfoService';
 import { trackEvent } from '../../services/analyticsService';
 import { getDietPreference, isNonVegIngredientName, type DietPreference } from '../../src/utils/dietPreference';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-const ORANGE = '#8F3A1F';
-const ACCENT = '#E8A87C';
+const ORANGE = '#B64213';
+const ACCENT = '#A43E18';
 const ACCENT_BG = 'rgba(232,168,124,0.12)';
 const ACCENT_BORDER = 'rgba(232,168,124,0.28)';
-const SURFACE = 'rgba(248,241,232,0.08)';
-const BORDER = 'rgba(248,241,232,0.12)';
+const SURFACE = '#FFFFFF';
+const BORDER = '#DED6CF';
 const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 type Category = PantryItem['category'];
-const CATEGORY_ORDER: Category[] = ['PROTEIN', 'VEGETABLE', 'FRUIT', 'DAIRY', 'GRAIN', 'CONDIMENT', 'SPICE', 'PANTRY'];
-const CATEGORY_CONFIG: Record<Category, { label: string; color: string }> = {
+type DisplayCategory = Category | 'BEVERAGE';
+const CATEGORY_ORDER: DisplayCategory[] = ['BEVERAGE', 'DAIRY', 'PROTEIN', 'VEGETABLE', 'FRUIT', 'GRAIN', 'CONDIMENT', 'SPICE', 'PANTRY'];
+const CATEGORY_CONFIG: Record<DisplayCategory, { label: string; color: string }> = {
+  BEVERAGE: { label: 'Beverages', color: ACCENT },
   PROTEIN: { label: 'Proteins', color: ACCENT },
   VEGETABLE: { label: 'Vegetables', color: ACCENT },
   FRUIT: { label: 'Fruits', color: ACCENT },
@@ -292,41 +296,47 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     Alert.alert('Moved! 🛒', 'Selected items moved to your grocery list.');
   };
 
+  // Display groups do not change the saved inventory category.
+  const displayCategory = (item: PantryItem): DisplayCategory => {
+    if (/\b(water|tea|coffee|juice)\b/i.test(item.name)) return 'BEVERAGE';
+    if (/\b(paneer|yogurt|yoghurt|milk|butter|cream|cheese|curd|ghee)\b/i.test(item.name)) return 'DAIRY';
+    return item.category;
+  };
+
   // Group by category
   const grouped = CATEGORY_ORDER.reduce<Record<string, PantryItem[]>>((acc, cat) => {
-    const catItems = items.filter((i) => i.category === cat);
+    const catItems = items.filter((i) => displayCategory(i) === cat);
     if (catItems.length > 0) acc[cat] = catItems;
     return acc;
   }, {});
 
   return (
-    <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
+    <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Go back" accessibilityRole="button">
+          <Ionicons name="chevron-back" size={26} color="#292520" />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.headerTitle}>My Pantry</Text>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          <TouchableOpacity style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: false }}
+            onPress={() => router.navigate('/screens/GroceryListScreen')}>
+            <Text style={styles.tabText}>Shopping List</Text>
+          </TouchableOpacity>
+          <View style={[styles.tab, styles.activeTab]} accessibilityRole="tab" accessibilityState={{ selected: true }}>
+            <Text style={[styles.tabText, styles.activeTabText]}>Pantry</Text>
+          </View>
         </View>
-        <TouchableOpacity
-          style={styles.scanBtn}
-          onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.scanBtnText}>🧾 Scan Receipt</Text>
-        </TouchableOpacity>
       </View>
-
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
+        <Text style={styles.addTitle}>Add your pantry item</Text>
         <View style={styles.addRow}>
           <TextInput
             style={styles.addNameInput}
             value={addName}
             onChangeText={setAddName}
-            placeholder="Add item..."
-            placeholderTextColor="rgba(255,255,255,0.30)"
+            placeholder="Item name" accessibilityLabel="Pantry item name"
+            placeholderTextColor="#81786F"
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
@@ -334,17 +344,22 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             style={styles.addQtyInput}
             value={addQty}
             onChangeText={setAddQty}
-            placeholder="Qty"
-            placeholderTextColor="rgba(255,255,255,0.20)"
+            placeholder="Qty" accessibilityLabel="Quantity and unit"
+            placeholderTextColor="#81786F"
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
-          <TouchableOpacity style={styles.addBtn} onPress={handleAdd} activeOpacity={0.8}>
-            <Text style={styles.addBtnText}>+</Text>
+          <TouchableOpacity style={[styles.addBtn, !addName.trim() && { opacity: 0.5 }]} disabled={!addName.trim()} accessibilityLabel="Add pantry item" accessibilityRole="button" onPress={handleAdd} activeOpacity={0.8}>
+            <Ionicons name="add" size={28} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-      </View>
 
+        <TouchableOpacity style={styles.receiptButton} accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}>
+          <Ionicons name="receipt-outline" size={23} color={ORANGE} />
+          <Text style={styles.receiptText}>Add to Pantry by scanning receipt</Text>
+        </TouchableOpacity>
+      </View>
       {/* Action bar — always visible when items selected */}
       {selectedItems.size > 0 && (
         <View style={styles.selectionBar}>
@@ -357,23 +372,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         </View>
       )}
 
-      {/* Nutrition IQ button */}
-      {items.length > 0 && (
-        <TouchableOpacity style={styles.nutritionIQBtn} onPress={handleNutritionIQ} activeOpacity={0.8}>
-          <Text style={styles.nutritionIQEmoji}>🧠</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
-            <Text style={styles.nutritionIQSub}>Tap for a health report of your pantry</Text>
-          </View>
-          <Text style={styles.nutritionIQArrow}>›</Text>
-        </TouchableOpacity>
-      )}
-
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="on-drag"
-      >
         {/* Empty state */}
         {items.length === 0 && (
           <View style={styles.emptyWrap}>
@@ -394,7 +392,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
         {/* Grouped items */}
         {Object.entries(grouped).map(([cat, catItems]) => {
-          const config = CATEGORY_CONFIG[cat as Category];
+          const config = CATEGORY_CONFIG[cat as DisplayCategory];
           const allSelected = catItems.every((i) => selectedItems.has(i.name));
           const toggleAll = () => {
             setSelectedItems((prev) => {
@@ -409,7 +407,12 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           };
           return (
             <View key={cat} style={styles.catSection}>
-              <TouchableOpacity style={styles.catHeader} onPress={toggleAll} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.catHeader} onPress={toggleAll} activeOpacity={0.7}
+                accessibilityRole="checkbox" accessibilityLabel={'Select all ' + config.label}
+                accessibilityState={{ checked: allSelected ? true : catItems.some(item => selectedItems.has(item.name)) ? 'mixed' : false }}>
+                <View style={[styles.selectBox, allSelected && styles.selectBoxOn]}>
+                  {allSelected && <Ionicons name="checkmark" size={19} color="#FFFFFF" />}
+                </View>
                 <Text style={styles.catLabel}>{config.label}</Text>
               </TouchableOpacity>
               {catItems.map((item) => {
@@ -420,7 +423,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                   style={[styles.itemCard, isSelected && styles.itemCardSelected]}
                 >
                   <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-                    <Text style={styles.itemIconText}>{getIngredientEmoji(item.name, cat)}</Text>
+                    {getIngredientImage(item.name) ? (
+                      <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" />
+                    ) : <Ionicons name="nutrition-outline" size={28} color={ORANGE} />}
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.itemLeft} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
                     <Text style={styles.itemName}>{item.name}</Text>
@@ -429,13 +434,12 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                         <Text style={styles.itemStateText}>{item.state}</Text>
                       </View>
                     )}
-                    <Text style={styles.itemHint}>Tap text to edit</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
                     <Text style={styles.itemQty}>{item.quantity}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.selectBox, styles.itemSelectBox, isSelected && styles.selectBoxOn]} onPress={() => toggleSelect(item.name)} activeOpacity={0.7}>
-                    {isSelected && <Text style={styles.selectCheck}>✓</Text>}
+                  <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={'Select ' + item.name} accessibilityState={{ checked: isSelected }} hitSlop={10} style={[styles.selectBox, styles.itemSelectBox, isSelected && styles.selectBoxOn]} onPress={() => toggleSelect(item.name)} activeOpacity={0.7}>
+                    {isSelected && <Ionicons name="checkmark" size={19} color="#FFFFFF" />}
                   </TouchableOpacity>
                 </View>
                 );
@@ -443,6 +447,19 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             </View>
           );
         })}
+      {/* Nutrition IQ button */}
+      {items.length > 0 && (
+        <TouchableOpacity style={styles.nutritionIQBtn} onPress={handleNutritionIQ} activeOpacity={0.8}>
+          <Text style={styles.nutritionIQEmoji}>🧠</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
+            <Text style={styles.nutritionIQSub}>Tap for a health report of your pantry</Text>
+          </View>
+          <Text style={styles.nutritionIQArrow}>›</Text>
+        </TouchableOpacity>
+      )}
+
+
       </ScrollView>
 
       {/* Nutrition IQ Summary Modal */}
@@ -508,14 +525,14 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 onChangeText={setEditName}
                 autoFocus
                 placeholder="Item name"
-                placeholderTextColor="rgba(255,255,255,0.28)"
+                placeholderTextColor="#81786F"
               />
               <TextInput
                 style={styles.editInput}
                 value={editQty}
                 onChangeText={setEditQty}
                 placeholder="Quantity"
-                placeholderTextColor="rgba(255,255,255,0.28)"
+                placeholderTextColor="#81786F"
               />
               <View style={styles.editActions}>
                 <TouchableOpacity style={styles.editCancelBtn} onPress={() => setEditingItem(null)} activeOpacity={0.8}>
@@ -531,35 +548,69 @@ Keep it under 250 words. Be specific to THEIR items.` }],
       </Modal>
 
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); /* TODO: IAP */ }} />
-    </PremiumScreen>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  backBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(13,11,9,0.54)',
+  editQtyInput: {
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    width: 80,
+    textAlign: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.32)',
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOpacity: 0.32, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-      android: { elevation: 6 },
-    }),
+    borderColor: ORANGE,
   },
+
+  // Add footer
+
+  editQtyRow: { flexDirection: 'row', alignItems: 'center' },
+
+  itemStateBadge: {
+    backgroundColor: 'rgba(143,58,31,0.15)',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+
+  itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.28)', marginTop: 2 },
+
+  selectionBar: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 10, gap: 10 },
+  catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: '#F7E5D7', borderBottomWidth: 1, borderBottomColor: BORDER },
+  catSection: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  emptyScanText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+
+  // Category sections
+
+  emptyScanGradient: { paddingVertical: 14, paddingHorizontal: 32, borderRadius: 16 },
+
+  emptyScanBtn: { marginTop: 20, borderRadius: 16, overflow: 'hidden' },
+
+  emptySub: { fontSize: 14, color: '#776D64', textAlign: 'center' },
+  emptyTitle: { fontSize: 22, fontWeight: '700', color: '#292520' },
+  emptyEmoji: { fontSize: 64 },
+
+  emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
+
+  tabs: { flex: 1, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: '#FFFFFF' },
+  tab: { flex: 1, minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 11 },
+  activeTab: { backgroundColor: ORANGE },
+  tabText: { color: '#776D64', fontSize: 15, fontWeight: '500' },
+  activeTabText: { color: '#FFFFFF', fontWeight: '700' },
+  addTitle: { color: '#776D64', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  receiptButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: ORANGE, borderRadius: 14, padding: 14, marginTop: 12, minHeight: 70 },
+  receiptText: { flex: 1, textAlign: 'center', color: ORANGE, fontSize: 18, fontWeight: '700' },
+  ingredientImage: { width: 36, height: 42 },
+  container: { flex: 1, backgroundColor: '#FFFAF6' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
+  backBtn: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
   scanBtn: {
@@ -572,44 +623,9 @@ const styles = StyleSheet.create({
   },
   scanBtnText: { fontSize: 13, fontWeight: '700', color: ORANGE },
 
-  addTopBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  scroll: { paddingHorizontal: 20, paddingTop: 16 },
-
-  // Empty state
-  emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
-  emptyEmoji: { fontSize: 64 },
-  emptyTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  emptySub: { fontSize: 14, color: 'rgba(255,255,255,0.50)' },
-  emptyScanBtn: { marginTop: 20, borderRadius: 16, overflow: 'hidden' },
-  emptyScanGradient: { paddingVertical: 14, paddingHorizontal: 32, borderRadius: 16 },
-  emptyScanText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-
-  // Category sections
-  catSection: { marginBottom: 20 },
-  catHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
-  },
-  catLabel: { fontSize: 14, fontWeight: '800', color: '#FFFFFF', flex: 1 },
-
-  // Selection bar
-  selectionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: 'rgba(143,58,31,0.10)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(143,58,31,0.20)',
-    gap: 10,
-  },
+  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: '#FFFFFF', marginBottom: 18 },
+  scroll: { paddingHorizontal: 20, paddingTop: 10 },
+  catLabel: { fontSize: 20, fontWeight: '700', color: '#292520', flex: 1, textAlign: 'center', paddingRight: 28 },
   selectionCount: { fontSize: 13, fontWeight: '700', color: ORANGE, flex: 1 },
   selectionAction: {
     backgroundColor: ACCENT_BG,
@@ -624,19 +640,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderColor: 'rgba(248,241,232,0.14)',
   },
-  selectionActionDangerText: { fontSize: 12, fontWeight: '700', color: 'rgba(248,241,232,0.72)' },
-  selectionCancel: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.40)' },
+  selectionActionDangerText: { fontSize: 12, fontWeight: '700', color: '#944028' },
+  selectionCancel: { fontSize: 12, fontWeight: '600', color: '#776D64' },
 
   // Select checkbox
-  selectBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  selectBox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: '#CFC5BC', alignItems: 'center', justifyContent: 'center' },
   selectBoxOn: { backgroundColor: ORANGE, borderColor: ORANGE },
   selectCheck: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   itemSelectBox: { marginLeft: 10 },
@@ -646,58 +654,13 @@ const styles = StyleSheet.create({
     borderColor: ORANGE,
     backgroundColor: 'rgba(143,58,31,0.08)',
   },
-  itemCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  itemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-  },
+  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEE8E2', backgroundColor: '#FFFFFF' },
+  itemIcon: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   itemIconText: { fontSize: 18 },
   itemLeft: { flex: 1 },
-  itemName: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 2 },
-  itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.28)', marginTop: 2 },
-  itemStateBadge: {
-    backgroundColor: 'rgba(143,58,31,0.15)',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    alignSelf: 'flex-start',
-    marginTop: 2,
-  },
+  itemName: { fontSize: 16, fontWeight: '500', color: '#292520', marginBottom: 2, textTransform: 'capitalize' },
   itemStateText: { fontSize: 10, fontWeight: '700', color: ORANGE, textTransform: 'uppercase' },
-  itemQty: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.50)', marginLeft: 8 },
-
-  // Edit quantity
-  editQtyRow: { flexDirection: 'row', alignItems: 'center' },
-  editQtyInput: {
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-    width: 80,
-    textAlign: 'center',
-    borderWidth: 1,
-    borderColor: ORANGE,
-  },
+  itemQty: { fontSize: 14, fontWeight: '700', color: ORANGE, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
 
   // Add footer
   addFooter: {
@@ -716,36 +679,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  addNameInput: {
-    flex: 2,
-    backgroundColor: SURFACE,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-  },
-  addQtyInput: {
-    flex: 1,
-    backgroundColor: SURFACE,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  addBtn: {
-    width: 46,
-    backgroundColor: ORANGE,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  addNameInput: { flex: 1, minWidth: 0, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: '#292520', fontSize: 16 },
+  addQtyInput: { width: 70, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: '#292520', fontSize: 16, textAlign: 'center' },
+  addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   addBtnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
   addCatScroll: { maxHeight: 34 },
   addCatChip: {
@@ -760,7 +696,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.10)',
   },
   addCatEmoji: { fontSize: 12 },
-  addCatText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.40)' },
+  addCatText: { fontSize: 10, fontWeight: '700', color: '#776D64' },
 
   // Nutrition IQ button
   nutritionIQBtn: {
@@ -778,7 +714,7 @@ const styles = StyleSheet.create({
   },
   nutritionIQEmoji: { fontSize: 28 },
   nutritionIQTitle: { fontSize: 15, fontWeight: '800', color: ACCENT },
-  nutritionIQSub: { fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 1 },
+  nutritionIQSub: { fontSize: 11, color: '#776D64', marginTop: 1 },
   nutritionIQArrow: { fontSize: 24, color: 'rgba(232,168,124,0.50)', fontWeight: '300' },
 
   // Modals
@@ -788,7 +724,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: '#FFFAF6',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '75%',
@@ -804,12 +740,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  modalClose: { fontSize: 18, color: 'rgba(255,255,255,0.50)', fontWeight: '600' },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#292520', fontFamily: PLAYFAIR },
+  modalClose: { fontSize: 18, color: '#776D64', fontWeight: '600' },
   modalLoading: { alignItems: 'center', paddingVertical: 50, gap: 16 },
-  modalLoadingText: { fontSize: 14, color: 'rgba(255,255,255,0.45)' },
+  modalLoadingText: { fontSize: 14, color: '#776D64' },
   modalScroll: { paddingHorizontal: 20, paddingTop: 16 },
-  modalBody: { fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
+  modalBody: { fontSize: 15, color: '#292520', lineHeight: 24 },
   editModalBody: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 12 },
   editModalOverlay: {
     justifyContent: 'flex-start',
@@ -831,7 +767,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: '#FFFFFF',
+    color: '#292520',
     fontSize: 15,
   },
   editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
@@ -849,6 +785,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: ORANGE,
   },
-  editCancelText: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '700' },
+  editCancelText: { color: '#776D64', fontSize: 14, fontWeight: '700' },
   editSaveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 });

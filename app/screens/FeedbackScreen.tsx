@@ -136,7 +136,7 @@ export default function FeedbackScreen() {
       [
         {
           text: 'Got it!',
-          onPress: () => router.replace('/screens/ProteinSelectionScreen'),
+          onPress: () => router.dismissTo('/screens/ProteinSelectionScreen'),
         },
       ]
     );
