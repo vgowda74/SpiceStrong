@@ -95,7 +95,17 @@ export default function SocialRecipeImportScreen() {
         {!draft ? <>
           <Text style={[styles.heading, { color: color.text }]}>Found something worth cooking?</Text>
           <Text style={[styles.body, { color: color.secondary }]}>Paste a public Facebook, YouTube, TikTok, Instagram, or recipe website link. Private posts may need the recipe caption.</Text>
-          <View style={styles.platforms}>{(['logo-facebook', 'logo-youtube', 'logo-tiktok', 'logo-instagram', 'globe-outline'] as const).map(icon => <Ionicons key={icon} name={icon} size={24} color={color.secondary} />)}</View>
+          <View style={styles.platforms}>
+            <Ionicons name="logo-facebook" size={24} color="#1877F2" accessibilityLabel="Facebook" />
+            <Ionicons name="logo-youtube" size={24} color="#FF0000" accessibilityLabel="YouTube" />
+            <View style={styles.tiktokLogo} accessible accessibilityLabel="TikTok">
+              <Ionicons name="logo-tiktok" size={24} color="#25F4EE" style={styles.tiktokCyan} />
+              <Ionicons name="logo-tiktok" size={24} color="#FE2C55" style={styles.tiktokPink} />
+              <Ionicons name="logo-tiktok" size={24} color={color.text} />
+            </View>
+            <Ionicons name="logo-instagram" size={24} color="#C13584" accessibilityLabel="Instagram" />
+            <Ionicons name="globe-outline" size={24} color={color.primary} accessibilityLabel="Recipe websites" />
+          </View>
           <Text style={[styles.label, { color: color.text }]}>Recipe link</Text>
           <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="https://…" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
           <Text style={[styles.label, { color: color.text }]}>Meal type</Text>
@@ -139,7 +149,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { padding: 20, gap: 14, paddingBottom: 40 },
   heading: { fontSize: 23, fontWeight: '700', lineHeight: 30 }, body: { fontSize: 14, lineHeight: 22 },
   small: { fontSize: 12, lineHeight: 19 }, label: { fontSize: 15, fontWeight: '700', marginTop: 6 },
-  platforms: { flexDirection: 'row', gap: 22, paddingVertical: 8 },
+  platforms: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingVertical: 8 },
+  tiktokLogo: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  tiktokCyan: { position: 'absolute', left: 0, top: 0 },
+  tiktokPink: { position: 'absolute', left: 4, top: 4 },
   input: { borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 15, minHeight: 50 },
   caption: { minHeight: 120, textAlignVertical: 'top' }, choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
