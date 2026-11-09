@@ -25,6 +25,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Premium } from '@/src/theme/premium';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -47,12 +48,12 @@ import { trackEvent } from '../../services/analyticsService';
 import { getDietPreference, isNonVegIngredientName, type DietPreference } from '../../src/utils/dietPreference';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-const ORANGE = '#B64213';
-const ACCENT = '#A43E18';
+const ORANGE = Premium.color.spice;
+const ACCENT = Premium.color.creamMuted;
 const ACCENT_BG = 'rgba(232,168,124,0.12)';
 const ACCENT_BORDER = 'rgba(232,168,124,0.28)';
-const SURFACE = '#FFFFFF';
-const BORDER = '#DED6CF';
+const SURFACE = Premium.color.surface;
+const BORDER = Premium.color.line;
 const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 export default function GroceryListScreen() {
@@ -267,7 +268,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
-          <Ionicons name="chevron-back" size={26} color="#292520" />
+          <Ionicons name="chevron-back" size={26} color={Premium.color.cream} />
         </TouchableOpacity>
         <View style={styles.tabs} accessibilityRole="tablist">
           <View style={[styles.tab, styles.activeTab]} accessibilityRole="tab" accessibilityState={{ selected: true }}>
@@ -288,7 +289,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             value={addName}
             onChangeText={setAddName}
             placeholder="Item name" accessibilityLabel="Shopping item name"
-            placeholderTextColor="#81786F"
+            placeholderTextColor={Premium.color.muted}
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
@@ -297,17 +298,17 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             value={addQty}
             onChangeText={setAddQty}
             placeholder="Qty" accessibilityLabel="Quantity and unit"
-            placeholderTextColor="#81786F"
+            placeholderTextColor={Premium.color.muted}
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
           <TouchableOpacity style={[styles.addBtn, !addName.trim() && { opacity: 0.5 }]} disabled={!addName.trim()} accessibilityRole="button" accessibilityLabel="Add shopping item" onPress={handleAdd} activeOpacity={0.8}>
-            <Ionicons name="add" size={28} color="#FFFFFF" />
+            <Ionicons name="add" size={28} color={Premium.color.cream} />
           </TouchableOpacity>
         </View>
       </View>
       <TouchableOpacity style={styles.shareAction} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share shopping list">
-        <Ionicons name="share-outline" size={20} color={ORANGE} /><Text style={styles.shareBtnText}>Share list</Text>
+        <Ionicons name="share-outline" size={20} color={ACCENT} /><Text style={styles.shareBtnText}>Share list</Text>
       </TouchableOpacity>
         {/* Empty state */}
         {items.length === 0 && (
@@ -332,7 +333,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 style={styles.itemCard}
               >
                 <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ORANGE} />}
+                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ACCENT} />}
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
                   <Text style={styles.itemName}>{item.name}</Text>
@@ -364,7 +365,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 style={[styles.itemCard, styles.itemCardDone]}
               >
                 <TouchableOpacity style={[styles.itemIcon, { opacity: 0.4 }]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ORANGE} />}
+                  {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ACCENT} />}
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
                   <Text style={[styles.itemName, styles.itemNameDone]}>{item.name}</Text>
@@ -373,7 +374,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                   <Text style={[styles.itemQty, styles.itemQtyDone]}>{item.quantity}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: true }} accessibilityLabel={'Mark ' + item.name + ' to buy'} hitSlop={10} style={[styles.checkbox, styles.checkboxDone]} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
-                  <Ionicons name="checkmark" size={19} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={19} color={Premium.color.cream} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -509,14 +510,14 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 onChangeText={setEditName}
                 autoFocus
                 placeholder="Item name"
-                placeholderTextColor="#81786F"
+                placeholderTextColor={Premium.color.muted}
               />
               <TextInput
                 style={styles.editInput}
                 value={editQty}
                 onChangeText={setEditQty}
                 placeholder="Quantity"
-                placeholderTextColor="#81786F"
+                placeholderTextColor={Premium.color.muted}
               />
               <View style={styles.editActions}>
                 <TouchableOpacity style={styles.editCancelBtn} onPress={() => setEditingItemName(null)} activeOpacity={0.8}>
@@ -543,23 +544,23 @@ const styles = StyleSheet.create({
 
 
 
-  addTitle: { color: '#776D64', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  addTitle: { color: Premium.color.creamMuted, fontSize: 16, fontWeight: '700', marginBottom: 12 },
 
-  activeTabText: { color: '#FFFFFF', fontWeight: '700' },
+  activeTabText: { color: Premium.color.cream, fontWeight: '700' },
 
-  tabText: { color: '#776D64', fontSize: 15, fontWeight: '500' },
+  tabText: { color: Premium.color.creamMuted, fontSize: 15, fontWeight: '500' },
 
   activeTab: { backgroundColor: ORANGE },
 
   tab: { flex: 1, minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 11 },
 
-  tabs: { flex: 1, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: '#FFFFFF' },
+  tabs: { flex: 1, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
 
-  container: { flex: 1, backgroundColor: '#FFFAF6' },
+  container: { flex: 1, backgroundColor: Premium.color.ink },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
   backBtn: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontSize: 28, lineHeight: 30, color: Premium.color.cream, fontWeight: '900' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: Premium.color.cream, fontFamily: PLAYFAIR },
   shareBtn: {
     backgroundColor: ACCENT_BG,
     borderRadius: 10,
@@ -570,41 +571,41 @@ const styles = StyleSheet.create({
   },
   shareBtnText: { fontSize: 13, fontWeight: '700', color: ACCENT },
 
-  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: '#FFFFFF', marginBottom: 18 },
+  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: SURFACE, marginBottom: 18 },
   scroll: { paddingHorizontal: 20, paddingTop: 10 },
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyEmoji: { fontSize: 64 },
-  emptyTitle: { fontSize: 22, fontWeight: '700', color: '#292520' },
-  emptySub: { fontSize: 14, color: '#776D64', textAlign: 'center' },
-  section: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' },
-  sectionLabel: { flex: 1, fontSize: 20, fontWeight: '700', color: '#292520', textAlign: 'center' },
-  doneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: '#F7E5D7', borderBottomWidth: 1, borderBottomColor: BORDER },
-  sectionLabelDone: { fontSize: 20, fontWeight: '700', color: '#292520' },
-  clearBtn: { fontSize: 13, fontWeight: '600', color: ORANGE },
-  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEE8E2', backgroundColor: '#FFFFFF' },
+  emptyTitle: { fontSize: 22, fontWeight: '700', color: Premium.color.cream },
+  emptySub: { fontSize: 14, color: Premium.color.creamMuted, textAlign: 'center' },
+  section: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: SURFACE },
+  sectionLabel: { flex: 1, fontSize: 20, fontWeight: '700', color: Premium.color.cream, textAlign: 'center' },
+  doneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: Premium.color.surface2, borderBottomWidth: 1, borderBottomColor: BORDER },
+  sectionLabelDone: { fontSize: 20, fontWeight: '700', color: Premium.color.cream },
+  clearBtn: { fontSize: 13, fontWeight: '600', color: ACCENT },
+  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER, backgroundColor: SURFACE },
   itemCardDone: {
     backgroundColor: 'rgba(248,241,232,0.04)',
     borderColor: 'rgba(248,241,232,0.08)',
   },
-  checkbox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: '#CFC5BC', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+  checkbox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: Premium.color.lineStrong, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
   checkboxInner: {},
   checkboxDone: {
     backgroundColor: ACCENT,
     borderColor: ACCENT,
   },
-  checkboxCheck: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  checkboxCheck: { color: Premium.color.cream, fontSize: 14, fontWeight: '800' },
   itemIcon: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   itemIconText: { fontSize: 18 },
   itemContent: { flex: 1 },
-  itemName: { fontSize: 16, fontWeight: '500', color: '#292520', marginBottom: 2, textTransform: 'capitalize' },
-  itemNameDone: { color: '#81786F', textDecorationLine: 'line-through' },
-  itemRecipe: { fontSize: 11, color: '#776D64', marginTop: 2 },
+  itemName: { fontSize: 16, fontWeight: '500', color: Premium.color.cream, marginBottom: 2, textTransform: 'capitalize' },
+  itemNameDone: { color: Premium.color.muted, textDecorationLine: 'line-through' },
+  itemRecipe: { fontSize: 11, color: Premium.color.creamMuted, marginTop: 2 },
   itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.26)', marginTop: 2 },
-  itemQty: { fontSize: 14, fontWeight: '700', color: ORANGE, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
+  itemQty: { fontSize: 14, fontWeight: '700', color: ACCENT, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
 
   // Add footer
-  itemQtyDone: { color: '#81786F' },
-  bottomBar: { backgroundColor: '#FFFAF6', borderTopWidth: 1, borderTopColor: BORDER, paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', gap: 10 },
+  itemQtyDone: { color: Premium.color.muted },
+  bottomBar: { backgroundColor: Premium.color.ink, borderTopWidth: 1, borderTopColor: BORDER, paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', gap: 10 },
   moveToPantryBtn: {
     flex: 2,
     backgroundColor: ACCENT_BG,
@@ -633,13 +634,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  orderBtnText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  orderBtnText: { fontSize: 14, fontWeight: '800', color: Premium.color.cream },
 
   addRow: { flexDirection: 'row', gap: 8 },
-  addNameInput: { flex: 1, minWidth: 0, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: '#292520', fontSize: 16 },
-  addQtyInput: { width: 70, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: '#292520', fontSize: 16, textAlign: 'center' },
+  addNameInput: { flex: 1, minWidth: 0, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: Premium.color.cream, fontSize: 16 },
+  addQtyInput: { width: 70, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: 16, textAlign: 'center' },
   addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  addBtnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
+  addBtnText: { color: Premium.color.cream, fontSize: 22, fontWeight: '700' },
 
   // Smart Summary button
   smartSummaryBtn: {
@@ -657,7 +658,7 @@ const styles = StyleSheet.create({
   },
   smartSummaryEmoji: { fontSize: 28 },
   smartSummaryTitle: { fontSize: 15, fontWeight: '800', color: ACCENT },
-  smartSummarySub: { fontSize: 11, color: '#776D64', marginTop: 1 },
+  smartSummarySub: { fontSize: 11, color: Premium.color.creamMuted, marginTop: 1 },
   smartSummaryArrow: { fontSize: 24, color: 'rgba(232,168,124,0.50)', fontWeight: '300' },
 
   // Modals
@@ -667,7 +668,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#FFFAF6',
+    backgroundColor: Premium.color.ink,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '75%',
@@ -683,12 +684,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#292520', fontFamily: PLAYFAIR },
-  modalClose: { fontSize: 18, color: '#776D64', fontWeight: '600' },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: Premium.color.cream, fontFamily: PLAYFAIR },
+  modalClose: { fontSize: 18, color: Premium.color.creamMuted, fontWeight: '600' },
   modalLoading: { alignItems: 'center', paddingVertical: 50, gap: 16 },
-  modalLoadingText: { fontSize: 14, color: '#776D64' },
+  modalLoadingText: { fontSize: 14, color: Premium.color.creamMuted },
   modalScroll: { paddingHorizontal: 20, paddingTop: 16 },
-  modalBody: { fontSize: 15, color: '#292520', lineHeight: 24 },
+  modalBody: { fontSize: 15, color: Premium.color.cream, lineHeight: 24 },
   editModalBody: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 12 },
   editModalOverlay: {
     justifyContent: 'flex-start',
@@ -710,7 +711,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: '#292520',
+    color: Premium.color.cream,
     fontSize: 15,
   },
   editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
@@ -728,6 +729,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: ORANGE,
   },
-  editCancelText: { color: '#776D64', fontSize: 14, fontWeight: '700' },
-  editSaveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  editCancelText: { color: Premium.color.creamMuted, fontSize: 14, fontWeight: '700' },
+  editSaveText: { color: Premium.color.cream, fontSize: 14, fontWeight: '800' },
 });
