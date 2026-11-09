@@ -1,4 +1,4 @@
-import { useThemedStyles } from '@/src/theme/AppTheme';
+import { useSharePalette } from '@/src/theme/shareTheme';
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { Image } from 'expo-image';
@@ -27,7 +27,34 @@ export default function ShareableRecipeCard({
   stepImages,
   ingredientImages,
 }: ShareableRecipeCardProps) {
-  const styles = useThemedStyles(baseStyles);
+  const palette = useSharePalette();
+  const styles = {
+    ...baseStyles,
+    cardOuter: { ...baseStyles.cardOuter, backgroundColor: palette.background },
+    bg: { ...baseStyles.bg, backgroundColor: palette.background },
+    overlay: { ...baseStyles.overlay, backgroundColor: 'transparent' },
+    titleBanner: { ...baseStyles.titleBanner, backgroundColor: palette.banner },
+    sectionHeader: { ...baseStyles.sectionHeader, backgroundColor: palette.banner },
+    stepNumCircle: { ...baseStyles.stepNumCircle, backgroundColor: palette.banner },
+    column: { ...baseStyles.column, backgroundColor: palette.panel },
+    titleText: { ...baseStyles.titleText, color: palette.onBanner, textShadowColor: 'transparent', textShadowRadius: 0 },
+    sectionHeaderText: { ...baseStyles.sectionHeaderText, color: palette.onBanner },
+    stepNumText: { ...baseStyles.stepNumText, color: palette.onBanner },
+    ingBullet: { ...baseStyles.ingBullet, color: palette.text },
+    ingredientText: { ...baseStyles.ingredientText, color: palette.text },
+    ingredientBold: { ...baseStyles.ingredientBold, color: palette.text },
+    stepTitle: { ...baseStyles.stepTitle, color: palette.text },
+    brandStrong: { ...baseStyles.brandStrong, color: palette.text },
+    descriptionText: { ...baseStyles.descriptionText, color: palette.secondary },
+    stepDesc: { ...baseStyles.stepDesc, color: palette.secondary },
+    moreText: { ...baseStyles.moreText, color: palette.secondary },
+    statsText: { ...baseStyles.statsText, color: palette.accent },
+    brandSpice: { ...baseStyles.brandSpice, color: palette.accent },
+    urlText: { ...baseStyles.urlText, color: palette.accent },
+    heroFrame: { ...baseStyles.heroFrame, borderColor: palette.photoBorder },
+    stepPhotoFrame: { ...baseStyles.stepPhotoFrame, borderColor: palette.photoBorder },
+    ingThumb: { ...baseStyles.ingThumb, borderColor: palette.border },
+  };
   const tiers = ['2-3 servings', '4-6 servings'] as const;
   const ingredientTier = tiers.find((t) => recipe.ingredients[t]?.length > 0) ?? '2-3 servings';
   const ingredients: { name: string; quantity: string }[] = recipe.ingredients[ingredientTier] ?? [];

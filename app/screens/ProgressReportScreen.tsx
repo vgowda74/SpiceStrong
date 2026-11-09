@@ -1,3 +1,4 @@
+import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ProgressReportScreen.tsx — SpiceStrong
@@ -183,6 +184,46 @@ function ProgressReportShareSlide({
   photos: ProgressPhoto[];
   aiSummary: string;
 }) {
+  const palette = useSharePalette();
+  const slideStyles = {
+    ...baseSlideStyles,
+    cardOuter: { ...baseSlideStyles.cardOuter, backgroundColor: palette.background },
+    bg: { ...baseSlideStyles.bg, backgroundColor: palette.background },
+    overlay: { ...baseSlideStyles.overlay, backgroundColor: 'transparent' },
+    titleBanner: { ...baseSlideStyles.titleBanner, backgroundColor: palette.banner, borderColor: palette.border },
+    sectionHeader: { ...baseSlideStyles.sectionHeader, backgroundColor: palette.banner },
+    coachPanel: { ...baseSlideStyles.coachPanel, backgroundColor: palette.panel },
+    photoPanel: { ...baseSlideStyles.photoPanel, backgroundColor: palette.panel, borderColor: palette.photoBorder },
+    metricCard: { ...baseSlideStyles.metricCard, backgroundColor: palette.panel, borderColor: palette.border },
+    column: { ...baseSlideStyles.column, backgroundColor: palette.panel },
+    ratingBadge: { ...baseSlideStyles.ratingBadge, backgroundColor: palette.panelAlt, borderColor: palette.photoBorder },
+    bodySummary: { ...baseSlideStyles.bodySummary, backgroundColor: palette.panelAlt, borderColor: palette.border },
+    scoreTrack: { ...baseSlideStyles.scoreTrack, backgroundColor: palette.track },
+    scoreFill: { ...baseSlideStyles.scoreFill, backgroundColor: palette.accent },
+    photoDate: { ...baseSlideStyles.photoDate, backgroundColor: palette.photoScrim, color: palette.photoText },
+    brand: { ...baseSlideStyles.brand, color: palette.onBanner },
+    title: { ...baseSlideStyles.title, color: palette.onBanner },
+    sectionHeaderText: { ...baseSlideStyles.sectionHeaderText, color: palette.onBanner },
+    ratingValue: { ...baseSlideStyles.ratingValue, color: palette.text },
+    coachText: { ...baseSlideStyles.coachText, color: palette.text },
+    photoPlaceholderText: { ...baseSlideStyles.photoPlaceholderText, color: palette.text },
+    metricValue: { ...baseSlideStyles.metricValue, color: palette.text },
+    macroLabel: { ...baseSlideStyles.macroLabel, color: palette.text },
+    macroCurrent: { ...baseSlideStyles.macroCurrent, color: palette.text },
+    bodySummaryText: { ...baseSlideStyles.bodySummaryText, color: palette.text },
+    scoreDate: { ...baseSlideStyles.scoreDate, color: palette.text },
+    scoreValue: { ...baseSlideStyles.scoreValue, color: palette.text },
+    emptyScore: { ...baseSlideStyles.emptyScore, color: palette.text },
+    footerTag: { ...baseSlideStyles.footerTag, color: palette.text },
+    metricLabel: { ...baseSlideStyles.metricLabel, color: palette.secondary },
+    macroPrevious: { ...baseSlideStyles.macroPrevious, color: palette.secondary },
+    bodySummarySub: { ...baseSlideStyles.bodySummarySub, color: palette.secondary },
+    ratingLabel: { ...baseSlideStyles.ratingLabel, color: palette.accent },
+    panelEyebrow: { ...baseSlideStyles.panelEyebrow, color: palette.accent },
+    motivationText: { ...baseSlideStyles.motivationText, color: palette.accent },
+    footerUrl: { ...baseSlideStyles.footerUrl, color: palette.accent },
+    macroRow: { ...baseSlideStyles.macroRow, borderBottomColor: palette.border },
+  };
   const adherence = currentStats.daysTracked > 0
     ? Math.round((currentStats.proteinGoalHits / currentStats.daysTracked) * 100)
     : 0;
@@ -240,7 +281,7 @@ function ProgressReportShareSlide({
             <Text style={slideStyles.metricLabel}>Days Tracked</Text>
           </View>
           <View style={slideStyles.metricCard}>
-            <Text style={[slideStyles.metricValue, { color: GREEN }]}>{currentStats.proteinGoalHits}/{currentStats.daysTracked}</Text>
+            <Text style={[slideStyles.metricValue, { color: palette.positive }]}>{currentStats.proteinGoalHits}/{currentStats.daysTracked}</Text>
             <Text style={slideStyles.metricLabel}>Protein Hits</Text>
           </View>
           <View style={slideStyles.metricCard}>
@@ -266,7 +307,7 @@ function ProgressReportShareSlide({
                     <Text style={slideStyles.macroLabel}>{row.label}</Text>
                     <Text style={slideStyles.macroCurrent}>{row.current}{row.unit}</Text>
                     <Text style={slideStyles.macroPrevious}>prev {row.previous}{row.unit}</Text>
-                    <Text style={[slideStyles.macroDiff, { color: diff >= 0 ? GREEN : RED }]}>{formatDiff(diff, row.unit)}</Text>
+                    <Text style={[slideStyles.macroDiff, { color: diff >= 0 ? palette.positive : palette.negative }]}>{formatDiff(diff, row.unit)}</Text>
                   </View>
                 );
               })}
@@ -953,7 +994,7 @@ const styles = StyleSheet.create({
   photoEmpty: { fontSize: 13, color: 'rgba(255,255,255,0.35)', textAlign: 'center', paddingVertical: 20 },
 });
 
-const slideStyles = StyleSheet.create({
+const baseSlideStyles = StyleSheet.create({
   cardOuter: {
     width: 1400,
     height: 900,
