@@ -966,12 +966,6 @@ export default function RecipeListScreen() {
                 </View>
               </View>
             </TouchableOpacity>
-            <View style={styles.mealPlanHintBox}>
-              <View style={styles.mealPlanHintIcon}>
-                <Text style={styles.mealPlanHintIconText}>📅</Text>
-              </View>
-              <Text style={styles.mealPlanHintText}>Tap + on any recipe{'\n'}to add to your meal plan</Text>
-            </View>
           </View>
         )}
 
@@ -1397,38 +1391,6 @@ const styles = StyleSheet.create({
   pantryCheckLabelOn: { color: '#FFFFFF' },
   pantryItemCount: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.70)', marginTop: 2 },
   pantryCoachWrap: { marginBottom: 4 },
-  mealPlanHintBox: {
-    marginHorizontal: 16,
-    marginBottom: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.14)',
-    backgroundColor: 'rgba(248,241,232,0.08)',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  mealPlanHintIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(143,58,31,0.32)',
-    borderWidth: 1,
-    borderColor: 'rgba(143,58,31,0.45)',
-  },
-  mealPlanHintIconText: { fontSize: 18 },
-  mealPlanHintText: {
-    flex: 1,
-    color: 'rgba(248,241,232,0.92)',
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '900',
-  },
-
   // Advanced filter icon button
   filterIconBtn: {
     width: 42,
