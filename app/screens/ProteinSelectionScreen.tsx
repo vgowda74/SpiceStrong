@@ -1,3 +1,4 @@
+import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -120,6 +121,10 @@ export default function ProteinSelectionScreen() {
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const router = useRouter();
   useEffect(() => { logScreenView('ProteinSelectionScreen'); }, []);
+  useFocusEffect(useCallback(() => {
+    const timer = setTimeout(() => { maybeShowRatingPrompt(router).catch(() => {}); }, 8000);
+    return () => clearTimeout(timer);
+  }, [router]));
   const [activeFilter, setActiveFilter] = useState<Filter>('All');
   const [search, setSearch] = useState('');
   const [dietPreference, setDietPreferenceState] = useState<DietPreference | null>(null);

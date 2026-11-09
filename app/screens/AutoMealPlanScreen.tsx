@@ -151,10 +151,7 @@ export default function AutoMealPlanScreen() {
       screen: 'AutoMealPlanScreen',
       metadata: { slots: slots.length, servingCount, pantryOnly, cuisineStyle, cookTimeOption },
     });
-    maybeShowRatingPrompt(router, {
-      eventName: 'auto_meal_plan_generated',
-      eventOptions: { screen: 'AutoMealPlanScreen', metadata: { slots: slots.length } },
-    }).catch(() => {});
+
 
     const today = new Date();
     const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -181,6 +178,10 @@ export default function AutoMealPlanScreen() {
 
     setGenResult(result);
     setStep('done');
+    maybeShowRatingPrompt(router, {
+      eventName: 'auto_meal_plan_generated',
+      eventOptions: { screen: 'AutoMealPlanScreen', metadata: { slots: slots.length } },
+    }).catch(() => {});
     recordUsage('meal_plan');
   };
 

@@ -697,19 +697,12 @@ export default function CookingModeScreen() {
       setAppRating(stars);
       if (appReviewRequested) return;
       setAppReviewRequested(true);
-      if (stars >= 4) {
+      try {
         await maybeShowRatingPrompt(router, { force: true });
-        return;
+      } catch {
+        setAppReviewRequested(false);
+        Alert.alert('Could not open the App Store', 'Please try again.');
       }
-
-      router.push({
-        pathname: '/screens/FeedbackScreen',
-        params: {
-          recipeId,
-          recipeName: recipe?.name ?? 'SpiceStrong App',
-          starRating: String(stars),
-        },
-      });
     };
     const APP_RATING_LABELS: Record<number, string> = {
       1: 'Thanks for the honesty',

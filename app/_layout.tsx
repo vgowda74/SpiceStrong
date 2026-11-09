@@ -10,6 +10,10 @@ export default function RootLayout() {
       // Keep first paint free of native-module startup work on Android.
       // Every task is lazy-imported and isolated so a failed integration cannot
       // crash the splash-to-landing transition.
+      import('../services/appRatingPromptService')
+        .then(({ recordRatingAppSession }) => recordRatingAppSession())
+        .catch(() => {});
+
       import('../services/analyticsService')
         .then(({ trackAppOpen }) => trackAppOpen())
         .catch(() => {});
