@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,7 +41,46 @@ const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
 
 export default function Index() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const themedStyles = useThemedStyles(baseStyles);
+  const styles = theme === 'performance' ? {
+    ...themedStyles,
+    container: { ...themedStyles.container, backgroundColor: '#FFFFFF' },
+    background: { ...themedStyles.background, backgroundColor: '#FFFFFF' },
+    androidBackground: { ...themedStyles.androidBackground, backgroundColor: '#FFFFFF' },
+    footer: { ...themedStyles.footer, backgroundColor: '#FFFFFF', borderTopColor: '#DCE4EF', borderTopWidth: 1 },
+    disclaimerCard: { ...themedStyles.disclaimerCard, backgroundColor: '#FFFFFF' },
+    disclaimerActions: { ...themedStyles.disclaimerActions, backgroundColor: '#FFFFFF', borderTopColor: '#DCE4EF' },
+    overlay: { ...themedStyles.overlay, backgroundColor: 'transparent' },
+    storyCard: { ...themedStyles.storyCard, backgroundColor: '#EDF4FF', borderColor: '#C4D8FA' },
+    soonBadge: { ...themedStyles.soonBadge, backgroundColor: '#EDF4FF', borderColor: '#C4D8FA' },
+    proteinCard: { ...themedStyles.proteinCard, backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
+    featureRow: { ...themedStyles.featureRow, backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
+    divider: { ...themedStyles.divider, backgroundColor: '#DCE4EF' },
+    checkboxChecked: { ...themedStyles.checkboxChecked, backgroundColor: '#1664D9', borderColor: '#1664D9' },
+    titleStrong: { ...themedStyles.titleStrong, color: '#172334' },
+    storyHeadline: { ...themedStyles.storyHeadline, color: '#172334' },
+    sectionTitle: { ...themedStyles.sectionTitle, color: '#172334' },
+    proteinLabel: { ...themedStyles.proteinLabel, color: '#172334' },
+    featureLabel: { ...themedStyles.featureLabel, color: '#172334' },
+    disclaimerTitle: { ...themedStyles.disclaimerTitle, color: '#172334' },
+    tagline: { ...themedStyles.tagline, color: '#526175' },
+    storyBody: { ...themedStyles.storyBody, color: '#526175' },
+    proteinDesc: { ...themedStyles.proteinDesc, color: '#526175' },
+    disclaimerText: { ...themedStyles.disclaimerText, color: '#526175' },
+    checkboxLabel: { ...themedStyles.checkboxLabel, color: '#526175' },
+    cancelBtnText: { ...themedStyles.cancelBtnText, color: '#526175' },
+    titleSpice: { ...themedStyles.titleSpice, color: '#1664D9' },
+    storyHighlight: { ...themedStyles.storyHighlight, color: '#1664D9' },
+    soonText: { ...themedStyles.soonText, color: '#1664D9' },
+    disclaimerHeading: { ...themedStyles.disclaimerHeading, color: '#1664D9' },
+    linkText: { ...themedStyles.linkText, color: '#1664D9' },
+    buttonText: { ...themedStyles.buttonText, color: '#FFFFFF' },
+    acceptBtnText: { ...themedStyles.acceptBtnText, color: '#FFFFFF' },
+    checkboxMark: { ...themedStyles.checkboxMark, color: '#FFFFFF' },
+    checkbox: { ...themedStyles.checkbox, borderColor: '#DCE4EF' },
+    buttonWrapper: { ...themedStyles.buttonWrapper, shadowOpacity: 0.12, shadowColor: '#1664D9' },
+  } : themedStyles;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [showDisclaimer, setShowDisclaimer] = useState(false);
@@ -109,7 +148,7 @@ export default function Index() {
         <ScrollView
           contentContainerStyle={[
             styles.scroll,
-            { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 140 },
+            { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 190 },
           ]}
           showsVerticalScrollIndicator={false}
         >
@@ -205,7 +244,7 @@ export default function Index() {
               onPress={() => handleDietSelect('nonveg')}
             >
               <LinearGradient
-                colors={themeColor(['#A94724', '#742B17'])}
+                colors={theme === 'performance' ? ['#1664D9', '#1255BC'] : themeColor(['#A94724', '#742B17'])}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.button}
@@ -295,7 +334,7 @@ export default function Index() {
                 activeOpacity={0.85}
               >
                 <LinearGradient
-                  colors={themeColor(termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444'])}
+                  colors={theme === 'performance' ? (termsChecked ? ['#1664D9', '#1255BC'] : ['#65758A', '#526175']) : themeColor(termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444'])}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.acceptBtnGradient}
