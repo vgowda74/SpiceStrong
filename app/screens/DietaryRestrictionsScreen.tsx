@@ -113,15 +113,24 @@ export default function DietaryRestrictionsScreen() {
   const [allergenTags, setAllergenTags] = useState<string[]>([]);
   const [dietPreference, setDietPreferenceState] = useState<DietPreference | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     Promise.all([getDietaryRestrictions(), getDietPreference()]).then(([r, preference]) => {
+      if (cancelled) return;
       setDietPreferenceState(preference);
       setDietaryTags(r.dietaryTags);
       setAllergenTags(r.allergenTags);
-      setLoading(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setLoadFailed(true);
+      Alert.alert('Could not load preferences', 'Please go back and try again. Your saved preferences have not changed.');
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
     });
+    return () => { cancelled = true; };
   }, []);
 
   const hiddenAllergenTags = useMemo(() => getHiddenAllergenTags(dietPreference), [dietPreference]);
@@ -210,7 +219,7 @@ export default function DietaryRestrictionsScreen() {
               key={o.key}
               label={o.key}
               emoji={o.emoji}
-              selected={visibleAllergenTags.includes(o.key)}
+              selected={allergenTags.includes(o.key)}
               onPress={() => toggle(allergenTags, setAllergenTags, o.key)}
             />
           ))}
@@ -219,7 +228,7 @@ export default function DietaryRestrictionsScreen() {
 
       {/* Save button */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable onPress={handleSave} disabled={saving} style={styles.saveWrapper}>
+        <Pressable onPress={handleSave} disabled={loading || saving || loadFailed} style={styles.saveWrapper}>
           <LinearGradient
             colors={themeColor(['#A94724', '#742B17'])}
             start={{ x: 0, y: 0 }}

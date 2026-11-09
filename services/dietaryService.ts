@@ -15,6 +15,14 @@ export interface DietaryRestrictions {
   allergenTags: string[];  // e.g. "Gluten free", "Vegan"
 }
 
+function normalizeRestrictions(value: unknown): DietaryRestrictions {
+  const data = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const tags = (list: unknown): string[] => Array.isArray(list)
+    ? list.filter((tag): tag is string => typeof tag === 'string')
+    : [];
+  return { dietaryTags: tags(data.dietaryTags), allergenTags: tags(data.allergenTags) };
+}
+
 export async function getDietaryRestrictions(): Promise<DietaryRestrictions> {
   try {
     const deviceId = await getDeviceId();
@@ -25,10 +33,10 @@ export async function getDietaryRestrictions(): Promise<DietaryRestrictions> {
       .maybeSingle();
 
     if (!error && data) {
-      const result = {
-        dietaryTags: Array.isArray(data.dietary_tags) ? data.dietary_tags : [],
-        allergenTags: Array.isArray(data.allergen_tags) ? data.allergen_tags : [],
-      };
+      const result = normalizeRestrictions({
+        dietaryTags: data.dietary_tags,
+        allergenTags: data.allergen_tags,
+      });
       // Keep local cache in sync
       await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(result));
       return result;
@@ -43,7 +51,7 @@ export async function getDietaryRestrictions(): Promise<DietaryRestrictions> {
     if (stored) {
       let data;
       try { data = JSON.parse(stored); } catch { console.warn('[SpiceStrong] Corrupted dietary restrictions data, using fallback'); return { dietaryTags: [], allergenTags: [] }; }
-      return data;
+      return normalizeRestrictions(data);
     }
   } catch {}
 
