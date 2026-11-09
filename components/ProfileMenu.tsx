@@ -100,14 +100,7 @@ export function ProfileMenu() {
       Alert.alert('Error', 'Could not restore purchases.');
     }
   });
-  const handleAddRecipe = () => closeMenu(() => router.push({
-    pathname: '/screens/AddRecipeScreen',
-    params: { proteinId: '', proteinName: '', proteinEmoji: '', fromMenu: 'true' },
-  }));
-  const handleSpiceBuilder = () => closeMenu(() => router.push({
-    pathname: '/screens/AIRecipeBuilderScreen',
-    params: {},
-  }));
+  const handleCreateRecipe = () => closeMenu(() => router.push('/screens/CreateRecipeScreen'));
   const handleFitnessProfile = () => closeMenu(() => router.push('/screens/FitnessProfileScreen'));
   const handleBodyScan = () => closeMenu(() => router.push('/screens/BodyScanScreen'));
   const handleScanLabel = () => closeMenu(() => router.push('/screens/ScanLabelScreen'));
@@ -122,12 +115,11 @@ export function ProfileMenu() {
         { icon: 'scan-outline',          label: 'AI Body Scan',          onPress: handleBodyScan },
         { icon: 'stats-chart-outline',   label: 'Progress Report',       onPress: handleProgressReport },
         { icon: 'leaf-outline',          label: 'Dietary Preferences',   onPress: handleDietary },
-        { icon: 'flash-outline',         label: 'SpiceBuilder',          onPress: handleSpiceBuilder },
+        { icon: 'create-outline', label: 'Create a Recipe', onPress: handleCreateRecipe },
         { icon: 'calendar-outline',      label: 'Cal Tracker',           onPress: handleMealPlan },
         { icon: 'sparkles-outline',      label: 'Meal Planner',          onPress: handleAutoMealPlan },
         { icon: 'barcode-outline',       label: 'Scan Label',            onPress: handleScanLabel },
         { icon: 'restaurant-outline',    label: 'Eat out Smart',    onPress: handleFoodOrder },
-        { icon: 'add-circle-outline',    label: 'Add Recipe',            onPress: handleAddRecipe },
         { icon: 'basket-outline',        label: 'My Pantry',             onPress: handleMyPantry },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
         { icon: 'star-outline',          label: 'Upgrade to Pro',        onPress: handleUpgradePro },

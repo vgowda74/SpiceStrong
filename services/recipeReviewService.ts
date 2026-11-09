@@ -240,20 +240,9 @@ function localValidation(recipe: SavedRecipe): string[] {
 /**
  * Review a recipe using Claude AI + local validation.
  */
-export async function reviewRecipe(recipe: SavedRecipe): Promise<ReviewResult> {
+export async function reviewRecipe(recipe: SavedRecipe, options: { strict?: boolean } = {}): Promise<ReviewResult> {
   // Phase 1a: Local validation (fast, free)
   const localIssues = localValidation(recipe);
-
-  if (!ANTHROPIC_KEY) {
-    console.warn('[SpiceStrong] No Anthropic API key — local validation only');
-    const passed = localIssues.length === 0;
-    return {
-      approved: passed,
-      score: passed ? 80 : 50,
-      issues: localIssues,
-      suggestions: [],
-    };
-  }
 
   // Phase 1b: Claude validation (thorough)
   try {
@@ -309,10 +298,17 @@ ${localIssues.length > 0 ? localIssues.map(i => `- ${i}`).join('\n') : 'None —
     const text = data.content?.[0]?.text || '';
     const jsonStr = text.replace(/```json?\n?/g, '').replace(/```/g, '').trim();
     const result: ReviewResult = JSON.parse(jsonStr);
+    if (typeof result.approved !== 'boolean' || !Number.isFinite(result.score)
+      || result.score < 0 || result.score > 100
+      || !Array.isArray(result.issues) || !result.issues.every(issue => typeof issue === 'string')
+      || !Array.isArray(result.suggestions) || !result.suggestions.every(item => typeof item === 'string')) {
+      throw new Error('Recipe review returned an incomplete result.');
+    }
 
     // Merge local issues into Claude's result
     const allIssues = [...new Set([...localIssues, ...result.issues])];
     result.issues = allIssues;
+    if (options.strict && (allIssues.length > 0 || result.score < 70)) result.approved = false;
 
     // If local validation found critical issues, override approval
     if (localIssues.length > 2) {
@@ -323,6 +319,7 @@ ${localIssues.length > 0 ? localIssues.map(i => `- ${i}`).join('\n') : 'None —
     console.log(`[SpiceStrong] Recipe review: ${recipe.name} — score=${result.score}, approved=${result.approved}`);
     return result;
   } catch (err) {
+    if (options.strict) throw err;
     console.warn('[SpiceStrong] Recipe review failed:', err);
     return {
       approved: localIssues.length === 0,

@@ -168,6 +168,19 @@ export default function RecipeOverviewScreen() {
           {/* Recipe info */}
           <View style={styles.infoCard}>
             <Text style={styles.recipeName}>{recipe.name.replace(/^High-Protein\s+/i, '')}</Text>
+            {recipe.sourceUrl && (
+              <View style={{ marginBottom: 14, gap: 6 }}>
+                <Text style={styles.description}>{recipe.sourceLabel ?? 'Imported recipe'}</Text>
+                <Text selectable style={styles.description}>{recipe.sourceUrl}</Text>
+                {recipe.certification && (
+                  <Text style={styles.statText}>
+                    {recipe.certification.status === 'certified' ? 'SpiceStrong Certified'
+                      : recipe.certification.status === 'not_certified' ? 'Not SpiceStrong Certified'
+                        : 'SpiceStrong certification unverified'}
+                  </Text>
+                )}
+              </View>
+            )}
 
             {/* Quick stats: cook time, steps */}
             <View style={styles.statsRow}>

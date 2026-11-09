@@ -73,6 +73,17 @@ export interface SavedRecipe {
   steps: CookingStep[];
   chefTip: string;
   createdAt: number;
+  /** Attribution and review retained for private social-media imports. */
+  sourceUrl?: string;
+  sourceLabel?: string;
+  sourceServings?: number;
+  importWarnings?: string[];
+  certification?: {
+    status: 'certified' | 'not_certified' | 'unverified';
+    issues: string[];
+    checkedAt: number;
+    nutritionSource?: 'source' | 'edamam';
+  };
   mealType?: MealType;
   /** Recipe generation/review status. */
   status?: 'building' | 'ready' | 'pending_review' | 'rejected';
@@ -202,6 +213,7 @@ export async function saveRecipe(recipe: SavedRecipe): Promise<void> {
     await AsyncStorage.setItem(KEY, JSON.stringify(updated));
   } catch (e) {
     console.error('Failed to save recipe', e);
+    throw e;
   }
 }
 
