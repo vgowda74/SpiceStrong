@@ -662,7 +662,7 @@ export default function AIRecipeBuilderScreen() {
   const [generatedRecipe, setGeneratedRecipe] = useState<Record<string, unknown> | null>(null);
   const [filtersConfirmed, setFiltersConfirmed] = useState(false);
   // Entry mode: 'choose' = pick import or builder, 'import' = photo import in progress, 'review' = save/publish choice, 'builder' = current flow
-  const [screenMode, setScreenMode] = useState<'choose' | 'import' | 'review' | 'builder'>('choose');
+  const [screenMode, setScreenMode] = useState<'choose' | 'import' | 'review' | 'builder'>('builder');
   const [importImageUri, setImportImageUri] = useState<string | null>(null);
   const [importImageBase64, setImportImageBase64] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -1315,13 +1315,13 @@ Return ONLY the JSON, no explanation.`,
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => {
             if (screenMode === 'review') {
-              // From review, go back to choose (recipe already saved locally)
-              setScreenMode('choose');
+              // Return to AI creation from an import review.
+              setScreenMode('builder');
               setImportedRecipe(null);
               setImportImageUri(null);
               setImportImageBase64(null);
-            } else if (screenMode === 'builder' || screenMode === 'import') {
-              setScreenMode('choose');
+            } else if (screenMode === 'import') {
+              setScreenMode('builder');
               setImportImageUri(null);
               setImportImageBase64(null);
             } else {
@@ -1416,7 +1416,7 @@ Return ONLY the JSON, no explanation.`,
             </TouchableOpacity>
             <TouchableOpacity
               style={{ marginTop: 14, paddingVertical: 10 }}
-              onPress={() => { setScreenMode('choose'); setImportImageUri(null); setImportImageBase64(null); }}
+              onPress={() => { setScreenMode('builder'); setImportImageUri(null); setImportImageBase64(null); }}
               activeOpacity={0.75}
             >
               <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 14, fontWeight: '600' }}>Choose a different photo</Text>
