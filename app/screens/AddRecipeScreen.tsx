@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * AddRecipeScreen.tsx — Full 5-step recipe creation wizard.
  * Allows users to submit their own recipes with photos, voice input, and auto nutrition.
@@ -45,7 +45,57 @@ function defaultIngredientsByTier(): IngredientsByTier {
 
 export default function AddRecipeScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const themedStyles = useThemedStyles(baseStyles);
+  const styles = theme === 'performance' ? {
+    ...themedStyles,
+    screen: [themedStyles.screen, lightStyles.screen],
+    headerTitle: [themedStyles.headerTitle, lightStyles.text],
+    input: [themedStyles.input, lightStyles.text, lightStyles.input],
+    readOnlyText: [themedStyles.readOnlyText, lightStyles.text],
+    stepLabel: [themedStyles.stepLabel, lightStyles.text],
+    reviewStepTitle: [themedStyles.reviewStepTitle, lightStyles.text],
+    sectionSub: [themedStyles.sectionSub, lightStyles.secondaryText],
+    proteinChipText: [themedStyles.proteinChipText, lightStyles.secondaryText],
+    chipText: [themedStyles.chipText, lightStyles.secondaryText],
+    tierTabText: [themedStyles.tierTabText, lightStyles.secondaryText],
+    progressLabel: [themedStyles.progressLabel, lightStyles.secondaryText],
+    miniLabel: [themedStyles.miniLabel, lightStyles.secondaryText],
+    heroPickerSub: [themedStyles.heroPickerSub, lightStyles.secondaryText],
+    reviewDescription: [themedStyles.reviewDescription, lightStyles.secondaryText],
+    reviewMetaItem: [themedStyles.reviewMetaItem, lightStyles.secondaryText],
+    reviewIngredient: [themedStyles.reviewIngredient, lightStyles.secondaryText],
+    reviewStepDesc: [themedStyles.reviewStepDesc, lightStyles.secondaryText],
+    disclaimerText: [themedStyles.disclaimerText, lightStyles.secondaryText],
+    proteinChip: [themedStyles.proteinChip, lightStyles.surface],
+    chip: [themedStyles.chip, lightStyles.surface],
+    tierTab: [themedStyles.tierTab, lightStyles.surface],
+    stepCard: [themedStyles.stepCard, lightStyles.surface],
+    reviewCard: [themedStyles.reviewCard, lightStyles.surface],
+    disclaimer: [themedStyles.disclaimer, lightStyles.surface],
+    saveDraftBtn: [themedStyles.saveDraftBtn, lightStyles.surface],
+    proteinChipActive: [themedStyles.proteinChipActive, lightStyles.activeSurface],
+    chipActive: [themedStyles.chipActive, lightStyles.activeSurface],
+    tierTabActive: [themedStyles.tierTabActive, lightStyles.activeSurface],
+    progressDotActive: [themedStyles.progressDotActive, lightStyles.activeSurface],
+    proteinChipTextActive: [themedStyles.proteinChipTextActive, lightStyles.blueText],
+    chipTextActive: [themedStyles.chipTextActive, lightStyles.blueText],
+    tierTabTextActive: [themedStyles.tierTabTextActive, lightStyles.blueText],
+    progressLabelActive: [themedStyles.progressLabelActive, lightStyles.blueText],
+    nextBtnText: [themedStyles.nextBtnText, lightStyles.onPrimary],
+    submitBtnText: [themedStyles.submitBtnText, lightStyles.onPrimary],
+    publishBtnText: [themedStyles.publishBtnText, lightStyles.onPrimary],
+    stepBadgeText: [themedStyles.stepBadgeText, lightStyles.onPrimary],
+    reviewStepBadgeText: [themedStyles.reviewStepBadgeText, lightStyles.onPrimary],
+    stepPhotoOverlayText: [themedStyles.stepPhotoOverlayText, lightStyles.onPrimary],
+    heroOverlayText: [themedStyles.heroOverlayText, lightStyles.onPrimary],
+    readOnlyField: [themedStyles.readOnlyField, lightStyles.readOnly],
+    bottomBar: [themedStyles.bottomBar, lightStyles.bottomBar],
+    backBtn: [themedStyles.backBtn, lightStyles.backBtn],
+    progressDot: [themedStyles.progressDot, lightStyles.progressDot],
+    progressDotText: [themedStyles.progressDotText, lightStyles.secondaryText2],
+    saveDraftBtnText: [themedStyles.saveDraftBtnText, lightStyles.darkText],
+  } : themedStyles;
   const router = useRouter();
   const params = useLocalSearchParams<{
     proteinId: string;
@@ -425,7 +475,7 @@ export default function AddRecipeScreen() {
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFillObject}>
-        <View style={{ flex: 1, backgroundColor: themeColor('rgba(0,0,0,0.55)') }} />
+        <View style={{ flex: 1, backgroundColor: theme === 'performance' ? '#FFFFFF' : themeColor('rgba(0,0,0,0.55)') }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -450,9 +500,9 @@ export default function AddRecipeScreen() {
                 i < currentStepIndex && styles.progressDotDone,
               ]}>
                 {i < currentStepIndex ? (
-                  <Ionicons name="checkmark" size={12} color={themeColor("#FFFFFF")} />
+                  <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                 ) : (
-                  <Text style={[styles.progressDotText, i <= currentStepIndex && { color: themeColor('#FFF') }]}>
+                  <Text style={[styles.progressDotText, i <= currentStepIndex && { color: theme === 'performance' ? '#1664D9' : themeColor('#FFF') }]}>
                     {i + 1}
                   </Text>
                 )}
@@ -826,7 +876,7 @@ export default function AddRecipeScreen() {
               activeOpacity={0.85}
             >
               {submitting ? (
-                <ActivityIndicator color={themeColor("#FFF")} />
+                <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.nextBtnText}>Save Recipe</Text>
               )}
@@ -834,7 +884,7 @@ export default function AddRecipeScreen() {
           ) : (
             <TouchableOpacity style={styles.nextBtn} onPress={goNext} activeOpacity={0.85}>
               <Text style={styles.nextBtnText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={18} color={themeColor("#FFF")} />
+              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           )}
         </View>
@@ -1191,3 +1241,21 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
+// Performance Blue uses explicit form colors across all five wizard steps.
+const lightStyles = StyleSheet.create({
+  screen: { backgroundColor: '#FFFFFF' },
+  text: { color: '#172334' },
+  secondaryText: { color: '#526175' },
+  secondaryText2: { color: '#526175' },
+  darkText: { color: '#172334' },
+  blueText: { color: '#1664D9' },
+  onPrimary: { color: '#FFFFFF' },
+  surface: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
+  activeSurface: { backgroundColor: '#EDF4FF', borderColor: '#1664D9' },
+  input: { color: '#172334', backgroundColor: '#F8FAFD', borderColor: '#CCD7E5' },
+  readOnly: { backgroundColor: '#F3F6FA' },
+  bottomBar: { backgroundColor: '#FFFFFF', borderTopColor: '#DCE4EF' },
+  backBtn: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF', shadowOpacity: 0.06 },
+  progressDot: { backgroundColor: '#F3F6FA', borderColor: '#CCD7E5' },
+});
