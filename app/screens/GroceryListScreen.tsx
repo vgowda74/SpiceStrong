@@ -305,10 +305,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             <Ionicons name="add" size={28} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.receiptButton} accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'list' } })}>
-          <Ionicons name="scan-outline" size={23} color={ORANGE} />
-          <Text style={styles.receiptText}>Add to Shopping List by scanning a list</Text>
-        </TouchableOpacity>
       </View>
       <TouchableOpacity style={styles.shareAction} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share shopping list">
         <Ionicons name="share-outline" size={20} color={ORANGE} /><Text style={styles.shareBtnText}>Share list</Text>
@@ -545,9 +541,7 @@ const styles = StyleSheet.create({
 
   ingredientImage: { width: 36, height: 42 },
 
-  receiptText: { flex: 1, textAlign: 'center', color: ORANGE, fontSize: 18, fontWeight: '700' },
 
-  receiptButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: ORANGE, borderRadius: 14, padding: 14, marginTop: 12, minHeight: 70 },
 
   addTitle: { color: '#776D64', fontSize: 16, fontWeight: '700', marginBottom: 12 },
 
