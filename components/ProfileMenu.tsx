@@ -78,7 +78,6 @@ export function ProfileMenu() {
   // ── Handlers ──
   const handleMealPlan = () => closeMenu(() => router.push('/screens/MealPlanScreen'));
 
-  const handleGroceryList = () => closeMenu(() => router.push('/screens/GroceryListScreen'));
 
   const handleDietary = () => closeMenu(() => router.push('/screens/DietaryRestrictionsScreen'));
   const handleScanGrocery = () => closeMenu(() => router.push('/screens/ScanFridgeScreen'));
@@ -130,7 +129,6 @@ export function ProfileMenu() {
         { icon: 'restaurant-outline',    label: 'Eat out Smart',    onPress: handleFoodOrder },
         { icon: 'add-circle-outline',    label: 'Add Recipe',            onPress: handleAddRecipe },
         { icon: 'basket-outline',        label: 'My Pantry',             onPress: handleMyPantry },
-        { icon: 'cart-outline',          label: 'Shopping List',         onPress: handleGroceryList },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
         { icon: 'star-outline',          label: 'Upgrade to Pro',        onPress: handleUpgradePro },
         { icon: 'refresh-outline',       label: 'Restore Purchase',      onPress: handleRestorePurchase },
