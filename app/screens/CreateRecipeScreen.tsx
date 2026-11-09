@@ -18,9 +18,13 @@ export default function CreateRecipeScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={[styles.subtitle, { color: color.secondary }]}>Three ways to bring something new to your kitchen.</Text>
       {options.map(option => <TouchableOpacity key={option.title} accessibilityRole="button" onPress={option.onPress} activeOpacity={0.8} style={[styles.card, { backgroundColor: color.card, borderColor: color.border }]}>
-        <View style={styles.topRow}><View style={[styles.icon, { borderColor: color.border }]}><Ionicons name={option.icon} size={26} color={color.primary} /></View><Ionicons name="arrow-forward" size={22} color={color.primary} /></View>
+        <View style={styles.topRow}>
+          <View style={[styles.icon, { borderColor: color.border }]}>
+            <Ionicons name={option.icon} size={26} color={color.primary} />
+          </View>
+          <Text style={[styles.cardTitle, { color: color.text }]}>{option.title}</Text>
+        </View>
         <Text style={[styles.eyebrow, { color: color.primary }]}>{option.eyebrow}</Text>
-        <Text style={[styles.cardTitle, { color: color.text }]}>{option.title}</Text>
         <Text style={[styles.description, { color: color.secondary }]}>{option.description}</Text>
       </TouchableOpacity>)}
     </ScrollView>
@@ -30,9 +34,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingBottom: 30, gap: 16 },
   subtitle: { fontSize: 15, lineHeight: 23, marginBottom: 6 },
   card: { borderWidth: 1, borderRadius: 22, padding: 20 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  icon: { borderWidth: 1, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
+  icon: { borderWidth: 1, width: 48, height: 48, flexShrink: 0, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800', marginBottom: 7 },
-  cardTitle: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
+  cardTitle: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   description: { fontSize: 14, lineHeight: 22 },
 });
