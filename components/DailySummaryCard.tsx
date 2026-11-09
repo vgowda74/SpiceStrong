@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * DailySummaryCard.tsx — Daily Nutrition Summary Card
  * Premium glassmorphism card showing macro breakdown
@@ -33,6 +34,8 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
   targets,
   onEdit,
 }) => {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const metrics = [
     {
       name: 'Calories',
@@ -78,7 +81,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
 
   return (
     <LinearGradient
-      colors={['rgba(232, 168, 124, 0.08)', 'rgba(143, 58, 31, 0.08)']}
+      colors={themeColor(['rgba(232, 168, 124, 0.08)', 'rgba(143, 58, 31, 0.08)'])}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.gradient}
@@ -94,7 +97,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
           </View>
           {onEdit && (
             <Pressable style={styles.editBtn} onPress={onEdit}>
-              <Ionicons name="settings-outline" size={18} color="#E8A87C" />
+              <Ionicons name="settings-outline" size={18} color={themeColor("#E8A87C")} />
             </Pressable>
           )}
         </View>
@@ -121,7 +124,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
                       styles.barFill,
                       {
                         width: `${Math.min(percent, 100)}%`,
-                        backgroundColor: isMet ? '#10B981' : '#F59E0B',
+                        backgroundColor: themeColor(isMet ? '#10B981' : '#F59E0B'),
                       },
                     ]}
                   />
@@ -133,7 +136,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
                     {metric.consumed}
                     <Text style={styles.unit}>{metric.unit}</Text>
                   </Text>
-                  <Text style={[styles.target, { color: statusColor }]}>
+                  <Text style={[styles.target, { color: themeColor(statusColor) }]}>
                     {percent}%
                   </Text>
                 </View>
@@ -148,10 +151,10 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
             <View
               style={[
                 styles.statusDot,
-                { backgroundColor: statusColor },
+                { backgroundColor: themeColor(statusColor) },
               ]}
             />
-            <Text style={[styles.statusText, { color: statusColor }]}>
+            <Text style={[styles.statusText, { color: themeColor(statusColor) }]}>
               {statusText}
             </Text>
           </View>
@@ -301,3 +304,6 @@ const styles = StyleSheet.create({
 });
 
 export default DailySummaryCard;
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

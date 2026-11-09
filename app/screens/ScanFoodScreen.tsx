@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -197,6 +198,8 @@ async function persistMealPhotoUris(photos: { uri: string; base64: string }[], p
 }
 
 export default function ScanFoodScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('ScanFoodScreen'); }, []);
   const insets = useSafeAreaInsets();
@@ -428,7 +431,7 @@ export default function ScanFoodScreen() {
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
@@ -443,15 +446,15 @@ export default function ScanFoodScreen() {
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
           <View style={styles.actionGrid}>
             <TouchableOpacity style={[styles.actionCard, styles.actionPrimary]} onPress={() => pickPhoto(true)} activeOpacity={0.86}>
-              <Ionicons name="camera-outline" size={26} color="#0F0D0B" />
+              <Ionicons name="camera-outline" size={26} color={themeColor("#0F0D0B")} />
               <Text style={styles.actionPrimaryText}>Scan Food</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionCard} onPress={() => pickPhoto(false)} activeOpacity={0.82}>
-              <Ionicons name="images-outline" size={25} color="#F8F1E8" />
+              <Ionicons name="images-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Gallery</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionCard} onPress={openLabelCamera} activeOpacity={0.82}>
-              <Ionicons name="reader-outline" size={25} color="#F8F1E8" />
+              <Ionicons name="reader-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Food Label</Text>
             </TouchableOpacity>
           </View>
@@ -462,7 +465,7 @@ export default function ScanFoodScreen() {
             const active = slot === item;
             return (
               <TouchableOpacity key={item} style={[styles.slotPill, active && styles.slotPillActive]} onPress={() => setSlot((prev) => prev === item ? null : item)} activeOpacity={0.82}>
-                <Ionicons name={SLOT_META[item].icon} size={16} color={active ? '#FFFFFF' : 'rgba(248,241,232,0.62)'} />
+                <Ionicons name={SLOT_META[item].icon} size={16} color={themeColor(active ? '#FFFFFF' : 'rgba(248,241,232,0.62)')} />
                 <Text style={[styles.slotText, active && styles.slotTextActive]}>{SLOT_META[item].label}</Text>
               </TouchableOpacity>
             );
@@ -493,20 +496,20 @@ export default function ScanFoodScreen() {
               value={analysis.name || 'Detected Food'}
               onChangeText={(name) => setAnalysis((prev) => prev ? { ...prev, name } : prev)}
               placeholder="Food title"
-              placeholderTextColor="rgba(248,241,232,0.34)"
+              placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
             />
             <TextInput
               style={styles.resultDescription}
               value={analysis.description}
               onChangeText={(description) => setAnalysis((prev) => prev ? { ...prev, description } : prev)}
               placeholder="Short description"
-              placeholderTextColor="rgba(248,241,232,0.34)"
+              placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
               multiline
             />
 
             <View style={styles.calorieCard}>
               <View style={styles.calorieIcon}>
-                <Ionicons name="flame" size={25} color="#FFFFFF" />
+                <Ionicons name="flame" size={25} color={themeColor("#FFFFFF")} />
               </View>
               <View>
                 <Text style={styles.metricLabel}>Calories</Text>
@@ -529,7 +532,7 @@ export default function ScanFoodScreen() {
                 icon="barbell-outline"
                 label="Protein"
                 value={analysis.proteinG}
-                color="#EF6A6A"
+                color={themeColor("#EF6A6A")}
                 editable={editMode}
                 onChange={(value) => updateAnalysisNumber('proteinG', value)}
               />
@@ -537,7 +540,7 @@ export default function ScanFoodScreen() {
                 icon="leaf-outline"
                 label="Carbs"
                 value={analysis.carbsG}
-                color="#E8A87C"
+                color={themeColor("#E8A87C")}
                 editable={editMode}
                 onChange={(value) => updateAnalysisNumber('carbsG', value)}
               />
@@ -545,7 +548,7 @@ export default function ScanFoodScreen() {
                 icon="water-outline"
                 label="Fats"
                 value={analysis.fatG}
-                color="#60A5FA"
+                color={themeColor("#60A5FA")}
                 editable={editMode}
                 onChange={(value) => updateAnalysisNumber('fatG', value)}
               />
@@ -554,7 +557,7 @@ export default function ScanFoodScreen() {
             <View style={styles.ingredientsHeader}>
               <Text style={styles.ingredientsTitle}>Ingredients</Text>
               <TouchableOpacity style={styles.addIngredientBtn} onPress={addIngredient} activeOpacity={0.82}>
-                <Ionicons name="add" size={16} color="#FFFFFF" />
+                <Ionicons name="add" size={16} color={themeColor("#FFFFFF")} />
                 <Text style={styles.addIngredientText}>Add</Text>
               </TouchableOpacity>
             </View>
@@ -575,7 +578,7 @@ export default function ScanFoodScreen() {
                   </View>
                   <View style={styles.ingredientRight}>
                     <Text style={styles.ingredientQty} numberOfLines={1}>{item.quantity}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(248,241,232,0.28)" />
+                    <Ionicons name="chevron-forward" size={14} color={themeColor("rgba(248,241,232,0.28)")} />
                   </View>
                 </TouchableOpacity>
               );
@@ -591,11 +594,11 @@ export default function ScanFoodScreen() {
             onPress={() => setEditMode((value) => !value)}
             activeOpacity={0.82}
           >
-            <Ionicons name={editMode ? 'checkmark' : 'create-outline'} size={18} color="#F8F1E8" />
+            <Ionicons name={editMode ? 'checkmark' : 'create-outline'} size={18} color={themeColor("#F8F1E8")} />
             <Text style={styles.secondaryBtnText}>{editMode ? 'Done' : 'Edit Macros'}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.doneBtn} onPress={saveMeal} disabled={saving} activeOpacity={0.86}>
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Save Meal</Text>}
+            {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Save Meal</Text>}
           </TouchableOpacity>
         </View>
       )}
@@ -606,10 +609,10 @@ export default function ScanFoodScreen() {
           <View style={styles.labelCameraOverlay}>
             <View style={[styles.labelTopRow, { paddingTop: insets.top + 12 }]}>
               <TouchableOpacity style={styles.floatingBtn} onPress={() => setLabelCameraOpen(false)} activeOpacity={0.82}>
-                <Ionicons name="close" size={26} color="#FFFFFF" />
+                <Ionicons name="close" size={26} color={themeColor("#FFFFFF")} />
               </TouchableOpacity>
               <View style={styles.labelBadge}>
-                <Ionicons name="reader-outline" size={17} color="#FFFFFF" />
+                <Ionicons name="reader-outline" size={17} color={themeColor("#FFFFFF")} />
                 <Text style={styles.labelBadgeText}>Nutrition Label</Text>
               </View>
             </View>
@@ -655,9 +658,11 @@ function MacroTile({
   editable?: boolean;
   onChange?: (value: string) => void;
 }) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroTile}>
-      <Ionicons name={icon} size={19} color={color} />
+      <Ionicons name={icon} size={19} color={themeColor(color)} />
       <Text style={styles.macroLabel}>{label}</Text>
       {editable ? (
         <View style={styles.macroEditRow}>
@@ -1029,3 +1034,6 @@ const styles = StyleSheet.create({
   captureBtnDisabled: { opacity: 0.55 },
   captureInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

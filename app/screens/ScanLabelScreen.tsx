@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanLabelScreen.tsx — SpiceStrong
  * Nutrition label scanner — scan any packaged food to check health quality.
@@ -111,6 +112,8 @@ interface DailyTargetPct {
 }
 
 export default function ScanLabelScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -732,9 +735,9 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
 
   // ── Processing Level Badge ──
   function getProcessingLevel(additives: string[]): { label: string; color: string; emoji: string } {
-    if (additives.length === 0) return { label: 'Clean', color: GREEN, emoji: '🌿' };
-    if (additives.length <= 2) return { label: 'Moderate', color: YELLOW, emoji: '⚡' };
-    return { label: 'Ultra-Processed', color: RED, emoji: '🏭' };
+    if (additives.length === 0) return { label: 'Clean', color: themeColor(GREEN), emoji: '🌿' };
+    if (additives.length <= 2) return { label: 'Moderate', color: themeColor(YELLOW), emoji: '⚡' };
+    return { label: 'Ultra-Processed', color: themeColor(RED), emoji: '🏭' };
   }
 
   return (
@@ -806,7 +809,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             <View style={styles.labelCamOverlay}>
               <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 12 }]}>
                 <TouchableOpacity style={styles.labelCamFloatBtn} onPress={() => setLabelCamOpen(false)} activeOpacity={0.82}>
-                  <Text style={{ fontSize: 22, color: '#FFFFFF' }}>✕</Text>
+                  <Text style={{ fontSize: 22, color: themeColor('#FFFFFF') }}>✕</Text>
                 </TouchableOpacity>
                 <View style={styles.labelCamBadge}>
                   <Text style={{ fontSize: 16 }}>🔍</Text>
@@ -867,15 +870,15 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             )}
 
             {/* Health Score Card */}
-            <View style={[styles.scoreCard, { borderColor: healthScore.color + '50' }]}>
+            <View style={[styles.scoreCard, { borderColor: themeColor(healthScore.color + '50') }]}>
               <View style={styles.scoreHeader}>
                 <Text style={styles.scoreEmoji}>{healthScore.emoji}</Text>
                 <View>
-                  <Text style={[styles.scoreNumber, { color: healthScore.color }]}>{healthScore.total}</Text>
+                  <Text style={[styles.scoreNumber, { color: themeColor(healthScore.color) }]}>{healthScore.total}</Text>
                   <Text style={styles.scoreOutOf}>/100</Text>
                 </View>
                 <View style={styles.scoreRight}>
-                  <Text style={[styles.scoreLabel, { color: healthScore.color }]}>{healthScore.label}</Text>
+                  <Text style={[styles.scoreLabel, { color: themeColor(healthScore.color) }]}>{healthScore.label}</Text>
                   <Text style={styles.productName}>{labelData.productName}</Text>
                 </View>
               </View>
@@ -886,25 +889,25 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                   {
                     label: '💪 Protein Density',
                     value: healthScore.proteinScore,
-                    color: healthScore.proteinScore >= 64 ? GREEN : healthScore.proteinScore >= 40 ? YELLOW : RED,
+                    color: themeColor(healthScore.proteinScore >= 64 ? GREEN : healthScore.proteinScore >= 40 ? YELLOW : RED),
                     info: 'Measures grams of protein per 100 calories. Higher = more muscle-building fuel per calorie. SpiceStrong standard is 6.4g per 100 cal. S-Tier proteins like chicken breast score 100%.',
                   },
                   {
                     label: '🍬 Sugar & Sodium',
                     value: healthScore.sugarSodiumScore,
-                    color: healthScore.sugarSodiumScore >= 60 ? GREEN : healthScore.sugarSodiumScore >= 30 ? YELLOW : RED,
+                    color: themeColor(healthScore.sugarSodiumScore >= 60 ? GREEN : healthScore.sugarSodiumScore >= 30 ? YELLOW : RED),
                     info: 'Penalizes excess sugar (>12g/serving) and sodium (>800mg/serving). WHO recommends <25g sugar and <2000mg sodium daily. High scores mean low sugar and sodium — ideal for fitness.',
                   },
                   {
                     label: '🏭 Processing',
                     value: healthScore.processingScore,
-                    color: healthScore.processingScore >= 70 ? GREEN : healthScore.processingScore >= 40 ? YELLOW : RED,
+                    color: themeColor(healthScore.processingScore >= 70 ? GREEN : healthScore.processingScore >= 40 ? YELLOW : RED),
                     info: 'Rates how many artificial additives are in the product. Fewer additives = higher score. Products with 0 additives and a clean ingredient list score 100%. More than 5 additives drops to 10%.',
                   },
                   {
                     label: '🌿 Clean Ingredients',
                     value: healthScore.cleanScore,
-                    color: healthScore.cleanScore >= 70 ? GREEN : healthScore.cleanScore >= 40 ? YELLOW : RED,
+                    color: themeColor(healthScore.cleanScore >= 70 ? GREEN : healthScore.cleanScore >= 40 ? YELLOW : RED),
                     info: 'Scans for harmful ingredients that sabotage fitness goals: seed oils (canola, soybean), artificial sweeteners (sucralose, aspartame), artificial colors (Red 40), preservatives (BHA, BHT), and high-fructose corn syrup. Each harmful ingredient lowers the score.',
                   },
                 ].map((row) => (
@@ -916,17 +919,17 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                   >
                     <Text style={styles.scoreRowLabel}>{row.label}</Text>
                     <View style={styles.scoreBarBg}>
-                      <View style={[styles.scoreBarFill, { width: `${row.value}%`, backgroundColor: row.color }]} />
+                      <View style={[styles.scoreBarFill, { width: `${row.value}%`, backgroundColor: themeColor(row.color) }]} />
                     </View>
                     <Text style={styles.scoreRowVal}>{row.value}%</Text>
                   </TouchableOpacity>
                 ))}
               </View>
               {healthScore.cleanFlags.length > 0 && (
-                <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#FF6B6B', letterSpacing: 0.5, marginBottom: 6 }}>⚠️ RED FLAGS</Text>
+                <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: themeColor('rgba(255,255,255,0.08)') }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: themeColor('#FF6B6B'), letterSpacing: 0.5, marginBottom: 6 }}>⚠️ RED FLAGS</Text>
                   {healthScore.cleanFlags.slice(0, 5).map((flag, i) => (
-                    <Text key={i} style={{ fontSize: 12, color: 'rgba(255,255,255,0.70)', marginTop: 2 }}>• {flag}</Text>
+                    <Text key={i} style={{ fontSize: 12, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 2 }}>• {flag}</Text>
                   ))}
                 </View>
               )}
@@ -937,7 +940,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               const density = labelData.calories > 0 ? (labelData.proteinG / labelData.calories) * 100 : 0;
               const passes = density >= 6.4;
               return (
-                <View style={[styles.proteinCard, { borderColor: passes ? GREEN + '50' : RED + '50' }]}>
+                <View style={[styles.proteinCard, { borderColor: themeColor(passes ? GREEN + '50' : RED + '50') }]}>
                   <Text style={styles.proteinCardTitle}>{passes ? '✅' : '❌'} SpiceStrong Standard</Text>
                   <Text style={styles.proteinCardValue}>{density.toFixed(1)}g protein per 100 cal</Text>
                   <Text style={styles.proteinCardReq}>{passes ? 'Meets the 6.4g/100cal requirement' : `Below 6.4g/100cal requirement — needs ${((6.4 - density) * labelData.calories / 100).toFixed(0)}g more protein`}</Text>
@@ -950,18 +953,18 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               const tier = getProductTier(labelData.productName, labelData.proteinG, labelData.calories);
               const calPer25g = labelData.proteinG > 0 ? Math.round((25 / labelData.proteinG) * labelData.calories) : 0;
               return (
-                <View style={[styles.proteinCard, { borderColor: tier.color + '50' }]}>
+                <View style={[styles.proteinCard, { borderColor: themeColor(tier.color + '50') }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                    <View style={{ backgroundColor: tier.color + '20', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1.5, borderColor: tier.color + '40' }}>
-                      <Text style={{ fontSize: 20, fontWeight: '900', color: tier.color }}>{tier.tier}</Text>
+                    <View style={{ backgroundColor: themeColor(tier.color + '20'), borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1.5, borderColor: themeColor(tier.color + '40') }}>
+                      <Text style={{ fontSize: 20, fontWeight: '900', color: themeColor(tier.color) }}>{tier.tier}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 16, fontWeight: '800', color: tier.color }}>{tier.emoji} {tier.label} Protein</Text>
-                      <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.50)', marginTop: 2 }}>{tier.description}</Text>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: themeColor(tier.color) }}>{tier.emoji} {tier.label} Protein</Text>
+                      <Text style={{ fontSize: 11, color: themeColor('rgba(255,255,255,0.50)'), marginTop: 2 }}>{tier.description}</Text>
                     </View>
                   </View>
                   {labelData.proteinG > 0 && (
-                    <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.70)', marginTop: 4 }}>
+                    <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 4 }}>
                       {calPer25g} calories to get 25g protein from this product
                     </Text>
                   )}
@@ -978,10 +981,10 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               {(() => {
                 const badge = DIET_BADGE[labelData.dietType];
                 return (
-                  <View style={[styles.dietBadge, { borderColor: badge.color + '40', backgroundColor: badge.color + '14' }]}>
+                  <View style={[styles.dietBadge, { borderColor: themeColor(badge.color + '40'), backgroundColor: themeColor(badge.color + '14') }]}>
                     <Text style={styles.dietBadgeEmoji}>{badge.emoji}</Text>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.dietBadgeLabel, { color: badge.color }]}>{badge.label}</Text>
+                      <Text style={[styles.dietBadgeLabel, { color: themeColor(badge.color) }]}>{badge.label}</Text>
                       {!!labelData.dietReason && (
                         <Text style={styles.dietBadgeReason}>{labelData.dietReason}</Text>
                       )}
@@ -1004,9 +1007,9 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                 { label: 'Cholesterol', value: `${labelData.cholesterolMg}mg`, unit: '' },
               ].map((row, i) => (
                 <View key={i} style={[styles.nutritionRow, row.indent && { paddingLeft: 24 }]}>
-                  <Text style={[styles.nutritionLabel, row.highlight && { color: ORANGE, fontWeight: '800' }]}>{row.label}</Text>
+                  <Text style={[styles.nutritionLabel, row.highlight && { color: themeColor(ORANGE), fontWeight: '800' }]}>{row.label}</Text>
                   <View style={styles.nutritionRight}>
-                    <Text style={[styles.nutritionValue, row.highlight && { color: ORANGE }]}>{row.value}</Text>
+                    <Text style={[styles.nutritionValue, row.highlight && { color: themeColor(ORANGE) }]}>{row.value}</Text>
                     {row.pct != null && <Text style={styles.nutritionPct}>{row.pct}% daily</Text>}
                   </View>
                 </View>
@@ -1019,7 +1022,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               return (
                 <View style={styles.processingCard}>
                   <Text style={styles.cardTitle}>{proc.emoji} Processing Level</Text>
-                  <Text style={[styles.processingBadge, { color: proc.color }]}>{proc.label}</Text>
+                  <Text style={[styles.processingBadge, { color: themeColor(proc.color) }]}>{proc.label}</Text>
                   {labelData.additives.length > 0 && (
                     <View style={styles.additiveList}>
                       <Text style={styles.additiveTitle}>Additives Found:</Text>
@@ -1269,3 +1272,6 @@ const styles = StyleSheet.create({
   labelCamCapBtnDisabled: { opacity: 0.55 },
   labelCamCapInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

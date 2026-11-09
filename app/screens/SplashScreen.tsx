@@ -1,15 +1,18 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Premium } from '../../src/theme/premium';
 
 export default function SplashScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
 
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={['rgba(13,11,9,0.25)', 'rgba(13,11,9,0.70)', Premium.color.ink]}
+        colors={themeColor(['rgba(13,11,9,0.25)', 'rgba(13,11,9,0.70)', Premium.color.ink])}
         style={StyleSheet.absoluteFill}
       />
       <TouchableOpacity
@@ -27,7 +30,7 @@ export default function SplashScreen() {
           <Text style={styles.subtitle}>Build powerful meals with bold flavor, clean macros, and chef-guided steps.</Text>
         </View>
 
-        <LinearGradient colors={[Premium.color.spiceSoft, Premium.color.spice]} style={styles.cta}>
+        <LinearGradient colors={themeColor([Premium.color.spiceSoft, Premium.color.spice])} style={styles.cta}>
           <Text style={styles.ctaText}>Get Started</Text>
         </LinearGradient>
       </TouchableOpacity>
@@ -105,3 +108,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

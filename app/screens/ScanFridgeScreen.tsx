@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanFridgeScreen.tsx — SpiceStrong
  * Multi-step "Scan My Grocery" flow:
@@ -66,6 +67,8 @@ const CATEGORY_LABELS: Record<IngredientCategory, string> = {
 type Step = 'capture' | 'scanning' | 'review';
 
 export default function ScanFridgeScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ mode?: string }>();
@@ -400,7 +403,7 @@ export default function ScanFridgeScreen() {
                 <TextInput
                   style={styles.addInput}
                   placeholder="e.g. avocado"
-                  placeholderTextColor="rgba(255,255,255,0.30)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.30)")}
                   value={addingName}
                   onChangeText={setAddingName}
                   onSubmitEditing={addIngredient}
@@ -454,7 +457,7 @@ export default function ScanFridgeScreen() {
           {/* Action footer */}
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
             <TouchableOpacity style={styles.findBtn} onPress={handleDone} activeOpacity={0.8}>
-              <LinearGradient colors={['#A94724', '#742B17']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.findBtnGradient}>
+              <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.findBtnGradient}>
                 <Text style={styles.findBtnText}>{modeConfig.doneBtn}</Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -659,3 +662,6 @@ const styles = StyleSheet.create({
   },
   findBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

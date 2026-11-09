@@ -1,8 +1,10 @@
+import { useThemedStyles } from '@/src/theme/AppTheme';
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 
 export function HomeButton() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   return (
     <TouchableOpacity
@@ -29,3 +31,6 @@ const styles = StyleSheet.create({
   },
   icon: { fontSize: 22 },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

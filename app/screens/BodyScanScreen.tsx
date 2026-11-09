@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * BodyScanScreen.tsx — SpiceStrong
  * Standalone AI body scan: front + side photo capture with 12-second countdown,
@@ -55,6 +56,8 @@ interface ScanResult {
 }
 
 export default function BodyScanScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
@@ -404,7 +407,7 @@ Return ONLY this JSON:
       </Text>
 
       <View style={styles.startIllustration}>
-        <BodyOutline pose="front" gender={profile?.gender ?? 'male'} color={ORANGE} opacity={0.85} height={220} />
+        <BodyOutline pose="front" gender={profile?.gender ?? 'male'} color={themeColor(ORANGE)} opacity={0.85} height={220} />
       </View>
 
       <View style={styles.startStepList}>
@@ -510,7 +513,7 @@ Return ONLY this JSON:
               <View style={[styles.bodyCorner, { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 10 }]} />
 
               {!photoReady && (
-                <BodyOutline pose={pose} gender={profile?.gender ?? 'male'} color={ORANGE} opacity={0.9} height={460} />
+                <BodyOutline pose={pose} gender={profile?.gender ?? 'male'} color={themeColor(ORANGE)} opacity={0.9} height={460} />
               )}
 
               {/* Captured badge — inside the frame */}
@@ -527,7 +530,7 @@ Return ONLY this JSON:
               {/* Capturing / assessing spinner */}
               {(capturing || photoAssessing) && !photoReady && (
                 <View style={styles.spinnerWrap}>
-                  <ActivityIndicator color={ORANGE} size="large" />
+                  <ActivityIndicator color={themeColor(ORANGE)} size="large" />
                   <Text style={styles.spinnerText}>{photoAssessing ? 'Checking photo…' : 'Capturing…'}</Text>
                   {!!photoFeedback && captureAttempts < 3 && (
                     <Text style={styles.retakeHint}>Retaking… {photoFeedback}</Text>
@@ -538,7 +541,7 @@ Return ONLY this JSON:
               {/* Countdown badge — at the bottom of the alignment frame */}
               {!photoReady && !capturing && !photoAssessing && (
                 <View style={styles.timerBadge}>
-                  <Text style={[styles.timerNum, timer <= 3 && { color: '#FFD60A' }]}>{timer}</Text>
+                  <Text style={[styles.timerNum, timer <= 3 && { color: themeColor('#FFD60A') }]}>{timer}</Text>
                   <Text style={styles.timerSec}>sec</Text>
                 </View>
               )}
@@ -574,7 +577,7 @@ Return ONLY this JSON:
           >
             <View style={styles.galleryCircle}>
               {uploadingPose === pose
-                ? <ActivityIndicator color="#FFF" size="small" />
+                ? <ActivityIndicator color={themeColor("#FFF")} size="small" />
                 : <Text style={styles.galleryIcon}>🖼️</Text>}
             </View>
             <Text style={styles.galleryLabel}>Gallery</Text>
@@ -611,13 +614,13 @@ Return ONLY this JSON:
           <Text style={styles.photoLabel}>Front View</Text>
           {frontUri
             ? <Image source={{ uri: frontUri }} style={styles.photo} contentFit="cover" />
-            : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: '#555', fontSize: 12 }}>No photo</Text></View>}
+            : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
         <View style={styles.photoCard}>
           <Text style={styles.photoLabel}>Side View</Text>
           {sideUri
             ? <Image source={{ uri: sideUri }} style={styles.photo} contentFit="cover" />
-            : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: '#555', fontSize: 12 }}>No photo</Text></View>}
+            : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
       </View>
 
@@ -961,3 +964,6 @@ const styles = StyleSheet.create({
   rescanLink: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.45)', textDecorationLine: 'underline' },
   retakeLink: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.45)', textDecorationLine: 'underline' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

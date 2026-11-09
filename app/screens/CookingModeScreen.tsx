@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
 import Constants from 'expo-constants';
@@ -150,6 +151,7 @@ async function playAlarmSound() {
 const CONFETTI_EMOJIS = ['🎉', '⭐', '🌟', '✨', '🏆', '👨‍🍳', '🌶️', '🔥'];
 
 function CompletionConfetti() {
+  const styles = useThemedStyles(baseStyles);
   const pieces = useRef(
     Array.from({ length: 12 }, () => ({
       emoji: CONFETTI_EMOJIS[Math.floor(Math.random() * CONFETTI_EMOJIS.length)],
@@ -203,6 +205,8 @@ const REVIEW_COUNT_KEY = 'spicestrong_cook_complete_count';
 const NOTIFICATIONS_AVAILABLE = Constants.appOwnership !== 'expo';
 
 export default function CookingModeScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { recipeId, quantityTier: tierParam } = useLocalSearchParams<{ recipeId: string; quantityTier?: string }>();
   const selectedTier: QuantityTier = tierParam === '4-6 servings' ? '4-6 servings' : '2-3 servings';
@@ -449,7 +453,7 @@ export default function CookingModeScreen() {
   const overlay = (
     <View style={{
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: 'rgba(13,11,9,0.76)',
+      backgroundColor: themeColor('rgba(13,11,9,0.76)'),
     }} />
   );
 
@@ -723,7 +727,7 @@ export default function CookingModeScreen() {
     };
     return (
       <View style={styles.screen}>
-        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(13,11,9,0.76)' }]} />
+        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: themeColor('rgba(13,11,9,0.76)') }]} />
         <CompletionConfetti />
         <View style={styles.completionRoot}>
         <ScrollView
@@ -884,7 +888,7 @@ export default function CookingModeScreen() {
               <TextInput
                 style={styles.reviewInput}
                 placeholder="Tell others what you thought... (optional)"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor={themeColor("rgba(255,255,255,0.35)")}
                 value={reviewComment}
                 onChangeText={setReviewComment}
                 multiline
@@ -1016,7 +1020,7 @@ export default function CookingModeScreen() {
                   styles.progressSegmentFill,
                   {
                     width: `${fill * 100}%`,
-                    backgroundColor: fill > 0 ? ORANGE : 'transparent',
+                    backgroundColor: themeColor(fill > 0 ? ORANGE : 'transparent'),
                   },
                 ]}
               />
@@ -1138,7 +1142,7 @@ export default function CookingModeScreen() {
                 value={adminFixIssue}
                 onChangeText={setAdminFixIssue}
                 placeholder="What is incorrect on this step?"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor={themeColor("rgba(255,255,255,0.35)")}
                 multiline
                 editable={!adminFixSubmitting}
               />
@@ -1246,7 +1250,7 @@ export default function CookingModeScreen() {
                 disabled={atMin}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.timerAdjustBtnText, atMin && { color: '#555' }]}>−</Text>
+                <Text style={[styles.timerAdjustBtnText, atMin && { color: themeColor('#555') }]}>−</Text>
               </TouchableOpacity>
               <Text style={styles.timerTimeText}>{formatTime(timerSeconds)}</Text>
               <TouchableOpacity
@@ -1255,7 +1259,7 @@ export default function CookingModeScreen() {
                 disabled={atMax}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.timerAdjustBtnText, atMax && { color: '#555' }]}>+</Text>
+                <Text style={[styles.timerAdjustBtnText, atMax && { color: themeColor('#555') }]}>+</Text>
               </TouchableOpacity>
             </View>
 
@@ -1983,3 +1987,6 @@ const styles = StyleSheet.create({
   },
   btnOutlineText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -8,12 +9,14 @@ type PremiumScreenProps = {
 };
 
 export function PremiumScreen({ children, style, overlayOpacity = 0.76 }: PremiumScreenProps) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.bg}>
       <View
         style={[
           StyleSheet.absoluteFillObject,
-          { backgroundColor: `rgba(13,11,9,${overlayOpacity})` },
+          { backgroundColor: themeColor(`rgba(13,11,9,${overlayOpacity})`) },
         ]}
       />
       <View style={[styles.content, style]}>{children}</View>
@@ -31,3 +34,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

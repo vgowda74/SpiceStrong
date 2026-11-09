@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -9,6 +10,8 @@ const defaultIngredientsByTier = (): IngredientsByTier => ({
 });
 
 export default function CustomRecipeScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     proteinId: string;
@@ -112,7 +115,7 @@ const handleSave = async () => {
     <View style={styles.screen}>
       <View style={{
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: themeColor('rgba(0,0,0,0.45)'),
       }} />
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
@@ -126,7 +129,7 @@ const handleSave = async () => {
       <TextInput
         style={styles.input}
         placeholder="e.g. Spicy Chicken Curry"
-        placeholderTextColor="#555"
+        placeholderTextColor={themeColor("#555")}
         value={recipeName}
         onChangeText={setRecipeName}
       />
@@ -155,14 +158,14 @@ const handleSave = async () => {
               <TextInput
                 style={[styles.input, styles.flex2]}
                 placeholder="Ingredient"
-                placeholderTextColor="#555"
+                placeholderTextColor={themeColor("#555")}
                 value={ing.name}
                 onChangeText={(v) => updateIngredient(selectedTier, i, 'name', v)}
               />
               <TextInput
                 style={[styles.input, styles.flex1]}
                 placeholder="Qty"
-                placeholderTextColor="#555"
+                placeholderTextColor={themeColor("#555")}
                 value={ing.quantity}
                 onChangeText={(v) => updateIngredient(selectedTier, i, 'quantity', v)}
               />
@@ -182,14 +185,14 @@ const handleSave = async () => {
           <TextInput
             style={styles.input}
             placeholder="Step title (e.g. Marinate)"
-            placeholderTextColor="#555"
+            placeholderTextColor={themeColor("#555")}
             value={step.title}
             onChangeText={v => updateStep(i, 'title', v)}
           />
           <TextInput
             style={[styles.input, styles.multiline]}
             placeholder="Describe what to do..."
-            placeholderTextColor="#555"
+            placeholderTextColor={themeColor("#555")}
             value={step.description}
             onChangeText={v => updateStep(i, 'description', v)}
             multiline
@@ -206,7 +209,7 @@ const handleSave = async () => {
       <TextInput
         style={[styles.input, styles.multiline]}
         placeholder="Any secret tips?"
-        placeholderTextColor="#555"
+        placeholderTextColor={themeColor("#555")}
         value={chefTip}
         onChangeText={setChefTip}
         multiline
@@ -260,3 +263,6 @@ const styles = StyleSheet.create({
   saveBtn: { backgroundColor: '#8F3A1F', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 32 },
   saveBtnText: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

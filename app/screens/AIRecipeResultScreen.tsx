@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * AIRecipeResultScreen.tsx — SpiceStrong
  * Displays a fully enriched AI-generated recipe with DALL-E images
@@ -26,6 +27,8 @@ const ORANGE = '#8F3A1F';
 const DARK_BG = '#1A0A00';
 
 export default function AIRecipeResultScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     recipeId: string;
@@ -92,7 +95,7 @@ export default function AIRecipeResultScreen() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* Hero section */}
           <View style={styles.heroWrap}>
-            <LinearGradient colors={['#8B4513', '#5D2E0C']} style={styles.heroGradient}>
+            <LinearGradient colors={themeColor(['#8B4513', '#5D2E0C'])} style={styles.heroGradient}>
               <Text style={styles.heroEmoji}>{recipe.proteinEmoji}</Text>
             </LinearGradient>
           </View>
@@ -104,7 +107,7 @@ export default function AIRecipeResultScreen() {
             </View>
             {!aiImages && (
               <View style={styles.imgGenBanner}>
-                <ActivityIndicator size="small" color="#8F3A1F" />
+                <ActivityIndicator size="small" color={themeColor("#8F3A1F")} />
                 <Text style={styles.imgGenBannerText}>
                   AI images are generating in the background. They'll appear automatically in a few minutes.
                 </Text>
@@ -565,3 +568,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

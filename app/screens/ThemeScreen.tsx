@@ -1,0 +1,57 @@
+import React from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { APP_THEMES, useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
+import { Premium } from '@/src/theme/premium';
+
+export default function ThemeScreen() {
+  const router = useRouter();
+  const { theme, setTheme } = useAppTheme();
+  const styles = useThemedStyles(baseStyles);
+  return (
+    <SafeAreaView style={styles.screen}>
+      <StatusBar style="light" />
+      <View style={styles.header}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></TouchableOpacity>
+        <Text style={styles.title}>Theme</Text>
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.subtitle}>Choose your cooking atmosphere. Your choice is saved automatically.</Text>
+        {APP_THEMES.map(option => (
+          <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
+            <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
+              <View style={styles.previewTop}><Text style={{ color: option.swatches[2], fontSize: 20, fontWeight: '800' }}>SpiceStrong</Text><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={styles.badgeText}>Today</Text></View></View>
+              <Text style={{ color: option.swatches[2], fontSize: 14 }}>Your next high-protein meal</Text>
+              <View style={styles.swatches}>{option.swatches.map(color => <View key={color} style={[styles.swatch, { backgroundColor: color }]} />)}</View>
+            </View>
+            <View style={styles.optionHeader}><Text style={styles.optionTitle}>{option.name}</Text><Text style={styles.selection}>{theme === option.id ? '✓ Selected' : 'Choose'}</Text></View>
+            <Text style={styles.description}>{option.description}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+const baseStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Premium.color.ink },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  backText: { color: Premium.color.cream, fontSize: 38 },
+  title: { color: Premium.color.cream, fontSize: 28, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  content: { padding: 20, gap: 20 },
+  subtitle: { color: Premium.color.creamMuted, fontSize: 15, lineHeight: 23 },
+  option: { padding: 16, borderRadius: 20, backgroundColor: Premium.color.surface, borderWidth: 2, borderColor: Premium.color.line },
+  selected: { borderColor: Premium.color.spice },
+  preview: { borderRadius: 12, padding: 18, gap: 16 },
+  previewTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  previewBadge: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
+  badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  swatches: { flexDirection: 'row', gap: 8 },
+  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  optionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
+  optionTitle: { color: Premium.color.cream, fontSize: 17, fontWeight: '700' },
+  selection: { color: Premium.color.creamMuted, fontSize: 13, fontWeight: '700' },
+  description: { color: Premium.color.creamMuted, fontSize: 14, lineHeight: 21, marginTop: 8 },
+});

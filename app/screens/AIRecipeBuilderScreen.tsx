@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
@@ -548,6 +549,7 @@ function ChipRow({
   disabled?: boolean;
   compact?: boolean;
 }) {
+  const styles = useThemedStyles(baseStyles);
   const visibleOptions = compact
     ? options.filter((opt) =>
         multi ? (selected as string[]).includes(opt.id) : selected === opt.id,
@@ -577,6 +579,8 @@ function ChipRow({
 }
 
 export default function AIRecipeBuilderScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { proteinId: routeProteinId, proteinName: routeProteinName, proteinEmoji: routeProteinEmoji } = useLocalSearchParams<{
     proteinId?: string;
@@ -1333,10 +1337,10 @@ Return ONLY the JSON, no explanation.`,
         {/* ── Entry screen: Choose mode ── */}
         {screenMode === 'choose' && !generating && (
           <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { justifyContent: 'center', paddingTop: 40 }]} showsVerticalScrollIndicator={false}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#FFFFFF', textAlign: 'center', marginBottom: 8, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 8, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
               How would you like to create?
             </Text>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.50)', textAlign: 'center', marginBottom: 28 }}>
+            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28 }}>
               Import a recipe from a photo or build one with AI
             </Text>
 
@@ -1370,23 +1374,23 @@ Return ONLY the JSON, no explanation.`,
 
             {/* Divider */}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 20 }}>
-              <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-              <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, fontWeight: '600', marginHorizontal: 14 }}>OR</Text>
-              <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+              <View style={{ flex: 1, height: 1, backgroundColor: themeColor('rgba(255,255,255,0.12)') }} />
+              <Text style={{ color: themeColor('rgba(255,255,255,0.35)'), fontSize: 12, fontWeight: '600', marginHorizontal: 14 }}>OR</Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: themeColor('rgba(255,255,255,0.12)') }} />
             </View>
 
             {/* SpiceBuilder AI card */}
             <TouchableOpacity
-              style={[styles.modeCard, { borderColor: 'rgba(143,58,31,0.40)' }]}
+              style={[styles.modeCard, { borderColor: themeColor('rgba(143,58,31,0.40)') }]}
               onPress={() => setScreenMode('builder')}
               activeOpacity={0.85}
             >
               <Text style={styles.modeCardEmoji}>🍳</Text>
               <View style={styles.modeCardTextBlock}>
-                <Text style={[styles.modeCardTitle, { color: '#8F3A1F' }]}>Build with AI</Text>
+                <Text style={[styles.modeCardTitle, { color: themeColor('#8F3A1F') }]}>Build with AI</Text>
                 <Text style={styles.modeCardDesc}>Pick your protein, cuisine, macros and let AI create the recipe</Text>
               </View>
-              <Text style={[styles.modeCardArrow, { color: '#8F3A1F' }]}>›</Text>
+              <Text style={[styles.modeCardArrow, { color: themeColor('#8F3A1F') }]}>›</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1397,10 +1401,10 @@ Return ONLY the JSON, no explanation.`,
             {importImageUri && (
               <Image source={{ uri: importImageUri }} style={{ width: 280, height: 380, borderRadius: 20, marginBottom: 20 }} contentFit="contain" />
             )}
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#FFFFFF', textAlign: 'center', marginBottom: 6, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 6, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
               Ready to import
             </Text>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.50)', textAlign: 'center', marginBottom: 28, paddingHorizontal: 20 }}>
+            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28, paddingHorizontal: 20 }}>
               AI will extract the recipe, calculate nutrition, and create cooking steps
             </Text>
             <TouchableOpacity
@@ -1415,7 +1419,7 @@ Return ONLY the JSON, no explanation.`,
               onPress={() => { setScreenMode('choose'); setImportImageUri(null); setImportImageBase64(null); }}
               activeOpacity={0.75}
             >
-              <Text style={{ color: 'rgba(255,255,255,0.50)', fontSize: 14, fontWeight: '600' }}>Choose a different photo</Text>
+              <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 14, fontWeight: '600' }}>Choose a different photo</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1437,20 +1441,20 @@ Return ONLY the JSON, no explanation.`,
             {importImageUri && (
               <Image source={{ uri: importImageUri }} style={{ width: 220, height: 220, borderRadius: 20, marginBottom: 16 }} contentFit="cover" />
             )}
-            <Text style={{ fontSize: 20, fontWeight: '800', color: '#FFFFFF', textAlign: 'center', marginBottom: 4, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 4, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
               {importedRecipe.name}
             </Text>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.50)', textAlign: 'center', marginBottom: 6 }}>
+            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 6 }}>
               {importedRecipe.proteinEmoji} {importedRecipe.proteinName}
             </Text>
             {importedRecipe.aiNutrition && (
               <View style={{ flexDirection: 'row', gap: 16, marginBottom: 20 }}>
-                <Text style={{ color: '#8F3A1F', fontSize: 13, fontWeight: '700' }}>{Math.round((importedRecipe.aiNutrition.proteinG || 0) / 2.5)}g protein</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.50)', fontSize: 13 }}>{Math.round((importedRecipe.aiNutrition.calories || 0) / 2.5)} cal</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.50)', fontSize: 13 }}>{(importedRecipe.steps?.length || 0)} steps</Text>
+                <Text style={{ color: themeColor('#8F3A1F'), fontSize: 13, fontWeight: '700' }}>{Math.round((importedRecipe.aiNutrition.proteinG || 0) / 2.5)}g protein</Text>
+                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{Math.round((importedRecipe.aiNutrition.calories || 0) / 2.5)} cal</Text>
+                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{(importedRecipe.steps?.length || 0)} steps</Text>
               </View>
             )}
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 24, paddingHorizontal: 20 }}>
+            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.45)'), textAlign: 'center', marginBottom: 24, paddingHorizontal: 20 }}>
               Recipe extracted successfully. Save it to your recipe library.
             </Text>
 
@@ -1478,7 +1482,7 @@ Return ONLY the JSON, no explanation.`,
               activeOpacity={0.85}
             >
               {publishing ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color={themeColor("#FFF")} />
               ) : (
                 <Text style={styles.primaryBtnText}>Save Recipe</Text>
               )}
@@ -1486,7 +1490,7 @@ Return ONLY the JSON, no explanation.`,
 
             {/* Save locally button */}
             <TouchableOpacity
-              style={{ width: '100%', backgroundColor: GLASS, borderRadius: 16, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: BORDER_LIGHT }}
+              style={{ width: '100%', backgroundColor: themeColor(GLASS), borderRadius: 16, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: themeColor(BORDER_LIGHT) }}
               onPress={() => {
                 Alert.alert('Saved!', `"${importedRecipe.name}" is saved to your recipes.`, [
                   { text: 'View Recipe', onPress: () => router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: importedRecipe.id, quantityTier: '2-3 servings' } }) },
@@ -1495,7 +1499,7 @@ Return ONLY the JSON, no explanation.`,
               disabled={publishing}
               activeOpacity={0.85}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Save Locally Only</Text>
+              <Text style={{ color: themeColor('#FFFFFF'), fontSize: 16, fontWeight: '700' }}>Save Locally Only</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1586,19 +1590,19 @@ Return ONLY the JSON, no explanation.`,
               <Text style={styles.sectionLabel}>🎯 TARGET PER SERVING</Text>
               <View style={styles.macroInputRow}>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCal} onChangeText={(value) => updateTargetValue('calories', value)} onBlur={() => normalizeTargetValue('calories')} keyboardType="numeric" returnKeyType="done" placeholder="450" placeholderTextColor="rgba(255,255,255,0.20)" />
+                  <TextInput style={styles.macroInputField} value={targetCal} onChangeText={(value) => updateTargetValue('calories', value)} onBlur={() => normalizeTargetValue('calories')} keyboardType="numeric" returnKeyType="done" placeholder="450" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>cal</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={[styles.macroInputField, { color: '#8F3A1F' }]} value={targetProtein} onChangeText={(value) => updateTargetValue('protein', value)} onBlur={() => normalizeTargetValue('protein')} keyboardType="numeric" returnKeyType="done" placeholder="35" placeholderTextColor="rgba(255,255,255,0.20)" />
-                  <Text style={[styles.macroInputUnit, { color: '#8F3A1F' }]}>g P</Text>
+                  <TextInput style={[styles.macroInputField, { color: themeColor('#8F3A1F') }]} value={targetProtein} onChangeText={(value) => updateTargetValue('protein', value)} onBlur={() => normalizeTargetValue('protein')} keyboardType="numeric" returnKeyType="done" placeholder="35" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
+                  <Text style={[styles.macroInputUnit, { color: themeColor('#8F3A1F') }]}>g P</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCarbs} onChangeText={(value) => updateTargetValue('carbs', value)} onBlur={() => normalizeTargetValue('carbs')} keyboardType="numeric" returnKeyType="done" placeholder="30" placeholderTextColor="rgba(255,255,255,0.20)" />
+                  <TextInput style={styles.macroInputField} value={targetCarbs} onChangeText={(value) => updateTargetValue('carbs', value)} onBlur={() => normalizeTargetValue('carbs')} keyboardType="numeric" returnKeyType="done" placeholder="30" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>g C</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetFat} onChangeText={(value) => updateTargetValue('fat', value)} onBlur={() => normalizeTargetValue('fat')} keyboardType="numeric" returnKeyType="done" placeholder="15" placeholderTextColor="rgba(255,255,255,0.20)" />
+                  <TextInput style={styles.macroInputField} value={targetFat} onChangeText={(value) => updateTargetValue('fat', value)} onBlur={() => normalizeTargetValue('fat')} keyboardType="numeric" returnKeyType="done" placeholder="15" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>g F</Text>
                 </View>
               </View>
@@ -2203,3 +2207,6 @@ const styles = StyleSheet.create({
   modeCardDesc: { fontSize: 12, color: 'rgba(255,255,255,0.50)', lineHeight: 17 },
   modeCardArrow: { fontSize: 28, color: 'rgba(255,255,255,0.30)', fontWeight: '300' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React from 'react'
 import {
   GestureResponderEvent,
@@ -44,13 +45,15 @@ export default function RecipeCard({
   accentColors = ['#E87A2E', '#A63E16'],
   actionRow,
 }: Props) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <Pressable onPress={onPress} style={styles.wrapper}>
       <View style={styles.card}>
 
         {/* HERO AREA */}
         <LinearGradient
-          colors={accentColors as any}
+          colors={themeColor(accentColors as any)}
           start={{ x: 0.1, y: 0 }}
           end={{ x: 0.9, y: 1 }}
           style={styles.hero}
@@ -238,3 +241,6 @@ const styles = StyleSheet.create({
     color: '#E87A2E',
   },
 })
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

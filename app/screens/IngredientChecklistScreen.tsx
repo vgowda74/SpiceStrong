@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
@@ -172,6 +173,8 @@ function getIngredientCategory(name: string): { label: string; color: string } |
 }
 
 export default function IngredientChecklistScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ recipeId: string; quantityTier?: string; mealPlanServings?: string }>();
   const recipeId = typeof params.recipeId === 'string' ? params.recipeId : Array.isArray(params.recipeId) ? params.recipeId[0] : undefined;
@@ -301,7 +304,7 @@ export default function IngredientChecklistScreen() {
   const overlay = (
     <View style={{
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: 'rgba(13,11,9,0.76)',
+      backgroundColor: themeColor('rgba(13,11,9,0.76)'),
     }} />
   );
 
@@ -452,9 +455,9 @@ export default function IngredientChecklistScreen() {
             {mealPlanServings ? scaleQuantity(item.quantity, baseServings, targetServings) : item.quantity}
           </Text>
           {category && (
-            <View style={[styles.categoryTag, { backgroundColor: category.color + '20' }]}>
-              <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-              <Text style={[styles.categoryText, { color: category.color }]}>{category.label}</Text>
+            <View style={[styles.categoryTag, { backgroundColor: themeColor(category.color + '20') }]}>
+              <View style={[styles.categoryDot, { backgroundColor: themeColor(category.color) }]} />
+              <Text style={[styles.categoryText, { color: themeColor(category.color) }]}>{category.label}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -468,9 +471,9 @@ export default function IngredientChecklistScreen() {
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           {inCart ? (
-            <Ionicons name="checkmark-circle" size={22} color="#FFFFFF" />
+            <Ionicons name="checkmark-circle" size={22} color={themeColor("#FFFFFF")} />
           ) : (
-            <Ionicons name="cart" size={20} color="#FFFFFF" />
+            <Ionicons name="cart" size={20} color={themeColor("#FFFFFF")} />
           )}
           <Text style={[styles.cartIconLabel, inCart && styles.cartIconLabelActive]}>{inCart ? 'Added' : 'Add'}</Text>
         </TouchableOpacity>
@@ -540,7 +543,7 @@ export default function IngredientChecklistScreen() {
 
         {/* Fixed home button */}
         <TouchableOpacity style={styles.homeBtn} onPress={() => router.dismissTo('/screens/ProteinSelectionScreen')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.75}>
-          <Text style={{ fontSize: 22, color: '#FFFFFF' }}>🏠</Text>
+          <Text style={{ fontSize: 22, color: themeColor('#FFFFFF') }}>🏠</Text>
         </TouchableOpacity>
 
         {/* Ingredient list */}
@@ -584,7 +587,7 @@ export default function IngredientChecklistScreen() {
               </View>
               {cartCount > 0 && (
                 <TouchableOpacity style={styles.viewCartBtn} onPress={openCartSheet} activeOpacity={0.8}>
-                  <Ionicons name="cart" size={18} color="#FFFFFF" style={styles.viewCartIcon} />
+                  <Ionicons name="cart" size={18} color={themeColor("#FFFFFF")} style={styles.viewCartIcon} />
                   <Text style={styles.viewCartText}>View</Text>
                   <View style={styles.viewCartBadge}>
                     <Text style={styles.viewCartBadgeText}>{cartCount}</Text>
@@ -672,7 +675,7 @@ export default function IngredientChecklistScreen() {
                       const categories = Object.keys(grouped);
 
                       if (categories.length === 0) {
-                        return <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, textAlign: 'center', paddingVertical: 20 }}>No items to show</Text>;
+                        return <Text style={{ color: themeColor('rgba(255,255,255,0.4)'), fontSize: 14, textAlign: 'center', paddingVertical: 20 }}>No items to show</Text>;
                       }
 
                       return (
@@ -696,7 +699,7 @@ export default function IngredientChecklistScreen() {
                                       </Text>
                                     )}
                                   </View>
-                                  <Ionicons name="checkmark-circle-outline" size={18} color="rgba(255,255,255,0.3)" />
+                                  <Ionicons name="checkmark-circle-outline" size={18} color={themeColor("rgba(255,255,255,0.3)")} />
                                 </View>
                               ))}
                             </View>
@@ -710,7 +713,7 @@ export default function IngredientChecklistScreen() {
                             <Ionicons
                               name={showPantry ? 'chevron-up' : 'chevron-down'}
                               size={16}
-                              color="rgba(255,255,255,0.4)"
+                              color={themeColor("rgba(255,255,255,0.4)")}
                             />
                             <Text style={styles.pantryToggleText}>
                               {showPantry ? 'Hide' : 'Show'} pantry staples
@@ -1493,3 +1496,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

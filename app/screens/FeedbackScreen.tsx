@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -63,6 +64,8 @@ Sent from SpiceStrong App 🌶️
 }
 
 export default function FeedbackScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ recipeId?: string; recipeName?: string; starRating?: string }>();
   const recipeId = typeof params.recipeId === 'string' ? params.recipeId : '';
@@ -142,7 +145,7 @@ export default function FeedbackScreen() {
     );
   };
 
-  const cardStyle = [styles.card, { backgroundColor: 'rgba(255,255,255,0.1)' }];
+  const cardStyle = [styles.card, { backgroundColor: themeColor('rgba(255,255,255,0.1)') }];
   const pill = (label: string, value: string, selected: boolean, onPress: () => void) => (
     <TouchableOpacity
       key={value}
@@ -156,7 +159,7 @@ export default function FeedbackScreen() {
 
   return (
     <View style={styles.bg}>
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.75)' }]} />
+      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: themeColor('rgba(0,0,0,0.75)') }]} />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backText}>←</Text>
@@ -192,7 +195,7 @@ export default function FeedbackScreen() {
             <TextInput
               style={styles.input}
               placeholder="Which step was confusing?"
-              placeholderTextColor="rgba(255,255,255,0.5)"
+              placeholderTextColor={themeColor("rgba(255,255,255,0.5)")}
               value={q2Which}
               onChangeText={setQ2Which}
               multiline
@@ -232,7 +235,7 @@ export default function FeedbackScreen() {
         <TextInput
           style={[styles.input, styles.inputMultiline]}
           placeholder="Optional comments..."
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor={themeColor("rgba(255,255,255,0.5)")}
           value={comments}
           onChangeText={setComments}
           multiline
@@ -320,3 +323,6 @@ const styles = StyleSheet.create({
   },
   submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * MyPantryScreen.tsx — SpiceStrong
  * Premium pantry inventory management.
@@ -71,6 +72,8 @@ const CATEGORY_CONFIG: Record<DisplayCategory, { label: string; color: string }>
 };
 
 export default function MyPantryScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -253,7 +256,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Go back" accessibilityRole="button">
-          <Ionicons name="chevron-back" size={26} color={Premium.color.cream} />
+          <Ionicons name="chevron-back" size={26} color={themeColor(Premium.color.cream)} />
         </TouchableOpacity>
         <View style={styles.tabs} accessibilityRole="tablist">
           <TouchableOpacity style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: false }}
@@ -275,7 +278,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             value={addName}
             onChangeText={setAddName}
             placeholder="Item name" accessibilityLabel="Pantry item name"
-            placeholderTextColor={Premium.color.muted}
+            placeholderTextColor={themeColor(Premium.color.muted)}
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
@@ -284,12 +287,12 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             value={addQty}
             onChangeText={setAddQty}
             placeholder="Qty" accessibilityLabel="Quantity and unit"
-            placeholderTextColor={Premium.color.muted}
+            placeholderTextColor={themeColor(Premium.color.muted)}
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
           <TouchableOpacity style={[styles.addBtn, !addName.trim() && { opacity: 0.5 }]} disabled={!addName.trim()} accessibilityLabel="Add pantry item" accessibilityRole="button" onPress={handleAdd} activeOpacity={0.8}>
-            <Ionicons name="add" size={28} color={Premium.color.cream} />
+            <Ionicons name="add" size={28} color={themeColor(Premium.color.cream)} />
           </TouchableOpacity>
         </View>
 
@@ -318,7 +321,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 accessibilityRole="checkbox" accessibilityLabel={'Select all ' + config.label}
                 accessibilityState={{ checked: allSelected ? true : catItems.some(item => selectedItems.has(item.name)) ? 'mixed' : false }}>
                 <View style={[styles.selectBox, allSelected && styles.selectBoxOn]}>
-                  {allSelected && <Ionicons name="checkmark" size={19} color={Premium.color.cream} />}
+                  {allSelected && <Ionicons name="checkmark" size={19} color={themeColor(Premium.color.cream)} />}
                 </View>
                 <Text style={styles.catLabel}>{config.label}</Text>
               </TouchableOpacity>
@@ -332,7 +335,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                   <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
                     {getIngredientImage(item.name) ? (
                       <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" />
-                    ) : <Ionicons name="nutrition-outline" size={28} color={ACCENT} />}
+                    ) : <Ionicons name="nutrition-outline" size={28} color={themeColor(ACCENT)} />}
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.itemLeft} onPress={() => openEditItem(item)} activeOpacity={0.7}>
                     <Text style={styles.itemName}>{item.name}</Text>
@@ -346,7 +349,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                     <Text style={styles.itemQty}>{item.quantity}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={'Select ' + item.name} accessibilityState={{ checked: isSelected }} hitSlop={10} style={[styles.selectBox, styles.itemSelectBox, isSelected && styles.selectBoxOn]} onPress={() => toggleSelect(item.name)} activeOpacity={0.7}>
-                    {isSelected && <Ionicons name="checkmark" size={19} color={Premium.color.cream} />}
+                    {isSelected && <Ionicons name="checkmark" size={19} color={themeColor(Premium.color.cream)} />}
                   </TouchableOpacity>
                 </View>
                 );
@@ -375,12 +378,12 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           <View style={styles.selectionButtons}>
             <TouchableOpacity style={styles.selectionAction} onPress={handleMoveSelectedToGrocery} activeOpacity={0.75}
               accessibilityRole="button" accessibilityLabel="Move selected items to Grocery">
-              <Ionicons name="cart-outline" size={22} color={Premium.color.cream} />
+              <Ionicons name="cart-outline" size={22} color={themeColor(Premium.color.cream)} />
               <Text style={styles.selectionActionText}>Move to Grocery</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.selectionAction, styles.selectionActionDanger]} onPress={handleDeleteSelected} activeOpacity={0.75}
               accessibilityRole="button" accessibilityLabel="Delete selected pantry items">
-              <Ionicons name="trash-outline" size={22} color={Premium.color.creamMuted} />
+              <Ionicons name="trash-outline" size={22} color={themeColor(Premium.color.creamMuted)} />
               <Text style={[styles.selectionActionText, styles.selectionActionDangerText]}>Delete</Text>
             </TouchableOpacity>
           </View>
@@ -450,14 +453,14 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 onChangeText={setEditName}
                 autoFocus
                 placeholder="Item name"
-                placeholderTextColor={Premium.color.muted}
+                placeholderTextColor={themeColor(Premium.color.muted)}
               />
               <TextInput
                 style={styles.editInput}
                 value={editQty}
                 onChangeText={setEditQty}
                 placeholder="Quantity"
-                placeholderTextColor={Premium.color.muted}
+                placeholderTextColor={themeColor(Premium.color.muted)}
               />
               <View style={styles.itemActions}>
                 <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { const name = editingItem; if (!name) return; setEditingItem(null); void handleIngredientInfo(name); }}><Text style={styles.itemActionText}>Learn</Text></TouchableOpacity>
@@ -725,3 +728,6 @@ const styles = StyleSheet.create({
   editCancelText: { color: Premium.color.creamMuted, fontSize: 14, fontWeight: '700' },
   editSaveText: { color: Premium.color.cream, fontSize: 14, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

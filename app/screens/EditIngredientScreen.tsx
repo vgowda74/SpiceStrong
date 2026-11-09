@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
@@ -57,6 +58,8 @@ function quantityAmount(v: string): number | null {
 }
 
 export default function EditIngredientScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -176,11 +179,11 @@ export default function EditIngredientScreen() {
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Edit Ingredient</Text>
         <TouchableOpacity style={styles.headerBtn} onPress={handleDelete} activeOpacity={0.8}>
-          <Ionicons name="trash-outline" size={20} color="#EF6A6A" />
+          <Ionicons name="trash-outline" size={20} color={themeColor("#EF6A6A")} />
         </TouchableOpacity>
       </View>
 
@@ -195,7 +198,7 @@ export default function EditIngredientScreen() {
           value={name}
           onChangeText={setName}
           placeholder="Ingredient name"
-          placeholderTextColor="rgba(248,241,232,0.28)"
+          placeholderTextColor={themeColor("rgba(248,241,232,0.28)")}
           returnKeyType="next"
           onSubmitEditing={() => qtyRef.current?.focus()}
         />
@@ -208,7 +211,7 @@ export default function EditIngredientScreen() {
             value={quantity}
             onChangeText={handleQuantityChange}
             placeholder="e.g. 2 large, 1 cup, 100g"
-            placeholderTextColor="rgba(248,241,232,0.34)"
+            placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
             returnKeyType="next"
             onSubmitEditing={() => calRef.current?.focus()}
           />
@@ -217,7 +220,7 @@ export default function EditIngredientScreen() {
         <Text style={styles.fieldLabel}>Calories</Text>
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
-            <Ionicons name="flame" size={22} color="#FFFFFF" />
+            <Ionicons name="flame" size={22} color={themeColor("#FFFFFF")} />
           </View>
           <TextInput
             ref={calRef}
@@ -226,7 +229,7 @@ export default function EditIngredientScreen() {
             onChangeText={(v) => setCalories(v.replace(/[^\d]/g, ''))}
             keyboardType="number-pad"
             placeholder="0"
-            placeholderTextColor="rgba(248,241,232,0.28)"
+            placeholderTextColor={themeColor("rgba(248,241,232,0.28)")}
             selectTextOnFocus
             returnKeyType="next"
             onSubmitEditing={() => proteinRef.current?.focus()}
@@ -240,7 +243,7 @@ export default function EditIngredientScreen() {
             ref={proteinRef}
             icon="barbell-outline"
             label="Protein"
-            color="#EF6A6A"
+            color={themeColor("#EF6A6A")}
             value={proteinG}
             onChangeText={(v) => setProteinG(v.replace(/[^\d]/g, ''))}
             onSubmitEditing={() => carbsRef.current?.focus()}
@@ -249,7 +252,7 @@ export default function EditIngredientScreen() {
             ref={carbsRef}
             icon="leaf-outline"
             label="Carbs"
-            color="#E8A87C"
+            color={themeColor("#E8A87C")}
             value={carbsG}
             onChangeText={(v) => setCarbsG(v.replace(/[^\d]/g, ''))}
             onSubmitEditing={() => fatRef.current?.focus()}
@@ -258,7 +261,7 @@ export default function EditIngredientScreen() {
             ref={fatRef}
             icon="water-outline"
             label="Fat"
-            color="#60A5FA"
+            color={themeColor("#60A5FA")}
             value={fatG}
             onChangeText={(v) => setFatG(v.replace(/[^\d]/g, ''))}
             onSubmitEditing={handleSave}
@@ -268,7 +271,7 @@ export default function EditIngredientScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={styles.doneBtn} onPress={handleSave} disabled={saving} activeOpacity={0.86}>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Done</Text>}
+          {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Done</Text>}
         </TouchableOpacity>
       </View>
     </PremiumScreen>
@@ -454,3 +457,6 @@ const styles = StyleSheet.create({
   },
   doneBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

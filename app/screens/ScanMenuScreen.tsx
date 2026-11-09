@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanMenuScreen.tsx — SpiceStrong
  * Restaurant menu scanner — photograph a menu, get high-protein recommendations.
@@ -60,6 +61,8 @@ function isVegetarianSafeMenuItem(item: Pick<MenuItem, 'name' | 'description'>):
 }
 
 export default function ScanMenuScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -227,10 +230,10 @@ Estimate portions as typically served at restaurants (larger than home portions)
   };
 
   const ratingConfig = {
-    excellent: { color: GREEN, emoji: '🟢', label: 'Excellent' },
-    good: { color: YELLOW, emoji: '🟡', label: 'Good' },
-    poor: { color: ORANGE, emoji: '🟠', label: 'Poor' },
-    avoid: { color: RED, emoji: '🔴', label: 'Avoid' },
+    excellent: { color: themeColor(GREEN), emoji: '🟢', label: 'Excellent' },
+    good: { color: themeColor(YELLOW), emoji: '🟡', label: 'Good' },
+    poor: { color: themeColor(ORANGE), emoji: '🟠', label: 'Poor' },
+    avoid: { color: themeColor(RED), emoji: '🔴', label: 'Avoid' },
   };
 
   return (
@@ -298,21 +301,21 @@ Estimate portions as typically served at restaurants (larger than home portions)
 
             {/* Legend */}
             <View style={styles.legend}>
-              <Text style={[styles.legendItem, { color: GREEN }]}>🟢 Excellent</Text>
-              <Text style={[styles.legendItem, { color: YELLOW }]}>🟡 Good</Text>
-              <Text style={[styles.legendItem, { color: ORANGE }]}>🟠 Poor</Text>
-              <Text style={[styles.legendItem, { color: RED }]}>🔴 Avoid</Text>
+              <Text style={[styles.legendItem, { color: themeColor(GREEN) }]}>🟢 Excellent</Text>
+              <Text style={[styles.legendItem, { color: themeColor(YELLOW) }]}>🟡 Good</Text>
+              <Text style={[styles.legendItem, { color: themeColor(ORANGE) }]}>🟠 Poor</Text>
+              <Text style={[styles.legendItem, { color: themeColor(RED) }]}>🔴 Avoid</Text>
             </View>
 
             {/* Menu items */}
             {menuItems.map((item, i) => {
               const config = ratingConfig[item.rating] || ratingConfig.poor;
               return (
-                <View key={i} style={[styles.itemCard, { borderLeftColor: config.color, borderLeftWidth: 3 }]}>
+                <View key={i} style={[styles.itemCard, { borderLeftColor: themeColor(config.color), borderLeftWidth: 3 }]}>
                   <View style={styles.itemHeader}>
                     <Text style={styles.itemName}>{item.name}</Text>
-                    <View style={[styles.ratingBadge, { backgroundColor: config.color + '20' }]}>
-                      <Text style={[styles.ratingText, { color: config.color }]}>{config.emoji} {config.label}</Text>
+                    <View style={[styles.ratingBadge, { backgroundColor: themeColor(config.color + '20') }]}>
+                      <Text style={[styles.ratingText, { color: themeColor(config.color) }]}>{config.emoji} {config.label}</Text>
                     </View>
                   </View>
                   {item.description && <Text style={styles.itemDesc}>{item.description}</Text>}
@@ -320,13 +323,13 @@ Estimate portions as typically served at restaurants (larger than home portions)
                   {/* Macros */}
                   <View style={styles.itemMacros}>
                     <Text style={styles.itemMacroCal}>🔥 {item.estimatedCalories} cal</Text>
-                    <Text style={[styles.itemMacro, { color: ORANGE }]}>💪 {item.estimatedProteinG}g P</Text>
+                    <Text style={[styles.itemMacro, { color: themeColor(ORANGE) }]}>💪 {item.estimatedProteinG}g P</Text>
                     <Text style={styles.itemMacro}>{item.estimatedCarbsG}g C</Text>
                     <Text style={styles.itemMacro}>{item.estimatedFatG}g F</Text>
                   </View>
 
                   {/* Protein density */}
-                  <Text style={[styles.itemDensity, { color: item.proteinDensity >= 6.4 ? GREEN : item.proteinDensity >= 4 ? YELLOW : RED }]}>
+                  <Text style={[styles.itemDensity, { color: themeColor(item.proteinDensity >= 6.4 ? GREEN : item.proteinDensity >= 4 ? YELLOW : RED) }]}>
                     {item.proteinDensity.toFixed(1)}g protein/100 cal {item.proteinDensity >= 6.4 ? '✅' : ''}
                   </Text>
 
@@ -430,3 +433,6 @@ const styles = StyleSheet.create({
   scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
   scanAnotherText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

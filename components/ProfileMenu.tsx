@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * ProfileMenu.tsx
  * Full-screen left slide-out drawer menu (like Oura app).
@@ -48,6 +49,8 @@ interface MenuSection {
 }
 
 export function ProfileMenu() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -128,6 +131,7 @@ export function ProfileMenu() {
         { icon: 'add-circle-outline',    label: 'Add Recipe',            onPress: handleAddRecipe },
         { icon: 'basket-outline',        label: 'My Pantry',             onPress: handleMyPantry },
         { icon: 'cart-outline',          label: 'Shopping List',         onPress: handleGroceryList },
+        { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
         { icon: 'star-outline',          label: 'Upgrade to Pro',        onPress: handleUpgradePro },
         { icon: 'refresh-outline',       label: 'Restore Purchase',      onPress: handleRestorePurchase },
       ],
@@ -144,7 +148,7 @@ export function ProfileMenu() {
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <View style={styles.hamburger}>
-          <Ionicons name="menu" size={28} color="#FFFFFF" />
+          <Ionicons name="menu" size={28} color={themeColor("#FFFFFF")} />
         </View>
       </TouchableOpacity>
 
@@ -158,7 +162,7 @@ export function ProfileMenu() {
       >
         {/* Backdrop */}
         <Pressable style={styles.backdrop} onPress={() => closeMenu()}>
-          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)', opacity: fadeAnim }]} />
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: themeColor('rgba(0,0,0,0.5)'), opacity: fadeAnim }]} />
         </Pressable>
 
         {/* Drawer */}
@@ -169,7 +173,7 @@ export function ProfileMenu() {
           <View style={styles.drawerHeader}>
             <Text style={styles.drawerLogo}>SpiceStrong</Text>
             <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={24} color="rgba(255,255,255,0.50)" />
+              <Ionicons name="close" size={24} color={themeColor("rgba(255,255,255,0.50)")} />
             </TouchableOpacity>
           </View>
 
@@ -186,7 +190,7 @@ export function ProfileMenu() {
                     onPress={item.onPress}
                     activeOpacity={0.65}
                   >
-                    <Ionicons name={item.icon} size={22} color="rgba(255,255,255,0.55)" />
+                    <Ionicons name={item.icon} size={22} color={themeColor("rgba(255,255,255,0.55)")} />
                     <Text style={styles.menuLabel}>{item.label}</Text>
                     {item.badge && <View style={styles.badge} />}
                   </TouchableOpacity>
@@ -312,3 +316,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.20)',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

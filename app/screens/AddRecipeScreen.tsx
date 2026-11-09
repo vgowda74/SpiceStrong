@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * AddRecipeScreen.tsx — Full 5-step recipe creation wizard.
  * Allows users to submit their own recipes with photos, voice input, and auto nutrition.
@@ -43,6 +44,8 @@ function defaultIngredientsByTier(): IngredientsByTier {
 }
 
 export default function AddRecipeScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     proteinId: string;
@@ -422,14 +425,14 @@ export default function AddRecipeScreen() {
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFillObject}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} />
+        <View style={{ flex: 1, backgroundColor: themeColor('rgba(0,0,0,0.55)') }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={24} color={themeColor("#FFFFFF")} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
             {currentStepIndex === 4 ? 'Review Recipe' : isEditing ? `${proteinEmoji} Edit Recipe` : `${proteinEmoji} Add Your Recipe`}
@@ -447,9 +450,9 @@ export default function AddRecipeScreen() {
                 i < currentStepIndex && styles.progressDotDone,
               ]}>
                 {i < currentStepIndex ? (
-                  <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={12} color={themeColor("#FFFFFF")} />
                 ) : (
-                  <Text style={[styles.progressDotText, i <= currentStepIndex && { color: '#FFF' }]}>
+                  <Text style={[styles.progressDotText, i <= currentStepIndex && { color: themeColor('#FFF') }]}>
                     {i + 1}
                   </Text>
                 )}
@@ -488,7 +491,7 @@ export default function AddRecipeScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Spicy Tandoori Chicken"
-                placeholderTextColor="#666"
+                placeholderTextColor={themeColor("#666")}
                 value={recipeName}
                 onChangeText={setRecipeName}
               />
@@ -497,7 +500,7 @@ export default function AddRecipeScreen() {
               <TextInput
                 style={[styles.input, styles.multiline]}
                 placeholder="A brief description of your recipe..."
-                placeholderTextColor="#666"
+                placeholderTextColor={themeColor("#666")}
                 value={description}
                 onChangeText={setDescription}
                 multiline
@@ -541,7 +544,7 @@ export default function AddRecipeScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. 30 min"
-                placeholderTextColor="#666"
+                placeholderTextColor={themeColor("#666")}
                 value={cookTime}
                 onChangeText={setCookTime}
               />
@@ -585,25 +588,25 @@ export default function AddRecipeScreen() {
                   <TextInput
                     style={[styles.input, { flex: 2, marginBottom: 0 }]}
                     placeholder="Ingredient"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={themeColor("#666")}
                     value={ing.name}
                     onChangeText={v => updateIngredient(selectedTier, i, 'name', v)}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1, marginBottom: 0 }]}
                     placeholder="Qty"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={themeColor("#666")}
                     value={ing.quantity}
                     onChangeText={v => updateIngredient(selectedTier, i, 'quantity', v)}
                   />
                   <TouchableOpacity onPress={() => removeIngredient(selectedTier, i)} style={styles.removeBtn}>
-                    <Ionicons name="close-circle" size={22} color="rgba(255,255,255,0.3)" />
+                    <Ionicons name="close-circle" size={22} color={themeColor("rgba(255,255,255,0.3)")} />
                   </TouchableOpacity>
                 </View>
               ))}
 
               <TouchableOpacity style={styles.addBtn} onPress={addIngredient}>
-                <Ionicons name="add-circle-outline" size={18} color="#8F3A1F" />
+                <Ionicons name="add-circle-outline" size={18} color={themeColor("#8F3A1F")} />
                 <Text style={styles.addBtnText}>Add Ingredient</Text>
               </TouchableOpacity>
             </>
@@ -623,7 +626,7 @@ export default function AddRecipeScreen() {
                     <Text style={styles.stepLabel}>Step {i + 1}</Text>
                     {steps.length > 1 && (
                       <TouchableOpacity onPress={() => removeStep(i)} style={{ marginLeft: 'auto' }}>
-                        <Ionicons name="trash-outline" size={18} color="rgba(255,255,255,0.3)" />
+                        <Ionicons name="trash-outline" size={18} color={themeColor("rgba(255,255,255,0.3)")} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -631,7 +634,7 @@ export default function AddRecipeScreen() {
                   <TextInput
                     style={styles.input}
                     placeholder="Step title (e.g. Marinate the chicken)"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={themeColor("#666")}
                     value={step.title}
                     onChangeText={v => updateStep(i, 'title', v)}
                   />
@@ -640,7 +643,7 @@ export default function AddRecipeScreen() {
                     <TextInput
                       style={[styles.input, styles.multiline, { flex: 1, marginBottom: 0 }]}
                       placeholder="Describe what to do... or tap the mic to speak"
-                      placeholderTextColor="#666"
+                      placeholderTextColor={themeColor("#666")}
                       value={step.description}
                       onChangeText={v => updateStep(i, 'description', v)}
                       multiline
@@ -663,7 +666,7 @@ export default function AddRecipeScreen() {
                       <TextInput
                         style={[styles.input, styles.miniInput]}
                         placeholder="0"
-                        placeholderTextColor="#666"
+                        placeholderTextColor={themeColor("#666")}
                         value={step.timerMinutes ? String(step.timerMinutes) : ''}
                         onChangeText={v => updateStep(i, 'timerMinutes', parseInt(v) || 0)}
                         keyboardType="numeric"
@@ -674,7 +677,7 @@ export default function AddRecipeScreen() {
                       <TextInput
                         style={[styles.input, styles.miniInput]}
                         placeholder="Chef's tip for this step"
-                        placeholderTextColor="#666"
+                        placeholderTextColor={themeColor("#666")}
                         value={step.tip || ''}
                         onChangeText={v => updateStep(i, 'tip', v)}
                       />
@@ -689,7 +692,7 @@ export default function AddRecipeScreen() {
                     >
                       <Image source={{ uri: step.photoUri }} style={styles.stepPhotoImage} contentFit="cover" />
                       <View style={styles.stepPhotoOverlay}>
-                        <Ionicons name="camera" size={16} color="#FFF" />
+                        <Ionicons name="camera" size={16} color={themeColor("#FFF")} />
                         <Text style={styles.stepPhotoOverlayText}>Change</Text>
                       </View>
                     </TouchableOpacity>
@@ -698,7 +701,7 @@ export default function AddRecipeScreen() {
                       style={styles.stepPhotoBtn}
                       onPress={() => showImagePicker(uri => updateStep(i, 'photoUri', uri))}
                     >
-                      <Ionicons name="camera-outline" size={20} color="#8F3A1F" />
+                      <Ionicons name="camera-outline" size={20} color={themeColor("#8F3A1F")} />
                       <Text style={styles.stepPhotoBtnText}>Add Step Photo</Text>
                     </TouchableOpacity>
                   )}
@@ -706,7 +709,7 @@ export default function AddRecipeScreen() {
               ))}
 
               <TouchableOpacity style={styles.addBtn} onPress={addStep}>
-                <Ionicons name="add-circle-outline" size={18} color="#8F3A1F" />
+                <Ionicons name="add-circle-outline" size={18} color={themeColor("#8F3A1F")} />
                 <Text style={styles.addBtnText}>Add Step</Text>
               </TouchableOpacity>
             </>
@@ -727,7 +730,7 @@ export default function AddRecipeScreen() {
                 >
                   <Image source={{ uri: heroImageUri }} style={styles.heroImage} contentFit="cover" />
                   <View style={styles.heroOverlay}>
-                    <Ionicons name="camera" size={24} color="#FFF" />
+                    <Ionicons name="camera" size={24} color={themeColor("#FFF")} />
                     <Text style={styles.heroOverlayText}>Change Photo</Text>
                   </View>
                 </TouchableOpacity>
@@ -736,7 +739,7 @@ export default function AddRecipeScreen() {
                   style={styles.heroPickerArea}
                   onPress={() => showImagePicker(uri => setHeroImageUri(uri))}
                 >
-                  <Ionicons name="camera-outline" size={48} color="#8F3A1F" />
+                  <Ionicons name="camera-outline" size={48} color={themeColor("#8F3A1F")} />
                   <Text style={styles.heroPickerText}>Tap to add photo</Text>
                   <Text style={styles.heroPickerSub}>Camera or Gallery</Text>
                 </TouchableOpacity>
@@ -804,7 +807,7 @@ export default function AddRecipeScreen() {
 
               {/* Info note */}
               <View style={styles.disclaimer}>
-                <Ionicons name="bookmark-outline" size={16} color="rgba(255,255,255,0.5)" />
+                <Ionicons name="bookmark-outline" size={16} color={themeColor("rgba(255,255,255,0.5)")} />
                 <Text style={styles.disclaimerText}>
                   Your recipe will be saved to your device for personal use.
                 </Text>
@@ -823,7 +826,7 @@ export default function AddRecipeScreen() {
               activeOpacity={0.85}
             >
               {submitting ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color={themeColor("#FFF")} />
               ) : (
                 <Text style={styles.nextBtnText}>Save Recipe</Text>
               )}
@@ -831,7 +834,7 @@ export default function AddRecipeScreen() {
           ) : (
             <TouchableOpacity style={styles.nextBtn} onPress={goNext} activeOpacity={0.85}>
               <Text style={styles.nextBtnText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFF" />
+              <Ionicons name="arrow-forward" size={18} color={themeColor("#FFF")} />
             </TouchableOpacity>
           )}
         </View>
@@ -1185,3 +1188,6 @@ const styles = StyleSheet.create({
   },
   publishBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

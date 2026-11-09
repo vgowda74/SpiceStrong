@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * VoiceInput.tsx — Reusable voice-to-text mic button.
  *
@@ -52,6 +53,8 @@ export default function VoiceInput({
   color = 'rgba(255,255,255,0.5)',
   activeColor = '#8F3A1F',
 }: VoiceInputProps) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const [isListening, setIsListening] = useState(false);
 
   const toggleListening = useCallback(async () => {
@@ -71,7 +74,7 @@ export default function VoiceInput({
       <Ionicons
         name={isListening ? 'mic' : 'mic-outline'}
         size={size}
-        color={isListening ? activeColor : color}
+        color={themeColor(isListening ? activeColor : color)}
       />
     </TouchableOpacity>
   );
@@ -93,3 +96,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(143,58,31,0.5)',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

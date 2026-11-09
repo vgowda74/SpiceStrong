@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * ProgressReportScreen.tsx — SpiceStrong
  * Weekly/Monthly progress report with side-by-side comparison.
@@ -311,6 +312,8 @@ function ProgressReportShareSlide({
 }
 
 export default function ProgressReportScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
@@ -504,12 +507,12 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
   // Helper for trend arrow
   const trend = (current: number, previous: number, lowerIsBetter = false) => {
-    if (previous === 0) return { arrow: '', color: 'rgba(255,255,255,0.40)' };
+    if (previous === 0) return { arrow: '', color: themeColor('rgba(255,255,255,0.40)') };
     const diff = current - previous;
-    if (Math.abs(diff) < 1) return { arrow: '→', color: 'rgba(255,255,255,0.40)' };
+    if (Math.abs(diff) < 1) return { arrow: '→', color: themeColor('rgba(255,255,255,0.40)') };
     const isUp = diff > 0;
     const isGood = lowerIsBetter ? !isUp : isUp;
-    return { arrow: isUp ? '↑' : '↓', color: isGood ? GREEN : RED };
+    return { arrow: isUp ? '↑' : '↓', color: themeColor(isGood ? GREEN : RED) };
   };
 
   const shareProgressReport = async () => {
@@ -599,7 +602,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                     <Text style={styles.compLabel}>{row.label}</Text>
                     <Text style={styles.compCurrent}>{row.current}{row.unit}</Text>
                     <Text style={styles.compPrev}>{row.prev}{row.unit}</Text>
-                    <Text style={[styles.compTrend, { color: t.color }]}>{t.arrow}</Text>
+                    <Text style={[styles.compTrend, { color: themeColor(t.color) }]}>{t.arrow}</Text>
                   </View>
                 );
               })}
@@ -616,7 +619,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                 </View>
                 <View style={styles.trackingDivider} />
                 <View style={styles.trackingItem}>
-                  <Text style={[styles.trackingValue, { color: GREEN }]}>{currentStats.proteinGoalHits}/{currentStats.daysTracked}</Text>
+                  <Text style={[styles.trackingValue, { color: themeColor(GREEN) }]}>{currentStats.proteinGoalHits}/{currentStats.daysTracked}</Text>
                   <Text style={styles.trackingLabel}>Protein Goal Hit</Text>
                 </View>
                 <View style={styles.trackingDivider} />
@@ -657,14 +660,14 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                 <View key={day.date} style={styles.dailyRow}>
                   <Text style={styles.dailyDate}>{day.date.slice(5)}</Text>
                   <Text style={styles.dailyDiff}>{day.tracked ? formatDiff(day.diff.calories) : '-'}</Text>
-                  <Text style={[styles.dailyDiff, day.tracked && { color: day.diff.proteinG >= 0 ? GREEN : RED }]}>
+                  <Text style={[styles.dailyDiff, day.tracked && { color: themeColor(day.diff.proteinG >= 0 ? GREEN : RED) }]}>
                     {day.tracked ? formatDiff(day.diff.proteinG, 'g') : '-'}
                   </Text>
                   <Text style={styles.dailyDiff}>{day.tracked ? formatDiff(day.diff.carbsG, 'g') : '-'}</Text>
                   <Text style={styles.dailyDiff}>{day.tracked ? formatDiff(day.diff.fatG, 'g') : '-'}</Text>
                   <Text style={[
                     styles.dailyRating,
-                    { color: day.rating >= 80 ? GREEN : day.rating >= 60 ? ORANGE : RED },
+                    { color: themeColor(day.rating >= 80 ? GREEN : day.rating >= 60 ? ORANGE : RED) },
                   ]}>
                     {day.rating}
                   </Text>
@@ -707,14 +710,14 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                       <Text style={styles.bodyCompLabel}>⚖️ Weight</Text>
                       <Text style={styles.bodyCompCurrent}>{Math.round(currentWeight * 2.20462)} lbs</Text>
                       <Text style={styles.bodyCompPrev}>{prevEntry ? `${Math.round(prevWeight * 2.20462)} lbs` : '—'}</Text>
-                      <Text style={[styles.bodyCompTrend, { color: weightTrend.color }]}>{weightTrend.arrow}</Text>
+                      <Text style={[styles.bodyCompTrend, { color: themeColor(weightTrend.color) }]}>{weightTrend.arrow}</Text>
                     </View>
                     {currentBF != null && (
                       <View style={styles.bodyCompRow}>
                         <Text style={styles.bodyCompLabel}>📊 Body Fat</Text>
-                        <Text style={[styles.bodyCompCurrent, { color: ORANGE }]}>{currentBF}%</Text>
+                        <Text style={[styles.bodyCompCurrent, { color: themeColor(ORANGE) }]}>{currentBF}%</Text>
                         <Text style={styles.bodyCompPrev}>{prevBF ? `${prevBF}%` : '—'}</Text>
-                        {bfTrend && <Text style={[styles.bodyCompTrend, { color: bfTrend.color }]}>{bfTrend.arrow}</Text>}
+                        {bfTrend && <Text style={[styles.bodyCompTrend, { color: themeColor(bfTrend.color) }]}>{bfTrend.arrow}</Text>}
                       </View>
                     )}
                     {profile.targetWeightKg && (
@@ -1253,3 +1256,6 @@ const slideStyles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

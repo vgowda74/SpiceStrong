@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * MealPlanScreen.tsx — SpiceStrong
  * Fancy day-by-day meal plan view.
@@ -620,6 +621,8 @@ async function getMealEntryMacros(entry: MealPlanEntry): Promise<MacroTotals> {
 }
 
 export default function MealPlanScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -1671,7 +1674,7 @@ ${cookTimeInstruction}
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Cal Tracker</Text>
@@ -1682,17 +1685,17 @@ ${cookTimeInstruction}
       {/* Day navigator */}
       <View style={styles.dayNav}>
         <TouchableOpacity style={styles.dayArrowBtn} onPress={goToPrev} hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}>
-          <Ionicons name="chevron-back" size={21} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={21} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.dayCenter} onPress={openCalendar} activeOpacity={0.7}>
           <View style={styles.dayLabelRow}>
             <Text style={styles.dayLabel}>{formatDisplayDate(currentDate)}</Text>
-            <Ionicons name="calendar-outline" size={15} color={ORANGE} />
+            <Ionicons name="calendar-outline" size={15} color={themeColor(ORANGE)} />
           </View>
           <Text style={styles.daySubLabel}>{isToday ? 'Live targets and logged meals' : 'Review or plan this day'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.dayArrowBtn} onPress={goToNext} hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}>
-          <Ionicons name="chevron-forward" size={21} color="#FFFFFF" />
+          <Ionicons name="chevron-forward" size={21} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
       </View>
 
@@ -1797,22 +1800,22 @@ ${cookTimeInstruction}
               onPress={() => router.push({ pathname: '/screens/ScanFoodScreen', params: { date: currentDate } })}
               activeOpacity={0.84}
             >
-              <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
+              <Ionicons name="camera-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionPrimaryText}>Scan Meal</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickActionSecondary} onPress={openBrowseRecipeHelp} activeOpacity={0.78}>
-              <Ionicons name="book-outline" size={18} color="#FFFFFF" />
+              <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>Recipes</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickActionSecondary} onPress={() => openManualQuickAdd('lunch_dinner')} activeOpacity={0.78}>
-              <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+              <Ionicons name="add-circle-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>Add Food</Text>
             </TouchableOpacity>
           </View>
 
           {loading && (
             <View style={styles.inlineLoadingCard}>
-              <ActivityIndicator size="small" color="#E8A87C" />
+              <ActivityIndicator size="small" color={themeColor("#E8A87C")} />
               <Text style={styles.inlineLoadingText}>Updating tracker...</Text>
             </View>
           )}
@@ -1821,7 +1824,7 @@ ${cookTimeInstruction}
             <View style={styles.ringsRow}>
             <MacroRing
               label="Calories"
-              color={TRACKER_ACCENT_SOFT}
+              color={themeColor(TRACKER_ACCENT_SOFT)}
               target={macroTargets?.calories ?? 2000}
               consumed={totals.calories}
               displayMode={cronometerMode}
@@ -1830,7 +1833,7 @@ ${cookTimeInstruction}
             />
             <MacroRing
               label="Protein"
-              color={TRACKER_ACCENT_SOFT}
+              color={themeColor(TRACKER_ACCENT_SOFT)}
               target={macroTargets?.proteinG ?? 120}
               consumed={totals.proteinG}
               displayMode={cronometerMode}
@@ -1838,7 +1841,7 @@ ${cookTimeInstruction}
             />
             <MacroRing
               label="Carbs"
-              color={TRACKER_ACCENT_SOFT}
+              color={themeColor(TRACKER_ACCENT_SOFT)}
               target={macroTargets?.carbsG ?? 150}
               consumed={totals.carbsG}
               displayMode={cronometerMode}
@@ -1846,7 +1849,7 @@ ${cookTimeInstruction}
             />
             <MacroRing
               label="Fat"
-              color={TRACKER_ACCENT_SOFT}
+              color={themeColor(TRACKER_ACCENT_SOFT)}
               target={macroTargets?.fatG ?? 80}
               consumed={totals.fatG}
               displayMode={cronometerMode}
@@ -1863,9 +1866,9 @@ ${cookTimeInstruction}
               onPress={() => router.push('/screens/FitnessProfileScreen')}
               activeOpacity={0.82}
             >
-              <Ionicons name="fitness-outline" size={20} color={ORANGE} />
+              <Ionicons name="fitness-outline" size={20} color={themeColor(ORANGE)} />
               <Text style={styles.fitnessNudgeText}>Set your fitness goals to track diet adherence</Text>
-              <Ionicons name="chevron-forward" size={16} color="rgba(248,241,232,0.44)" />
+              <Ionicons name="chevron-forward" size={16} color={themeColor("rgba(248,241,232,0.44)")} />
             </TouchableOpacity>
           ) : (
             <View style={styles.adherencePanel}>
@@ -1881,7 +1884,7 @@ ${cookTimeInstruction}
                   onPress={() => { setPickerDate(trackingStartDate ?? today); setShowStartDatePicker(true); }}
                   activeOpacity={0.82}
                 >
-                  <Ionicons name="calendar-outline" size={14} color={ORANGE} />
+                  <Ionicons name="calendar-outline" size={14} color={themeColor(ORANGE)} />
                   <Text style={styles.daysBtnText}>Day {daysTracked}</Text>
                 </TouchableOpacity>
               </View>
@@ -1891,7 +1894,7 @@ ${cookTimeInstruction}
                   {
                     width: `${Math.min(100, displayedAdherencePct ?? 0)}%`,
                     backgroundColor:
-                      displayedAdherencePct === null ? 'rgba(248,241,232,0.15)' : TRACKER_ACCENT_SOFT,
+                      themeColor(displayedAdherencePct === null ? 'rgba(248,241,232,0.15)' : TRACKER_ACCENT_SOFT),
                   },
                 ]} />
               </View>
@@ -1927,8 +1930,8 @@ ${cookTimeInstruction}
                   </View>
                   <Text style={styles.calEqOp}>=</Text>
                   <View style={styles.calEqItem}>
-                    <Text style={[styles.calEqNum, { color: diffColor }]}>{Math.abs(diff)}</Text>
-                    <Text style={[styles.calEqLabel, { color: diffColor }]}>{isOver ? 'Over' : 'Diff'}</Text>
+                    <Text style={[styles.calEqNum, { color: themeColor(diffColor) }]}>{Math.abs(diff)}</Text>
+                    <Text style={[styles.calEqLabel, { color: themeColor(diffColor) }]}>{isOver ? 'Over' : 'Diff'}</Text>
                   </View>
                 </View>
               </View>
@@ -1943,8 +1946,8 @@ ${cookTimeInstruction}
               <View key={slot} style={styles.slotSection}>
                 <View style={styles.slotHeader}>
                   <View style={styles.slotTitleWrap}>
-                    <View style={[styles.slotIconBadge, { backgroundColor: 'rgba(232,168,124,0.10)', borderColor: 'rgba(232,168,124,0.30)' }]}>
-                      <Ionicons name={slotMeta.icon} size={17} color={slotMeta.accent} />
+                    <View style={[styles.slotIconBadge, { backgroundColor: themeColor('rgba(232,168,124,0.10)'), borderColor: themeColor('rgba(232,168,124,0.30)') }]}>
+                      <Ionicons name={slotMeta.icon} size={17} color={themeColor(slotMeta.accent)} />
                     </View>
                     <View>
                       <Text style={styles.slotTitle}>{SLOT_LABELS[slot]}</Text>
@@ -1997,14 +2000,14 @@ ${cookTimeInstruction}
                           ) : entry.builtinImage ? (
                             <Image source={entry.builtinImage} style={styles.cardHeroImg} contentFit="cover" />
                           ) : (
-                            <LinearGradient colors={['#3D1A0A', '#1A0500']} style={styles.cardHeroFallback}>
+                            <LinearGradient colors={themeColor(['#3D1A0A', '#1A0500'])} style={styles.cardHeroFallback}>
                               <Text style={styles.cardHeroEmoji}>{entry.proteinEmoji}</Text>
                             </LinearGradient>
                           )}
                           {/* Top gradient for macro pills */}
-                          <LinearGradient colors={['rgba(0,0,0,0.65)', 'transparent']} style={styles.cardTopGradient} />
+                          <LinearGradient colors={themeColor(['rgba(0,0,0,0.65)', 'transparent'])} style={styles.cardTopGradient} />
                           {/* Bottom gradient for title */}
-                          <LinearGradient colors={['transparent', 'rgba(0,0,0,0.80)']} style={styles.cardHeroGradient} />
+                          <LinearGradient colors={themeColor(['transparent', 'rgba(0,0,0,0.80)'])} style={styles.cardHeroGradient} />
 
                           {/* Top row: macros + remove */}
                           <View style={styles.cardTopRow}>
@@ -2015,7 +2018,7 @@ ${cookTimeInstruction}
                               {entry.fatG > 0 && <Text style={styles.cardMacroPill}>🥑 {entry.fatG}g</Text>}
                             </View>
                             <TouchableOpacity style={styles.removeBtn} onPress={() => handleRemove(entry)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                              <Ionicons name="close" size={15} color="#FFFFFF" />
+                              <Ionicons name="close" size={15} color={themeColor("#FFFFFF")} />
                             </TouchableOpacity>
                           </View>
 
@@ -2034,7 +2037,7 @@ ${cookTimeInstruction}
                                 }}
                                 activeOpacity={0.75}
                               >
-                                <Ionicons name="create-outline" size={14} color="#FFFFFF" />
+                                <Ionicons name="create-outline" size={14} color={themeColor("#FFFFFF")} />
                                 <Text style={styles.updateBtnOverlayText}>Update</Text>
                               </TouchableOpacity>
                               {isAutoplanPlaceholder && !isGenerating && (
@@ -2042,7 +2045,7 @@ ${cookTimeInstruction}
                               )}
                               {isGenerating && (
                                 <View style={styles.generatingRow}>
-                                  <ActivityIndicator color="#FFFFFF" size="small" />
+                                  <ActivityIndicator color={themeColor("#FFFFFF")} size="small" />
                                   <Text style={styles.generatingText}>Generating...</Text>
                                 </View>
                               )}
@@ -2069,10 +2072,10 @@ ${cookTimeInstruction}
           <View pointerEvents="box-none" style={styles.labelCameraOverlay}>
             <View style={styles.labelCameraTopRow}>
               <TouchableOpacity style={styles.labelCameraTopBtn} onPress={() => setLabelCameraOpen(false)} activeOpacity={0.8}>
-                <Ionicons name="close" size={25} color="#FFFFFF" />
+                <Ionicons name="close" size={25} color={themeColor("#FFFFFF")} />
               </TouchableOpacity>
               <View style={styles.labelCameraHelpBadge}>
-                <Ionicons name="receipt-outline" size={17} color="#E8A87C" />
+                <Ionicons name="receipt-outline" size={17} color={themeColor("#E8A87C")} />
                 <Text style={styles.labelCameraHelpText}>Nutrition Label</Text>
               </View>
             </View>
@@ -2096,7 +2099,7 @@ ${cookTimeInstruction}
                 activeOpacity={0.85}
               >
                 {labelCapturing ? (
-                  <ActivityIndicator color="#0F0D0B" size="small" />
+                  <ActivityIndicator color={themeColor("#0F0D0B")} size="small" />
                 ) : (
                   <View style={styles.labelCameraCaptureInner} />
                 )}
@@ -2159,7 +2162,7 @@ ${cookTimeInstruction}
                     onPress={() => setQuickAddSlot(slot)}
                     activeOpacity={0.82}
                   >
-                    <Ionicons name={slotMeta.icon} size={16} color={active ? '#FFFFFF' : slotMeta.accent} />
+                    <Ionicons name={slotMeta.icon} size={16} color={themeColor(active ? '#FFFFFF' : slotMeta.accent)} />
                     <Text style={[styles.qaSlotOptionText, active && styles.qaSlotOptionTextActive]}>
                       {SLOT_LABELS[slot]}
                     </Text>
@@ -2174,7 +2177,7 @@ ${cookTimeInstruction}
               value={quickAddName}
               onChangeText={setQuickAddName}
               placeholder="Food title (e.g., Chicken rice bowl)"
-              placeholderTextColor="rgba(255,255,255,0.30)"
+              placeholderTextColor={themeColor("rgba(255,255,255,0.30)")}
               returnKeyType="done"
             />
             <TextInput
@@ -2182,7 +2185,7 @@ ${cookTimeInstruction}
               value={quickAddDescription}
               onChangeText={setQuickAddDescription}
               placeholder="Description (optional)"
-              placeholderTextColor="rgba(255,255,255,0.30)"
+              placeholderTextColor={themeColor("rgba(255,255,255,0.30)")}
               multiline
               textAlignVertical="top"
               returnKeyType="done"
@@ -2194,21 +2197,21 @@ ${cookTimeInstruction}
             <View style={styles.scanActionGrid}>
               <TouchableOpacity style={[styles.scanActionCard, styles.scanActionPrimaryCard]} onPress={() => { setQuickAddLabelMode(false); pickQuickAddPhoto(true); }} activeOpacity={0.84}>
                 <View style={styles.scanActionIconPrimary}>
-                  <Ionicons name="scan-outline" size={24} color="#FFFFFF" />
+                  <Ionicons name="scan-outline" size={24} color={themeColor("#FFFFFF")} />
                 </View>
                 <Text style={styles.scanActionTitlePrimary}>Scan Food</Text>
                 <Text style={styles.scanActionTextPrimary}>Use camera</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.scanActionCard} onPress={() => { setQuickAddLabelMode(false); pickQuickAddPhoto(false); }} activeOpacity={0.82}>
                 <View style={styles.scanActionIcon}>
-                  <Ionicons name="images-outline" size={23} color="#E8A87C" />
+                  <Ionicons name="images-outline" size={23} color={themeColor("#E8A87C")} />
                 </View>
                 <Text style={styles.scanActionTitle}>Gallery</Text>
                 <Text style={styles.scanActionText}>Pick photo</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.scanActionCard, quickAddLabelMode && styles.scanActionCardActive]} onPress={() => setQuickAddLabelMode(true)} activeOpacity={0.82}>
                 <View style={styles.scanActionIcon}>
-                  <Ionicons name="receipt-outline" size={23} color="#E8A87C" />
+                  <Ionicons name="receipt-outline" size={23} color={themeColor("#E8A87C")} />
                 </View>
                 <Text style={styles.scanActionTitle}>Food Label</Text>
                 <Text style={styles.scanActionText}>Read macros</Text>
@@ -2222,12 +2225,12 @@ ${cookTimeInstruction}
                   <View style={[styles.labelCorner, styles.labelCornerTopRight]} />
                   <View style={[styles.labelCorner, styles.labelCornerBottomLeft]} />
                   <View style={[styles.labelCorner, styles.labelCornerBottomRight]} />
-                  <Ionicons name="receipt-outline" size={28} color="#E8A87C" />
+                  <Ionicons name="receipt-outline" size={28} color={themeColor("#E8A87C")} />
                   <Text style={styles.labelScanTitle}>Cover the nutrition label</Text>
                   <Text style={styles.labelScanText}>Fit the full Nutrition Facts panel inside this rectangle.</Text>
                 </View>
                 <TouchableOpacity style={styles.labelScanButton} onPress={scanQuickAddNutritionLabel} activeOpacity={0.84}>
-                  <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
+                  <Ionicons name="camera-outline" size={18} color={themeColor("#FFFFFF")} />
                   <Text style={styles.labelScanButtonText}>Open Camera</Text>
                 </TouchableOpacity>
               </View>
@@ -2239,7 +2242,7 @@ ${cookTimeInstruction}
                   <View key={`${photo.uri}-${idx}`} style={styles.quickPhotoThumb}>
                     <Image source={{ uri: photo.uri }} style={styles.quickPhotoThumbImg} contentFit="cover" cachePolicy="none" />
                     <TouchableOpacity style={styles.quickPhotoRemove} onPress={() => removeQuickAddPhoto(idx)}>
-                      <Ionicons name="close" size={12} color="#FFFFFF" />
+                      <Ionicons name="close" size={12} color={themeColor("#FFFFFF")} />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -2271,11 +2274,11 @@ ${cookTimeInstruction}
               <View style={styles.nutritionResultCard}>
                 <View style={styles.nutritionResultTop}>
                   <View style={styles.nutritionBookmark}>
-                    <Ionicons name="bookmark-outline" size={20} color="#E8A87C" />
+                    <Ionicons name="bookmark-outline" size={20} color={themeColor("#E8A87C")} />
                   </View>
                   <View style={styles.nutritionServingPill}>
                     <Text style={styles.nutritionServingText}>1</Text>
-                    <Ionicons name="pencil" size={14} color="#F8F1E8" />
+                    <Ionicons name="pencil" size={14} color={themeColor("#F8F1E8")} />
                   </View>
                 </View>
                 <Text style={styles.nutritionResultTime}>{new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
@@ -2285,7 +2288,7 @@ ${cookTimeInstruction}
 
                 <View style={styles.nutritionCaloriesCard}>
                   <View style={styles.nutritionCaloriesIcon}>
-                    <Ionicons name="flame" size={26} color="#F8F1E8" />
+                    <Ionicons name="flame" size={26} color={themeColor("#F8F1E8")} />
                   </View>
                   <View>
                     <Text style={styles.nutritionMetricLabel}>Calories</Text>
@@ -2295,17 +2298,17 @@ ${cookTimeInstruction}
 
                 <View style={styles.nutritionMacroRow}>
                   <View style={styles.nutritionMacroTile}>
-                    <Ionicons name="barbell-outline" size={18} color={TRACKER_ACCENT_SOFT} />
+                    <Ionicons name="barbell-outline" size={18} color={themeColor(TRACKER_ACCENT_SOFT)} />
                     <Text style={styles.nutritionMacroLabel}>Protein</Text>
                     <Text style={styles.nutritionMacroValue}>{quickAddMacros.proteinG || '0'}g</Text>
                   </View>
                   <View style={styles.nutritionMacroTile}>
-                    <Ionicons name="leaf-outline" size={18} color={TRACKER_ACCENT_SOFT} />
+                    <Ionicons name="leaf-outline" size={18} color={themeColor(TRACKER_ACCENT_SOFT)} />
                     <Text style={styles.nutritionMacroLabel}>Carbs</Text>
                     <Text style={styles.nutritionMacroValue}>{quickAddMacros.carbsG || '0'}g</Text>
                   </View>
                   <View style={styles.nutritionMacroTile}>
-                    <Ionicons name="water-outline" size={18} color={TRACKER_ACCENT_SOFT} />
+                    <Ionicons name="water-outline" size={18} color={themeColor(TRACKER_ACCENT_SOFT)} />
                     <Text style={styles.nutritionMacroLabel}>Fats</Text>
                     <Text style={styles.nutritionMacroValue}>{quickAddMacros.fatG || '0'}g</Text>
                   </View>
@@ -2360,7 +2363,7 @@ ${cookTimeInstruction}
                               onPress={() => setQuickAddEditableComponents((prev) => prev.filter((_, itemIndex) => itemIndex !== index))}
                               activeOpacity={0.75}
                             >
-                              <Ionicons name="close" size={14} color="#FFFFFF" />
+                              <Ionicons name="close" size={14} color={themeColor("#FFFFFF")} />
                             </TouchableOpacity>
                           </View>
                         ))}
@@ -2370,7 +2373,7 @@ ${cookTimeInstruction}
                             value={quickAddNewIngredient}
                             onChangeText={setQuickAddNewIngredient}
                             placeholder="Add ingredient or detail"
-                            placeholderTextColor="rgba(248,241,232,0.34)"
+                            placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
                             returnKeyType="done"
                             blurOnSubmit
                           />
@@ -2383,7 +2386,7 @@ ${cookTimeInstruction}
                             activeOpacity={0.82}
                           >
                             {quickAddRecalculating ? (
-                              <ActivityIndicator color="#FFFFFF" size="small" />
+                              <ActivityIndicator color={themeColor("#FFFFFF")} size="small" />
                             ) : (
                               <Text style={styles.nutritionRecalculateText}>Recalculate</Text>
                             )}
@@ -2411,14 +2414,14 @@ ${cookTimeInstruction}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={[styles.qaConfBadge, {
                       backgroundColor:
-                        quickAddConfidence === 'high' ? 'rgba(34,197,94,0.18)' :
+                        themeColor(quickAddConfidence === 'high' ? 'rgba(34,197,94,0.18)' :
                         quickAddConfidence === 'low'  ? 'rgba(239,68,68,0.18)' :
-                                                        'rgba(245,158,11,0.18)',
+                                                        'rgba(245,158,11,0.18)'),
                     }]}>
                       <Text style={[styles.qaConfText, {
                         color:
-                          quickAddConfidence === 'high' ? '#22C55E' :
-                          quickAddConfidence === 'low'  ? '#EF4444' : '#F59E0B',
+                          themeColor(quickAddConfidence === 'high' ? '#22C55E' :
+                          quickAddConfidence === 'low'  ? '#EF4444' : '#F59E0B'),
                       }]}>
                         {quickAddConfidence === 'high' ? 'High' : quickAddConfidence === 'low' ? 'Low' : 'Medium'} confidence
                       </Text>
@@ -2467,7 +2470,7 @@ ${cookTimeInstruction}
                         value={quickAddNewIngredient}
                         onChangeText={setQuickAddNewIngredient}
                         placeholder="Add item (e.g. 1 tbsp olive oil)"
-                        placeholderTextColor="rgba(255,255,255,0.25)"
+                        placeholderTextColor={themeColor("rgba(255,255,255,0.25)")}
                         returnKeyType="done"
                         blurOnSubmit
                       />
@@ -2479,7 +2482,7 @@ ${cookTimeInstruction}
                       activeOpacity={0.8}
                     >
                       {quickAddRecalculating
-                        ? <ActivityIndicator color="#FFF" size="small" />
+                        ? <ActivityIndicator color={themeColor("#FFF")} size="small" />
                         : <Text style={styles.cmAnalyzeBtnText}>Recalculate Macros</Text>}
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => setQuickAddComponentEditMode(false)} style={{ marginTop: 10, alignItems: 'center' }}>
@@ -2499,7 +2502,7 @@ ${cookTimeInstruction}
                     <Text style={styles.qaFeedbackBtnText}>↑ Too low</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.qaFeedbackBtn, styles.qaFeedbackOkBtn]} onPress={() => handleQuickAddFeedback('ok')} activeOpacity={0.75}>
-                    <Text style={[styles.qaFeedbackBtnText, { color: '#22C55E' }]}>✓ Looks right</Text>
+                    <Text style={[styles.qaFeedbackBtnText, { color: themeColor('#22C55E') }]}>✓ Looks right</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.qaFeedbackBtn} onPress={() => handleQuickAddFeedback('too_high')} activeOpacity={0.75}>
                     <Text style={styles.qaFeedbackBtnText}>↓ Too high</Text>
@@ -2528,14 +2531,14 @@ ${cookTimeInstruction}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder="0"
-                  placeholderTextColor="rgba(255,255,255,0.20)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
                 {quickAddCalRange && quickAddEstimated && (
                   <Text style={styles.qaCalRangeInline}>{quickAddCalRange.min}–{quickAddCalRange.max}</Text>
                 )}
               </View>
               <View style={styles.cmManualField}>
-                <Text style={[styles.cmManualLabel, { color: ORANGE }]}>Protein (g)</Text>
+                <Text style={[styles.cmManualLabel, { color: themeColor(ORANGE) }]}>Protein (g)</Text>
                 <TextInput
                   style={styles.cmManualInput}
                   value={quickAddMacros.proteinG}
@@ -2543,7 +2546,7 @@ ${cookTimeInstruction}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder="0"
-                  placeholderTextColor="rgba(255,255,255,0.20)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
               </View>
               <View style={styles.cmManualField}>
@@ -2555,7 +2558,7 @@ ${cookTimeInstruction}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder="0"
-                  placeholderTextColor="rgba(255,255,255,0.20)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
               </View>
               <View style={styles.cmManualField}>
@@ -2567,7 +2570,7 @@ ${cookTimeInstruction}
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder="0"
-                  placeholderTextColor="rgba(255,255,255,0.20)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
               </View>
             </View>
@@ -2597,7 +2600,7 @@ ${cookTimeInstruction}
             <View style={styles.updateEditCard}>
               <View style={styles.updateCaloriesCard}>
                 <View style={styles.nutritionCaloriesIcon}>
-                  <Ionicons name="flame" size={24} color="#FFFFFF" />
+                  <Ionicons name="flame" size={24} color={themeColor("#FFFFFF")} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.nutritionMetricLabel}>Calories</Text>
@@ -2614,12 +2617,12 @@ ${cookTimeInstruction}
 
               <View style={styles.updateMacroGrid}>
                 {[
-                  { key: 'proteinG' as const, label: 'Protein', color: TRACKER_ACCENT_SOFT, icon: 'barbell-outline' as const },
-                  { key: 'carbsG' as const, label: 'Carbs', color: TRACKER_ACCENT_SOFT, icon: 'leaf-outline' as const },
-                  { key: 'fatG' as const, label: 'Fats', color: TRACKER_ACCENT_SOFT, icon: 'water-outline' as const },
+                  { key: 'proteinG' as const, label: 'Protein', color: themeColor(TRACKER_ACCENT_SOFT), icon: 'barbell-outline' as const },
+                  { key: 'carbsG' as const, label: 'Carbs', color: themeColor(TRACKER_ACCENT_SOFT), icon: 'leaf-outline' as const },
+                  { key: 'fatG' as const, label: 'Fats', color: themeColor(TRACKER_ACCENT_SOFT), icon: 'water-outline' as const },
                 ].map((macro) => (
                   <View key={macro.key} style={styles.updateMacroField}>
-                    <Ionicons name={macro.icon} size={18} color={macro.color} />
+                    <Ionicons name={macro.icon} size={18} color={themeColor(macro.color)} />
                     <Text style={styles.updateMacroLabel}>{macro.label}</Text>
                     <View style={styles.updateMacroInputRow}>
                       <TextInput
@@ -2640,7 +2643,7 @@ ${cookTimeInstruction}
             <View style={styles.updateIngredientsHeader}>
               <Text style={styles.nutritionIngredientsTitle}>Ingredients</Text>
               <TouchableOpacity style={styles.updateAddIngredientBtn} onPress={addCorrectionIngredient} activeOpacity={0.82}>
-                <Ionicons name="add" size={16} color="#FFFFFF" />
+                <Ionicons name="add" size={16} color={themeColor("#FFFFFF")} />
                 <Text style={styles.updateAddIngredientText}>Add</Text>
               </TouchableOpacity>
             </View>
@@ -2654,7 +2657,7 @@ ${cookTimeInstruction}
                     value={item.name}
                     onChangeText={(value) => updateCorrectionIngredientPart(index, 'name', value)}
                     placeholder="Ingredient"
-                    placeholderTextColor="rgba(248,241,232,0.34)"
+                    placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
                     returnKeyType="done"
                   />
                   <TextInput
@@ -2663,7 +2666,7 @@ ${cookTimeInstruction}
                     onChangeText={(value) => updateCorrectionIngredientPart(index, 'calories', value)}
                     keyboardType="number-pad"
                     placeholder="cal"
-                    placeholderTextColor="rgba(248,241,232,0.34)"
+                    placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
                     returnKeyType="done"
                   />
                   <TextInput
@@ -2671,11 +2674,11 @@ ${cookTimeInstruction}
                     value={item.quantity}
                     onChangeText={(value) => updateCorrectionIngredientPart(index, 'quantity', value)}
                     placeholder="qty"
-                    placeholderTextColor="rgba(248,241,232,0.34)"
+                    placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
                     returnKeyType="done"
                   />
                   <TouchableOpacity style={styles.updateRemoveIngredientBtn} onPress={() => removeCorrectionIngredient(index)} activeOpacity={0.82}>
-                    <Ionicons name="close" size={15} color="rgba(248,241,232,0.72)" />
+                    <Ionicons name="close" size={15} color={themeColor("rgba(248,241,232,0.72)")} />
                   </TouchableOpacity>
                 </View>
               );
@@ -2692,7 +2695,7 @@ ${cookTimeInstruction}
               <View style={styles.cmMacroRow}>
                 <Text style={styles.cmMacroVal}>{correctEntry?.calories ?? 0} kcal</Text>
                 <Text style={styles.cmMacroDot}>·</Text>
-                <Text style={[styles.cmMacroVal, { color: ORANGE }]}>{correctEntry?.proteinG ?? 0}g P</Text>
+                <Text style={[styles.cmMacroVal, { color: themeColor(ORANGE) }]}>{correctEntry?.proteinG ?? 0}g P</Text>
                 <Text style={styles.cmMacroDot}>·</Text>
                 <Text style={styles.cmMacroVal}>{correctEntry?.carbsG ?? 0}g C</Text>
                 <Text style={styles.cmMacroDot}>·</Text>
@@ -2706,19 +2709,19 @@ ${cookTimeInstruction}
                 <View style={styles.cmManualGrid}>
                   <View style={styles.cmManualField}>
                     <Text style={styles.cmManualLabel}>Calories</Text>
-                    <TextInput style={styles.cmManualInput} value={manualCal} onChangeText={setManualCal} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor="rgba(255,255,255,0.20)" />
+                    <TextInput style={styles.cmManualInput} value={manualCal} onChangeText={setManualCal} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   </View>
                   <View style={styles.cmManualField}>
-                    <Text style={[styles.cmManualLabel, { color: ORANGE }]}>Protein (g)</Text>
-                    <TextInput style={styles.cmManualInput} value={manualProtein} onChangeText={setManualProtein} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor="rgba(255,255,255,0.20)" />
+                    <Text style={[styles.cmManualLabel, { color: themeColor(ORANGE) }]}>Protein (g)</Text>
+                    <TextInput style={styles.cmManualInput} value={manualProtein} onChangeText={setManualProtein} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   </View>
                   <View style={styles.cmManualField}>
                     <Text style={styles.cmManualLabel}>Carbs (g)</Text>
-                    <TextInput style={styles.cmManualInput} value={manualCarbs} onChangeText={setManualCarbs} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor="rgba(255,255,255,0.20)" />
+                    <TextInput style={styles.cmManualInput} value={manualCarbs} onChangeText={setManualCarbs} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   </View>
                   <View style={styles.cmManualField}>
                     <Text style={styles.cmManualLabel}>Fat (g)</Text>
-                    <TextInput style={styles.cmManualInput} value={manualFat} onChangeText={setManualFat} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor="rgba(255,255,255,0.20)" />
+                    <TextInput style={styles.cmManualInput} value={manualFat} onChangeText={setManualFat} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   </View>
                 </View>
                 <TouchableOpacity style={styles.cmApplyBtn} onPress={applyManualEntry} activeOpacity={0.8}>
@@ -2813,14 +2816,14 @@ ${cookTimeInstruction}
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <View style={[styles.qaConfBadge, {
                               backgroundColor:
-                                correctionConfidence === 'high' ? 'rgba(34,197,94,0.18)' :
+                                themeColor(correctionConfidence === 'high' ? 'rgba(34,197,94,0.18)' :
                                 correctionConfidence === 'low'  ? 'rgba(239,68,68,0.18)' :
-                                                                  'rgba(245,158,11,0.18)',
+                                                                  'rgba(245,158,11,0.18)'),
                             }]}>
                               <Text style={[styles.qaConfText, {
                                 color:
-                                  correctionConfidence === 'high' ? '#22C55E' :
-                                  correctionConfidence === 'low'  ? '#EF4444' : '#F59E0B',
+                                  themeColor(correctionConfidence === 'high' ? '#22C55E' :
+                                  correctionConfidence === 'low'  ? '#EF4444' : '#F59E0B'),
                               }]}>
                                 {correctionConfidence === 'high' ? 'High' : correctionConfidence === 'low' ? 'Low' : 'Medium'} confidence
                               </Text>
@@ -2869,7 +2872,7 @@ ${cookTimeInstruction}
                                 value={correctionNewIngredient}
                                 onChangeText={setCorrectionNewIngredient}
                                 placeholder="Add item (e.g. 1 tbsp olive oil)"
-                                placeholderTextColor="rgba(255,255,255,0.25)"
+                                placeholderTextColor={themeColor("rgba(255,255,255,0.25)")}
                                 returnKeyType="done"
                                 blurOnSubmit
                               />
@@ -2881,7 +2884,7 @@ ${cookTimeInstruction}
                               activeOpacity={0.8}
                             >
                               {correctionRecalculating
-                                ? <ActivityIndicator color="#FFF" size="small" />
+                                ? <ActivityIndicator color={themeColor("#FFF")} size="small" />
                                 : <Text style={styles.cmAnalyzeBtnText}>Recalculate Macros</Text>}
                             </TouchableOpacity>
                             <TouchableOpacity onPress={() => setCorrectionComponentEditMode(false)} style={{ marginTop: 10, alignItems: 'center' }}>
@@ -2897,7 +2900,7 @@ ${cookTimeInstruction}
                     <View style={styles.cmMacroRow}>
                       <Text style={[styles.cmMacroVal, styles.cmMacroNew]}>{correctedMacros?.calories ?? 0} kcal</Text>
                       <Text style={styles.cmMacroDot}>·</Text>
-                      <Text style={[styles.cmMacroVal, { color: ORANGE }]}>{correctedMacros?.proteinG ?? 0}g P</Text>
+                      <Text style={[styles.cmMacroVal, { color: themeColor(ORANGE) }]}>{correctedMacros?.proteinG ?? 0}g P</Text>
                       <Text style={styles.cmMacroDot}>·</Text>
                       <Text style={[styles.cmMacroVal, styles.cmMacroNew]}>{correctedMacros?.carbsG ?? 0}g C</Text>
                       <Text style={styles.cmMacroDot}>·</Text>
@@ -2913,7 +2916,7 @@ ${cookTimeInstruction}
                             <Text style={styles.qaFeedbackBtnText}>↑ Too low</Text>
                           </TouchableOpacity>
                           <TouchableOpacity style={[styles.qaFeedbackBtn, styles.qaFeedbackOkBtn]} onPress={() => handleCorrectionFeedback('ok')} activeOpacity={0.75}>
-                            <Text style={[styles.qaFeedbackBtnText, { color: '#22C55E' }]}>✓ Looks right</Text>
+                            <Text style={[styles.qaFeedbackBtnText, { color: themeColor('#22C55E') }]}>✓ Looks right</Text>
                           </TouchableOpacity>
                           <TouchableOpacity style={styles.qaFeedbackBtn} onPress={() => handleCorrectionFeedback('too_high')} activeOpacity={0.75}>
                             <Text style={styles.qaFeedbackBtnText}>↓ Too high</Text>
@@ -2990,7 +2993,7 @@ ${cookTimeInstruction}
                 }}
                 activeOpacity={0.7}
               >
-                <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+                <Ionicons name="chevron-back" size={22} color={themeColor("#FFFFFF")} />
               </TouchableOpacity>
               <Text style={styles.datePickerDate}>
                 {new Date(pickerDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
@@ -3005,7 +3008,7 @@ ${cookTimeInstruction}
                 }}
                 activeOpacity={0.7}
               >
-                <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+                <Ionicons name="chevron-forward" size={22} color={themeColor("#FFFFFF")} />
               </TouchableOpacity>
             </View>
 
@@ -4910,3 +4913,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

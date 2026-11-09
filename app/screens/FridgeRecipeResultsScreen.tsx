@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * FridgeRecipeResultsScreen.tsx — SpiceStrong
  * Displays recipe matches from the fridge scan, grouped by tier:
@@ -51,6 +52,8 @@ const TIER_CONFIG = {
 };
 
 export default function FridgeRecipeResultsScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -133,7 +136,7 @@ export default function FridgeRecipeResultsScreen() {
               <View key={tier} style={styles.tierSection}>
                 <View style={styles.tierHeader}>
                   <Text style={styles.tierEmoji}>{config.emoji}</Text>
-                  <Text style={[styles.tierLabel, { color: config.color }]}>{config.label}</Text>
+                  <Text style={[styles.tierLabel, { color: themeColor(config.color) }]}>{config.label}</Text>
                   <Text style={styles.tierCount}>{items.length}</Text>
                 </View>
 
@@ -155,14 +158,14 @@ export default function FridgeRecipeResultsScreen() {
                         {img ? (
                           <Image source={img} style={styles.cardHeroImg} contentFit="cover" />
                         ) : (
-                          <LinearGradient colors={['#3D1A0A', '#1A0500']} style={styles.cardHeroFallback}>
+                          <LinearGradient colors={themeColor(['#3D1A0A', '#1A0500'])} style={styles.cardHeroFallback}>
                             <Text style={styles.cardHeroEmoji}>{recipe.proteinEmoji}</Text>
                           </LinearGradient>
                         )}
-                        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.75)']} style={styles.cardHeroGradient} />
+                        <LinearGradient colors={themeColor(['transparent', 'rgba(0,0,0,0.75)'])} style={styles.cardHeroGradient} />
                         {/* Match badge */}
-                        <View style={[styles.matchBadge, { backgroundColor: `${config.color}20`, borderColor: `${config.color}60` }]}>
-                          <Text style={[styles.matchBadgeText, { color: config.color }]}>{match.matchPercent}% match</Text>
+                        <View style={[styles.matchBadge, { backgroundColor: themeColor(`${config.color}20`), borderColor: themeColor(`${config.color}60`) }]}>
+                          <Text style={[styles.matchBadgeText, { color: themeColor(config.color) }]}>{match.matchPercent}% match</Text>
                         </View>
                       </View>
 
@@ -202,7 +205,7 @@ export default function FridgeRecipeResultsScreen() {
               onPress={() => router.push('/screens/AIRecipeBuilderScreen')}
               activeOpacity={0.8}
             >
-              <LinearGradient colors={['#3D1A0A', '#1A0500']} style={styles.aiChefGradient}>
+              <LinearGradient colors={themeColor(['#3D1A0A', '#1A0500'])} style={styles.aiChefGradient}>
                 <Text style={styles.aiChefEmoji}>👨‍🍳</Text>
                 <Text style={styles.aiChefTitle}>No perfect match?</Text>
                 <Text style={styles.aiChefSub}>Let AI create a custom recipe with your ingredients</Text>
@@ -356,3 +359,6 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 20, fontWeight: '700', color: '#FFFFFF' },
   emptySub: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 22, marginBottom: 10 },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

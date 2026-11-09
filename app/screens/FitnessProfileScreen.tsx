@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
  * Collects user fitness data to calculate daily calorie/macro targets.
@@ -50,6 +51,8 @@ type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 
 const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_fat', 'activity', 'results'];
 
 export default function FitnessProfileScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -236,7 +239,7 @@ export default function FitnessProfileScreen() {
                 keyboardType="numeric"
                 returnKeyType="done"
                 placeholder="30"
-                placeholderTextColor="rgba(255,255,255,0.20)"
+                placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 maxLength={3}
               />
               <Text style={styles.inputUnit}>years old</Text>
@@ -259,17 +262,17 @@ export default function FitnessProfileScreen() {
               {useImperial ? (
                 <View style={styles.dualInput}>
                   <View style={styles.dualInputField}>
-                    <TextInput style={styles.bigInput} value={heightFt} onChangeText={setHeightFt} keyboardType="numeric" returnKeyType="done" placeholder="5" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={1} />
+                    <TextInput style={styles.bigInput} value={heightFt} onChangeText={setHeightFt} keyboardType="numeric" returnKeyType="done" placeholder="5" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={1} />
                     <Text style={styles.inputUnit}>feet</Text>
                   </View>
                   <View style={styles.dualInputField}>
-                    <TextInput style={styles.bigInput} value={heightIn} onChangeText={setHeightIn} keyboardType="numeric" returnKeyType="done" placeholder="10" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={2} />
+                    <TextInput style={styles.bigInput} value={heightIn} onChangeText={setHeightIn} keyboardType="numeric" returnKeyType="done" placeholder="10" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={2} />
                     <Text style={styles.inputUnit}>inches</Text>
                   </View>
                 </View>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" returnKeyType="done" placeholder="178" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={3} />
+                  <TextInput style={styles.bigInput} value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" returnKeyType="done" placeholder="178" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>centimeters</Text>
                 </>
               )}
@@ -291,12 +294,12 @@ export default function FitnessProfileScreen() {
               </View>
               {useImperial ? (
                 <>
-                  <TextInput style={styles.bigInput} value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="170" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={3} />
+                  <TextInput style={styles.bigInput} value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="170" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
                 </>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="77" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={3} />
+                  <TextInput style={styles.bigInput} value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="77" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>kilograms</Text>
                 </>
               )}
@@ -310,12 +313,12 @@ export default function FitnessProfileScreen() {
               <Text style={styles.stepHint}>Optional — helps us understand your journey</Text>
               {useImperial ? (
                 <>
-                  <TextInput style={styles.bigInput} value={targetWeightLbs} onChangeText={setTargetWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="160" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={3} />
+                  <TextInput style={styles.bigInput} value={targetWeightLbs} onChangeText={setTargetWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="160" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
                 </>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={targetWeightKg} onChangeText={setTargetWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="73" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={3} />
+                  <TextInput style={styles.bigInput} value={targetWeightKg} onChangeText={setTargetWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="73" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>kilograms</Text>
                 </>
               )}
@@ -330,7 +333,7 @@ export default function FitnessProfileScreen() {
             <>
               <Text style={styles.stepTitle}>What's your body fat %?</Text>
               <Text style={styles.stepHint}>Optional — improves macro accuracy. Use AI Body Scan from the menu for a photo-based estimate.</Text>
-              <TextInput style={styles.bigInput} value={bodyFat} onChangeText={setBodyFat} keyboardType="numeric" returnKeyType="done" placeholder="20" placeholderTextColor="rgba(255,255,255,0.20)" maxLength={4} />
+              <TextInput style={styles.bigInput} value={bodyFat} onChangeText={setBodyFat} keyboardType="numeric" returnKeyType="done" placeholder="20" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={4} />
               <Text style={styles.inputUnit}>% body fat</Text>
               <View style={styles.measureCard}>
                 <Text style={styles.measureTitle}>Optional measurements</Text>
@@ -338,17 +341,17 @@ export default function FitnessProfileScreen() {
                 <View style={styles.measureGrid}>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Waist</Text>
-                    <TextInput style={styles.measureInput} value={waist} onChangeText={setWaist} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '34' : '86'} placeholderTextColor="rgba(255,255,255,0.20)" maxLength={5} />
+                    <TextInput style={styles.measureInput} value={waist} onChangeText={setWaist} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '34' : '86'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Neck</Text>
-                    <TextInput style={styles.measureInput} value={neck} onChangeText={setNeck} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '15' : '38'} placeholderTextColor="rgba(255,255,255,0.20)" maxLength={5} />
+                    <TextInput style={styles.measureInput} value={neck} onChangeText={setNeck} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '15' : '38'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Hip</Text>
-                    <TextInput style={styles.measureInput} value={hip} onChangeText={setHip} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '40' : '102'} placeholderTextColor="rgba(255,255,255,0.20)" maxLength={5} />
+                    <TextInput style={styles.measureInput} value={hip} onChangeText={setHip} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '40' : '102'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                 </View>
@@ -384,7 +387,7 @@ export default function FitnessProfileScreen() {
 
                 <View style={styles.resultsRow}>
                   <View style={styles.resultsItem}>
-                    <Text style={[styles.resultsValue, { color: ORANGE }]}>{macros.proteinG}g</Text>
+                    <Text style={[styles.resultsValue, { color: themeColor(ORANGE) }]}>{macros.proteinG}g</Text>
                     <Text style={styles.resultsLabel}>Protein</Text>
                   </View>
                   <View style={styles.resultsDivider} />
@@ -623,3 +626,6 @@ const styles = StyleSheet.create({
   nextBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

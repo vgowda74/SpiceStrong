@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +25,8 @@ function getCookTimeMin(recipe: SavedRecipe): number {
 }
 
 export default function CookingStartScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ recipeId: string; quantityTier?: string }>();
   const recipeId = typeof params.recipeId === 'string' ? params.recipeId : Array.isArray(params.recipeId) ? params.recipeId[0] : undefined;
@@ -131,16 +134,16 @@ export default function CookingStartScreen() {
           <View>
             <View style={styles.cartActionsRow}>
               <TouchableOpacity style={styles.shareCartBtn} onPress={handleShareCart} activeOpacity={0.8}>
-                <Ionicons name="cart" size={20} color="#4CAF50" />
+                <Ionicons name="cart" size={20} color={themeColor("#4CAF50")} />
                 <Text style={styles.shareCartText}>Share List</Text>
                 <View style={styles.shareCartBadge}>
                   <Text style={styles.shareCartBadgeText}>{cartKeys.length}</Text>
                 </View>
-                <Ionicons name="share-outline" size={18} color="rgba(255,255,255,0.6)" style={{ marginLeft: 4 }} />
+                <Ionicons name="share-outline" size={18} color={themeColor("rgba(255,255,255,0.6)")} style={{ marginLeft: 4 }} />
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.clearCartBtn} onPress={handleClearCart} activeOpacity={0.8}>
-                <Ionicons name="trash-outline" size={18} color="#FF6B6B" />
+                <Ionicons name="trash-outline" size={18} color={themeColor("#FF6B6B")} />
                 <Text style={styles.clearCartText}>Clear</Text>
               </TouchableOpacity>
             </View>
@@ -156,7 +159,7 @@ export default function CookingStartScreen() {
         )}
 
         <TouchableOpacity style={styles.btnWrap} onPress={handleStart} activeOpacity={0.85}>
-          <LinearGradient colors={['#A94724', '#742B17']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.btn}>
+          <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.btn}>
             <Text style={styles.btnText}>Let's Start Cooking! 🚀</Text>
           </LinearGradient>
         </TouchableOpacity>
@@ -311,3 +314,6 @@ const styles = StyleSheet.create({
   },
   btnText: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

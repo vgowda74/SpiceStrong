@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -73,6 +74,8 @@ function ProteinCard({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const hasImage = !!PROTEIN_IMAGES[item.id];
 
   return (
@@ -85,7 +88,7 @@ function ProteinCard({
         <>
           <Image source={PROTEIN_IMAGES[item.id]} style={styles.cardFullImage} contentFit="cover" transition={200} />
           <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.7)']}
+            colors={themeColor(['transparent', 'rgba(0,0,0,0.7)'])}
             style={styles.cardGradient}
             pointerEvents="none"
           />
@@ -113,6 +116,8 @@ function ProteinCard({
 }
 
 export default function ProteinSelectionScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('ProteinSelectionScreen'); }, []);
   const [activeFilter, setActiveFilter] = useState<Filter>('All');
@@ -154,7 +159,7 @@ export default function ProteinSelectionScreen() {
         pointerEvents="none"
         style={{
           ...StyleSheet.absoluteFillObject,
-          backgroundColor: 'rgba(13,11,9,0.72)',
+          backgroundColor: themeColor('rgba(13,11,9,0.72)'),
         }}
       />
       <View style={styles.container}>
@@ -174,7 +179,7 @@ export default function ProteinSelectionScreen() {
           <TextInput
             style={styles.search}
             placeholder="Search proteins..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={themeColor("#9CA3AF")}
             value={search}
             onChangeText={setSearch}
           />
@@ -512,3 +517,6 @@ const styles = StyleSheet.create({
   },
   fabAIText: { fontSize: 28 },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

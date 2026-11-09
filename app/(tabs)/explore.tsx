@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { Image } from 'expo-image';
 import { Platform, StyleSheet } from 'react-native';
 
@@ -10,13 +11,15 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Fonts } from '@/constants/theme';
 
 export default function TabTwoScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
       headerImage={
         <IconSymbol
           size={310}
-          color="#808080"
+          color={themeColor("#808080")}
           name="chevron.left.forwardslash.chevron.right"
           style={styles.headerImage}
         />
@@ -110,3 +113,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

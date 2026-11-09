@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * DietaryRestrictionsScreen.tsx
  * Lets users set dietary preferences and allergen-free requirements.
@@ -83,6 +84,7 @@ function Chip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <TouchableOpacity
       style={[styles.chip, selected && styles.chipSelected]}
@@ -102,6 +104,8 @@ function Chip({
 }
 
 export default function DietaryRestrictionsScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -217,13 +221,13 @@ export default function DietaryRestrictionsScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable onPress={handleSave} disabled={saving} style={styles.saveWrapper}>
           <LinearGradient
-            colors={['#A94724', '#742B17']}
+            colors={themeColor(['#A94724', '#742B17'])}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.saveBtn}
           >
             {saving ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={themeColor("#fff")} />
             ) : (
               <Text style={styles.saveBtnText}>
                 Save{totalSelected > 0 ? ` (${totalSelected} selected)` : ' Preferences'}
@@ -358,3 +362,6 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

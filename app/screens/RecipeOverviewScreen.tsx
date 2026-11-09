@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * RecipeOverviewScreen.tsx — SpiceStrong
  * Shows a quick overview of a recipe when the user taps a recipe card,
@@ -31,6 +32,8 @@ const ORANGE = '#8F3A1F';
 const CARD_WHITE = '#FFFFFF';
 
 export default function RecipeOverviewScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     recipeId: string;
@@ -124,7 +127,7 @@ export default function RecipeOverviewScreen() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* Hero section */}
           <View style={styles.heroWrap}>
-            <LinearGradient colors={[gradient[0], gradient[1]]} style={styles.heroGradient}>
+            <LinearGradient colors={themeColor([gradient[0], gradient[1]])} style={styles.heroGradient}>
               {cardImage ? (
                 <Image source={cardImage} style={styles.heroImage} contentFit="cover" transition={200} />
               ) : (
@@ -199,7 +202,7 @@ export default function RecipeOverviewScreen() {
                 {availableTiers.map(tier => (
                   <TouchableOpacity key={tier} accessibilityRole="radio" accessibilityState={{ selected: quantityTier === tier }}
                     onPress={() => setSelectedTier(tier)}
-                    style={[styles.statBadge, quantityTier === tier && { borderWidth: 1, borderColor: ORANGE }]}>
+                    style={[styles.statBadge, quantityTier === tier && { borderWidth: 1, borderColor: themeColor(ORANGE) }]}>
                     <Text style={styles.statText}>{tier}</Text>
                   </TouchableOpacity>
                 ))}
@@ -482,3 +485,6 @@ const styles = StyleSheet.create({
   },
 
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

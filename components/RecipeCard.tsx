@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * RecipeCard.tsx — SpiceStrong
  * Compact recipe card with protein/rating top bar, hero image, and title.
@@ -84,6 +85,8 @@ export function RecipeCard({
   nutrition,
   onMealPlan,
 }: RecipeCardProps) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const cleanName = name.replace(/^High-Protein\s+/i, '');
   const nameParts = cleanName.includes(' (') ? cleanName.split(/ \((.+)\)$/) : [cleanName, ''];
   const recipeTitle = nameParts[0]?.trim() ?? cleanName;
@@ -112,11 +115,11 @@ export function RecipeCard({
         {/* ——— HERO IMAGE ——— */}
         <View style={styles.heroWrap}>
           <LinearGradient
-            colors={[accentColors[0], accentColors[1]]}
+            colors={themeColor([accentColors[0], accentColors[1]])}
             style={styles.heroGradient}
           >
             <LinearGradient
-              colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']}
+              colors={themeColor(['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)'])}
               start={{ x: 0, y: 0 }}
               end={{ x: 0, y: 1 }}
               style={styles.heroGloss}
@@ -205,7 +208,7 @@ export function RecipeCard({
 
             {/* ——— Name + Description overlay on image ——— */}
             <LinearGradient
-              colors={['transparent', 'rgba(0,0,0,0.7)']}
+              colors={themeColor(['transparent', 'rgba(0,0,0,0.7)'])}
               style={styles.heroTextOverlay}
               pointerEvents="none"
             >
@@ -513,3 +516,6 @@ const styles = StyleSheet.create({
 });
 
 export default RecipeCard;
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

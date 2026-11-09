@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * PaywallModal.tsx — SpiceStrong
  * Premium upgrade screen with Free vs Pro comparison and plan toggle.
@@ -47,6 +48,8 @@ interface Props {
 }
 
 export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }: Props) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>('yearly');
@@ -169,7 +172,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
               activeOpacity={0.85}
             >
               {purchasing ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color={themeColor("#FFF")} />
               ) : (
                 <Text style={styles.upgradeBtnText}>
                   Start Premium — {selectedPlan === 'yearly' ? '$29.99/year' : '$4.99/month'}
@@ -185,7 +188,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
               activeOpacity={0.75}
             >
               {restoring ? (
-                <ActivityIndicator color="rgba(255,255,255,0.40)" size="small" />
+                <ActivityIndicator color={themeColor("rgba(255,255,255,0.40)")} size="small" />
               ) : (
                 <Text style={styles.restoreBtnText}>Restore Purchase</Text>
               )}
@@ -367,3 +370,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

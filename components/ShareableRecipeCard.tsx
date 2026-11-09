@@ -1,3 +1,4 @@
+import { useThemedStyles } from '@/src/theme/AppTheme';
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { Image } from 'expo-image';
@@ -26,6 +27,7 @@ export default function ShareableRecipeCard({
   stepImages,
   ingredientImages,
 }: ShareableRecipeCardProps) {
+  const styles = useThemedStyles(baseStyles);
   const tiers = ['2-3 servings', '4-6 servings'] as const;
   const ingredientTier = tiers.find((t) => recipe.ingredients[t]?.length > 0) ?? '2-3 servings';
   const ingredients: { name: string; quantity: string }[] = recipe.ingredients[ingredientTier] ?? [];
@@ -409,3 +411,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
@@ -66,6 +67,8 @@ function numeric(value: string) {
 }
 
 export default function EditMealNutritionScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ date?: string; entryId?: string }>();
@@ -237,7 +240,7 @@ export default function EditMealNutritionScreen() {
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={26} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
@@ -252,20 +255,20 @@ export default function EditMealNutritionScreen() {
           value={meal.title}
           editable={false}
           placeholder="Food title"
-          placeholderTextColor="rgba(248,241,232,0.34)"
+          placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
         />
         <TextInput
           style={styles.descriptionInput}
           value={meal.description}
           onChangeText={(description) => setMeal((prev) => prev ? { ...prev, description } : prev)}
           placeholder="Short description"
-          placeholderTextColor="rgba(248,241,232,0.34)"
+          placeholderTextColor={themeColor("rgba(248,241,232,0.34)")}
           multiline
         />
 
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
-            <Ionicons name="flame" size={27} color="#FFFFFF" />
+            <Ionicons name="flame" size={27} color={themeColor("#FFFFFF")} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.metricLabel}>Calories</Text>
@@ -281,15 +284,15 @@ export default function EditMealNutritionScreen() {
         </View>
 
         <View style={styles.macroRow}>
-          <MacroBox icon="barbell-outline" label="Protein" color="#EF6A6A" value={meal.proteinG} onChange={(value) => updateNumber('proteinG', value)} />
-          <MacroBox icon="leaf-outline" label="Carbs" color="#E8A87C" value={meal.carbsG} onChange={(value) => updateNumber('carbsG', value)} />
-          <MacroBox icon="water-outline" label="Fats" color="#60A5FA" value={meal.fatG} onChange={(value) => updateNumber('fatG', value)} />
+          <MacroBox icon="barbell-outline" label="Protein" color={themeColor("#EF6A6A")} value={meal.proteinG} onChange={(value) => updateNumber('proteinG', value)} />
+          <MacroBox icon="leaf-outline" label="Carbs" color={themeColor("#E8A87C")} value={meal.carbsG} onChange={(value) => updateNumber('carbsG', value)} />
+          <MacroBox icon="water-outline" label="Fats" color={themeColor("#60A5FA")} value={meal.fatG} onChange={(value) => updateNumber('fatG', value)} />
         </View>
 
         <View style={styles.ingredientsHeader}>
           <Text style={styles.ingredientsTitle}>Ingredients</Text>
           <TouchableOpacity style={styles.addBtn} onPress={addIngredient} activeOpacity={0.82}>
-            <Ionicons name="add" size={18} color="#FFFFFF" />
+            <Ionicons name="add" size={18} color={themeColor("#FFFFFF")} />
             <Text style={styles.addBtnText}>Add</Text>
           </TouchableOpacity>
         </View>
@@ -311,7 +314,7 @@ export default function EditMealNutritionScreen() {
               </View>
               <View style={styles.ingredientRight}>
                 <Text style={styles.ingredientQty} numberOfLines={1}>{item.quantity}</Text>
-                <Ionicons name="chevron-forward" size={14} color="rgba(248,241,232,0.28)" />
+                <Ionicons name="chevron-forward" size={14} color={themeColor("rgba(248,241,232,0.28)")} />
               </View>
             </TouchableOpacity>
           );
@@ -320,7 +323,7 @@ export default function EditMealNutritionScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={styles.doneBtn} onPress={save} disabled={saving} activeOpacity={0.86}>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Done</Text>}
+          {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Done</Text>}
         </TouchableOpacity>
       </View>
     </PremiumScreen>
@@ -340,9 +343,11 @@ function MacroBox({
   value: number;
   onChange: (value: string) => void;
 }) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroBox}>
-      <Ionicons name={icon} size={20} color={color} />
+      <Ionicons name={icon} size={20} color={themeColor(color)} />
       <Text style={styles.macroLabel}>{label}</Text>
       <View style={styles.macroInputRow}>
         <TextInput
@@ -519,3 +524,6 @@ const styles = StyleSheet.create({
   },
   doneBtnText: { color: '#FFFFFF', fontSize: 19, fontWeight: '900' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

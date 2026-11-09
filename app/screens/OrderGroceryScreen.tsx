@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * OrderGroceryScreen.tsx — SpiceStrong
  * Coming soon: order groceries from Amazon Fresh, Instacart, Walmart.
@@ -22,6 +23,8 @@ const SERVICES = [
 ];
 
 export default function OrderGroceryScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -44,8 +47,8 @@ export default function OrderGroceryScreen() {
           <View key={s.name} style={styles.serviceCard}>
             <Text style={styles.serviceEmoji}>{s.emoji}</Text>
             <Text style={styles.serviceName}>{s.name}</Text>
-            <View style={[styles.comingSoonBadge, { backgroundColor: s.color + '20' }]}>
-              <Text style={[styles.comingSoonText, { color: s.color }]}>Coming Soon</Text>
+            <View style={[styles.comingSoonBadge, { backgroundColor: themeColor(s.color + '20') }]}>
+              <Text style={[styles.comingSoonText, { color: themeColor(s.color) }]}>Coming Soon</Text>
             </View>
           </View>
         ))}
@@ -110,3 +113,6 @@ const styles = StyleSheet.create({
   comingSoonText: { fontSize: 11, fontWeight: '800' },
   note: { fontSize: 12, color: 'rgba(255,255,255,0.30)', textAlign: 'center', marginTop: 20 },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

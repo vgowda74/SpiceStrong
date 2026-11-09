@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -38,6 +39,8 @@ const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
 
 
 export default function Index() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [showDisclaimer, setShowDisclaimer] = useState(false);
@@ -174,7 +177,7 @@ export default function Index() {
               onPress={() => handleDietSelect('veg')}
             >
               <LinearGradient
-                colors={['#2F8A45', '#155A2B']}
+                colors={themeColor(['#2F8A45', '#155A2B'])}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.button}
@@ -187,7 +190,7 @@ export default function Index() {
               onPress={() => handleDietSelect('nonveg')}
             >
               <LinearGradient
-                colors={['#A94724', '#742B17']}
+                colors={themeColor(['#A94724', '#742B17'])}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.button}
@@ -278,7 +281,7 @@ export default function Index() {
                 activeOpacity={0.85}
               >
                 <LinearGradient
-                  colors={termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444']}
+                  colors={themeColor(termsChecked ? ['#A94724', '#742B17'] : ['#555', '#444'])}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.acceptBtnGradient}
@@ -662,3 +665,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

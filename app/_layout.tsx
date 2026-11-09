@@ -1,3 +1,4 @@
+import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -63,6 +64,12 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0F0F0F' } }} />
+    <AppThemeProvider><ThemedStack /></AppThemeProvider>
   );
+}
+
+function ThemedStack() {
+  const { theme, ready } = useAppTheme();
+  if (!ready) return null;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme === 'classic' ? '#0F0F0F' : '#0C111B' } }} />;
 }

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * RecipeFilterScreen.tsx — Full-screen recipe filter with two tabs:
  * 1. Quick Build: Fitness goal, macros, spice, cooking time, difficulty, meat type
@@ -142,6 +143,8 @@ function parseArray(val: string | undefined): string[] {
 // ── Component ──
 
 export default function RecipeFilterScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     proteinId?: string;
@@ -283,7 +286,7 @@ export default function RecipeFilterScreen() {
       <Ionicons
         name={checked ? 'checkbox' : 'square-outline'}
         size={22}
-        color={checked ? ORANGE : 'rgba(255,255,255,0.4)'}
+        color={themeColor(checked ? ORANGE : 'rgba(255,255,255,0.4)')}
       />
       <Text style={[styles.checkboxLabel, checked && styles.checkboxLabelActive]}>{label}</Text>
     </TouchableOpacity>
@@ -457,7 +460,7 @@ export default function RecipeFilterScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="close" size={24} color="#FFFFFF" />
+          <Ionicons name="close" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Filter Recipes</Text>
         <View style={{ width: 40 }} />
@@ -669,3 +672,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

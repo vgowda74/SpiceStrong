@@ -1,3 +1,4 @@
+import { useThemedStyles } from '@/src/theme/AppTheme';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useThemeColor } from '@/hooks/use-theme-color';
@@ -15,6 +16,7 @@ export function ThemedText({
   type = 'default',
   ...rest
 }: ThemedTextProps) {
+  const styles = useThemedStyles(baseStyles);
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
 
   return (
@@ -58,3 +60,6 @@ const styles = StyleSheet.create({
     color: '#0a7ea4',
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 /**
  * AutoMealPlanScreen.tsx — SpiceStrong
  * Wizard for auto-generating a 7-day meal plan.
@@ -74,6 +75,8 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 ];
 
 export default function AutoMealPlanScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -268,7 +271,7 @@ export default function AutoMealPlanScreen() {
                   keyboardType="numeric"
                   returnKeyType="done"
                   placeholder="2000"
-                  placeholderTextColor="rgba(255,255,255,0.20)"
+                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
                 <Text style={styles.targetUnit}>kcal</Text>
               </View>
@@ -277,18 +280,18 @@ export default function AutoMealPlanScreen() {
             {/* Macro row: Protein, Carbs, Fat side by side */}
             <View style={styles.macroInputRow}>
               <View style={styles.macroInputCard}>
-                <Text style={[styles.macroInputLabel, { color: ORANGE }]}>Protein</Text>
-                <TextInput style={styles.macroInput} value={protein} onChangeText={setProtein} keyboardType="numeric" returnKeyType="done" placeholder="150" placeholderTextColor="rgba(255,255,255,0.20)" />
+                <Text style={[styles.macroInputLabel, { color: themeColor(ORANGE) }]}>Protein</Text>
+                <TextInput style={styles.macroInput} value={protein} onChangeText={setProtein} keyboardType="numeric" returnKeyType="done" placeholder="150" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                 <Text style={styles.macroInputUnit}>g</Text>
               </View>
               <View style={styles.macroInputCard}>
                 <Text style={styles.macroInputLabel}>Carbs</Text>
-                <TextInput style={styles.macroInput} value={carbs} onChangeText={setCarbs} keyboardType="numeric" returnKeyType="done" placeholder="200" placeholderTextColor="rgba(255,255,255,0.20)" />
+                <TextInput style={styles.macroInput} value={carbs} onChangeText={setCarbs} keyboardType="numeric" returnKeyType="done" placeholder="200" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                 <Text style={styles.macroInputUnit}>g</Text>
               </View>
               <View style={styles.macroInputCard}>
                 <Text style={styles.macroInputLabel}>Fat</Text>
-                <TextInput style={styles.macroInput} value={fat} onChangeText={setFat} keyboardType="numeric" returnKeyType="done" placeholder="65" placeholderTextColor="rgba(255,255,255,0.20)" />
+                <TextInput style={styles.macroInput} value={fat} onChangeText={setFat} keyboardType="numeric" returnKeyType="done" placeholder="65" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                 <Text style={styles.macroInputUnit}>g</Text>
               </View>
             </View>
@@ -392,7 +395,7 @@ export default function AutoMealPlanScreen() {
                 <Text style={styles.backBtnText}>← Back</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.generateBtn} onPress={startGeneration} activeOpacity={0.8}>
-                <LinearGradient colors={['#A94724', '#742B17']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
+                <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
                   <Text style={styles.generateBtnText}>Generate Plan</Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -771,3 +774,6 @@ const styles = StyleSheet.create({
   },
   viewPlanBtnText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

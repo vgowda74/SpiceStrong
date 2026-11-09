@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -151,6 +152,8 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 }
 
 export default function FoodOrderScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('FoodOrderScreen'); }, []);
   const insets = useSafeAreaInsets();
@@ -461,7 +464,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
@@ -495,7 +498,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
               value={restaurantName}
               onChangeText={setRestaurantName}
               placeholder="e.g. Chipotle, Olive Garden"
-              placeholderTextColor="rgba(248,241,232,0.30)"
+              placeholderTextColor={themeColor("rgba(248,241,232,0.30)")}
               returnKeyType="next"
             />
             <TouchableOpacity
@@ -505,9 +508,9 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
               activeOpacity={0.84}
             >
               {locationLoading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={themeColor("#FFFFFF")} />
               ) : (
-                <Ionicons name="navigate-outline" size={17} color={currentLocation ? '#22C55E' : '#FFFFFF'} />
+                <Ionicons name="navigate-outline" size={17} color={themeColor(currentLocation ? '#22C55E' : '#FFFFFF')} />
               )}
               <Text style={styles.compactLocationText}>{currentLocation ? 'Near me' : 'Use location'}</Text>
             </TouchableOpacity>
@@ -520,7 +523,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
               value={manualLocation}
               onChangeText={setManualLocation}
               placeholder={currentLocation ? `Optional, overrides ${currentLocation}` : 'Bellevue, WA or city/state'}
-              placeholderTextColor="rgba(248,241,232,0.30)"
+              placeholderTextColor={themeColor("rgba(248,241,232,0.30)")}
               returnKeyType="next"
             />
           </View>
@@ -534,13 +537,13 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                 <View key={i} style={styles.photoThumbWrap}>
                   <Image source={{ uri: p.uri }} style={styles.photoThumb} contentFit="cover" />
                   <TouchableOpacity style={styles.removePhotoBtn} onPress={() => setMenuPhotos((prev) => prev.filter((_, j) => j !== i))}>
-                    <Ionicons name="close-circle" size={20} color="#FFFFFF" />
+                    <Ionicons name="close-circle" size={20} color={themeColor("#FFFFFF")} />
                   </TouchableOpacity>
                 </View>
               ))}
               {menuPhotos.length < 3 && (
                 <TouchableOpacity style={styles.addPhotoBtn} onPress={addMenuPhoto} activeOpacity={0.8}>
-                  <Ionicons name="images-outline" size={22} color="rgba(248,241,232,0.5)" />
+                  <Ionicons name="images-outline" size={22} color={themeColor("rgba(248,241,232,0.5)")} />
                   <Text style={styles.addPhotoLabel}>Upload</Text>
                 </TouchableOpacity>
               )}
@@ -557,7 +560,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                 setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 180);
               }}
               placeholder="Paste a website, menu link, Google Maps/Yelp link, or notes"
-              placeholderTextColor="rgba(248,241,232,0.30)"
+              placeholderTextColor={themeColor("rgba(248,241,232,0.30)")}
               multiline
               textAlignVertical="top"
             />
@@ -569,7 +572,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             disabled={!canSearch || analyzing}
             activeOpacity={0.86}
           >
-            <Ionicons name="restaurant-outline" size={20} color={canSearch ? '#0F0D0B' : 'rgba(248,241,232,0.35)'} />
+            <Ionicons name="restaurant-outline" size={20} color={themeColor(canSearch ? '#0F0D0B' : 'rgba(248,241,232,0.35)')} />
             <Text style={[styles.searchBtnText, (!canSearch || analyzing) && styles.searchBtnTextDisabled]}>
               Find Best Dishes
             </Text>
@@ -591,7 +594,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             <Ionicons
               name={issue.type === 'uncertain_match' ? 'search-outline' : 'alert-circle-outline'}
               size={22}
-              color={issue.type === 'uncertain_match' ? '#E8A87C' : '#F59E0B'}
+              color={themeColor(issue.type === 'uncertain_match' ? '#E8A87C' : '#F59E0B')}
             />
             <View style={styles.issueTextWrap}>
               <Text style={styles.issueTitle}>{issue.title}</Text>
@@ -599,7 +602,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
               {issue.type === 'uncertain_match' && (
                 <View style={styles.issueActions}>
                   <TouchableOpacity style={styles.issueActionBtn} onPress={addMenuPhoto} activeOpacity={0.82}>
-                    <Ionicons name="images-outline" size={14} color="#FFFFFF" />
+                    <Ionicons name="images-outline" size={14} color={themeColor("#FFFFFF")} />
                     <Text style={styles.issueActionText}>Upload menu photo</Text>
                   </TouchableOpacity>
                 </View>
@@ -614,7 +617,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             <Text style={styles.resultsSubtitle}>{restaurantName} · {locationDisplay}</Text>
 
             <View style={styles.disclaimerCard}>
-              <Ionicons name="information-circle-outline" size={16} color="#E8A87C" />
+              <Ionicons name="information-circle-outline" size={16} color={themeColor("#E8A87C")} />
               <Text style={styles.disclaimerText}>
                 Macros are estimates. Always check with the restaurant for allergens, preparation methods, and ingredient changes.
               </Text>
@@ -633,7 +636,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                       <Image source={{ uri: heroUri }} style={styles.heroImg} contentFit="cover" />
                     ) : (
                       <View style={styles.heroImgPlaceholder}>
-                        <ActivityIndicator color="rgba(248,241,232,0.25)" size="small" />
+                        <ActivityIndicator color={themeColor("rgba(248,241,232,0.25)")} size="small" />
                         <Text style={styles.imgLoadingText}>Generating image…</Text>
                       </View>
                     )}
@@ -642,7 +645,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                     </View>
                     {isSaved && (
                       <View style={styles.savedOverlay}>
-                        <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
+                        <Ionicons name="checkmark-circle" size={20} color={themeColor("#22C55E")} />
                         <Text style={styles.savedOverlayText}>Saved to tracker</Text>
                       </View>
                     )}
@@ -653,20 +656,20 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                     <Text style={styles.itemDesc} numberOfLines={2}>{item.description}</Text>
 
                     <View style={styles.reasonRow}>
-                      <Ionicons name="fitness-outline" size={13} color="#E8A87C" />
+                      <Ionicons name="fitness-outline" size={13} color={themeColor("#E8A87C")} />
                       <Text style={styles.reasonText} numberOfLines={2}>{item.reason}</Text>
                     </View>
 
                     <View style={styles.macroRow}>
-                      <MacroPill icon="flame" value={item.calories} unit="cal" color="#E85D26" />
-                      <MacroPill icon="barbell-outline" value={item.proteinG} unit="P" color="#EF6A6A" />
-                      <MacroPill icon="leaf-outline" value={item.carbsG} unit="C" color="#E8A87C" />
-                      <MacroPill icon="water-outline" value={item.fatG} unit="F" color="#60A5FA" />
+                      <MacroPill icon="flame" value={item.calories} unit="cal" color={themeColor("#E85D26")} />
+                      <MacroPill icon="barbell-outline" value={item.proteinG} unit="P" color={themeColor("#EF6A6A")} />
+                      <MacroPill icon="leaf-outline" value={item.carbsG} unit="C" color={themeColor("#E8A87C")} />
+                      <MacroPill icon="water-outline" value={item.fatG} unit="F" color={themeColor("#60A5FA")} />
                     </View>
 
                     {!isSaved && !isExpanded && (
                       <TouchableOpacity style={styles.addBtn} onPress={() => setExpandedId(item.id)} activeOpacity={0.82}>
-                        <Ionicons name="add-circle-outline" size={17} color="#FFFFFF" />
+                        <Ionicons name="add-circle-outline" size={17} color={themeColor("#FFFFFF")} />
                         <Text style={styles.addBtnText}>Add to Daily Tracker</Text>
                       </TouchableOpacity>
                     )}
@@ -684,10 +687,10 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                               activeOpacity={0.82}
                             >
                               {isSaving ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
+                                <ActivityIndicator size="small" color={themeColor("#FFFFFF")} />
                               ) : (
                                 <>
-                                  <Ionicons name={SLOT_META[slot].icon} size={14} color="rgba(248,241,232,0.75)" />
+                                  <Ionicons name={SLOT_META[slot].icon} size={14} color={themeColor("rgba(248,241,232,0.75)")} />
                                   <Text style={styles.slotBtnText}>{SLOT_META[slot].label}</Text>
                                 </>
                               )}
@@ -702,7 +705,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
                     {isSaved && (
                       <View style={styles.savedRow}>
-                        <Ionicons name="checkmark-circle" size={15} color="#22C55E" />
+                        <Ionicons name="checkmark-circle" size={15} color={themeColor("#22C55E")} />
                         <Text style={styles.savedRowText}>Added to your daily tracker</Text>
                       </View>
                     )}
@@ -726,9 +729,11 @@ function MacroPill({
   unit: string;
   color: string;
 }) {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroPill}>
-      <Ionicons name={icon} size={12} color={color} />
+      <Ionicons name={icon} size={12} color={themeColor(color)} />
       <Text style={styles.macroPillValue}>{value}</Text>
       <Text style={styles.macroPillUnit}>{unit}</Text>
     </View>
@@ -1029,3 +1034,6 @@ const styles = StyleSheet.create({
   },
   savedRowText: { color: '#22C55E', fontSize: 13, fontWeight: '800' },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

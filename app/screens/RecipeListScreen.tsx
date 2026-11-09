@@ -1,3 +1,4 @@
+import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -105,6 +106,8 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
 ];
 
 export default function RecipeListScreen() {
+  const themeColor = useThemeColor();
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     proteinId: string;
@@ -846,7 +849,7 @@ export default function RecipeListScreen() {
     <View style={styles.screen}>
       <View style={{
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: 'rgba(13,11,9,0.76)',
+        backgroundColor: themeColor('rgba(13,11,9,0.76)'),
       }} />
       <View style={styles.container}>
       <View style={styles.screenContent}>
@@ -857,7 +860,7 @@ export default function RecipeListScreen() {
           <View style={styles.headerHero}>
             <View style={styles.headerProteinIconWrap}>
               <LinearGradient
-                colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)']}
+                colors={themeColor(['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)'])}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.headerProteinIconShine}
@@ -1695,3 +1698,6 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#fff', fontSize: 20, fontWeight: '700', marginBottom: 8 },
   emptySub: { color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center', lineHeight: 20 },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;

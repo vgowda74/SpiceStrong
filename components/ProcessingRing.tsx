@@ -1,3 +1,4 @@
+import { useThemedStyles } from '@/src/theme/AppTheme';
 /**
  * ProcessingRing — predictive progress circle for AI/scan operations.
  *
@@ -43,6 +44,7 @@ export function ProcessingRing({
   expectedMs = 8000,
   done = false,
 }: ProcessingRingProps) {
+  const styles = useThemedStyles(baseStyles);
   const [pct, setPct] = useState(0);
   const startRef = useRef(Date.now());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -124,3 +126,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 });
+
+// Share the original palette with themed component styles.
+const baseStyles = styles;
