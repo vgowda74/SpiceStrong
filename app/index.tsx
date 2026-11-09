@@ -1,8 +1,9 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  Alert,
   Linking,
   Modal,
   ScrollView,
@@ -15,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getDietPreference, setDietPreference, type DietPreference } from '../src/utils/dietPreference';
+import { setDietPreference, type DietPreference } from '../src/utils/dietPreference';
 
 const PLAYFAIR = Platform.select({
   ios: 'PlayfairDisplay_700Bold',
@@ -47,44 +48,55 @@ export default function Index() {
   const [termsChecked, setTermsChecked] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [selectedPreference, setSelectedPreference] = useState<DietPreference | null>(null);
-  const [savedPreference, setSavedPreference] = useState<DietPreference | null>(null);
+  const [savingPreference, setSavingPreference] = useState(false);
+  const selectionInFlight = useRef(false);
   const [checkingPreferences, setCheckingPreferences] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      AsyncStorage.getItem(TERMS_ACCEPTANCE_KEY),
-      getDietPreference(),
-    ]).then(([acceptedTermsVersion, pref]) => {
-      if (acceptedTermsVersion === TERMS_VERSION) setDisclaimerAccepted(true);
-      if (pref) {
-        setSavedPreference(pref);
-        if (acceptedTermsVersion === TERMS_VERSION) {
-          router.replace('/screens/ProteinSelectionScreen');
-          return;
-        }
-        setShowDisclaimer(true);
-      }
-      setCheckingPreferences(false);
-    }).catch(() => setCheckingPreferences(false));
-  }, [router]);
+    let active = true;
+    // Terms acceptance persists, but a diet choice is required on every launch.
+    AsyncStorage.getItem(TERMS_ACCEPTANCE_KEY).then(version => {
+      if (active) setDisclaimerAccepted(version === TERMS_VERSION);
+    }).catch(() => {}).finally(() => {
+      if (active) setCheckingPreferences(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const handleDietSelect = async (preference: DietPreference) => {
-    setSelectedPreference(preference);
-    await setDietPreference(preference);
-    if (disclaimerAccepted) {
-      router.replace('/screens/ProteinSelectionScreen');
-    } else {
-      setShowDisclaimer(true);
+    if (selectionInFlight.current) return;
+    selectionInFlight.current = true;
+    setSavingPreference(true);
+    try {
+      await setDietPreference(preference);
+      setSelectedPreference(preference);
+      if (disclaimerAccepted) router.replace('/screens/ProteinSelectionScreen');
+      else setShowDisclaimer(true);
+    } catch {
+      Alert.alert('Could not save your choice', 'Please select your diet preference again.');
+    } finally {
+      selectionInFlight.current = false;
+      setSavingPreference(false);
     }
   };
 
   const handleAccept = async () => {
-    await AsyncStorage.setItem(TERMS_ACCEPTANCE_KEY, TERMS_VERSION);
-    await AsyncStorage.removeItem(LEGACY_DISCLAIMER_KEY);
-    await setDietPreference(selectedPreference ?? savedPreference ?? 'nonveg');
-    setDisclaimerAccepted(true);
-    setShowDisclaimer(false);
-    router.replace('/screens/ProteinSelectionScreen');
+    if (!selectedPreference || !termsChecked || selectionInFlight.current) return;
+    selectionInFlight.current = true;
+    setSavingPreference(true);
+    try {
+      await setDietPreference(selectedPreference);
+      await AsyncStorage.setItem(TERMS_ACCEPTANCE_KEY, TERMS_VERSION);
+      await AsyncStorage.removeItem(LEGACY_DISCLAIMER_KEY);
+      setDisclaimerAccepted(true);
+      setShowDisclaimer(false);
+      router.replace('/screens/ProteinSelectionScreen');
+    } catch {
+      Alert.alert('Could not continue', 'Please try again.');
+    } finally {
+      selectionInFlight.current = false;
+      setSavingPreference(false);
+    }
   };
 
   if (checkingPreferences) return <View style={styles.container} />;
@@ -169,11 +181,12 @@ export default function Index() {
           </View>
         </ScrollView>
 
-        {/* Sticky footer CTA — only shown on first launch or after a reset */}
-        {(!savedPreference || !disclaimerAccepted) && (
+        {/* Choose a diet on every app launch, including returning users. */}
           <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
             <Pressable
               style={styles.buttonWrapper}
+              accessibilityRole="button"
+              disabled={savingPreference}
               onPress={() => handleDietSelect('veg')}
             >
               <LinearGradient
@@ -187,6 +200,8 @@ export default function Index() {
             </Pressable>
             <Pressable
               style={styles.buttonWrapper}
+              accessibilityRole="button"
+              disabled={savingPreference}
               onPress={() => handleDietSelect('nonveg')}
             >
               <LinearGradient
@@ -199,7 +214,6 @@ export default function Index() {
               </LinearGradient>
             </Pressable>
           </View>
-        )}
       </View>
 
       {/* Disclaimer Modal */}
@@ -277,7 +291,7 @@ export default function Index() {
               <TouchableOpacity
                 style={[styles.acceptBtn, !termsChecked && styles.acceptBtnDisabled]}
                 onPress={handleAccept}
-                disabled={!termsChecked}
+                disabled={!termsChecked || savingPreference}
                 activeOpacity={0.85}
               >
                 <LinearGradient
