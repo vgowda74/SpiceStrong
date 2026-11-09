@@ -75,7 +75,7 @@ function ProteinCard({
   disabled?: boolean;
 }) {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const hasImage = !!PROTEIN_IMAGES[item.id];
 
   return (
@@ -117,7 +117,7 @@ function ProteinCard({
 
 export default function ProteinSelectionScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const router = useRouter();
   useEffect(() => { logScreenView('ProteinSelectionScreen'); }, []);
   const [activeFilter, setActiveFilter] = useState<Filter>('All');

@@ -12,7 +12,7 @@ export default function ThemeScreen() {
   const styles = useThemedStyles(baseStyles);
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style={theme === 'classic' ? 'light' : 'dark'} />
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></TouchableOpacity>
         <Text style={styles.title}>Theme</Text>
@@ -22,7 +22,7 @@ export default function ThemeScreen() {
         {APP_THEMES.map(option => (
           <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
             <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
-              <View style={styles.previewTop}><Text style={{ color: option.swatches[2], fontSize: 20, fontWeight: '800' }}>SpiceStrong</Text><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={styles.badgeText}>Today</Text></View></View>
+              <View style={styles.previewTop}><Text style={{ color: option.swatches[2], fontSize: 20, fontWeight: '800' }}>SpiceStrong</Text><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
               <Text style={{ color: option.swatches[2], fontSize: 14 }}>Your next high-protein meal</Text>
               <View style={styles.swatches}>{option.swatches.map(color => <View key={color} style={[styles.swatch, { backgroundColor: color }]} />)}</View>
             </View>
@@ -49,7 +49,7 @@ const baseStyles = StyleSheet.create({
   previewBadge: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
   badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   swatches: { flexDirection: 'row', gap: 8 },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1' },
   optionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
   optionTitle: { color: Premium.color.cream, fontSize: 17, fontWeight: '700' },
   selection: { color: Premium.color.creamMuted, fontSize: 13, fontWeight: '700' },

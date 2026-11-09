@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
@@ -71,5 +72,5 @@ export default function RootLayout() {
 function ThemedStack() {
   const { theme, ready } = useAppTheme();
   if (!ready) return null;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme === 'classic' ? '#0F0F0F' : '#0C111B' } }} />;
+  return <><StatusBar style={theme === 'classic' ? 'light' : 'dark'} /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme === 'classic' ? '#0F0F0F' : '#FFFFFF' } }} /></>;
 }

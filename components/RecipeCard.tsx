@@ -86,7 +86,7 @@ export function RecipeCard({
   onMealPlan,
 }: RecipeCardProps) {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, ["heroTitle","heroDescription","calorieText","macroBarProtein","macroBarText","macroBarDot","statPillText","quickActionText","buildingTitle","buildingSubtext","buildingComeBack","caloriePill","statPill","buildingOverlay"]);
   const cleanName = name.replace(/^High-Protein\s+/i, '');
   const nameParts = cleanName.includes(' (') ? cleanName.split(/ \((.+)\)$/) : [cleanName, ''];
   const recipeTitle = nameParts[0]?.trim() ?? cleanName;

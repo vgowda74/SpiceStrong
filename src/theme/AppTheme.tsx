@@ -6,24 +6,27 @@ export type ThemeId = 'classic' | 'performance';
 const STORAGE_KEY = 'spicestrong_theme';
 export const APP_THEMES = [
   { id: 'classic' as const, name: 'SpiceStrong Classic', description: 'Warm copper, espresso surfaces, and cream text.', swatches: ['#0D0B09', '#8F3A1F', '#F8F1E8'] },
-  { id: 'performance' as const, name: 'Performance Blue', description: 'Clean charcoal surfaces, crisp white text, and energetic blue accents.', swatches: ['#0C111B', '#387DFF', '#F4F7FC'] },
+  { id: 'performance' as const, name: 'Performance Blue', description: 'White backgrounds, soft gray cards, dark text, and fresh blue accents.', swatches: ['#FFFFFF', '#1664D9', '#172334'] },
 ];
 const blueColors: Record<string, string> = {
-  '#0d0b09': '#0C111B', '#0f0f0f': '#0C111B', '#15120f': '#121B29',
-  '#1d1814': '#182333', '#1a1a1a': '#182333', '#2a211b': '#223147', '#252525': '#223147',
-  '#8f3a1f': '#387DFF', '#a94724': '#5591FF', '#e85d26': '#387DFF',
-  '#f8f1e8': '#F4F7FC', '#d8c8b8': '#C2CEE0', '#9d8d7d': '#98A9C1',
-  '#999999': '#98A9C1', '#333333': '#31435E', '#b98a47': '#79A7FF', '#6f8f55': '#5CBAA0',
-  '#2a1005': '#121B29', '#faf7f2': '#EDF3FC',
+  '#0d0b09': '#FFFFFF', '#0f0f0f': '#FFFFFF', '#15120f': '#F8FAFD',
+  '#1d1814': '#F3F6FA', '#1a1a1a': '#F3F6FA', '#2a211b': '#E8EEF6', '#252525': '#E8EEF6',
+  '#8f3a1f': '#1664D9', '#a94724': '#1255BC', '#e85d26': '#1664D9',
+  '#f8f1e8': '#172334', '#d8c8b8': '#46566B', '#9d8d7d': '#65758A',
+  '#999999': '#65758A', '#333333': '#D7E0EC', '#b98a47': '#1664D9', '#6f8f55': '#237B62',
+  '#2a1005': '#FFFFFF', '#faf7f2': '#F8FAFD',
 };
-function recolor(value: unknown): unknown {
+function recolor(value: unknown, property?: string): unknown {
   if (typeof value === 'string') {
+    if ((!property || property === 'color') && ['#fff', '#ffffff'].includes(value.toLowerCase())) return '#172334';
+    if (property === 'backgroundColor' && ['#000', '#000000', '#111', '#111111', '#121212'].includes(value.toLowerCase())) return '#FFFFFF';
+    if (property === 'shadowColor' || property === 'textShadowColor') return value;
     const mapped = blueColors[value.toLowerCase()];
     if (mapped) return mapped;
-    return value.replace(/rgba\(248,\s*241,\s*232,/g, 'rgba(194,206,224,').replace(/rgba\(143,\s*58,\s*31,/g, 'rgba(56,125,255,').replace(/rgba\(232,\s*168,\s*124,/g, 'rgba(121,167,255,');
+    return value.replace(/rgba\(255,\s*255,\s*255,/g, 'rgba(23,35,52,').replace(/rgba\(248,\s*241,\s*232,/g, 'rgba(23,35,52,').replace(/rgba\(13,\s*11,\s*9,/g, 'rgba(255,255,255,').replace(/rgba\(143,\s*58,\s*31,/g, 'rgba(22,100,217,').replace(/rgba\(232,\s*168,\s*124,/g, 'rgba(22,100,217,');
   }
-  if (Array.isArray(value)) return value.map(recolor);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, recolor(entry)]));
+  if (Array.isArray(value)) return value.map(entry => recolor(entry, property));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, recolor(entry, key)]));
   return value;
 }
 const ThemeContext = createContext({ theme: 'classic' as ThemeId, ready: false, setTheme: async (_theme: ThemeId) => {} });
@@ -40,9 +43,26 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   return <ThemeContext.Provider value={{ theme, ready, setTheme }}>{children}</ThemeContext.Provider>;
 }
 export const useAppTheme = () => useContext(ThemeContext);
-export function useThemedStyles<T>(styles: T): T {
+export function useThemedStyles<T>(styles: T, photoLabels: readonly string[] = []): T {
   const { theme } = useAppTheme();
-  return useMemo(() => theme === 'classic' ? styles : recolor(styles) as T, [styles, theme]);
+  const photoLabelKey = photoLabels.join(',');
+  return useMemo(() => {
+    if (theme === 'classic') return styles;
+    const mapped = recolor(styles) as Record<string, Record<string, unknown>>;
+    const original = styles as Record<string, Record<string, unknown>>;
+    const preserve = new Set(photoLabelKey.split(','));
+    for (const [name, style] of Object.entries(original)) {
+      if (preserve.has(name) && style) {
+        mapped[name] = { ...style, ...(style.color ? { color: '#FFFFFF' } : {}) };
+        continue;
+      }
+      // Keep photo overlays and labels on filled action buttons readable.
+      if (style?.color && (/(?:save|confirm|primary|upgrade|submit|start|order|add|continue|done|generate|purchase|retry|send|finish|scan)\w*(?:text|label)$/i.test(name))) {
+        mapped[name] = { ...mapped[name], color: '#FFFFFF' };
+      }
+    }
+    return mapped as T;
+  }, [styles, theme, photoLabelKey]);
 }
 
 /** Resolve inline colors and gradient stops without changing semantic status colors. */
