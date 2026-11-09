@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
@@ -549,7 +549,7 @@ function ChipRow({
   disabled?: boolean;
   compact?: boolean;
 }) {
-  const styles = useThemedStyles(baseStyles);
+  const styles = useBuilderStyles();
   const visibleOptions = compact
     ? options.filter((opt) =>
         multi ? (selected as string[]).includes(opt.id) : selected === opt.id,
@@ -579,8 +579,9 @@ function ChipRow({
 }
 
 export default function AIRecipeBuilderScreen() {
+  const { theme } = useAppTheme();
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useBuilderStyles();
   const router = useRouter();
   const { proteinId: routeProteinId, proteinName: routeProteinName, proteinEmoji: routeProteinEmoji } = useLocalSearchParams<{
     proteinId?: string;
@@ -1590,19 +1591,19 @@ Return ONLY the JSON, no explanation.`,
               <Text style={styles.sectionLabel}>🎯 TARGET PER SERVING</Text>
               <View style={styles.macroInputRow}>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCal} onChangeText={(value) => updateTargetValue('calories', value)} onBlur={() => normalizeTargetValue('calories')} keyboardType="numeric" returnKeyType="done" placeholder="450" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
+                  <TextInput style={styles.macroInputField} value={targetCal} onChangeText={(value) => updateTargetValue('calories', value)} onBlur={() => normalizeTargetValue('calories')} keyboardType="numeric" returnKeyType="done" placeholder="450" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>cal</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={[styles.macroInputField, { color: themeColor('#8F3A1F') }]} value={targetProtein} onChangeText={(value) => updateTargetValue('protein', value)} onBlur={() => normalizeTargetValue('protein')} keyboardType="numeric" returnKeyType="done" placeholder="35" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
+                  <TextInput style={[styles.macroInputField, { color: themeColor('#8F3A1F') }]} value={targetProtein} onChangeText={(value) => updateTargetValue('protein', value)} onBlur={() => normalizeTargetValue('protein')} keyboardType="numeric" returnKeyType="done" placeholder="35" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={[styles.macroInputUnit, { color: themeColor('#8F3A1F') }]}>g P</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCarbs} onChangeText={(value) => updateTargetValue('carbs', value)} onBlur={() => normalizeTargetValue('carbs')} keyboardType="numeric" returnKeyType="done" placeholder="30" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
+                  <TextInput style={styles.macroInputField} value={targetCarbs} onChangeText={(value) => updateTargetValue('carbs', value)} onBlur={() => normalizeTargetValue('carbs')} keyboardType="numeric" returnKeyType="done" placeholder="30" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>g C</Text>
                 </View>
                 <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetFat} onChangeText={(value) => updateTargetValue('fat', value)} onBlur={() => normalizeTargetValue('fat')} keyboardType="numeric" returnKeyType="done" placeholder="15" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
+                  <TextInput style={styles.macroInputField} value={targetFat} onChangeText={(value) => updateTargetValue('fat', value)} onBlur={() => normalizeTargetValue('fat')} keyboardType="numeric" returnKeyType="done" placeholder="15" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
                   <Text style={styles.macroInputUnit}>g F</Text>
                 </View>
               </View>
@@ -2210,3 +2211,72 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
+// Share the same light-theme corrections between the page and nested chip rows.
+function useBuilderStyles() {
+  const { theme } = useAppTheme();
+  const themed = useThemedStyles(baseStyles);
+  if (theme !== 'performance') return themed;
+  return {
+    ...themed,
+    bg: { ...themed.bg, backgroundColor: '#FFFFFF' },
+    modalCard: { ...themed.modalCard, backgroundColor: '#FFFFFF', borderColor: '#D7E0EC' },
+    overlay: { ...themed.overlay, backgroundColor: 'transparent' },
+    chip: { ...themed.chip, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    proteinPickerChip: { ...themed.proteinPickerChip, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    macroInputBox: { ...themed.macroInputBox, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    refImageSection: { ...themed.refImageSection, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    proteinBanner: { ...themed.proteinBanner, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    previewCard: { ...themed.previewCard, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    regenBtn: { ...themed.regenBtn, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    regenFullBtn: { ...themed.regenFullBtn, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    modeCard: { ...themed.modeCard, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    modalClose: { ...themed.modalClose, backgroundColor: '#F3F6FA' },
+    modalOtherSection: { ...themed.modalOtherSection, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    proteinPickerChipActive: { ...themed.proteinPickerChipActive, backgroundColor: '#EDF4FF', borderColor: '#1664D9' },
+    refImageBtn: { ...themed.refImageBtn, backgroundColor: '#EDF4FF' },
+    modalOtherChip: { ...themed.modalOtherChip, backgroundColor: '#EDF4FF', borderColor: '#1664D9' },
+    keywordTag: { ...themed.keywordTag, backgroundColor: '#EDF4FF' },
+    chipActive: { ...themed.chipActive, backgroundColor: '#1664D9', borderColor: '#1664D9' },
+    primaryBtn: { ...themed.primaryBtn, backgroundColor: '#1664D9' },
+    saveBtn: { ...themed.saveBtn, backgroundColor: '#1664D9' },
+    genViewBtn: { ...themed.genViewBtn, backgroundColor: '#1664D9' },
+    modalDismissBtn: { ...themed.modalDismissBtn, backgroundColor: '#1664D9' },
+    title: { ...themed.title, color: '#172334' },
+    backText: { ...themed.backText, color: '#172334' },
+    macroInputField: { ...themed.macroInputField, color: '#172334' },
+    proteinBannerText: { ...themed.proteinBannerText, color: '#172334' },
+    previewName: { ...themed.previewName, color: '#172334' },
+    loadingText: { ...themed.loadingText, color: '#172334' },
+    genTitle: { ...themed.genTitle, color: '#172334' },
+    proteinPickerLabel: { ...themed.proteinPickerLabel, color: '#526175' },
+    proteinPickerText: { ...themed.proteinPickerText, color: '#526175' },
+    chipText: { ...themed.chipText, color: '#526175' },
+    macroInputUnit: { ...themed.macroInputUnit, color: '#526175' },
+    refImageLabel: { ...themed.refImageLabel, color: '#526175' },
+    refImageOptional: { ...themed.refImageOptional, color: '#526175' },
+    editFiltersBtnText: { ...themed.editFiltersBtnText, color: '#526175' },
+    genStep: { ...themed.genStep, color: '#526175' },
+    previewDesc: { ...themed.previewDesc, color: '#526175' },
+    previewMetaText: { ...themed.previewMetaText, color: '#526175' },
+    previewMetaDot: { ...themed.previewMetaDot, color: '#526175' },
+    previewCounts: { ...themed.previewCounts, color: '#526175' },
+    regenBtnText: { ...themed.regenBtnText, color: '#526175' },
+    regenFullBtnText: { ...themed.regenFullBtnText, color: '#526175' },
+    modeCardTitle: { ...themed.modeCardTitle, color: '#526175' },
+    modeCardDesc: { ...themed.modeCardDesc, color: '#526175' },
+    modeCardArrow: { ...themed.modeCardArrow, color: '#526175' },
+    modalCloseText: { ...themed.modalCloseText, color: '#526175' },
+    modalOtherTitle: { ...themed.modalOtherTitle, color: '#526175' },
+    proteinPickerTextActive: { ...themed.proteinPickerTextActive, color: '#1664D9' },
+    modalTitle: { ...themed.modalTitle, color: '#1664D9' },
+    modalProteinHighlight: { ...themed.modalProteinHighlight, color: '#1664D9' },
+    modalOtherChipText: { ...themed.modalOtherChipText, color: '#1664D9' },
+    keywordTagText: { ...themed.keywordTagText, color: '#1664D9' },
+    chipTextActive: { ...themed.chipTextActive, color: '#FFFFFF' },
+    primaryBtnText: { ...themed.primaryBtnText, color: '#FFFFFF' },
+    saveBtnText: { ...themed.saveBtnText, color: '#FFFFFF' },
+    genViewBtnText: { ...themed.genViewBtnText, color: '#FFFFFF' },
+    modalDismissBtnText: { ...themed.modalDismissBtnText, color: '#FFFFFF' },
+  };
+}
