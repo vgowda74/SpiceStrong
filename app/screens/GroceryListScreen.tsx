@@ -29,13 +29,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   getGroceryList,
+  getInventoryCategory,
+  setGrocerySelection,
+  moveGroceryToPantry,
+  updateGroceryItem,
   saveGroceryList,
   addToGroceryList,
   removeFromGroceryList,
   toggleGroceryItem,
   type GroceryItem,
 } from '../../services/pantryService';
-import { addPantryItem } from '../../services/pantryService';
 import { getIngredientImage } from '../../src/data/ingredientImages';
 import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
 import PaywallModal from '../../components/PaywallModal';
@@ -178,8 +181,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         {
           text: '📦 Move to Pantry',
           onPress: async () => {
-            await addPantryItem({ name: item.name, category: 'PANTRY', quantity: item.quantity });
-            await removeFromGroceryList(item.name);
+            await moveGroceryToPantry([item.name]);
             loadItems();
           },
         },
@@ -206,13 +208,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     const originalName = editingItemName;
     const nextName = editName.trim();
     if (!originalName || !nextName) return;
-    const updated = items.map((item) =>
-      item.name.toLowerCase() === originalName.toLowerCase()
-        ? { ...item, name: nextName, quantity: editQty.trim() || '1' }
-        : item
-    );
-    await saveGroceryList(updated);
-    setItems(updated);
+    if (blockIfNonVeg(nextName)) return;
+    await updateGroceryItem(originalName, nextName, editQty.trim() || '1');
+    await loadItems();
     setEditingItemName(null);
   };
 
@@ -259,6 +257,11 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
   const uncheckedItems = items.filter((i) => !i.checked);
   const checkedItems = items.filter((i) => i.checked);
+  const shoppingGroups = uncheckedItems.reduce<Record<string, GroceryItem[]>>((groups, item) => {
+    const category = getInventoryCategory(item.name);
+    (groups[category] ??= []).push(item);
+    return groups;
+  }, {});
 
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -320,10 +323,14 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         )}
 
         {/* Unchecked items */}
-        {uncheckedItems.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.doneHeader}><Text style={styles.sectionLabel}>To buy · {uncheckedItems.length}</Text></View>
-            {uncheckedItems.map((item) => (
+        {Object.entries(shoppingGroups).sort(([a], [b]) => a.localeCompare(b)).map(([category, categoryItems]) => (
+          <View key={category} style={styles.section}>
+            <TouchableOpacity style={styles.doneHeader} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={'Mark all ' + category + ' bought'}
+              onPress={async () => { await setGrocerySelection(categoryItems.map(item => item.name), true); await loadItems(); }}>
+              <View style={styles.checkbox} />
+              <Text style={styles.sectionLabel}>{category}</Text>
+            </TouchableOpacity>
+            {categoryItems.map((item) => (
               <View
                 key={item.name}
                 style={styles.itemCard}
@@ -344,7 +351,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
               </View>
             ))}
           </View>
-        )}
+        ))}
 
         {/* Checked items */}
         {checkedItems.length > 0 && (
@@ -401,10 +408,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
               Alert.alert('No items selected', 'Check items you\'ve bought to move them to your pantry.');
               return;
             }
-            for (const item of checked) {
-              await addPantryItem({ name: item.name, category: 'PANTRY', quantity: item.quantity });
-              await removeFromGroceryList(item.name);
-            }
+            await moveGroceryToPantry(checked.map(item => item.name));
             loadItems();
             Alert.alert('Moved! 📦', `${checked.length} item${checked.length > 1 ? 's' : ''} moved to your pantry.`);
           }}

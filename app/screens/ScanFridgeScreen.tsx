@@ -33,7 +33,7 @@ import {
   type ScannedIngredient,
   type IngredientCategory,
 } from '../../services/fridgeScanService';
-import { addPantryItemsBatch, addToGroceryList } from '../../services/pantryService';
+import { addScannedPantryItems, addPantryItemsBatch, addToGroceryList } from '../../services/pantryService';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { getDietPreference, isNonVegIngredientName, type DietPreference } from '../../src/utils/dietPreference';
@@ -268,13 +268,13 @@ export default function ScanFridgeScreen() {
           {
             text: `Add ${ingredients.length} Items`,
             onPress: async () => {
-              await addPantryItemsBatch(ingredients.map((i) => ({
+              const receiptResult = await addScannedPantryItems(ingredients.map((i) => ({
                 name: i.name,
                 category: i.category,
                 quantity: i.quantity,
                 state: i.state,
               })));
-              Alert.alert('Added!', `${ingredients.length} item${ingredients.length !== 1 ? 's' : ''} added to your pantry.`, [
+              Alert.alert('Pantry updated', `${receiptResult.added} added, ${receiptResult.skipped} already in pantry, ${receiptResult.removed} removed from shopping list.`, [
                 { text: 'OK', onPress: () => router.back() },
               ]);
             },

@@ -1,173 +1,149 @@
-/**
- * pantryService.ts — SpiceStrong
- * Persistent pantry inventory stored in AsyncStorage.
- * Populated via Scan My Grocery or manual entry.
- * Used by recipe matching, grocery list subtraction, and auto meal planner.
- */
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { groceryNameKey, appendUniqueGroceries } from '../src/utils/groceryItems';
 
+// One snapshot makes cross-list transfers a single storage write. Old keys are
+// read only when migrating an existing install; they remain untouched as backup.
+const INVENTORY_KEY = 'spicestrong_inventory_v2';
 const PANTRY_KEY = 'spicestrong_pantry';
 const GROCERY_LIST_KEY = 'spicestrong_grocery_shopping_list';
-
 export interface PantryItem {
   name: string;
   category: 'PROTEIN' | 'VEGETABLE' | 'FRUIT' | 'DAIRY' | 'GRAIN' | 'CONDIMENT' | 'SPICE' | 'PANTRY';
   quantity: string;
   state?: 'raw' | 'cooked' | 'frozen' | 'canned';
-  addedAt: number; // timestamp
+  addedAt: number;
+  checked?: boolean;
 }
-
 export interface GroceryItem {
   name: string;
   quantity: string;
-  fromRecipe?: string; // recipe name that needs this
+  fromRecipe?: string;
   checked: boolean;
+  source?: 'manual' | 'mealplan' | 'recipe';
 }
+type Inventory = { pantry: PantryItem[]; grocery: GroceryItem[] };
+const key = groceryNameKey;
 
-// ═══════════════════════════════════════
-// PANTRY CRUD
-// ═══════════════════════════════════════
-
-export async function getPantryItems(): Promise<PantryItem[]> {
-  try {
-    const raw = await AsyncStorage.getItem(PANTRY_KEY);
-    if (!raw) return [];
-    let data;
-    try { data = JSON.parse(raw); } catch { console.warn('[SpiceStrong] Corrupted pantry data, using fallback'); return []; }
-    return data;
-  } catch {
-    return [];
+// Same category precedence as SpiceChef, with word boundaries to avoid treating
+// eggplant as eggs or a teaspoon as tea. Persist SpiceStrong's existing enum.
+export function categorizePantryItem(name: string): PantryItem['category'] {
+  const n = key(name);
+  if (/\b(milk|cheese|yogurt|yoghurt|cream|butter|paneer|ghee|curd|whey)\b/.test(n)) return 'DAIRY';
+  if (/\b(chicken|beef|pork|lamb|goat|fish|salmon|tuna|shrimp|prawn|tofu|egg|turkey|sausage|bacon|tempeh|lentil|chickpea)\b/.test(n)) return 'PROTEIN';
+  if (/\b(apple|banana|orange|mango|lemon|lime|berry|grape|melon|peach|pear|avocado|coconut|pineapple|strawberry)\b/.test(n)) return 'FRUIT';
+  if (/\b(salt|black pepper|white pepper|cumin|turmeric|chili powder|cinnamon|paprika|oregano|basil|thyme|rosemary|coriander|garam|masala|nutmeg|clove|cardamom|saffron)\b/.test(n)) return 'SPICE';
+  if (/\b(onion|garlic|tomato|potato|carrot|spinach|broccoli|pepper|celery|corn|pea|bean|cabbage|lettuce|cucumber|zucchini|mushroom|eggplant|cauliflower|ginger)\b/.test(n)) return 'VEGETABLE';
+  if (/\b(rice|flour|bread|pasta|noodle|oat|cereal|quinoa|wheat|tortilla)\b/.test(n)) return 'GRAIN';
+  if (/\b(oil|vinegar|sauce|ketchup|mustard|mayo|honey|syrup|dressing)\b/.test(n)) return 'CONDIMENT';
+  return 'PANTRY';
+}
+function mergeGroceries(items: GroceryItem[]): GroceryItem[] {
+  const manualNames = new Set(items.filter(item => (item.source ?? (item.fromRecipe ? 'recipe' : 'manual')) === 'manual').map(item => key(item.name)));
+  return appendUniqueGroceries(items.map(item => ({ ...item, amount: item.quantity })), [])
+    .map(({ amount, ...item }) => ({ ...item, quantity: amount || '', source: manualNames.has(key(item.name)) ? 'manual' as const : item.source ?? (item.fromRecipe ? 'recipe' : 'manual') }));
+}
+function uniquePantry(items: PantryItem[]): PantryItem[] {
+  const seen = new Set<string>();
+  return items.filter(item => { const name = key(item.name); if (!name || seen.has(name)) return false; seen.add(name); return true; });
+}
+function parseList<T>(raw: string | null): T[] {
+  if (!raw) return [];
+  const value = JSON.parse(raw);
+  if (!Array.isArray(value)) throw new Error('Saved inventory could not be read.');
+  return value;
+}
+async function readInventory(): Promise<Inventory> {
+  const raw = await AsyncStorage.getItem(INVENTORY_KEY);
+  if (raw) {
+    const value = JSON.parse(raw) as Inventory;
+    if (!Array.isArray(value.pantry) || !Array.isArray(value.grocery)) throw new Error('Saved inventory could not be read.');
+    return value;
   }
+  const [pantry, grocery] = await Promise.all([AsyncStorage.getItem(PANTRY_KEY), AsyncStorage.getItem(GROCERY_LIST_KEY)]);
+  return { pantry: uniquePantry(parseList<PantryItem>(pantry)), grocery: mergeGroceries(parseList<GroceryItem>(grocery)) };
 }
-
-export async function savePantryItems(items: PantryItem[]): Promise<void> {
-  await AsyncStorage.setItem(PANTRY_KEY, JSON.stringify(items));
+let writes: Promise<void> = Promise.resolve();
+function change<T>(update: (state: Inventory) => T): Promise<T> {
+  const task = writes.then(async () => {
+    const state = await readInventory();
+    const result = update(state);
+    await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(state));
+    return result;
+  });
+  writes = task.then(() => undefined, () => undefined);
+  return task;
 }
-
-export async function addPantryItem(item: Omit<PantryItem, 'addedAt'>): Promise<void> {
-  const items = await getPantryItems();
-  // Update if exists (by name, case-insensitive), else add
-  const existingIdx = items.findIndex((i) => i.name.toLowerCase() === item.name.toLowerCase());
-  if (existingIdx >= 0) {
-    items[existingIdx] = { ...items[existingIdx], ...item, addedAt: items[existingIdx].addedAt };
-  } else {
-    items.push({ ...item, addedAt: Date.now() });
+export async function getPantryItems(): Promise<PantryItem[]> { await writes; return (await readInventory()).pantry; }
+export async function getGroceryList(): Promise<GroceryItem[]> { await writes; return (await readInventory()).grocery; }
+export const savePantryItems = (items: PantryItem[]) => change(s => { s.pantry = uniquePantry(items); });
+export const saveGroceryList = (items: GroceryItem[]) => change(s => { s.grocery = mergeGroceries(items); });
+export const clearPantry = () => change(s => { s.pantry = []; });
+export const removePantryItem = (name: string) => change(s => { s.pantry = s.pantry.filter(i => key(i.name) !== key(name)); });
+export const removeFromGroceryList = (name: string) => change(s => { s.grocery = s.grocery.filter(i => key(i.name) !== key(name)); });
+export const toggleGroceryItem = (name: string) => change(s => { const item = s.grocery.find(i => key(i.name) === key(name)); if (item) item.checked = !item.checked; });
+export const togglePantryItem = (name: string) => change(s => { const item = s.pantry.find(i => key(i.name) === key(name)); if (item) item.checked = !item.checked; });
+export const setPantrySelection = (names: string[], checked: boolean) => change(s => {
+  const selected = new Set(names.map(key)); s.pantry.forEach(i => { if (selected.has(key(i.name))) i.checked = checked; });
+});
+export const deletePantryItems = (names: string[]) => change(s => { const selected = new Set(names.map(key)); s.pantry = s.pantry.filter(i => !selected.has(key(i.name))); });
+export const addPantryItem = (item: Omit<PantryItem, 'addedAt'>) => change(s => {
+  if (!s.pantry.some(i => key(i.name) === key(item.name))) s.pantry.push({ ...item, category: categorizePantryItem(item.name), addedAt: Date.now(), checked: false });
+});
+export const addPantryItemsBatch = (items: Omit<PantryItem, 'addedAt'>[]) => change(s => {
+  for (const item of items) if (!s.pantry.some(i => key(i.name) === key(item.name))) s.pantry.push({ ...item, category: categorizePantryItem(item.name), addedAt: Date.now(), checked: false });
+});
+export const addToGroceryList = (item: Omit<GroceryItem, 'checked'>) => change(s => {
+  s.grocery = mergeGroceries([...s.grocery, { ...item, checked: false }]);
+  if (!item.fromRecipe && (!item.source || item.source === 'manual')) s.pantry = s.pantry.filter(i => key(i.name) !== key(item.name));
+});
+export const movePantryToGrocery = (names: string[]) => change(s => {
+  const selected = new Set(names.map(key));
+  s.grocery = mergeGroceries([...s.grocery, ...s.pantry.filter(i => selected.has(key(i.name))).map(i => ({ name: i.name, quantity: i.quantity, checked: false, source: 'manual' as const }))]);
+  s.pantry = s.pantry.filter(i => !selected.has(key(i.name)));
+});
+export const moveGroceryToPantry = (names: string[]) => change(s => {
+  const selected = new Set(names.map(key));
+  for (const item of s.grocery.filter(i => selected.has(key(i.name)))) if (!s.pantry.some(i => key(i.name) === key(item.name))) s.pantry.push({ name: item.name, quantity: item.quantity, category: categorizePantryItem(item.name), addedAt: Date.now(), checked: false });
+  s.grocery = s.grocery.filter(i => !selected.has(key(i.name)));
+});
+export const addScannedPantryItems = (items: Omit<PantryItem, 'addedAt'>[]) => change(s => {
+  let added = 0, skipped = 0;
+  for (const item of items) {
+    if (s.pantry.some(i => key(i.name) === key(item.name))) { skipped++; continue; }
+    s.pantry.push({ ...item, category: categorizePantryItem(item.name), addedAt: Date.now(), checked: false }); added++;
   }
-  await savePantryItems(items);
+  const purchased = new Set(items.map(i => key(i.name)));
+  const before = s.grocery.length;
+  s.grocery = s.grocery.filter(i => !purchased.has(key(i.name)));
+  return { added, skipped, removed: before - s.grocery.length };
+});
+export const updatePantryItem = (original: string, name: string, quantity: string) => change(s => {
+  const item = s.pantry.find(i => key(i.name) === key(original));
+  if (!item) return;
+  if (s.pantry.some(i => i !== item && key(i.name) === key(name))) throw new Error('This item is already in your pantry. Edit that item instead.');
+  Object.assign(item, { name, quantity, category: categorizePantryItem(name) });
+});
+export const updateGroceryItem = (original: string, name: string, quantity: string) => change(s => {
+  const item = s.grocery.find(i => key(i.name) === key(original));
+  if (!item) return;
+  Object.assign(item, { name, quantity }); s.grocery = mergeGroceries(s.grocery);
+});
+export const generateSmartGroceryList = (needed: { name: string; quantity: string; fromRecipe?: string }[]) => change(s => {
+  const pantryNames = new Set(s.pantry.map(i => key(i.name)));
+  const manual = s.grocery.filter(i => (i.source ?? (i.fromRecipe ? 'recipe' : 'manual')) === 'manual');
+  const manualNames = new Set(manual.map(i => key(i.name)));
+  // A manual quantity overrides the generated amount, so rebuilding cannot
+  // repeatedly add meal-plan quantities to an entry the user chose to keep.
+  s.grocery = mergeGroceries([...manual, ...needed.filter(i => !pantryNames.has(key(i.name)) && !manualNames.has(key(i.name))).map(i => ({ ...i, checked: false, source: 'mealplan' as const }))]);
+  return s.grocery;
+});
+export async function getPantryIngredientNames(): Promise<string[]> { return (await getPantryItems()).map(i => i.name.toLowerCase()); }
+
+export function getInventoryCategory(name: string): string {
+  if (/\b(water|tea|coffee|juice|soda|wine|beer)\b/i.test(name)) return 'Beverages';
+  const labels: Record<PantryItem['category'], string> = { PROTEIN: 'Proteins', VEGETABLE: 'Vegetables', FRUIT: 'Fruits', DAIRY: 'Dairy', GRAIN: 'Grains', CONDIMENT: 'Condiments', SPICE: 'Spices', PANTRY: 'Pantry' };
+  return labels[categorizePantryItem(name)];
 }
-
-export async function addPantryItemsBatch(newItems: Omit<PantryItem, 'addedAt'>[]): Promise<void> {
-  const items = await getPantryItems();
-  const existingNames = new Set(items.map((i) => i.name.toLowerCase()));
-  const now = Date.now();
-  for (const item of newItems) {
-    if (existingNames.has(item.name.toLowerCase())) {
-      // Update existing
-      const idx = items.findIndex((i) => i.name.toLowerCase() === item.name.toLowerCase());
-      if (idx >= 0) items[idx] = { ...items[idx], ...item, addedAt: items[idx].addedAt };
-    } else {
-      items.push({ ...item, addedAt: now });
-      existingNames.add(item.name.toLowerCase());
-    }
-  }
-  await savePantryItems(items);
-}
-
-export async function removePantryItem(name: string): Promise<void> {
-  const items = await getPantryItems();
-  await savePantryItems(items.filter((i) => i.name.toLowerCase() !== name.toLowerCase()));
-}
-
-export async function clearPantry(): Promise<void> {
-  await AsyncStorage.removeItem(PANTRY_KEY);
-}
-
-// ═══════════════════════════════════════
-// GROCERY SHOPPING LIST
-// ═══════════════════════════════════════
-
-export async function getGroceryList(): Promise<GroceryItem[]> {
-  try {
-    const raw = await AsyncStorage.getItem(GROCERY_LIST_KEY);
-    if (!raw) return [];
-    let data;
-    try { data = JSON.parse(raw); } catch { console.warn('[SpiceStrong] Corrupted grocery list data, using fallback'); return []; }
-    return data;
-  } catch {
-    return [];
-  }
-}
-
-export async function saveGroceryList(items: GroceryItem[]): Promise<void> {
-  await AsyncStorage.setItem(GROCERY_LIST_KEY, JSON.stringify(items));
-}
-
-export async function addToGroceryList(item: Omit<GroceryItem, 'checked'>): Promise<void> {
-  const list = await getGroceryList();
-  const existingIdx = list.findIndex((i) => i.name.toLowerCase() === item.name.toLowerCase());
-  if (existingIdx >= 0) {
-    // Update quantity if from different recipe
-    if (item.fromRecipe && list[existingIdx].fromRecipe !== item.fromRecipe) {
-      list[existingIdx].quantity = `${list[existingIdx].quantity}, ${item.quantity}`;
-    }
-  } else {
-    list.push({ ...item, checked: false });
-  }
-  await saveGroceryList(list);
-}
-
-export async function removeFromGroceryList(name: string): Promise<void> {
-  const list = await getGroceryList();
-  await saveGroceryList(list.filter((i) => i.name.toLowerCase() !== name.toLowerCase()));
-}
-
-export async function toggleGroceryItem(name: string): Promise<void> {
-  const list = await getGroceryList();
-  const idx = list.findIndex((i) => i.name.toLowerCase() === name.toLowerCase());
-  if (idx >= 0) {
-    list[idx].checked = !list[idx].checked;
-    await saveGroceryList(list);
-  }
-}
-
-// ═══════════════════════════════════════
-// PANTRY-AWARE GROCERY LIST
-// ═══════════════════════════════════════
-
-/**
- * Given a list of needed ingredients (from recipes), subtract what's
- * already in the pantry and return only what needs to be bought.
- */
-export async function generateSmartGroceryList(
-  neededIngredients: { name: string; quantity: string; fromRecipe?: string }[],
-): Promise<GroceryItem[]> {
-  const pantry = await getPantryItems();
-  const pantryNames = new Set(pantry.map((i) => i.name.toLowerCase()));
-
-  const toBuy: GroceryItem[] = [];
-  for (const ing of neededIngredients) {
-    // Skip if already in pantry
-    const inPantry = pantryNames.has(ing.name.toLowerCase()) ||
-      Array.from(pantryNames).some((pn) => ing.name.toLowerCase().includes(pn) || pn.includes(ing.name.toLowerCase()));
-    if (!inPantry) {
-      toBuy.push({ name: ing.name, quantity: ing.quantity, fromRecipe: ing.fromRecipe, checked: false });
-    }
-  }
-
-  // Save and return
-  await saveGroceryList(toBuy);
-  return toBuy;
-}
-
-// ═══════════════════════════════════════
-// PANTRY RECIPE MATCHING
-// ═══════════════════════════════════════
-
-/**
- * Get pantry item names as lowercase strings for recipe matching.
- */
-export async function getPantryIngredientNames(): Promise<string[]> {
-  const items = await getPantryItems();
-  return items.map((i) => i.name.toLowerCase());
-}
+export const setGrocerySelection = (names: string[], checked: boolean) => change(s => {
+  const selected = new Set(names.map(key)); s.grocery.forEach(i => { if (selected.has(key(i.name))) i.checked = checked; });
+});

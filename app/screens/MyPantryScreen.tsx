@@ -28,10 +28,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   getPantryItems,
+  movePantryToGrocery,
+  updatePantryItem,
+  categorizePantryItem,
+  togglePantryItem,
+  setPantrySelection,
+  deletePantryItems,
   addPantryItem,
   removePantryItem,
-  savePantryItems,
-  addToGroceryList,
   type PantryItem,
 } from '../../services/pantryService';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -171,7 +175,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
   };
 
   const loadItems = useCallback(async () => {
-    setItems(await getPantryItems());
+    const pantry = await getPantryItems();
+    setItems(pantry);
+    setSelectedItems(new Set(pantry.filter(item => item.checked).map(item => item.name)));
   }, []);
 
   useFocusEffect(useCallback(() => { loadItems(); }, [loadItems]));
@@ -188,8 +194,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         {
           text: '🛒 Move to Grocery',
           onPress: async () => {
-            await addToGroceryList({ name: item.name, quantity: item.quantity });
-            await removePantryItem(item.name);
+            await movePantryToGrocery([item.name]);
             loadItems();
           },
         },
@@ -220,40 +225,19 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     const originalName = editingItem;
     const nextName = editName.trim().toLowerCase();
     if (!originalName || !nextName) return;
-    const updated = items.map((i) =>
-      i.name === originalName
-        ? { ...i, name: nextName, quantity: editQty.trim() || 'some', category: detectCategory(nextName) }
-        : i
-    );
-    await savePantryItems(updated);
-    setItems(updated);
-    setSelectedItems((prev) => {
-      const next = new Set(prev);
-      if (next.delete(originalName)) next.add(nextName);
-      return next;
-    });
+    if (blockIfNonVeg(nextName)) return;
+    try {
+      await updatePantryItem(originalName, nextName, editQty.trim() || 'some');
+      await loadItems();
+    } catch (error) {
+      Alert.alert('Could not update item', error instanceof Error ? error.message : 'Please try again.');
+      return;
+    }
     setEditingItem(null);
   };
 
   // Auto-detect category from item name
-  const detectCategory = (name: string): Category => {
-    const n = name.toLowerCase();
-    const proteins = ['chicken', 'beef', 'pork', 'lamb', 'goat', 'fish', 'salmon', 'tuna', 'shrimp', 'prawn', 'egg', 'tofu', 'paneer', 'tempeh', 'turkey', 'duck', 'lentil', 'bean', 'chickpea', 'whey', 'protein'];
-    const vegetables = ['spinach', 'kale', 'broccoli', 'carrot', 'tomato', 'onion', 'garlic', 'pepper', 'capsicum', 'potato', 'mushroom', 'zucchini', 'cucumber', 'lettuce', 'cabbage', 'cauliflower', 'celery', 'corn', 'peas', 'eggplant', 'ginger'];
-    const fruits = ['apple', 'banana', 'orange', 'lemon', 'lime', 'mango', 'avocado', 'berry', 'grape', 'pineapple', 'watermelon', 'strawberry', 'blueberry'];
-    const dairy = ['milk', 'cheese', 'yogurt', 'butter', 'cream', 'ghee', 'curd', 'paneer', 'whey'];
-    const grains = ['rice', 'pasta', 'bread', 'flour', 'oat', 'quinoa', 'noodle', 'tortilla', 'naan', 'couscous'];
-    const spices = ['salt', 'pepper', 'cumin', 'turmeric', 'cinnamon', 'paprika', 'chili', 'oregano', 'basil', 'thyme', 'garam masala', 'coriander'];
-    const condiments = ['oil', 'vinegar', 'sauce', 'soy sauce', 'ketchup', 'mustard', 'honey', 'mayo', 'dressing'];
-    if (proteins.some((p) => n.includes(p))) return 'PROTEIN';
-    if (dairy.some((d) => n.includes(d))) return 'DAIRY';
-    if (vegetables.some((v) => n.includes(v))) return 'VEGETABLE';
-    if (fruits.some((f) => n.includes(f))) return 'FRUIT';
-    if (grains.some((g) => n.includes(g))) return 'GRAIN';
-    if (spices.some((s) => n.includes(s))) return 'SPICE';
-    if (condiments.some((c) => n.includes(c))) return 'CONDIMENT';
-    return 'PANTRY';
-  };
+  const detectCategory = categorizePantryItem;
 
   const handleAdd = async () => {
     const name = addName.trim().toLowerCase();
@@ -266,34 +250,22 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     loadItems();
   };
 
-  const toggleSelect = (name: string) => {
-    setSelectedItems((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
+  const toggleSelect = async (name: string) => {
+    await togglePantryItem(name);
+    await loadItems();
   };
-
-  const handleDeleteSelected = async () => {
-    for (const name of selectedItems) {
-      await removePantryItem(name);
-    }
-    setSelectedItems(new Set());
-    loadItems();
+  const handleDeleteSelected = () => {
+    Alert.alert('Delete selected items?', 'Remove these items from your pantry?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        await deletePantryItems([...selectedItems]); await loadItems();
+      } },
+    ]);
   };
-
   const handleMoveSelectedToGrocery = async () => {
-    for (const name of selectedItems) {
-      const item = items.find((i) => i.name === name);
-      if (item) {
-        await addToGroceryList({ name: item.name, quantity: item.quantity });
-        await removePantryItem(item.name);
-      }
-    }
-    setSelectedItems(new Set());
-    loadItems();
-    Alert.alert('Moved! 🛒', 'Selected items moved to your grocery list.');
+    await movePantryToGrocery([...selectedItems]);
+    await loadItems();
+    Alert.alert('Moved', 'Selected items moved to your shopping list.');
   };
 
   // Display groups do not change the saved inventory category.
@@ -394,16 +366,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         {Object.entries(grouped).map(([cat, catItems]) => {
           const config = CATEGORY_CONFIG[cat as DisplayCategory];
           const allSelected = catItems.every((i) => selectedItems.has(i.name));
-          const toggleAll = () => {
-            setSelectedItems((prev) => {
-              const next = new Set(prev);
-              if (allSelected) {
-                catItems.forEach((i) => next.delete(i.name));
-              } else {
-                catItems.forEach((i) => next.add(i.name));
-              }
-              return next;
-            });
+          const toggleAll = async () => {
+            await setPantrySelection(catItems.map(item => item.name), !allSelected);
+            await loadItems();
           };
           return (
             <View key={cat} style={styles.catSection}>
