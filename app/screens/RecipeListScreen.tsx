@@ -470,7 +470,7 @@ export default function RecipeListScreen() {
     );
   }, []);
 
-  const handleLongPress = (item: SavedRecipe) => {
+  const handleRecipeMenu = (item: SavedRecipe) => {
     const isCurated = item.source === 'curated' || item.id.startsWith('spicestrong-') || item.id.startsWith('curated-');
     const isOwn = item.source === 'user' || item.source === 'ai';
 
@@ -675,7 +675,8 @@ export default function RecipeListScreen() {
             params: { recipeId: item.id, quantityTier: (selectedTierByRecipeId[item.id] ?? '2-3 servings') },
           })
         }
-        onLongPress={() => handleLongPress(item)}
+        onMenuPress={() => handleRecipeMenu(item)}
+        onMealPlan={() => openMealPlan(item)}
         onRatingPress={() => handleRatingPress(item.id, item.name)}
         accentColors={gradient}
         nutrition={cardNutrition}
@@ -966,7 +967,7 @@ export default function RecipeListScreen() {
               <View style={styles.mealPlanHintIcon}>
                 <Text style={styles.mealPlanHintIconText}>📅</Text>
               </View>
-              <Text style={styles.mealPlanHintText}>Long press any recipe{'\n'}to add to your meal plan</Text>
+              <Text style={styles.mealPlanHintText}>Tap + on any recipe{'\n'}to add to your meal plan</Text>
             </View>
           </View>
         )}

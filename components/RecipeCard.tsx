@@ -52,6 +52,7 @@ export interface RecipeCardProps {
   isFavorite: boolean;
   onPress: () => void;
   onLongPress?: () => void;
+  onMenuPress?: () => void;
   onFavoriteToggle: (e: GestureResponderEvent) => void;
   onRatingPress?: () => void;
   accentColors: readonly [string, string];
@@ -72,7 +73,7 @@ export function RecipeCard({
   emoji,
   isFavorite,
   onPress,
-  onLongPress,
+  onMenuPress,
   onFavoriteToggle,
   onRatingPress,
   accentColors,
@@ -91,7 +92,6 @@ export function RecipeCard({
     <Pressable
       style={({ pressed }) => [styles.cardShell, pressed && !isBuilding && styles.cardPressed, isBuilding && styles.cardBuilding]}
       onPress={isBuilding ? undefined : onPress}
-      onLongPress={isBuilding ? undefined : onLongPress}
       disabled={isBuilding}
     >
       <View style={styles.cardInner}>
@@ -196,6 +196,13 @@ export function RecipeCard({
             </View>
 
 
+            {!isBuilding && (onMenuPress || onMealPlan) && (
+              <View style={styles.quickActions} pointerEvents="box-none">
+                {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Options for ${recipeTitle}`} style={styles.quickActionButton} onPress={(e) => { e.stopPropagation(); onMenuPress(); }}><Text style={styles.quickActionText}>…</Text></TouchableOpacity> : <View />}
+                {onMealPlan && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${recipeTitle} to meal plan`} style={styles.quickActionButton} onPress={(e) => { e.stopPropagation(); onMealPlan(e); }}><Text style={styles.quickActionText}>+</Text></TouchableOpacity>}
+              </View>
+            )}
+
             {/* ——— Name + Description overlay on image ——— */}
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.7)']}
@@ -212,6 +219,9 @@ export function RecipeCard({
 }
 
 const styles = StyleSheet.create({
+  quickActions: { position: 'absolute', top: 64, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', zIndex: 2 },
+  quickActionButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,15,15,0.78)', borderWidth: 1, borderColor: Premium.color.lineStrong },
+  quickActionText: { color: Premium.color.cream, fontSize: 28, lineHeight: 32, fontWeight: '700' },
   cardShell: {
     marginHorizontal: SPACE * 4,
     marginVertical: SPACE * 2.5,

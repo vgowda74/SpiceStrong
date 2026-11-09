@@ -170,35 +170,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     loadItems();
   };
 
-  const handleTapItem = (item: GroceryItem) => {
-    Alert.alert(
-      item.name,
-      `${item.quantity}${item.fromRecipe ? `\nFrom: ${item.fromRecipe}` : ''}`,
-      [
-        {
-          text: '💡 Learn About It',
-          onPress: () => handleIngredientInfo(item.name),
-        },
-        {
-          text: '📦 Move to Pantry',
-          onPress: async () => {
-            await moveGroceryToPantry([item.name]);
-            loadItems();
-          },
-        },
-        {
-          text: '🗑 Remove',
-          style: 'destructive',
-          onPress: async () => {
-            await removeFromGroceryList(item.name);
-            loadItems();
-          },
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
-  };
-
   const openEditItem = (item: GroceryItem) => {
     setEditingItemName(item.name);
     setEditName(item.name);
@@ -335,7 +306,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 <TouchableOpacity style={styles.itemIcon} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
                   {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ACCENT} />}
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
+                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} activeOpacity={0.7}>
                   <Text style={styles.itemName}>{item.name}</Text>
                   {item.fromRecipe && <Text style={styles.itemRecipe}>{item.fromRecipe}</Text>}
                 </TouchableOpacity>
@@ -367,7 +338,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 <TouchableOpacity style={[styles.itemIcon, { opacity: 0.4 }]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
                   {getIngredientImage(item.name) ? <Image source={getIngredientImage(item.name)} style={styles.ingredientImage} resizeMode="contain" /> : <Ionicons name="nutrition-outline" size={28} color={ACCENT} />}
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} onLongPress={() => handleTapItem(item)} activeOpacity={0.7}>
+                <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} activeOpacity={0.7}>
                   <Text style={[styles.itemName, styles.itemNameDone]}>{item.name}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
@@ -519,6 +490,11 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 placeholder="Quantity"
                 placeholderTextColor={Premium.color.muted}
               />
+              <View style={styles.itemActions}>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { const name = editingItemName; if (!name) return; setEditingItemName(null); void handleIngredientInfo(name); }}><Text style={styles.itemActionText}>Learn</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItemName) return; await moveGroceryToPantry([editingItemName]); setEditingItemName(null); await loadItems(); }}><Text style={styles.itemActionText}>Pantry</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItemName) return; await removeFromGroceryList(editingItemName); setEditingItemName(null); await loadItems(); }}><Text style={styles.itemActionText}>Delete</Text></TouchableOpacity>
+              </View>
               <View style={styles.editActions}>
                 <TouchableOpacity style={styles.editCancelBtn} onPress={() => setEditingItemName(null)} activeOpacity={0.8}>
                   <Text style={styles.editCancelText}>Cancel</Text>
@@ -538,6 +514,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 }
 
 const styles = StyleSheet.create({
+  itemActions: { flexDirection: 'row', gap: 8 },
+  itemActionBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: Premium.color.lineStrong, backgroundColor: Premium.color.surface },
+  itemActionText: { color: Premium.color.cream, fontSize: 13, fontWeight: '700' },
   shareAction: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 8, padding: 12, marginBottom: 8 },
 
   ingredientImage: { width: 36, height: 42 },
