@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * RecipeFilterScreen.tsx — Full-screen recipe filter with two tabs:
  * 1. Quick Build: Fitness goal, macros, spice, cooking time, difficulty, meat type
@@ -143,7 +143,7 @@ function parseArray(val: string | undefined): string[] {
 // ── Component ──
 
 export default function RecipeFilterScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{

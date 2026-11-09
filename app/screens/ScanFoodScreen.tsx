@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -198,7 +198,7 @@ async function persistMealPhotoUris(photos: { uri: string; base64: string }[], p
 }
 
 export default function ScanFoodScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('ScanFoodScreen'); }, []);
@@ -658,7 +658,7 @@ function MacroTile({
   editable?: boolean;
   onChange?: (value: string) => void;
 }) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroTile}>

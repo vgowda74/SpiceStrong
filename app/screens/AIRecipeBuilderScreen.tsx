@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
@@ -579,7 +579,7 @@ function ChipRow({
 }
 
 export default function AIRecipeBuilderScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { proteinId: routeProteinId, proteinName: routeProteinName, proteinEmoji: routeProteinEmoji } = useLocalSearchParams<{

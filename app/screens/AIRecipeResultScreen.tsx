@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * AIRecipeResultScreen.tsx — SpiceStrong
  * Displays a fully enriched AI-generated recipe with DALL-E images
@@ -27,7 +27,7 @@ const ORANGE = '#8F3A1F';
 const DARK_BG = '#1A0A00';
 
 export default function AIRecipeResultScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{

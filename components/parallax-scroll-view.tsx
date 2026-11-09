@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import type { PropsWithChildren, ReactElement } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -18,7 +18,7 @@ export default function ParallaxScrollView({
   headerImage,
   headerBackgroundColor,
 }: Props) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const backgroundColor = useThemeColor({}, 'background');
   const colorScheme = useColorScheme() ?? 'light';

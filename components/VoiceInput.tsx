@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * VoiceInput.tsx — Reusable voice-to-text mic button.
  *
@@ -53,7 +53,7 @@ export default function VoiceInput({
   color = 'rgba(255,255,255,0.5)',
   activeColor = '#8F3A1F',
 }: VoiceInputProps) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const [isListening, setIsListening] = useState(false);
 

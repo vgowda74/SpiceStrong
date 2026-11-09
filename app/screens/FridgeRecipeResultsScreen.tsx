@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * FridgeRecipeResultsScreen.tsx — SpiceStrong
  * Displays recipe matches from the fridge scan, grouped by tier:
@@ -52,7 +52,7 @@ const TIER_CONFIG = {
 };
 
 export default function FridgeRecipeResultsScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

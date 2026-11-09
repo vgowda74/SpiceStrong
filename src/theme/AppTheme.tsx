@@ -46,7 +46,7 @@ export function useThemedStyles<T>(styles: T): T {
 }
 
 /** Resolve inline colors and gradient stops without changing semantic status colors. */
-export function useThemeColor() {
+export function useAppThemeColor() {
   const { theme } = useAppTheme();
   return <const T,>(value: T): T => theme === 'classic' || (typeof value !== 'string' && !Array.isArray(value)) ? value : recolor(value) as T;
 }

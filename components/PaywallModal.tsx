@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * PaywallModal.tsx — SpiceStrong
  * Premium upgrade screen with Free vs Pro comparison and plan toggle.
@@ -48,7 +48,7 @@ interface Props {
 }
 
 export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }: Props) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);

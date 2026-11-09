@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * RecipeCard.tsx — SpiceStrong
  * Compact recipe card with protein/rating top bar, hero image, and title.
@@ -85,7 +85,7 @@ export function RecipeCard({
   nutrition,
   onMealPlan,
 }: RecipeCardProps) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const cleanName = name.replace(/^High-Protein\s+/i, '');
   const nameParts = cleanName.includes(' (') ? cleanName.split(/ \((.+)\)$/) : [cleanName, ''];

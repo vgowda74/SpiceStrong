@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * DietaryRestrictionsScreen.tsx
  * Lets users set dietary preferences and allergen-free requirements.
@@ -104,7 +104,7 @@ function Chip({
 }
 
 export default function DietaryRestrictionsScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

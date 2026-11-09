@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React from 'react'
 import {
   GestureResponderEvent,
@@ -45,7 +45,7 @@ export default function RecipeCard({
   accentColors = ['#E87A2E', '#A63E16'],
   actionRow,
 }: Props) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   return (
     <Pressable onPress={onPress} style={styles.wrapper}>

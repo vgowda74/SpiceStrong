@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MealPlanScreen.tsx — SpiceStrong
  * Fancy day-by-day meal plan view.
@@ -621,7 +621,7 @@ async function getMealEntryMacros(entry: MealPlanEntry): Promise<MacroTotals> {
 }
 
 export default function MealPlanScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

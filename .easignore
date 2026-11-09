@@ -17,3 +17,5 @@ node_modules/
 ios/Pods/
 ios/build/
 android/build/
+
+.tmp-release-check/

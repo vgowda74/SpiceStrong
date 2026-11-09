@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * BodyScanScreen.tsx — SpiceStrong
  * Standalone AI body scan: front + side photo capture with 12-second countdown,
@@ -56,7 +56,7 @@ interface ScanResult {
 }
 
 export default function BodyScanScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

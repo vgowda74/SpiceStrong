@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanMenuScreen.tsx — SpiceStrong
  * Restaurant menu scanner — photograph a menu, get high-protein recommendations.
@@ -61,7 +61,7 @@ function isVegetarianSafeMenuItem(item: Pick<MenuItem, 'name' | 'description'>):
 }
 
 export default function ScanMenuScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

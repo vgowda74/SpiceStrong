@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * AddRecipeScreen.tsx — Full 5-step recipe creation wizard.
  * Allows users to submit their own recipes with photos, voice input, and auto nutrition.
@@ -44,7 +44,7 @@ function defaultIngredientsByTier(): IngredientsByTier {
 }
 
 export default function AddRecipeScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{

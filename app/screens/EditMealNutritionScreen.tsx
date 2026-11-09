@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
@@ -67,7 +67,7 @@ function numeric(value: string) {
 }
 
 export default function EditMealNutritionScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -343,7 +343,7 @@ function MacroBox({
   value: number;
   onChange: (value: string) => void;
 }) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroBox}>

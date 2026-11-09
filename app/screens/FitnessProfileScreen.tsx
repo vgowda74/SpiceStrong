@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
  * Collects user fitness data to calculate daily calorie/macro targets.
@@ -51,7 +51,7 @@ type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 
 const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_fat', 'activity', 'results'];
 
 export default function FitnessProfileScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

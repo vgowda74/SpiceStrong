@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MyPantryScreen.tsx — SpiceStrong
  * Premium pantry inventory management.
@@ -72,7 +72,7 @@ const CATEGORY_CONFIG: Record<DisplayCategory, { label: string; color: string }>
 };
 
 export default function MyPantryScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

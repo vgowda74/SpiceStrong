@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -152,7 +152,7 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 }
 
 export default function FoodOrderScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('FoodOrderScreen'); }, []);
@@ -729,7 +729,7 @@ function MacroPill({
   unit: string;
   color: string;
 }) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.macroPill}>

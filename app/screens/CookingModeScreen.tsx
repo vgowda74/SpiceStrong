@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
 import Constants from 'expo-constants';
@@ -205,7 +205,7 @@ const REVIEW_COUNT_KEY = 'spicestrong_cook_complete_count';
 const NOTIFICATIONS_AVAILABLE = Constants.appOwnership !== 'expo';
 
 export default function CookingModeScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { recipeId, quantityTier: tierParam } = useLocalSearchParams<{ recipeId: string; quantityTier?: string }>();

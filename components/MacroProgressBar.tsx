@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MacroProgressBar.tsx - Premium Macro Progress Component
  * Horizontal progress bar with threshold fill.
@@ -32,7 +32,7 @@ const MacroProgressBar: React.FC<MacroProgressBarProps> = ({
   showPercentage = true,
   showRemaining = true,
 }) => {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const safeTarget = Math.max(target, 1);
   const percentage = Math.min((consumed / safeTarget) * 100, 100);

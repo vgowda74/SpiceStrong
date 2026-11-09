@@ -21,3 +21,5 @@ GoogleService-Info.plist
 # Local expo export:embed test artifacts
 ios.jsbundle
 ios-assets/
+
+.tmp-release-check/

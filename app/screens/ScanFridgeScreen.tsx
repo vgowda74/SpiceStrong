@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanFridgeScreen.tsx — SpiceStrong
  * Multi-step "Scan My Grocery" flow:
@@ -67,7 +67,7 @@ const CATEGORY_LABELS: Record<IngredientCategory, string> = {
 type Step = 'capture' | 'scanning' | 'review';
 
 export default function ScanFridgeScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * OrderGroceryScreen.tsx — SpiceStrong
  * Coming soon: order groceries from Amazon Fresh, Instacart, Walmart.
@@ -23,7 +23,7 @@ const SERVICES = [
 ];
 
 export default function OrderGroceryScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

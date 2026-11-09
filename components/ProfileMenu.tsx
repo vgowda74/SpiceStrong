@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ProfileMenu.tsx
  * Full-screen left slide-out drawer menu (like Oura app).
@@ -49,7 +49,7 @@ interface MenuSection {
 }
 
 export function ProfileMenu() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();

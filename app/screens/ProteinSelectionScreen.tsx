@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -74,7 +74,7 @@ function ProteinCard({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const hasImage = !!PROTEIN_IMAGES[item.id];
 
@@ -116,7 +116,7 @@ function ProteinCard({
 }
 
 export default function ProteinSelectionScreen() {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('ProteinSelectionScreen'); }, []);

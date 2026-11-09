@@ -1,4 +1,4 @@
-import { useThemedStyles, useThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * DailySummaryCard.tsx — Daily Nutrition Summary Card
  * Premium glassmorphism card showing macro breakdown
@@ -34,7 +34,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
   targets,
   onEdit,
 }) => {
-  const themeColor = useThemeColor();
+  const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const metrics = [
     {
