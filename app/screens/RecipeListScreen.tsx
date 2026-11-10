@@ -18,6 +18,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -99,7 +100,7 @@ const WARM_CREAM = '#FDF8F3';
 const TAB_INACTIVE = 'rgba(248,241,232,0.08)';
 const TAB_ACTIVE_BG = Premium.color.cream;
 
-type FilterTab = 'all' | 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'favourites';
+type FilterTab = 'all' | 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'favourites' | 'lunch' | 'dinner' | 'snack' | 'dessert';
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -107,6 +108,11 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: 'lunch_dinner', label: 'Lunch/Dinner' },
   { key: 'snack_dessert', label: 'Snack/Dessert' },
   { key: 'favourites', label: 'Favourites' },
+];
+const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
+  { key: 'all', label: 'All' }, { key: 'breakfast', label: 'Breakfast' },
+  { key: 'lunch', label: 'Lunch' }, { key: 'dinner', label: 'Dinner' },
+  { key: 'snack', label: 'Snacks' }, { key: 'dessert', label: 'Dessert' }, { key: 'favourites', label: 'Favourites' },
 ];
 
 export default function RecipeListScreen() {
@@ -131,8 +137,12 @@ export default function RecipeListScreen() {
     f_cuisine?: string;
     f_calorieRange?: string;
     f_mealPrep?: string;
+    q?: string;
+    category?: FilterTab;
   }>();
   const { proteinId, proteinName, proteinEmoji } = params;
+  const isDiscovery = proteinId === 'all';
+  const [search, setSearch] = useState(params.q ?? '');
 
   const [recipes, setRecipes] = useState<SavedRecipe[]>([]);
   const deletedIdsRef = useRef<Set<string>>(new Set());
@@ -145,7 +155,11 @@ export default function RecipeListScreen() {
       }
     });
   }, [proteinId, router]);
-  const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
+  const [activeFilter, setActiveFilter] = useState<FilterTab>(params.category ?? 'all');
+  useEffect(() => {
+    if (params.q !== undefined) setSearch(params.q);
+    if (params.category) setActiveFilter(params.category);
+  }, [params.q, params.category]);
   const [pantryNames, setPantryNames] = useState<string[]>([]);
   const [pantryFilterOn, setPantryFilterOn] = useState(false);
   // ── Advanced filter state (set via RecipeFilterScreen) ──
@@ -723,23 +737,35 @@ export default function RecipeListScreen() {
     filterSpice, filterTime, filterDifficulty, filterMeatType,
     filterCookingMethod, filterCuisine, filterCalorieRange,
   ].filter(Boolean).length + filterMealPrep.length;
+  const openFilters = (initialTab: 'quick' | 'advanced') => router.push({ pathname: '/screens/RecipeFilterScreen', params: {
+    proteinId, proteinName, proteinEmoji, initialTab, q: search, category: activeFilter,
+    fitnessGoal: filterFitnessGoal || '', proteinRange: filterProteinRange || '', carbsRange: filterCarbsRange || '', fatRange: filterFatRange || '',
+    spiceLevel: filterSpice || '', cookingTime: filterTime || '', difficulty: filterDifficulty || '', meatType: filterMeatType || '',
+    cookingMethod: filterCookingMethod || '', cuisine: filterCuisine || '', calorieRange: filterCalorieRange || '', mealPrep: JSON.stringify(filterMealPrep),
+  } });
 
   const listData = useMemo(() => {
     let filtered: SavedRecipe[];
     if (activeFilter === 'all') {
       filtered = recipes;
-    } else if (activeFilter === 'breakfast' || activeFilter === 'lunch_dinner' || activeFilter === 'snack_dessert') {
+    } else if (activeFilter !== 'favourites') {
       filtered = recipes.filter((r) => {
-        const mt = (r as SavedRecipe & { mealType?: string }).mealType;
-        if (mt) return mt === activeFilter;
-        // Default to lunch_dinner if no mealType set
-        return activeFilter === 'lunch_dinner';
+        const mt: string = r.mealType ?? 'lunch_dinner';
+        if (activeFilter === 'lunch' || activeFilter === 'dinner') return mt === activeFilter || mt === 'lunch_dinner';
+        if (activeFilter === 'snack' || activeFilter === 'dessert') return mt === activeFilter || mt === 'snack_dessert';
+        return mt === activeFilter;
       });
     } else {
       // favourites
       filtered = recipes.filter((r) => favourites.includes(r.id));
     }
 
+    const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (words.length) filtered = filtered.filter(recipe => {
+      const text = [recipe.name, recipe.description, recipe.proteinName, recipe.cuisine, recipe.cuisineType,
+        ...Object.values(recipe.ingredients).flatMap(items => items.map(item => item.name))].filter(Boolean).join(' ').toLowerCase();
+      return words.every(word => text.includes(word));
+    });
     // ── Pantry filter (checkbox, applied on top of any tab) ──
     if (pantryFilterOn && pantryNames.length > 0) {
       filtered = filtered.filter((r) => {
@@ -853,7 +879,7 @@ export default function RecipeListScreen() {
     }
 
     return filtered;
-  }, [recipes, activeFilter, ratings, favourites, pantryNames, pantryFilterOn,
+  }, [recipes, activeFilter, search, ratings, favourites, pantryNames, pantryFilterOn,
     filterDifficulty, filterSpice, filterTime, filterFitnessGoal,
     filterProteinRange, filterCarbsRange, filterFatRange, filterMeatType,
     filterCookingMethod, filterCuisine,
@@ -888,7 +914,7 @@ export default function RecipeListScreen() {
             <Text style={styles.backText}>←</Text>
           </TouchableOpacity>
           <View style={styles.headerHero}>
-            <View style={styles.headerProteinIconWrap}>
+            {!isDiscovery && <View style={styles.headerProteinIconWrap}>
               <LinearGradient
                 colors={themeColor(['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)'])}
                 start={{ x: 0, y: 0 }}
@@ -902,11 +928,22 @@ export default function RecipeListScreen() {
                   <Text style={styles.headerEmoji}>{proteinEmoji}</Text>
                 )}
               </View>
-            </View>
-            <Text style={styles.headerProteinName}>{proteinName}</Text>
+            </View>}
+            <Text style={[styles.headerProteinName, isDiscovery && { fontSize: 26 }]} numberOfLines={1} adjustsFontSizeToFit>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
           </View>
-          <Text style={styles.headerSubtitle}>High-protein recipes</Text>
+          <Text style={styles.headerSubtitle}>{isDiscovery ? 'Recipes for your preferences' : 'High-protein recipes'}</Text>
         </View>
+
+        {isDiscovery && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 10 }}>
+          <TextInput accessibilityLabel="Search all recipes" value={search} onChangeText={setSearch} placeholder="Search recipes…" placeholderTextColor={themeColor('#999999')} returnKeyType="search" autoCorrect={false}
+            style={{ flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quick recipe filters" onPress={() => openFilters('quick')} style={[styles.filterIconBtn, { minWidth: 50, minHeight: 48, height: 'auto', gap: 3 }]}>
+            <Ionicons name="options-outline" size={20} color={themeColor('#FFFFFF')} /><Text style={{ color: themeColor('#FFFFFF'), fontSize: 10, fontWeight: '700' }}>Quick</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Advanced recipe filters" onPress={() => openFilters('advanced')} style={[styles.filterIconBtn, { minWidth: 64, minHeight: 48, height: 'auto', gap: 3 }]}>
+            <Ionicons name="filter-outline" size={20} color={themeColor('#FFFFFF')} /><Text style={{ color: themeColor('#FFFFFF'), fontSize: 10, fontWeight: '700' }}>Advanced</Text>
+          </TouchableOpacity>
+        </View>}
 
         <View style={styles.tabsWrap}>
           <ScrollView
@@ -914,7 +951,8 @@ export default function RecipeListScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[styles.tabsContent, { paddingHorizontal: 16 }]}
           >
-            {/* Advanced filter icon */}
+            {/* Existing protein-specific filters */}
+            {!isDiscovery && <>
             <TouchableOpacity
               style={[styles.filterIconBtn, activeFilterCount > 0 && styles.filterIconBtnActive]}
               onPress={() => router.push({
@@ -959,7 +997,8 @@ export default function RecipeListScreen() {
                 </View>
               )}
             </TouchableOpacity>
-            {FILTER_TABS.map((tab) => (
+            </>}
+            {(isDiscovery ? DISCOVERY_TABS : FILTER_TABS).map((tab) => (
               <TouchableOpacity
                 key={tab.key}
                 style={[styles.tabPill, activeFilter === tab.key && styles.tabPillActive]}
@@ -973,6 +1012,11 @@ export default function RecipeListScreen() {
             ))}
           </ScrollView>
         </View>
+
+        {isDiscovery && <Text style={{ color: themeColor('#999999'), fontSize: 12, marginHorizontal: 20, marginBottom: 8 }}>
+          {listData.length} recipes{activeFilterCount ? ` · ${activeFilterCount} filters applied` : ''}
+          {['lunch', 'dinner'].includes(activeFilter) ? ' · Lunch and dinner share a collection.' : ['snack', 'dessert'].includes(activeFilter) ? ' · Snacks and desserts share a collection.' : ''}
+        </Text>}
 
         {/* Pantry filter checkbox */}
         {pantryNames.length > 0 && (
@@ -1004,6 +1048,8 @@ export default function RecipeListScreen() {
 
       <FlatList
         data={listData}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
@@ -1028,8 +1074,8 @@ export default function RecipeListScreen() {
           ) : (
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyEmoji}>🍽️</Text>
-              <Text style={styles.emptyTitle}>No recipes yet</Text>
-              <Text style={styles.emptySub}>Use "Build with SpiceBuilder" to create your first {proteinName} recipe!</Text>
+              <Text style={styles.emptyTitle}>{recipes.length ? 'No matching recipes' : 'No recipes yet'}</Text>
+              <Text style={styles.emptySub}>{recipes.length ? 'Try another search, meal category, or filter.' : 'Add your own recipe or create one with Spice Builder.'}</Text>
             </View>
           )
         }

@@ -251,8 +251,8 @@ export async function getAllRecipesForProtein(proteinId: string): Promise<SavedR
     // Fallback to local-only if recipeService fails to load
     const dietPreference = await getDietPreference();
     const saved = await getRecipes();
-    const savedForProtein = filterRecipesForPreference(saved.filter((r) => r.proteinId === proteinId), dietPreference);
-    const builtIn = filterRecipesForPreference(getBuiltInRecipesForProtein(proteinId), dietPreference);
+    const savedForProtein = filterRecipesForPreference(saved.filter((r) => proteinId === 'all' || r.proteinId === proteinId), dietPreference);
+    const builtIn = filterRecipesForPreference(proteinId === 'all' ? BUILTIN_RECIPES : getBuiltInRecipesForProtein(proteinId), dietPreference);
     const ids = new Set(builtIn.map((r) => r.id));
     const userOnly = savedForProtein.filter((r) => !ids.has(r.id));
     return [...builtIn, ...userOnly];

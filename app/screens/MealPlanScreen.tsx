@@ -1,4 +1,3 @@
-import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
@@ -1559,7 +1558,6 @@ ${cookTimeInstruction}
             totals={totals}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
           />
-          <NutritionWidgetControl />
           {!macroTargets && (
             <TouchableOpacity style={styles.fitnessNudge} onPress={() => router.push('/screens/FitnessProfileScreen')} activeOpacity={0.82}>
               <Ionicons name="fitness-outline" size={20} color={themeColor(ORANGE)} />

@@ -151,6 +151,9 @@ export default function RecipeFilterScreen() {
     proteinId?: string;
     proteinName?: string;
     proteinEmoji?: string;
+    initialTab?: 'quick' | 'advanced';
+    q?: string;
+    category?: string;
     // Incoming filter state
     fitnessGoal?: string;
     proteinRange?: string;
@@ -171,7 +174,7 @@ export default function RecipeFilterScreen() {
   const isNonVeg = NON_VEG_PROTEINS.includes(proteinId);
   const meatTypeOptions = MEAT_TYPES[proteinId] || [];
 
-  const [activeTab, setActiveTab] = useState<Tab>('quick');
+  const [activeTab, setActiveTab] = useState<Tab>(params.initialTab === 'advanced' ? 'advanced' : 'quick');
 
   // ── Filter state (initialized from params) ──
   const [fitnessGoal, setFitnessGoal] = useState<string | null>(params.fitnessGoal || null);
@@ -252,6 +255,8 @@ export default function RecipeFilterScreen() {
       params: {
         proteinId,
         proteinName,
+        q: params.q ?? '',
+        category: params.category ?? 'all',
         proteinEmoji: params.proteinEmoji || '',
         filterApplied: 'true',
         f_fitnessGoal: fitnessGoal || '',
@@ -268,7 +273,7 @@ export default function RecipeFilterScreen() {
         f_mealPrep: JSON.stringify(mealPrep),
       },
     });
-  }, [fitnessGoal, proteinRange, carbsRange, fatRange, spiceLevel, cookingTime, difficulty, meatType, cookingMethod, cuisine, calorieRange, mealPrep, router, proteinId, proteinName]);
+  }, [fitnessGoal, proteinRange, carbsRange, fatRange, spiceLevel, cookingTime, difficulty, meatType, cookingMethod, cuisine, calorieRange, mealPrep, router, proteinId, proteinName, params.q, params.category, params.proteinEmoji]);
 
   // ── Single-select chip ──
   const Chip = ({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) => (
@@ -473,7 +478,7 @@ export default function RecipeFilterScreen() {
           style={[styles.tab, activeTab === 'quick' && styles.tabActive]}
           onPress={() => setActiveTab('quick')}
         >
-          <Text style={[styles.tabText, activeTab === 'quick' && styles.tabTextActive]}>Quick Build</Text>
+          <Text style={[styles.tabText, activeTab === 'quick' && styles.tabTextActive]}>Quick Filters</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'advanced' && styles.tabActive]}

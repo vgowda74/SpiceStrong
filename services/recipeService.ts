@@ -8,6 +8,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { nutritionBasis } from '../src/utils/recipeServings';
 import { Platform } from 'react-native';
+import { PROTEINS } from '../src/theme';
 import { supabase } from './supabase';
 import {
   type SavedRecipe,
@@ -380,6 +381,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
   recipes: SavedRecipe[];
   refresh: Promise<SavedRecipe[] | null>;
 }> {
+  const discoverAll = proteinId === 'all';
   await repairAdminDeletedRecipeBlocklist();
 
   const dietPreference = await getDietPreference();
@@ -400,13 +402,17 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
   const notDeleted = (r: SavedRecipe) => !deletedIds.has(r.id);
 
   // 1. Get cached recipes (or built-in + local fallback)
-  const cached = await getCachedRecipes(proteinId);
+  let cached = await getCachedRecipes(proteinId);
+  if (discoverAll && !cached?.length) {
+    const proteinCaches = await Promise.all(PROTEINS.map(protein => getCachedRecipes(protein.id)));
+    cached = [...new Map(proteinCaches.flatMap(recipes => recipes ?? []).map(recipe => [recipe.id, recipe])).values()];
+  }
   const localRecipes = await getLocalRecipes();
   const localForProtein = filterRecipesForPreference(
-    localRecipes.filter((r) => r.proteinId === proteinId),
+    localRecipes.filter((r) => discoverAll || r.proteinId === proteinId),
     dietPreference,
   );
-  const builtIn = filterRecipesForPreference(getBuiltInRecipesForProtein(proteinId), dietPreference);
+  const builtIn = filterRecipesForPreference(discoverAll ? BUILTIN_RECIPES : getBuiltInRecipesForProtein(proteinId), dietPreference);
 
   // Merge: cached Supabase recipes + local-only AI recipes
   let immediate: SavedRecipe[];
@@ -423,6 +429,11 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
     immediate = [...builtIn, ...localOnly].filter(notDeleted);
   }
 
+  if (discoverAll) {
+    const ids = new Set(immediate.map(recipe => recipe.id));
+    immediate = [...immediate, ...builtIn.filter(recipe => !ids.has(recipe.id))].filter(notDeleted);
+  }
+  immediate = filterRecipesForPreference(immediate, dietPreference);
   // 2. Always revalidate in background (true stale-while-revalidate)
   const refresh: Promise<SavedRecipe[] | null> = (async () => {
         try {
@@ -434,9 +445,9 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           let query = supabase
             .from('recipes')
             .select('*, recipe_images(*)')
-            .eq('protein_id', proteinId)
             .eq('is_active', true)
-            .order('created_at', { ascending: true });
+            .order('created_at', { ascending: true }).order('id', { ascending: true });
+          if (!discoverAll) query = query.eq('protein_id', proteinId);
 
           if (!admin) {
             // Regular devices fetch public recipes plus their own private AI/user recipes.
@@ -444,11 +455,13 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
             query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
           }
 
-          const { data, error } = await query;
-
-          if (error || !data) {
-            if (__DEV__) console.warn(`[SpiceStrong] Supabase fetch failed for ${proteinId}:`, error?.message || 'no data');
-            return null;
+          // Read every page so discovery is not truncated by Supabase's row cap.
+          const data: SupabaseRecipeRow[] = [];
+          for (let offset = 0; ; offset += 500) {
+            const page = await query.range(offset, offset + 499);
+            if (page.error || !page.data) return null;
+            data.push(...(page.data as SupabaseRecipeRow[]));
+            if (page.data.length < 500) break;
           }
           if (__DEV__) console.log(`[SpiceStrong] Supabase fetch OK for ${proteinId}: ${data.length} recipes`);
 
@@ -467,7 +480,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           const supabaseIds = new Set(supabaseRecipes.map((r) => r.id));
           const freshLocal = await getLocalRecipes();
           const freshLocalForProtein = filterRecipesForPreference(
-            freshLocal.filter((r) => r.proteinId === proteinId),
+            freshLocal.filter((r) => discoverAll || r.proteinId === proteinId),
             dietPreference,
           );
           const localOnlyAI = freshLocalForProtein.filter((r) => !supabaseIds.has(r.id));
@@ -489,7 +502,9 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
             freshDeletedIds = new Set(bdList);
           } catch { freshDeletedIds = new Set(); }
 
-          const merged = [...patchedSupabase, ...localOnlyAI].filter(r => !freshDeletedIds.has(r.id));
+          const mergedIds = new Set([...patchedSupabase, ...localOnlyAI].map(recipe => recipe.id));
+          const missingBuiltIns = discoverAll ? builtIn.filter(recipe => !mergedIds.has(recipe.id)) : [];
+          const merged = [...patchedSupabase, ...localOnlyAI, ...missingBuiltIns].filter(r => !freshDeletedIds.has(r.id));
 
           // Update cache
           await setCachedRecipes(proteinId, merged);

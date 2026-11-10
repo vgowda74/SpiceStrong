@@ -107,6 +107,7 @@ export function ProfileMenu() {
         { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
         { icon: 'leaf-outline', label: 'Dietary Preferences', onPress: handleDietary },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
+        { icon: 'settings-outline', label: 'Preferences', onPress: () => closeMenu(() => router.push('/screens/PreferencesScreen')) },
       ],
     },
     {
