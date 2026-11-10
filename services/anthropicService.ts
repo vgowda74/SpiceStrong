@@ -14,18 +14,12 @@ export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessage
 
   if (error) {
     const edgeMessage = await getFunctionErrorMessage(error);
-    if (process.env.EXPO_PUBLIC_ANTHROPIC_KEY) {
-      return invokeAnthropicDirect<T>(payload, edgeMessage);
-    }
-    throw new Error(edgeMessage || 'Food analysis is temporarily unavailable. Try again in a moment.');
+    throw new Error(userFacingError(edgeMessage));
   }
 
   if ((data as { error?: string } | null)?.error) {
     const proxyMessage = getApiErrorMessage(data, 'Anthropic proxy failed');
-    if (process.env.EXPO_PUBLIC_ANTHROPIC_KEY) {
-      return invokeAnthropicDirect<T>(payload, proxyMessage);
-    }
-    throw new Error(proxyMessage);
+    throw new Error(userFacingError(proxyMessage));
   }
 
   return data as T;
@@ -56,34 +50,12 @@ async function getFunctionErrorMessage(error: any): Promise<string> {
   }
 }
 
-async function invokeAnthropicDirect<T>(payload: AnthropicMessageRequest, proxyMessage?: string): Promise<T> {
-  const apiKey = process.env.EXPO_PUBLIC_ANTHROPIC_KEY;
-  if (!apiKey) throw new Error(proxyMessage || 'Anthropic API key is not configured.');
-
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const text = await res.text();
-  if (!res.ok) {
-    let message = text;
-    try {
-      const parsed = JSON.parse(text);
-      message = parsed?.error?.message || parsed?.error || parsed?.message || text;
-    } catch {}
-    // Preserve both failures when the fallback cannot recover from a proxy error.
-    const detail = typeof message === 'string' ? message : 'Anthropic request failed';
-    throw new Error(proxyMessage && proxyMessage !== detail
-      ? `${proxyMessage}\nDirect fallback: ${detail}`
-      : detail || proxyMessage || 'Food analysis failed. Try another photo or use gallery.');
+function userFacingError(message?: string): string {
+  if (/workspace|api.key|authentication|unauthorized|permission|credit balance|billing/i.test(message || '')) {
+    return 'AI tools are temporarily unavailable because the service configuration needs attention. Please try again later.';
   }
-
-  return JSON.parse(text) as T;
+  if (/network|fetch|connection|timeout/i.test(message || '')) {
+    return 'Could not connect to the AI service. Check your internet connection and try again.';
+  }
+  return 'The AI service could not complete this request. Please try again in a moment.';
 }
