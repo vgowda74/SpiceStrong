@@ -1565,6 +1565,7 @@ ${cookTimeInstruction}
           )}
 
           <TrackerNutritionSummary
+            date={currentDate}
             totals={totals}
             micronutrients={aggregateMicronutrients(enriched)}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}

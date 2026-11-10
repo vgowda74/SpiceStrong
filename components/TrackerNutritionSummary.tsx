@@ -4,6 +4,7 @@ import type { aggregateMicronutrients } from '@/src/utils/micronutrients';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { TrackerWaterLog } from './TrackerWaterLog';
 
 interface NutritionTotals {
   calories: number;
@@ -47,7 +48,7 @@ function NutritionRing({ consumed, target, size, color, track, icon }: {
   );
 }
 
-export function TrackerNutritionSummary({ totals, targets, micronutrients }: { totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients> }) {
+export function TrackerNutritionSummary({ date, totals, targets, micronutrients }: { date: string; totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients> }) {
   const pager = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -98,11 +99,10 @@ export function TrackerNutritionSummary({ totals, targets, micronutrients }: { t
         })}
       </View>
       </View>
-      {[micronutrients.slice(0, 4), micronutrients.slice(4)].map((fields, index) => (
-        <View key={index} style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
-          <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>{index === 0 ? 'More nutrients' : 'Minerals'}</Text>
+        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
+          <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
-          {fields.map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
+          {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: palette.ink, fontSize: 16, fontWeight: '600' }}>{field.label}</Text>
               <Text style={{ color: palette.secondary, fontSize: 12, marginTop: 3 }}>{field.total === 0 ? 'No meals logged' : field.known === 0 ? 'Data unavailable' : `${field.known} of ${field.total} entries${field.known < field.total ? ' · partial total' : ''}`}</Text>
@@ -111,10 +111,20 @@ export function TrackerNutritionSummary({ totals, targets, micronutrients }: { t
           </View>)}
           <Text style={{ color: palette.secondary, fontSize: 12, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
-      ))}
+        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
+          <TrackerWaterLog key={date} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track} accent={light ? '#1664D9' : '#8F3A1F'} />
+          <View style={[styles.nutrientRow, { borderColor: palette.border, marginTop: 8 }]}>
+            <Ionicons name="flame-outline" size={28} color={palette.secondary} />
+            <View style={{ flex: 1, gap: 5 }}>
+              <Text style={{ color: palette.ink, fontSize: 20, fontWeight: '700' }}>Calories burnt</Text>
+              <Text style={{ color: palette.secondary, fontSize: 13 }}>Coming soon</Text>
+            </View>
+            <Text style={{ color: palette.secondary, fontSize: 28 }}>—</Text>
+          </View>
+        </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-        {['Calories and macros', 'More nutrients', 'Minerals'].map((label, index) => <TouchableOpacity key={label}
+        {['Calories and macros', 'Fiber, sugar and sodium', 'Water and calories burnt'].map((label, index) => <TouchableOpacity key={label}
           accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of 3`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
