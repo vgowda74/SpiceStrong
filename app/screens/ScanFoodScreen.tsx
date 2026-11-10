@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -199,6 +199,8 @@ async function persistMealPhotoUris(photos: { uri: string; base64: string }[], p
 
 export default function ScanFoodScreen() {
   const themeColor = useAppThemeColor();
+  const { theme } = useAppTheme();
+  const scanButtonForeground = theme === 'performance' ? '#FFFFFF' : '#0F0D0B';
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   useEffect(() => { logScreenView('ScanFoodScreen'); }, []);
@@ -446,8 +448,8 @@ export default function ScanFoodScreen() {
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
           <View style={styles.actionGrid}>
             <TouchableOpacity style={[styles.actionCard, styles.actionPrimary]} onPress={() => pickPhoto(true)} activeOpacity={0.86}>
-              <Ionicons name="camera-outline" size={26} color={themeColor("#0F0D0B")} />
-              <Text style={styles.actionPrimaryText}>Scan Food</Text>
+              <Ionicons name="camera-outline" size={26} color={scanButtonForeground} />
+              <Text style={[styles.actionPrimaryText, { color: scanButtonForeground }]}>Scan Food</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionCard} onPress={() => pickPhoto(false)} activeOpacity={0.82}>
               <Ionicons name="images-outline" size={25} color={themeColor("#F8F1E8")} />
