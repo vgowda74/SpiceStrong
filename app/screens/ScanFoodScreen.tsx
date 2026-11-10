@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Keyboard,
   Modal,
   ScrollView,
@@ -226,9 +227,21 @@ export default function ScanFoodScreen() {
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<'food' | 'label'>('food');
+  const cameraSession = useRef(0);
+  const captureLock = useRef(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const closeCamera = () => {
+    cameraSession.current += 1;
+    setCameraReady(false);
+    setLabelCameraOpen(false);
+  };
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => { if (state === 'background') closeCamera(); });
+    return () => { cameraSession.current += 1; listener.remove(); };
+  }, []);
 
   useFocusEffect(useCallback(() => {
     AsyncStorage.getItem(INGREDIENT_EDIT_OUT).then((raw) => {
@@ -338,45 +351,44 @@ export default function ScanFoodScreen() {
     router.push('/screens/EditIngredientScreen');
   };
 
-  const pickPhoto = async (useCamera: boolean) => {
+  const pickPhoto = async () => {
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
       quality: 0.6,
       base64: true,
       allowsEditing: false,
     };
-    let result: ImagePicker.ImagePickerResult;
-    if (useCamera) {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Permission needed', 'Camera access is required.');
-        return;
-      }
-      result = await ImagePicker.launchCameraAsync(options);
-    } else {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Permission needed', 'Gallery access is required.');
-        return;
-      }
-      result = await ImagePicker.launchImageLibraryAsync(options);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permission needed', 'Gallery access is required.');
+      return;
     }
+    const result = await ImagePicker.launchImageLibraryAsync(options);
     if (result.canceled || !result.assets?.[0]) return;
     await applyPhoto(result.assets[0].uri);
   };
 
-  const openLabelCamera = async () => {
+  const openCamera = async (mode: 'food' | 'label') => {
+    if (scanning || captureLock.current) return;
+    const session = ++cameraSession.current;
+    try {
     const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+    if (session !== cameraSession.current) return;
     if (!perm.granted) {
       Alert.alert('Permission needed', 'Camera access is required.');
       return;
     }
     setCameraReady(false);
+    setCameraMode(mode);
     setLabelCameraOpen(true);
+    } catch { Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }
   };
 
-  const captureLabel = async () => {
-    if (!cameraRef.current || !cameraReady || capturing) return;
+  const capturePhoto = async () => {
+    if (!cameraRef.current || !cameraReady || captureLock.current) return;
+    captureLock.current = true;
+    const session = cameraSession.current;
+    let processingPhoto = false;
     setCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({
@@ -384,14 +396,16 @@ export default function ScanFoodScreen() {
         base64: true,
         skipProcessing: false,
       });
-      if (photo?.uri) {
-        setLabelCameraOpen(false);
+      if (photo?.uri && session === cameraSession.current) {
+        processingPhoto = true;
+        closeCamera();
         await applyPhoto(photo.uri);
       }
     } catch {
-      Alert.alert('Capture failed', 'Could not capture the nutrition label.');
+      if (processingPhoto || session === cameraSession.current) Alert.alert('Photo failed', processingPhoto ? 'Could not process this photo. Please try again.' : 'Could not take the photo. Please try again.');
     } finally {
       setCapturing(false);
+      captureLock.current = false;
     }
   };
 
@@ -458,15 +472,15 @@ export default function ScanFoodScreen() {
           <Text style={styles.heroTitle}>Capture your meal</Text>
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
           <View style={styles.actionGrid}>
-            <TouchableOpacity style={[styles.actionCard, styles.actionPrimary]} onPress={() => pickPhoto(true)} activeOpacity={0.86}>
+            <TouchableOpacity style={[styles.actionCard, styles.actionPrimary]} onPress={() => openCamera('food')} activeOpacity={0.86}>
               <Ionicons name="camera-outline" size={26} color={scanButtonForeground} />
               <Text style={[styles.actionPrimaryText, { color: scanButtonForeground }]}>Scan Food</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionCard} onPress={() => pickPhoto(false)} activeOpacity={0.82}>
+            <TouchableOpacity style={styles.actionCard} onPress={pickPhoto} activeOpacity={0.82}>
               <Ionicons name="images-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Gallery</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionCard} onPress={openLabelCamera} activeOpacity={0.82}>
+            <TouchableOpacity style={styles.actionCard} onPress={() => openCamera('label')} activeOpacity={0.82}>
               <Ionicons name="reader-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Food Label</Text>
             </TouchableOpacity>
@@ -616,42 +630,50 @@ export default function ScanFoodScreen() {
         </View>
       )}
 
-      <Modal visible={labelCameraOpen} animationType="slide" onRequestClose={() => setLabelCameraOpen(false)}>
-        <View style={styles.labelCameraWrap}>
-          <CameraView ref={cameraRef} style={styles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} />
-          <View style={styles.labelCameraOverlay}>
-            <View style={[styles.labelTopRow, { paddingTop: insets.top + 12 }]}>
-              <TouchableOpacity style={styles.floatingBtn} onPress={() => setLabelCameraOpen(false)} activeOpacity={0.82}>
-                <Ionicons name="close" size={26} color={themeColor("#FFFFFF")} />
+      {labelCameraOpen && <Modal visible animationType="slide" onRequestClose={closeCamera}>
+        <View style={baseStyles.labelCameraWrap}>
+          <CameraView ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
+          <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
+            <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>
+                <Ionicons name="close" size={26} color="#FFFFFF" />
               </TouchableOpacity>
-              <View style={styles.labelBadge}>
-                <Ionicons name="reader-outline" size={17} color={themeColor("#FFFFFF")} />
-                <Text style={styles.labelBadgeText}>Nutrition Label</Text>
+              <View style={baseStyles.labelBadge}>
+                <Ionicons name={cameraMode === 'food' ? 'restaurant-outline' : 'reader-outline'} size={17} color="#FFFFFF" />
+                <Text style={baseStyles.labelBadgeText}>{cameraMode === 'food' ? 'Scan Food' : 'Nutrition Label'}</Text>
               </View>
             </View>
-            <View style={styles.labelFrameWrap}>
-              <View style={styles.labelFrame}>
-                <View style={[styles.corner, styles.cornerTl]} />
-                <View style={[styles.corner, styles.cornerTr]} />
-                <View style={[styles.corner, styles.cornerBl]} />
-                <View style={[styles.corner, styles.cornerBr]} />
-                <Text style={styles.labelFrameTitle}>Cover nutrition details</Text>
-                <Text style={styles.labelFrameText}>Fit the full Nutrition Facts panel inside this frame</Text>
+            <View style={[baseStyles.labelFrameWrap, { alignItems: 'center' }]} pointerEvents="none">
+              <View style={cameraMode === 'food' ? baseStyles.foodFrame : baseStyles.labelFrame}>
+                <View style={[baseStyles.corner, baseStyles.cornerTl]} />
+                <View style={[baseStyles.corner, baseStyles.cornerTr]} />
+                <View style={[baseStyles.corner, baseStyles.cornerBl]} />
+                <View style={[baseStyles.corner, baseStyles.cornerBr]} />
+                {cameraMode === 'label' && <>
+                  <Text style={baseStyles.labelFrameTitle}>Cover nutrition details</Text>
+                  <Text style={baseStyles.labelFrameText}>Fit the full Nutrition Facts panel inside this frame</Text>
+                </>}
               </View>
+              {cameraMode === 'food' && <View style={baseStyles.foodFrameHint}>
+                <Text style={baseStyles.labelFrameTitle}>Frame your meal</Text>
+                <Text style={baseStyles.labelFrameText}>Keep the whole plate inside the corners</Text>
+              </View>}
             </View>
-            <View style={[styles.captureWrap, { paddingBottom: insets.bottom + 20 }]}>
+            <View style={[baseStyles.captureWrap, { paddingBottom: insets.bottom + 20 }]}>
               <TouchableOpacity
-                style={[styles.captureBtn, (!cameraReady || capturing) && styles.captureBtnDisabled]}
-                onPress={captureLabel}
+                accessibilityRole="button"
+                accessibilityLabel={cameraMode === 'food' ? 'Take meal photo' : 'Take nutrition label photo'}
+                style={[baseStyles.captureBtn, (!cameraReady || capturing) && baseStyles.captureBtnDisabled]}
+                onPress={capturePhoto}
                 disabled={!cameraReady || capturing}
                 activeOpacity={0.82}
               >
-                <View style={styles.captureInner} />
+                {capturing ? <ActivityIndicator color="#172334" /> : <View style={baseStyles.captureInner} />}
               </TouchableOpacity>
             </View>
           </View>
         </View>
-      </Modal>
+      </Modal>}
     </PremiumScreen>
   );
 }
@@ -996,6 +1018,8 @@ const styles = StyleSheet.create({
   },
   labelBadgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   labelFrameWrap: { flex: 1, justifyContent: 'center' },
+  foodFrame: { width: '94%', maxWidth: 420, aspectRatio: 1.05 },
+  foodFrameHint: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center' },
   labelFrame: {
     width: '100%',
     minHeight: '70%',
