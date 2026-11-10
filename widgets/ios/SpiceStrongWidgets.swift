@@ -6,9 +6,26 @@ private let trackerURL = URL(string: "spicestrong://screens/MealPlanScreen")!
 private let chili = Color(red: 0.65, green: 0.11, blue: 0.14)
 
 struct WidgetBrand: View {
+  private var brandImage: Image {
+    Image("BrandLogo", bundle: .main).renderingMode(.original)
+  }
+
+  @ViewBuilder
+  private var logo: some View {
+    if #available(iOS 18.0, *) {
+      brandImage.widgetAccentedRenderingMode(.fullColor)
+        .resizable().scaledToFit()
+    } else {
+      brandImage.resizable().scaledToFit()
+    }
+  }
+
   var body: some View {
     HStack(spacing: 4) {
-      Image("BrandLogo").resizable().scaledToFit().frame(width: 23, height: 23)
+      logo.frame(width: 23, height: 23)
+        .clipShape(RoundedRectangle(cornerRadius: 5))
+        .unredacted()
+        .accessibilityHidden(true)
       (Text("Spice").foregroundColor(chili) + Text("Strong").foregroundColor(.gray))
         .font(.system(size: 13, weight: .bold))
     }

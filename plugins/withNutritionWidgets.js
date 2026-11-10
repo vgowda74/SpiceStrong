@@ -32,7 +32,7 @@ module.exports = function withNutritionWidgets(config) {
     fs.mkdirSync(logo, { recursive: true });
     fs.copyFileSync(path.join(root, 'assets/images/icon_resized.png'), path.join(logo, 'logo.png'));
     fs.writeFileSync(path.join(assets, 'Contents.json'), JSON.stringify({ info: { version: 1, author: 'xcode' } }));
-    fs.writeFileSync(path.join(logo, 'Contents.json'), JSON.stringify({ images: [{ filename: 'logo.png', idiom: 'universal' }], info: { version: 1, author: 'xcode' } }));
+    fs.writeFileSync(path.join(logo, 'Contents.json'), JSON.stringify({ images: [{ filename: 'logo.png', idiom: 'universal' }], properties: { 'template-rendering-intent': 'original' }, info: { version: 1, author: 'xcode' } }));
     fs.writeFileSync(path.join(folder, 'Info.plist'), plist.build({
       CFBundleDisplayName: 'SpiceStrong', CFBundleName: '$(PRODUCT_NAME)', CFBundleIdentifier: '$(PRODUCT_BUNDLE_IDENTIFIER)',
       CFBundleExecutable: '$(EXECUTABLE_NAME)', CFBundlePackageType: 'XPC!',
