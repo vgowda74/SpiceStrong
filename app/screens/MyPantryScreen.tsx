@@ -458,9 +458,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 placeholderTextColor={themeColor(Premium.color.muted)}
               />
               <View style={styles.itemActions}>
-                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { const name = editingItem; if (!name) return; setEditingItem(null); void handleIngredientInfo(name); }}><Text style={styles.itemActionText}>Learn</Text></TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItem) return; await movePantryToGrocery([editingItem]); setEditingItem(null); await loadItems(); }}><Text style={styles.itemActionText}>Shopping</Text></TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItem) return; await removePantryItem(editingItem); setEditingItem(null); await loadItems(); }}><Text style={styles.itemActionText}>Delete</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { const name = editingItem; if (!name) return; setEditingItem(null); void handleIngredientInfo(name); }}><Text style={styles.itemActionText}>📚 Learn</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItem) return; await movePantryToGrocery([editingItem]); setEditingItem(null); await loadItems(); }}><Text style={styles.itemActionText}>🛒 Shopping</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" style={styles.itemActionBtn} onPress={async () => { if (!editingItem) return; await removePantryItem(editingItem); setEditingItem(null); await loadItems(); }}><Text style={styles.itemActionText}>🗑️ Delete</Text></TouchableOpacity>
               </View>
               <View style={styles.editActions}>
                 <TouchableOpacity style={styles.editCancelBtn} onPress={() => setEditingItem(null)} activeOpacity={0.8}>
