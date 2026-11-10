@@ -380,7 +380,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           }}
           activeOpacity={0.8}
         >
-          <Text style={styles.moveToPantryText}>Move bought to Pantry</Text>
+          <Text style={styles.moveToPantryText}>Move to Pantry</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.deleteCheckedBtn}
