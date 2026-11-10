@@ -937,11 +937,8 @@ export default function RecipeListScreen() {
         {isDiscovery && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 10 }}>
           <TextInput accessibilityLabel="Search all recipes" value={search} onChangeText={setSearch} placeholder="Search recipes…" placeholderTextColor={themeColor('#999999')} returnKeyType="search" autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quick recipe filters" onPress={() => openFilters('quick')} style={[styles.filterIconBtn, { minWidth: 50, minHeight: 48, height: 'auto', gap: 3 }]}>
-            <Ionicons name="options-outline" size={20} color={themeColor('#FFFFFF')} /><Text style={{ color: themeColor('#FFFFFF'), fontSize: 10, fontWeight: '700' }}>Quick</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Advanced recipe filters" onPress={() => openFilters('advanced')} style={[styles.filterIconBtn, { minWidth: 64, minHeight: 48, height: 'auto', gap: 3 }]}>
-            <Ionicons name="filter-outline" size={20} color={themeColor('#FFFFFF')} /><Text style={{ color: themeColor('#FFFFFF'), fontSize: 10, fontWeight: '700' }}>Advanced</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filter recipes" onPress={() => openFilters('quick')} style={[styles.filterIconBtn, { width: 48, height: 48 }]}>
+            <Ionicons name="options-outline" size={24} color={themeColor('#FFFFFF')} />
           </TouchableOpacity>
         </View>}
 
