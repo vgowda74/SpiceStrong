@@ -1521,7 +1521,7 @@ ${cookTimeInstruction}
               onPress={() => router.push({ pathname: '/screens/ScanFoodScreen', params: { date: currentDate } })}
               activeOpacity={0.84}
             >
-              <Ionicons name="camera-outline" size={18} color={themeColor("#FFFFFF")} />
+              <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
               <Text style={styles.quickActionPrimaryText}>Scan Meal</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickActionSecondary} onPress={openBrowseRecipeHelp} activeOpacity={0.78}>
@@ -2623,6 +2623,38 @@ ${cookTimeInstruction}
 }
 
 const styles = StyleSheet.create({
+  quickActions: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 8,
+    marginBottom: 16,
+  },
+  quickActionPrimary: {
+    flex: 1.2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    backgroundColor: ORANGE,
+  },
+  quickActionSecondary: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    backgroundColor: SURFACE,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  quickActionPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  quickActionSecondaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', flexShrink: 1 },
   container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
