@@ -1,28 +1,14 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
-/**
- * BodyScanScreen.tsx — SpiceStrong
- * Standalone AI body scan: front + side photo capture with 12-second countdown,
- * spoken audio cues, review screen, Claude-powered body composition analysis.
- */
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { getFitnessProfile, saveFitnessProfile, type FitnessProfile } from '../../services/fitnessProfileService';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
@@ -35,295 +21,227 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 const ORANGE = '#E85D26';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
-
-type Screen = 'start' | 'camera' | 'review';
+const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
+type Screen = 'start' | 'camera' | 'photo' | 'review';
 type Pose = 'front' | 'side';
-
-interface ScanResult {
-  bodyFat: number;
-  bodyFatLow: number;
-  bodyFatHigh: number;
-  bodyType: string;
-  muscleMass: string;
-  confidence: string;
-  assessment: string;
-  nutritionFocus: string;
-}
+interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number; bodyType: string; muscleMass: string; confidence: string; assessment: string; nutritionFocus: string }
 
 export default function BodyScanScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, [
+    'liveCamera', 'liveOverlay', 'liveIconButton', 'liveTitle', 'liveFrame',
+    'countdownBubble', 'countdownNumber', 'liveInstructions', 'liveInstructionText',
+    'liveHint', 'livePrimaryText', 'liveSecondary', 'liveSecondaryText',
+    'analyseBtnText', 'tryAgainText', 'doneBtnText',
+  ]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
-
-  // ── Screen navigation ──
+  const operationRef = useRef(0);
+  const busyRef = useRef(false);
   const [screen, setScreen] = useState<Screen>('start');
-
-  // ── Profile (for gender / stats context) ──
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
-
-  // ── Camera state ──
   const [pose, setPose] = useState<Pose>('front');
+  const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [cameraReady, setCameraReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
-  const [photoAssessing, setPhotoAssessing] = useState(false);
-  const [photoFeedback, setPhotoFeedback] = useState('');
-  const [photoReady, setPhotoReady] = useState(false);
-  const [captureAttempts, setCaptureAttempts] = useState(0);
+  const [uploadingPose, setUploadingPose] = useState<Pose | null>(null);
+  const [counting, setCounting] = useState(false);
   const [timer, setTimer] = useState(12);
-
-  // ── Captured photos ──
+  const [sound, setSound] = useState(true);
+  const [pendingPhoto, setPendingPhoto] = useState<{ uri: string; b64: string; pose: Pose } | null>(null);
   const [frontUri, setFrontUri] = useState<string | null>(null);
   const [frontB64, setFrontB64] = useState('');
   const [sideUri, setSideUri] = useState<string | null>(null);
   const [sideB64, setSideB64] = useState('');
-  const [frontBad, setFrontBad] = useState(false);
-  const [sideBad, setSideBad] = useState(false);
-  const [uploadingPose, setUploadingPose] = useState<Pose | null>(null);
-
-  // ── Analysis ──
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [imageUnusable, setImageUnusable] = useState(false);
   const [unusableReason, setUnusableReason] = useState('');
+  const captureLatest = useRef<() => void>(() => {});
 
-  // ── Load profile on mount ──
-  useEffect(() => {
-    logScreenView('BodyScanScreen');
-    getFitnessProfile().then(p => { if (p) setProfile(p); }).catch(() => {});
-  }, []);
-
-  // ── Helpers ──
-  const compressForApi = async (uri: string): Promise<string> => {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 900 } }],
-      { compress: 0.55, format: ImageManipulator.SaveFormat.JPEG, base64: true }
-    );
-    return result.base64 || '';
-  };
-
-  const assessPhoto = async (base64: string, p: Pose): Promise<{ ok: boolean; feedback: string }> => {
-    try {
-      const data = await invokeAnthropicMessages({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 180,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
-            { type: 'text', text: `Body-scan photo quality check. Is this ${p} pose photo usable for body composition analysis? Full body head-to-feet visible, centered, usable lighting, not very blurry, pose matches ${p === 'front' ? 'front-facing' : 'side-facing'}.\nReturn ONLY JSON: {"ok": boolean, "feedback": "short instruction"}` },
-          ],
-        }],
-      });
-      const text = data.content?.[0]?.text || '';
-      const s = text.indexOf('{'); const e = text.lastIndexOf('}');
-      if (s === -1 || e === -1) return { ok: true, feedback: '' };
-      const parsed = JSON.parse(text.slice(s, e + 1));
-      return { ok: parsed.ok !== false, feedback: parsed.feedback || 'Adjust your position.' };
-    } catch { return { ok: true, feedback: '' }; }
-  };
-
-  // ── Reset everything for a fresh scan ──
-  const resetScan = useCallback(() => {
-    setFrontUri(null); setFrontB64(''); setFrontBad(false);
-    setSideUri(null); setSideB64(''); setSideBad(false);
-    setScanResult(null); setImageUnusable(false); setUnusableReason('');
-    setScanning(false);
-  }, []);
-
-  // ── Open camera for a given pose ──
-  const startCamera = useCallback(async (p: Pose) => {
-    const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-    if (!perm?.granted) {
-      Alert.alert('Permission needed', 'Camera access is required for the body scan.');
-      return;
-    }
-    setPose(p);
-    setCameraReady(false);
+  const stopCapture = useCallback(() => {
+    operationRef.current += 1;
+    busyRef.current = false;
+    setCounting(false);
     setCapturing(false);
-    setPhotoAssessing(false);
-    setPhotoFeedback('');
-    setPhotoReady(false);
-    setCaptureAttempts(0);
-    setTimer(12);
-    setScreen('camera');
-  }, [cameraPermission, requestCameraPermission]);
-
-  // ── 12-second countdown with audio cues ──
-  useEffect(() => {
-    if (screen !== 'camera' || !cameraReady || capturing || photoAssessing || photoReady) return;
-
+    setUploadingPose(null);
+    setScanning(false);
     Speech.stop();
-    // Opening instruction
-    Speech.speak(
-      pose === 'front'
-        ? 'Step back until your full body fits the outline.'
-        : 'Turn sideways until your full profile fits the outline.',
-      { rate: 0.92 }
-    );
+  }, []);
+  useFocusEffect(useCallback(() => () => stopCapture(), [stopCapture]));
+  useEffect(() => {
+    let mounted = true;
+    logScreenView('BodyScanScreen');
+    getFitnessProfile().then(value => { if (mounted) setProfile(value); }).catch(() => {});
+    const listener = AppState.addEventListener('change', state => { if (state === 'background') stopCapture(); });
+    return () => { mounted = false; listener.remove(); };
+  }, [stopCapture]);
 
-    setTimer(12);
-    let count = 12;
-
-    const tick = setInterval(() => {
-      count -= 1;
-      setTimer(count);
-
-      // Speak last 3 seconds aloud
-      if (count === 3) Speech.speak('3', { rate: 1.0 });
-      if (count === 2) Speech.speak('2', { rate: 1.0 });
-      if (count === 1) Speech.speak('1', { rate: 1.0 });
-
-      if (count <= 0) {
-        clearInterval(tick);
-        capturePhoto();
-      }
-    }, 1000);
-
-    return () => { clearInterval(tick); Speech.stop(); };
-  }, [screen, cameraReady, pose]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Take the photo ──
-  const capturePhoto = async () => {
-    if (!cameraRef.current || !cameraReady) {
-      setCapturing(false);
-      setTimer(12);
-      return;
-    }
-    try {
-      setCapturing(true);
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
-      if (!photo?.uri) throw new Error('No photo');
-
-      const b64 = await compressForApi(photo.uri);
-
-      setPhotoAssessing(true);
-      setPhotoFeedback('Checking photo quality…');
-      const quality = await assessPhoto(b64, pose);
-      setPhotoAssessing(false);
-
-      if (!quality.ok) {
-        const attempts = captureAttempts + 1;
-        setCaptureAttempts(attempts);
-        setPhotoFeedback(quality.feedback);
-
-        if (attempts >= 3) {
-          // Accept after 3 retries but flag it
-          if (pose === 'front') setFrontBad(true);
-          else setSideBad(true);
-          setPhotoFeedback('');
-        } else {
-          // Auto-retake: reset timer and let useEffect restart countdown
-          setCapturing(false);
-          setPhotoReady(false);
-          setTimer(12);
-          setTimeout(() => setPhotoFeedback(''), 1800);
-          return;
-        }
-      }
-
-      setCapturing(false);
-      setPhotoReady(true);
-      setPhotoFeedback('');
-
-      if (pose === 'front') {
-        setFrontUri(photo.uri);
-        setFrontB64(b64);
-        Speech.stop();
-        Speech.speak('Front view complete! Now turn 90 degrees for your side view.', { rate: 0.92 });
-        // Wait 1.8s so user hears the audio, then flip pose in-place
-        await new Promise(r => setTimeout(r, 1800));
-        setPose('side');
-        setSideBad(false);
-        setPhotoAssessing(false);
-        setPhotoFeedback('');
-        setCapturing(false);
-        setPhotoReady(false);
-        setCaptureAttempts(0);
-        setTimer(12);
-      } else {
-        setSideUri(photo.uri);
-        setSideB64(b64);
-        Speech.stop();
-        Speech.speak('Side view complete!', { rate: 0.92 });
-        await new Promise(r => setTimeout(r, 1200));
-        Speech.stop();
-        setScreen('review');
-      }
-    } catch (err) {
-      console.warn('[BodyScan] Capture failed:', err);
-      Alert.alert('Capture Failed', 'Could not take the photo. Please try again.');
-      setCapturing(false);
-      setPhotoAssessing(false);
-    }
+  const compressForApi = async (uri: string) => {
+    const photo = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1000 } }],
+      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+    if (!photo.base64) throw new Error('Could not prepare the photo.');
+    return photo.base64;
   };
-
-  // ── Gallery picker ──
-  const pickFromGallery = async (p: Pose) => {
-    if (uploadingPose) return;
+  const resetScan = useCallback(() => {
+    stopCapture();
+    setFrontUri(null); setFrontB64(''); setSideUri(null); setSideB64('');
+    setPendingPhoto(null); setPose('front');
+    setScanResult(null); setImageUnusable(false); setUnusableReason('');
+  }, [stopCapture]);
+  const retake = (nextPose: Pose) => {
+    stopCapture(); setPose(nextPose); setPendingPhoto(null);
+    setScanResult(null); setImageUnusable(false); setUnusableReason('');
+    setScreen('start');
+  };
+  const startCamera = async (nextPose: Pose) => {
+    const operation = ++operationRef.current;
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Photo library access is required.'); return; }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'], allowsEditing: false, quality: 0.6, base64: true,
-      });
-      if (result.canceled || !result.assets?.[0]) return;
-
-      const asset = result.assets[0];
-      let b64 = asset.base64 || '';
-      if (b64.includes(',')) b64 = b64.split(',')[1];
-
-      setUploadingPose(p);
-      const quality = await assessPhoto(b64, p);
-      setUploadingPose(null);
-
-      if (!quality.ok) {
-        Alert.alert('Photo Not Usable', `${quality.feedback}\n\nPlease choose another photo.`);
+      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (operation !== operationRef.current) return;
+      if (!permission.granted) {
+        Alert.alert('Camera access needed', 'Allow camera access in Settings, or choose a photo from your library.', [
+          { text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+        ]);
         return;
       }
-
-      if (p === 'front') {
-        setFrontUri(asset.uri); setFrontB64(b64);
-        // Flip to side view
-        setPose('side');
-        setSideBad(false);
-        setPhotoAssessing(false); setPhotoFeedback('');
-        setCapturing(false); setPhotoReady(false);
-        setCaptureAttempts(0); setTimer(12);
-        Speech.speak('Front photo selected. Now take your side view.', { rate: 0.92 });
-      } else {
-        setSideUri(asset.uri); setSideB64(b64);
-        Speech.speak('Side photo selected.', { rate: 0.92 });
-        await new Promise(r => setTimeout(r, 800));
-        Speech.stop();
-        setScreen('review');
-      }
-    } catch (err) {
-      setUploadingPose(null);
-      Alert.alert('Upload Failed', 'Could not process that photo.');
-    }
+      setPose(nextPose); setCameraReady(false); setCounting(false); setTimer(12); setScreen('camera');
+    } catch { Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }
   };
+  const capturePhoto = async () => {
+    if (!cameraRef.current || !cameraReady || busyRef.current) return;
+    busyRef.current = true; setCapturing(true); setCounting(false); Speech.stop();
+    const operation = ++operationRef.current;
+    const capturedPose = pose;
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      if (!photo?.uri) throw new Error('No photo captured.');
+      const b64 = await compressForApi(photo.uri);
+      if (operation !== operationRef.current) return;
+      setPendingPhoto({ uri: photo.uri, b64, pose: capturedPose }); setScreen('photo');
+    } catch {
+      if (operation === operationRef.current) Alert.alert('Could not take photo', 'Your other photo is safe. Please try this view again.');
+    } finally { if (operation === operationRef.current) { busyRef.current = false; setCapturing(false); } }
+  };
+  captureLatest.current = () => { void capturePhoto(); };
+  useEffect(() => {
+    if (screen !== 'camera' || !cameraReady || !counting) return;
+    let remaining = 12;
+    if (sound) Speech.speak(pose === 'front' ? 'Face the camera. Keep your full body in the frame.' : 'Turn to the side. Keep your full body in the frame.', { rate: 0.92 });
+    const interval = setInterval(() => {
+      remaining -= 1; setTimer(remaining);
+      if (sound && remaining > 0 && remaining <= 3) Speech.speak(String(remaining));
+      if (remaining <= 0) { clearInterval(interval); captureLatest.current(); }
+    }, 1000);
+    return () => { clearInterval(interval); Speech.stop(); };
+  }, [screen, cameraReady, counting, pose, sound]);
+
+  const pickFromGallery = async (nextPose: Pose) => {
+    if (busyRef.current) return;
+    busyRef.current = true; setUploadingPose(nextPose);
+    const operation = ++operationRef.current;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+      if (operation !== operationRef.current || result.canceled || !result.assets?.[0]) return;
+      const uri = result.assets[0].uri;
+      const b64 = await compressForApi(uri);
+      if (operation !== operationRef.current) return;
+      setPose(nextPose); setPendingPhoto({ uri, b64, pose: nextPose }); setScreen('photo');
+    } catch { if (operation === operationRef.current) Alert.alert('Could not use photo', 'Please choose another photo or use the camera.'); }
+    finally { if (operation === operationRef.current) { busyRef.current = false; setUploadingPose(null); } }
+  };
+  const usePhoto = () => {
+    if (!pendingPhoto) return;
+    const photo = pendingPhoto;
+    if (photo.pose === 'front') { setFrontUri(photo.uri); setFrontB64(photo.b64); }
+    else { setSideUri(photo.uri); setSideB64(photo.b64); }
+    setPendingPhoto(null);
+    if ((photo.pose === 'front' && sideUri) || (photo.pose === 'side' && frontUri)) setScreen('review');
+    else { setPose(photo.pose === 'front' ? 'side' : 'front'); setScreen('start'); }
+  };
+
+  const progress = () => <View style={styles.progressRow}>
+    {(['front', 'side'] as Pose[]).map((value, index) => <View key={value} style={[styles.progressStep, pose === value && styles.progressSelected]}>
+      <Text style={styles.progressText}>{(value === 'front' ? frontUri : sideUri) ? '✓' : index + 1} · {value === 'front' ? 'Front' : 'Side'}</Text>
+    </View>)}
+  </View>;
+  const renderStart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
+    {progress()}
+    <Text style={styles.reviewTitle}>{pose === 'front' ? 'First, face the camera' : 'Next, turn to the side'}</Text>
+    <Text style={styles.reviewSub}>{pose === 'front' ? 'Two photos. One simple step at a time.' : 'Turn 90° so either side of your body faces the camera.'}</Text>
+    <View style={styles.poseIllustration}><BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color={themeColor(ORANGE)} height={190} /></View>
+    <View style={styles.guideCard}>
+      <Text style={styles.guideLine}>📱 Prop your phone upright at waist height, or ask someone to help.</Text>
+      <Text style={styles.guideLine}>☀️ Use a well-lit space and keep your head and feet visible.</Text>
+      <Text style={styles.guideLine}>{pose === 'front' ? '🧍 Stand naturally with your arms slightly away from your body.' : '↪️ Look straight ahead, relax your shoulders, and keep your arms at your sides.'}</Text>
+      <Text style={styles.guideLine}>👕 Wear fitted clothing that you feel comfortable in.</Text>
+    </View>
+    <TouchableOpacity accessibilityRole="button" disabled={!!uploadingPose} style={styles.analyseBtn} onPress={() => { void startCamera(pose); }}>
+      <Text style={styles.analyseBtnText}>Take {pose === 'front' ? 'Front' : 'Side'} Photo</Text>
+    </TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" disabled={!!uploadingPose} style={styles.secondaryAction} onPress={() => { void pickFromGallery(pose); }}>
+      {uploadingPose ? <ActivityIndicator color={themeColor(ORANGE)} /> : <Text style={styles.secondaryActionText}>Choose a Photo Instead</Text>}
+    </TouchableOpacity>
+    {frontUri && sideUri && <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => setScreen('review')}><Text style={styles.secondaryActionText}>Back to Both Photos</Text></TouchableOpacity>}
+    <Text style={styles.privacyNote}>Photos are sent to our AI service only when you tap Analyze. Photo-based estimates are for trend tracking, not medical measurements.</Text>
+  </ScrollView>;
+
+  const renderCamera = () => <View style={styles.liveCamera}>
+    <CameraView key={facing} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
+      onCameraReady={() => setCameraReady(true)}
+      onMountError={() => { stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} />
+    <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      <View style={styles.liveTopRow}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
+        <Text style={styles.liveTitle}>{pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute countdown' : 'Enable spoken countdown'} disabled={counting} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
+      </View>
+      <View style={styles.liveFrame}>
+        <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color="#FFFFFF" opacity={0.7} height={Math.max(160, Math.min(360, height - insets.top - insets.bottom - 330))} />
+        {counting && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{timer}</Text></View>}
+        {capturing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}
+      </View>
+      <View style={styles.liveInstructions}>
+        <Text style={styles.liveInstructionText}>{pose === 'front' ? 'Face the camera · Head and feet inside the frame' : 'Turn 90° · Show your full side profile'}</Text>
+        <Text style={styles.liveHint}>{counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
+      </View>
+      <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || capturing} style={[styles.livePrimary, (!cameraReady || capturing) && { opacity: 0.55 }]}
+        onPress={() => { if (counting) { setCounting(false); Speech.stop(); } else { setTimer(12); setCounting(true); } }}>
+        <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
+      </TouchableOpacity>
+      <View style={styles.liveBottomRow}>
+        <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || counting || capturing} onPress={() => { void capturePhoto(); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Take Photo Now</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => { setCameraReady(false); setFacing(value => value === 'front' ? 'back' : 'front'); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Flip Camera</Text></TouchableOpacity>
+      </View>
+    </View>
+  </View>;
+
+  const renderPhoto = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
+    {progress()}
+    <Text style={styles.reviewTitle}>Check your {pose} photo</Text>
+    <Text style={styles.reviewSub}>Can you see your full body clearly, from head to feet?</Text>
+    {pendingPhoto && <Image source={{ uri: pendingPhoto.uri }} contentFit="contain" style={[styles.posePreview, { height: Math.min(400, height * 0.43) }]} />}
+    <Text style={styles.guideLine}>{pose === 'front' ? 'Face forward with your body centered.' : 'Make sure your body is turned fully sideways.'} Check for blur and shadows.</Text>
+    <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={usePhoto}><Text style={styles.analyseBtnText}>{pose === 'front' && !sideUri ? 'Use Photo · Next: Side View' : 'Use This Photo'}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => { setPendingPhoto(null); setScreen('start'); }}><Text style={styles.secondaryActionText}>Retake or Choose Another</Text></TouchableOpacity>
+  </ScrollView>;
 
   // ── Run AI analysis ──
   const runAnalysis = async () => {
-    if (!frontB64 || !sideB64) return;
+    if (!frontB64 || !sideB64 || busyRef.current) return;
+    busyRef.current = true;
+    const operation = ++operationRef.current;
     setImageUnusable(false);
     setScanResult(null);
     setScanning(true);
     try {
-      const gender = profile?.gender ?? 'male';
-      const age = profile?.age ?? 30;
-      const weightKg = profile?.weightKg ?? 77;
-      const heightCm = profile?.heightCm ?? 178;
+      const gender = profile?.gender ?? 'not provided';
+      const age = profile?.age ?? 'not provided';
+      const weightKg = profile?.weightKg ?? 'not provided';
+      const heightCm = profile?.heightCm ?? 'not provided';
 
       const content: any[] = [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: frontB64 } },
@@ -351,6 +269,7 @@ Return ONLY this JSON:
       ];
 
       const data = await invokeAnthropicMessages({ model: 'claude-sonnet-4-6', max_tokens: 320, messages: [{ role: 'user', content }] });
+      if (operation !== operationRef.current) return;
       const text = data.content?.[0]?.text || '';
       const s = text.indexOf('{'); let depth = 0, e = -1;
       for (let i = s; i < text.length; i++) {
@@ -365,6 +284,10 @@ Return ONLY this JSON:
         setUnusableReason(parsed.unusableReason || '');
         trackEvent('body_scan_image_unusable', { screen: 'BodyScanScreen', metadata: { reason: parsed.unusableReason } });
         return;
+      }
+
+      if (parsed.imageUsable !== true || !Number.isFinite(Number(parsed.bodyFatPercent)) || Number(parsed.bodyFatPercent) <= 0 || Number(parsed.bodyFatPercent) >= 100) {
+        throw new Error('The analysis did not return a usable estimate. Please try again or retake a photo.');
       }
 
       const bf = Math.round(Number(parsed.bodyFatPercent) || 0);
@@ -392,212 +315,11 @@ Return ONLY this JSON:
       trackEvent('body_scan_completed', { screen: 'BodyScanScreen', metadata: { confidence: result.confidence, gender } });
     } catch (err: any) {
       console.error('[BodyScan] Analysis failed:', err);
-      Alert.alert('Analysis Failed', 'Could not analyse the photos. Please try again.');
+      if (operation === operationRef.current) Alert.alert('Analysis unavailable', err?.message || 'Could not analyze the photos. Please try again.');
     } finally {
-      setScanning(false);
+      if (operation === operationRef.current) { busyRef.current = false; setScanning(false); }
     }
   };
-
-  // ── Render: Start screen ──
-  const renderStart = () => (
-    <ScrollView contentContainerStyle={styles.startScroll} showsVerticalScrollIndicator={false}>
-      <Text style={styles.startTitle}>AI Body Scan</Text>
-      <Text style={styles.startSub}>
-        {'Two photos — front and side.\nWe estimate your body fat % and body type\nusing AI, no equipment needed.'}
-      </Text>
-
-      <View style={styles.startIllustration}>
-        <BodyOutline pose="front" gender={profile?.gender ?? 'male'} color={themeColor(ORANGE)} opacity={0.85} height={220} />
-      </View>
-
-      <View style={styles.startStepList}>
-        {[
-          { n: '1', t: 'Front view', d: '12-second countdown, full body visible' },
-          { n: '2', t: 'Side view',  d: '12-second countdown, turn 90°' },
-          { n: '3', t: 'AI Analysis', d: 'Claude estimates body fat & body type' },
-        ].map(s => (
-          <View key={s.n} style={styles.startStep}>
-            <View style={styles.startStepNum}><Text style={styles.startStepNumTxt}>{s.n}</Text></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.startStepTitle}>{s.t}</Text>
-              <Text style={styles.startStepDesc}>{s.d}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.startPrivacyRow}>
-        <Text style={styles.startPrivacyCheck}>✓</Text>
-        <Text style={styles.startPrivacyText}>Photos stay on your device — never uploaded</Text>
-      </View>
-
-      <TouchableOpacity
-        style={styles.startBtn}
-        activeOpacity={0.85}
-        onPress={() => { resetScan(); startCamera('front'); }}
-      >
-        <Text style={styles.startBtnText}>Start Body Scan</Text>
-      </TouchableOpacity>
-    </ScrollView>
-  );
-
-  // ── Render: Camera screen ──
-  const renderCamera = () => (
-    <View style={styles.cameraWrap}>
-      <CameraView
-        ref={cameraRef}
-        style={StyleSheet.absoluteFill}
-        facing="front"
-        mute
-        onCameraReady={() => setCameraReady(true)}
-      />
-
-      <View style={styles.cameraOverlay}>
-
-        {/* X exit */}
-        <TouchableOpacity
-          style={styles.exitBtn}
-          activeOpacity={0.75}
-          onPress={() => {
-            Speech.stop();
-            setCapturing(false);
-            setPhotoReady(false);
-            setScreen('start');
-          }}
-        >
-          <Text style={styles.exitIcon}>✕</Text>
-        </TouchableOpacity>
-
-        {/* Header */}
-        <View style={styles.camHdr}>
-          <Text style={styles.camHdrTitle}>{pose === 'front' ? 'Front View' : 'Side View'}</Text>
-          <Text style={styles.camHdrSub}>
-            {pose === 'front'
-              ? 'Stand straight, full body visible, good lighting'
-              : 'Turn 90° — show your full profile head-to-toe'}
-          </Text>
-          <View style={styles.camPrivacyRow}>
-            <Text style={styles.camPrivacyCheck}>✓</Text>
-            <Text style={styles.camPrivacyText}>Photos stay on your device</Text>
-          </View>
-        </View>
-
-        {/* Tips + outline */}
-        <View style={styles.tipOutlineRow}>
-
-          {/* Left tips */}
-          <View style={styles.tipCol}>
-            {(pose === 'front' ? [
-              { icon: '🧍', label: 'Stand\nstraight' },
-              { icon: '☀️', label: 'Good\nlighting' },
-              { icon: '👣', label: 'Feet\nshouldr\nwidth' },
-            ] : [
-              { icon: '↩️', label: 'Turn\n90°' },
-              { icon: '☀️', label: 'Good\nlighting' },
-              { icon: '👤', label: 'Full\nprofile' },
-            ]).map(t => (
-              <View key={t.label} style={styles.tipItem}>
-                <View style={styles.tipCircle}><Text style={styles.tipIcon}>{t.icon}</Text></View>
-                <Text style={styles.tipLabel}>{t.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Outline center */}
-          <View style={styles.outlineCenter}>
-            {/* Alignment frame — shows users exactly where to position their body */}
-            <View style={styles.bodyFrame}>
-              <View style={[styles.bodyCorner, { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 10 }]} />
-              <View style={[styles.bodyCorner, { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 10 }]} />
-              <View style={[styles.bodyCorner, { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 10 }]} />
-              <View style={[styles.bodyCorner, { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 10 }]} />
-
-              {!photoReady && (
-                <BodyOutline pose={pose} gender={profile?.gender ?? 'male'} color={themeColor(ORANGE)} opacity={0.9} height={460} />
-              )}
-
-              {/* Captured badge — inside the frame */}
-              {photoReady && (
-                <View style={styles.capturedBadge}>
-                  <Text style={styles.capturedIcon}>✓</Text>
-                  <Text style={styles.capturedText}>
-                    {pose === 'front' ? 'Front view complete!' : 'Side view complete!'}
-                  </Text>
-                  {pose === 'front' && <Text style={styles.capturedSub}>Preparing side view…</Text>}
-                </View>
-              )}
-
-              {/* Capturing / assessing spinner */}
-              {(capturing || photoAssessing) && !photoReady && (
-                <View style={styles.spinnerWrap}>
-                  <ActivityIndicator color={themeColor(ORANGE)} size="large" />
-                  <Text style={styles.spinnerText}>{photoAssessing ? 'Checking photo…' : 'Capturing…'}</Text>
-                  {!!photoFeedback && captureAttempts < 3 && (
-                    <Text style={styles.retakeHint}>Retaking… {photoFeedback}</Text>
-                  )}
-                </View>
-              )}
-
-              {/* Countdown badge — at the bottom of the alignment frame */}
-              {!photoReady && !capturing && !photoAssessing && (
-                <View style={styles.timerBadge}>
-                  <Text style={[styles.timerNum, timer <= 3 && { color: themeColor('#FFD60A') }]}>{timer}</Text>
-                  <Text style={styles.timerSec}>sec</Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          {/* Right tips */}
-          <View style={styles.tipCol}>
-            {(pose === 'front' ? [
-              { icon: '👁️', label: 'Look\nstraight' },
-              { icon: '👕', label: 'Shirt\noff' },
-              { icon: '⛶', label: 'Full body\nin frame' },
-            ] : [
-              { icon: '👁️', label: 'Head\nstraight' },
-              { icon: '👕', label: 'Shirt\noff' },
-              { icon: '⛶', label: 'Head to\ntoe visible' },
-            ]).map(t => (
-              <View key={t.label} style={styles.tipItem}>
-                <View style={styles.tipCircle}><Text style={styles.tipIcon}>{t.icon}</Text></View>
-                <Text style={styles.tipLabel}>{t.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Bottom bar: Gallery | Capture */}
-        <View style={styles.bottomBar}>
-          <TouchableOpacity
-            style={styles.galleryBtn}
-            onPress={() => pickFromGallery(pose)}
-            activeOpacity={0.75}
-            disabled={!!(capturing || photoAssessing || uploadingPose)}
-          >
-            <View style={styles.galleryCircle}>
-              {uploadingPose === pose
-                ? <ActivityIndicator color={themeColor("#FFF")} size="small" />
-                : <Text style={styles.galleryIcon}>🖼️</Text>}
-            </View>
-            <Text style={styles.galleryLabel}>Gallery</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.captureBtn, (capturing || photoAssessing || photoReady) && { opacity: 0.4 }]}
-            onPress={capturePhoto}
-            activeOpacity={0.8}
-            disabled={!!(capturing || photoAssessing || photoReady)}
-          >
-            <View style={styles.captureBtnInner} />
-          </TouchableOpacity>
-
-          {/* Spacer */}
-          <View style={{ width: 64 }} />
-        </View>
-      </View>
-    </View>
-  );
 
   // ── Render: Review screen ──
   const renderReview = () => (
@@ -611,30 +333,20 @@ Return ONLY this JSON:
       {/* Photo pair */}
       <View style={styles.photoRow}>
         <View style={styles.photoCard}>
-          <Text style={styles.photoLabel}>Front View</Text>
+          <Text style={styles.photoLabel}>1 · Front view</Text>
+          {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>}
           {frontUri
-            ? <Image source={{ uri: frontUri }} style={styles.photo} contentFit="cover" />
+            ? <Image source={{ uri: frontUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
         <View style={styles.photoCard}>
-          <Text style={styles.photoLabel}>Side View</Text>
+          <Text style={styles.photoLabel}>2 · Side view</Text>
+          {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('side')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake side</Text></TouchableOpacity>}
           {sideUri
-            ? <Image source={{ uri: sideUri }} style={styles.photo} contentFit="cover" />
+            ? <Image source={{ uri: sideUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
       </View>
-
-      {/* Quality warning */}
-      {(frontBad || sideBad) && !scanning && !scanResult && !imageUnusable && (
-        <View style={styles.warnBox}>
-          <Text style={styles.warnIcon}>⚠️</Text>
-          <Text style={styles.warnTitle}>Photos May Be Unclear</Text>
-          <Text style={styles.warnMsg}>
-            {frontBad && sideBad ? 'Both photos are unclear.' : frontBad ? 'Your front photo is unclear.' : 'Your side photo is unclear.'}
-            {' '}Try in better lighting with your full body visible.
-          </Text>
-        </View>
-      )}
 
       {/* Post-analysis: AI flagged as unusable */}
       {imageUnusable && !scanning && (
@@ -655,10 +367,11 @@ Return ONLY this JSON:
         </View>
       )}
 
+      {!scanResult && <Text style={styles.privacyNote}>When you tap Analyze, both photos are sent to our AI service to produce an estimate. This is not a medical measurement.</Text>}
       {/* Analyse button */}
       {!imageUnusable && !scanning && !scanResult && (
         <TouchableOpacity style={styles.analyseBtn} onPress={runAnalysis} activeOpacity={0.85}>
-          <Text style={styles.analyseBtnText}>Analyse Body Scan</Text>
+          <Text style={styles.analyseBtnText}>Analyze Both Photos</Text>
         </TouchableOpacity>
       )}
 
@@ -707,7 +420,7 @@ Return ONLY this JSON:
           <TouchableOpacity
             style={{ marginTop: 12, alignSelf: 'center' }}
             activeOpacity={0.7}
-            onPress={() => { resetScan(); startCamera('front'); }}
+            onPress={() => { resetScan(); setScreen('start'); }}
           >
             <Text style={styles.rescanLink}>Scan Again</Text>
           </TouchableOpacity>
@@ -721,39 +434,59 @@ Return ONLY this JSON:
           activeOpacity={0.7}
           onPress={() => { resetScan(); setScreen('start'); }}
         >
-          <Text style={styles.retakeLink}>← Retake Photos</Text>
+          <Text style={styles.retakeLink}>Start Over with Both Photos</Text>
         </TouchableOpacity>
       )}
     </ScrollView>
   );
 
-  // ── Root render ──
-  return (
-    <PremiumScreen>
-      {/* Header bar (shown on start + review) */}
-      {screen !== 'camera' && (
-        <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => { Speech.stop(); router.back(); }}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            activeOpacity={0.75}
-          >
-            <Text style={styles.back}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>AI Body Scan</Text>
-          <HomeButton />
-        </View>
-      )}
 
-      {screen === 'start'  && renderStart()}
-      {screen === 'camera' && renderCamera()}
-      {screen === 'review' && renderReview()}
-    </PremiumScreen>
-  );
+  return <PremiumScreen>
+    {screen !== 'camera' && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
+        if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }
+        else if (screen === 'review' && !scanning) { setPose('front'); setScreen('start'); }
+        else { stopCapture(); router.back(); }
+      }}><Text style={styles.back}>←</Text></TouchableOpacity>
+      <Text style={styles.headerTitle}>AI Body Scan</Text><HomeButton />
+    </View>}
+    {screen === 'start' && renderStart()}
+    {screen === 'camera' && renderCamera()}
+    {screen === 'photo' && renderPhoto()}
+    {screen === 'review' && renderReview()}
+  </PremiumScreen>;
 }
-
 const styles = StyleSheet.create({
+  guideScroll: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  progressRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
+  progressStep: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
+  progressSelected: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.15)' },
+  progressText: { color: '#F8F1E8', fontSize: 14, fontWeight: '800' },
+  poseIllustration: { alignItems: 'center', padding: 16, borderRadius: 20, backgroundColor: SURFACE },
+  guideCard: { padding: 16, gap: 12, backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: BORDER },
+  guideLine: { color: '#F8F1E8', fontSize: 14, lineHeight: 21 },
+  privacyNote: { color: '#D8C8B8', fontSize: 12, lineHeight: 18, textAlign: 'center', marginBottom: 12 },
+  secondaryAction: { minHeight: 48, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
+  secondaryActionText: { color: '#F8F1E8', fontSize: 15, fontWeight: '700' },
+  retakeButton: { paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: BORDER },
+  retakeButtonText: { color: ORANGE, fontSize: 13, fontWeight: '700' },
+  posePreview: { width: '100%', borderRadius: 20, backgroundColor: SURFACE },
+  liveCamera: { flex: 1, backgroundColor: '#000000' },
+  liveOverlay: { flex: 1, paddingHorizontal: 16, backgroundColor: 'rgba(0,0,0,0.18)' },
+  liveTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  liveIconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
+  liveTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', backgroundColor: 'rgba(0,0,0,0.65)', padding: 10, borderRadius: 12, flexShrink: 1 },
+  liveFrame: { flex: 1, alignItems: 'center', justifyContent: 'center', marginVertical: 12, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 20 },
+  countdownBubble: { position: 'absolute', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
+  countdownNumber: { color: '#FFFFFF', fontSize: 48, fontWeight: '900' },
+  liveInstructions: { backgroundColor: 'rgba(0,0,0,0.75)', padding: 12, borderRadius: 14, marginBottom: 12, gap: 4 },
+  liveInstructionText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, fontWeight: '800', textAlign: 'center' },
+  liveHint: { color: '#FFFFFF', fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  livePrimary: { padding: 16, minHeight: 52, backgroundColor: ORANGE, borderRadius: 16, alignItems: 'center' },
+  livePrimaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  liveBottomRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
+  liveSecondary: { flex: 1, padding: 12, minHeight: 44, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 12, alignItems: 'center' },
+  liveSecondaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   // ── Header ──
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
