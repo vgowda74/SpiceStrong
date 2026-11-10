@@ -646,7 +646,7 @@ export default function AddRecipeScreen() {
           {currentStep === 'ingredients' && (
             <>
               <Text style={styles.sectionTitle}>Ingredients</Text>
-              <ServingSelector value={recipeServings} onChange={changeServings} label="Recipe makes" />
+              <ServingSelector value={recipeServings} onChange={changeServings} label="Serving Size" />
 
               {currentIngredients.map((ing, i) => (
                 <View key={i} style={styles.ingredientRow}>
@@ -1276,3 +1276,4 @@ const lightStyles = StyleSheet.create({
   backBtn: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF', shadowOpacity: 0.06 },
   progressDot: { backgroundColor: '#F3F6FA', borderColor: '#CCD7E5' },
 });
+

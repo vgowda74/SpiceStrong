@@ -130,7 +130,7 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.body, { color: color.secondary }]}>{draft.recipe.description}</Text>
           <Text selectable style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel} · {draft.recipe.sourceUrl}</Text>
           <Text style={[styles.body, { color: color.text }]}>{stats && draft.recipe.aiNutrition ? `${stats.calories} kcal · ${stats.proteinG}g protein · ${stats.carbsG}g carbs · ${stats.fatG}g fat per serving` : 'Nutrition could not be verified.'}</Text>
-          <ServingSelector value={previewServings} onChange={setPreviewServings} label="Prepare" />
+          <ServingSelector value={previewServings} onChange={setPreviewServings} label="Serving Size" />
           <Text style={[styles.label, { color: color.text }]}>Ingredients</Text>
           {recipeIngredients(draft.recipe, previewServings).map((item, i) => <Text key={i} style={[styles.body, { color: color.text }]}>• {item.quantity} {item.name}</Text>)}
           <Text style={[styles.label, { color: color.text }]}>Cooking steps</Text>
@@ -170,4 +170,5 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   modal: { maxHeight: '85%', borderRadius: 24, padding: 20 }, decisionContent: { gap: 12, paddingBottom: 20 },
 });
+
 

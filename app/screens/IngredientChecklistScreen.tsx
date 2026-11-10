@@ -466,7 +466,7 @@ export default function IngredientChecklistScreen() {
       {/* Controls section — full width */}
       <View style={styles.controlsSection}>
         {/* Serving selector */}
-        <ServingSelector value={servings} onChange={count => { setServings(count); setChecked({}); }} label="Prepare" />
+        <ServingSelector value={servings} onChange={count => { setServings(count); setChecked({}); }} label="Serving Size" />
 
         {/* Progress */}
         <View style={styles.progressRow}>
@@ -1447,4 +1447,5 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
 

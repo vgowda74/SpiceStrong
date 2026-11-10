@@ -240,7 +240,7 @@ export default function RecipeOverviewScreen() {
             ) : null}
 
             {/* Serving choices and optional preparation checklist */}
-            <ServingSelector value={servings} onChange={setServings} label="Prepare" />
+            <ServingSelector value={servings} onChange={setServings} label="Serving Size" />
             {ingredients.length > 0 && (
               <View style={styles.ingredientSection}>
                 <Text style={styles.sectionTitle}>Ingredients · {gatheredCount}/{ingredients.length} ready</Text>
@@ -541,3 +541,4 @@ const lightStyles = StyleSheet.create({
   backButton: { backgroundColor: '#F3F6FA', borderColor: '#DCE4EF' },
   startButton: { backgroundColor: '#1664D9', shadowColor: '#1664D9', shadowOpacity: 0.16 },
 });
+

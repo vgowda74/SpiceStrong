@@ -169,7 +169,7 @@ const handleSave = async () => {
 
       {/* Ingredients */}
       <Text style={styles.sectionTitle}>Ingredients</Text>
-      <ServingSelector value={recipeServings} onChange={changeServings} label="Recipe makes" />
+      <ServingSelector value={recipeServings} onChange={changeServings} label="Serving Size" />
       {currentIngredients.length === 0 ? (
         <TouchableOpacity style={styles.addBtn} onPress={addIngredient}>
           <Text style={styles.addBtnText}>+ Add first ingredient</Text>
@@ -290,3 +290,4 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+

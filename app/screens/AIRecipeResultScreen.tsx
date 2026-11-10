@@ -113,7 +113,7 @@ export default function AIRecipeResultScreen() {
             <Text style={styles.recipeName}>{recipe.name}</Text>
             <RecipeNutritionRecovery recipe={recipe} onUpdated={setRecipe} />
 
-            <ServingSelector value={servings} onChange={setServings} label="Prepare" />
+            <ServingSelector value={servings} onChange={setServings} label="Serving Size" />
             <Text style={styles.statText}>Nutrition per serving</Text>
             {/* Stats row */}
             <View style={styles.statsRow}>
@@ -571,4 +571,5 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
 

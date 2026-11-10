@@ -1163,7 +1163,7 @@ export default function RecipeListScreen() {
                 })}
               </View>
 
-              <ServingSelector value={mpServings} onChange={setMpServings} label="Servings to log" disabled={mpAdding} />
+              <ServingSelector value={mpServings} onChange={setMpServings} label="Serving Size" disabled={mpAdding} />
               {mealPlanRecipe && <Text style={styles.mpSlotLabel}>
                 Per serving: {getCompletionStats(mealPlanRecipe).calories} kcal · {getCompletionStats(mealPlanRecipe).proteinG}g protein
                 {'\n'}Logging: {macrosForServings(getCompletionStats(mealPlanRecipe), mpServings).calories} kcal for {mpServings} serving{mpServings === 1 ? '' : 's'}
@@ -1746,4 +1746,5 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
 
