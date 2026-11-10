@@ -204,6 +204,12 @@ export default function ScanLabelScreen() {
   };
 
   const analyzeLabelImage = async (uri: string) => {
+    let extractedLabel = false;
+    setLabelData(null);
+    setHealthScore(null);
+    setDietaryViolations([]);
+    setDailyPct(null);
+    setAiSummary('');
     setScanning(true);
     setError(null);
     setBarcodeLookupError(null);
@@ -211,15 +217,16 @@ export default function ScanLabelScreen() {
       // Compress image
       const manipulated = await manipulateAsync(
         uri,
-        [{ resize: { width: 1024 } }],
-        { compress: 0.5, format: SaveFormat.JPEG, base64: true },
+        [{ resize: { width: 1600 } }],
+        { compress: 0.85, format: SaveFormat.JPEG, base64: true },
       );
-      const b64 = manipulated.base64 || '';
+      const b64 = manipulated.base64;
+      if (!b64) throw new Error('IMAGE_PREPARATION_FAILED');
 
       // Step 1: Extract label data
       const data = await invokeAnthropicMessages({
         model: ANTHROPIC_MODEL,
-        max_tokens: 1500,
+        max_tokens: 3000,
         system: `You are a nutrition label reader. Extract ALL information from this nutrition facts label photo.
 
 Return ONLY this JSON:
@@ -268,20 +275,31 @@ Rules:
           ],
         }],
       });
-      const text = data.content?.[0]?.text || '';
-      const start = text.indexOf('{');
-      let depth = 0, end = -1;
-      for (let i = start; i < text.length; i++) {
-        if (text[i] === '{') depth++;
-        if (text[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
-      }
-      if (end === -1) throw new Error('Could not parse label');
-      const parsed = JSON.parse(text.slice(start, end));
+      const text = (Array.isArray(data.content) ? data.content : [])
+        .filter((block: any) => block.type === 'text' && typeof block.text === 'string')
+        .map((block: any) => block.text).join('\n').trim();
+      if (data.stop_reason === 'max_tokens') throw new Error('LABEL_RESPONSE_INCOMPLETE');
+      const jsonStart = text.indexOf('{');
+      const jsonEnd = text.lastIndexOf('}');
+      if (jsonStart < 0 || jsonEnd < jsonStart) throw new Error('LABEL_RESPONSE_INVALID');
+      let parsed: any;
+      try { parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1)); }
+      catch { throw new Error('LABEL_RESPONSE_INVALID'); }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('LABEL_RESPONSE_INVALID');
+      const stringList = (value: unknown): string[] => Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === 'string')
+        : typeof value === 'string' ? value.split(/[,;]/).map(item => item.trim()).filter(Boolean) : [];
 
       if (!parsed.identified) {
         setError('This doesn\'t look like a nutrition label. Try a clearer photo of the Nutrition Facts panel.');
         setScanning(false);
         return;
+      }
+
+      if (['calories', 'proteinG', 'carbsG', 'fatG'].some(key =>
+        parsed[key] == null || parsed[key] === '' || !Number.isFinite(Number(parsed[key])) || Number(parsed[key]) < 0
+      )) {
+        throw new Error('LABEL_RESPONSE_INCOMPLETE');
       }
 
       const label: LabelData = {
@@ -298,14 +316,14 @@ Rules:
         addedSugarG: Number(parsed.addedSugarG) || 0,
         sodiumMg: Number(parsed.sodiumMg) || 0,
         cholesterolMg: Number(parsed.cholesterolMg) || 0,
-        ingredients: parsed.ingredients || [],
-        additives: parsed.additives || [],
-        allergens: parsed.allergens || [],
+        ingredients: stringList(parsed.ingredients),
+        additives: stringList(parsed.additives),
+        allergens: stringList(parsed.allergens),
         dietType: normalizeDietType(parsed.dietType),
         dietReason: typeof parsed.dietReason === 'string' ? parsed.dietReason : '',
       };
       setLabelData(label);
-      recordUsage('scan');
+      void recordUsage('scan').catch(err => console.warn('[ScanLabel] Usage recording failed', err));
       trackEvent('scan_label', {
         screen: 'ScanLabelScreen',
         metadata: { method: 'photo', dietType: label.dietType },
@@ -314,14 +332,15 @@ Rules:
       // Step 2: Calculate health score
       const score = calculateHealthScore(label);
       setHealthScore(score);
+      extractedLabel = true;
 
       // Step 3: Check dietary restrictions
-      const dietary = await getDietaryRestrictions();
-      const violations = checkDietaryViolations(label, dietary);
+      const dietary = await getDietaryRestrictions().catch(() => null);
+      const violations = dietary ? checkDietaryViolations(label, dietary) : [];
       setDietaryViolations(violations);
 
       // Step 4: Calculate % of daily targets
-      const targets = await getSavedMacroTargets();
+      const targets = await getSavedMacroTargets().catch(() => null);
       if (targets) {
         setDailyPct({
           calories: Math.round((label.calories / targets.calories) * 100),
@@ -349,11 +368,17 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
     } catch (err: any) {
       console.error('[SpiceStrong] Label scan failed:', err);
       const msg = err?.message || '';
-      setError(
-        msg.includes('502') || msg.includes('503') || msg.includes('529')
-          ? 'Server is busy — please try again in a moment.'
-          : 'Could not read the label. Try a clearer photo.'
-      );
+      if (extractedLabel) {
+        setAiSummary('Your label was read successfully. The additional health assessment is temporarily unavailable.');
+      } else if (/IMAGE_PREPARATION_FAILED/.test(msg)) {
+        setError('Could not prepare this photo. Please take another photo or choose one from your gallery.');
+      } else if (/LABEL_RESPONSE_|JSON/i.test(msg)) {
+        setError('The scan returned an incomplete result. Try the same photo again, or take a closer photo of the Nutrition Facts panel.');
+      } else if (/network|fetch|timeout|connection/i.test(msg)) {
+        setError('Could not connect to the scanning service. Check your internet connection and try again.');
+      } else {
+        setError('The scanning service is temporarily unavailable. Please try again shortly.');
+      }
     } finally {
       setScanning(false);
     }
@@ -854,7 +879,13 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
         {/* Error */}
         {error && (
           <View style={styles.errorWrap}>
+            {imageUri && <Image source={{ uri: imageUri }} style={styles.imagePreview} contentFit="contain" />}
             <Text style={styles.errorText}>{error}</Text>
+            {imageUri && (
+              <TouchableOpacity style={styles.retryBtn} onPress={() => analyzeLabelImage(imageUri)}>
+                <Text style={styles.retryBtnText}>Retry This Photo</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={styles.retryBtn} onPress={() => { setImageUri(null); setError(null); }}>
               <Text style={styles.retryBtnText}>Try Again</Text>
             </TouchableOpacity>
