@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
@@ -59,7 +59,7 @@ function quantityAmount(v: string): number | null {
 
 export default function EditIngredientScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, ['doneBtnText']);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -220,7 +220,7 @@ export default function EditIngredientScreen() {
         <Text style={styles.fieldLabel}>Calories</Text>
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
-            <Ionicons name="flame" size={22} color={themeColor("#FFFFFF")} />
+            <Ionicons name="flame" size={22} color="#FFFFFF" />
           </View>
           <TextInput
             ref={calRef}
@@ -271,7 +271,7 @@ export default function EditIngredientScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={styles.doneBtn} onPress={handleSave} disabled={saving} activeOpacity={0.86}>
-          {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Done</Text>}
+          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Done</Text>}
         </TouchableOpacity>
       </View>
     </PremiumScreen>
@@ -285,13 +285,25 @@ const MacroTile = React.forwardRef<TextInput, {
   value: string;
   onChangeText: (v: string) => void;
   onSubmitEditing?: () => void;
-}>(({ icon, label, color, value, onChangeText, onSubmitEditing }, ref) => (
+}>(({ icon, label, color, value, onChangeText, onSubmitEditing }, ref) => {
+  const { theme } = useAppTheme();
+  const themedStyles = useThemedStyles(baseStyles);
+  const light = theme === 'performance';
+  const styles = light ? {
+    ...themedStyles,
+    macroTile: { ...themedStyles.macroTile, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    macroLabel: { ...themedStyles.macroLabel, color: '#46566B' },
+    macroInput: { ...themedStyles.macroInput, color: '#172334' },
+    macroUnit: { ...themedStyles.macroUnit, color: '#46566B' },
+  } : themedStyles;
+  return (
   <View style={styles.macroTile}>
     <Ionicons name={icon} size={18} color={color} />
     <Text style={styles.macroLabel}>{label}</Text>
     <View style={styles.macroInputRow}>
       <TextInput
         ref={ref}
+        accessibilityLabel={`${label} in grams`}
         style={styles.macroInput}
         value={value}
         onChangeText={onChangeText}
@@ -300,12 +312,14 @@ const MacroTile = React.forwardRef<TextInput, {
         returnKeyType="next"
         onSubmitEditing={onSubmitEditing}
         placeholder="0"
-        placeholderTextColor="rgba(248,241,232,0.28)"
+        placeholderTextColor={light ? '#64748B' : 'rgba(248,241,232,0.50)'}
+        selectionColor={light ? '#1664D9' : '#E8A87C'}
       />
       <Text style={styles.macroUnit}>g</Text>
     </View>
   </View>
-));
+  );
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
