@@ -13,8 +13,8 @@ struct WidgetBrand: View {
   @ViewBuilder
   private var logo: some View {
     if #available(iOS 18.0, *) {
-      brandImage.widgetAccentedRenderingMode(.fullColor)
-        .resizable().scaledToFit()
+      brandImage.resizable().widgetAccentedRenderingMode(.fullColor)
+        .scaledToFit()
     } else {
       brandImage.resizable().scaledToFit()
     }
