@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { saveRecipe, getRecipes, getCompletionStats, type SavedRecipe, type QuantityTier, type IngredientsByTier } from '../../src/store/recipes';
 import { ServingSelector } from '@/components/ServingSelector';
+import { ManualNutritionFields, emptyNutritionFields, nutritionFieldsFrom, readManualNutrition } from '@/components/ManualNutritionFields';
 import { calculateManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 
@@ -31,6 +32,8 @@ export default function CustomRecipeScreen() {
   const [ingredientsByTier, setIngredientsByTier] = useState<IngredientsByTier>(defaultIngredientsByTier);
   const selectedTier: QuantityTier = '2-3 servings';
   const [recipeServings, setRecipeServings] = useState(1);
+  const [manualNutritionEnabled, setManualNutritionEnabled] = useState(false);
+  const [manualNutritionFields, setManualNutritionFields] = useState(emptyNutritionFields);
   const [steps, setSteps] = useState([{ title: '', description: '' }]);
   const [chefTip, setChefTip] = useState('');
   const [existingId, setExistingId] = useState<string | null>(null);
@@ -47,6 +50,10 @@ export default function CustomRecipeScreen() {
       const recipe = all.find((r) => r.id === recipeIdStr);
       if (recipe) {
         setOriginalRecipe(recipe);
+        if (recipe.manualNutritionPerServing) {
+          setManualNutritionEnabled(true);
+          setManualNutritionFields(nutritionFieldsFrom(recipe.manualNutritionPerServing));
+        }
         setRecipeName(recipe.name);
         setIngredientsByTier({
           '2-3 servings': recipeIngredients(recipe, 1),
@@ -105,6 +112,9 @@ const handleSave = async () => {
       return;
     }
 
+    let manualNutrition;
+    try { manualNutrition = readManualNutrition(manualNutritionEnabled, manualNutritionFields); }
+    catch (error) { Alert.alert('Check nutrition', error instanceof Error ? error.message : 'Check your per-serving values.'); return; }
     savingRef.current = true; setSaving(true);
     try {
     const isUpdate = !!existingId;
@@ -118,6 +128,7 @@ const handleSave = async () => {
       proteinEmoji: proteinEmoji as string,
       ingredients: { ...ingredientsByTier, '4-6 servings': ingredientsByTier['2-3 servings'].map(item => ({ ...item, quantity: scaleIngredientQuantity(item.quantity, 2) })) },
       servingBasis: { ingredients: recipeServings, nutrition: recipeServings },
+      manualNutritionPerServing: manualNutrition,
       aiNutrition: nutrition ? { calories: nutrition.calories * recipeServings, proteinG: nutrition.proteinG * recipeServings, carbsG: nutrition.carbsG * recipeServings, fatG: nutrition.fatG * recipeServings, fiberG: nutrition.fiberG * recipeServings, sugarG: nutrition.sugarG * recipeServings, sodiumMg: nutrition.sodiumMg * recipeServings } : undefined,
       steps,
       chefTip,
@@ -228,6 +239,7 @@ const handleSave = async () => {
         numberOfLines={3}
       />
 
+      <ManualNutritionFields enabled={manualNutritionEnabled} onEnabledChange={setManualNutritionEnabled} value={manualNutritionFields} onChange={setManualNutritionFields} disabled={saving} />
       <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
         <Text style={styles.saveBtnText}>{saving ? 'Calculating nutrition & saving…' : 'Save Recipe'}</Text>
       </TouchableOpacity>

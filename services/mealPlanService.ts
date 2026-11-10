@@ -184,7 +184,7 @@ export async function addToMealPlan(
     if (!sourceRecipe) return { success: false, error: 'Could not load nutrition for this recipe. Please try again.' };
     const count = servingCount(recipe.loggedServings);
     const perServing = getCompletionStats(sourceRecipe);
-    if (perServing.calories <= 0 || perServing.proteinG + perServing.carbsG + perServing.fatG <= 0) {
+    if (perServing.calories <= 0 || (!sourceRecipe.manualNutritionPerServing && perServing.proteinG + perServing.carbsG + perServing.fatG <= 0)) {
       return { success: false, error: 'Open this recipe and calculate its nutrition before adding it to Cal Tracker.' };
     }
     newEntry.loggedServings = count;

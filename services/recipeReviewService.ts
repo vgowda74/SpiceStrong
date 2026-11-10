@@ -568,7 +568,7 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
     if (reviewResult.approved) {
       // Step 5a: Get nutrition from Edamam
       const ingredients = recipe.ingredients['2-3 servings'];
-      if (ingredients?.length > 0) {
+      if (ingredients?.length > 0 && !recipe.manualNutritionPerServing) {
         const nutrition = await analyzeNutrition(ingredients, ingredientBasis(recipe));
         if (nutrition) {
           recipe.aiNutrition = nutrition;

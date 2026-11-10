@@ -9,6 +9,7 @@ export function nutritionIngredientKey(recipe: SavedRecipe): string {
   return JSON.stringify([ingredientBasis(recipe), recipeIngredients(recipe, ingredientBasis(recipe))]);
 }
 export function needsRecipeNutrition(recipe: SavedRecipe): boolean {
+  if (recipe.manualNutritionPerServing) return false;
   const stats = getCompletionStats(recipe);
   return !(stats.calories > 0 && stats.proteinG + stats.carbsG + stats.fatG > 0);
 }
@@ -42,6 +43,13 @@ If any food or amount cannot be interpreted, list it in unresolvedIngredients. D
 /** Save can still succeed offline; missing nutrition is explicit and retryable. */
 export async function calculateManualRecipeNutrition(recipe: SavedRecipe): Promise<SavedRecipe> {
   const key = nutritionIngredientKey(recipe);
+  if (recipe.manualNutritionPerServing) {
+    const manual = recipe.manualNutritionPerServing;
+    const basis = ingredientBasis(recipe);
+    return { ...recipe, aiNutrition: { calories: manual.calories * basis, proteinG: manual.proteinG * basis, carbsG: manual.carbsG * basis, fatG: manual.fatG * basis, fiberG: 0, sugarG: 0, sodiumMg: 0 },
+      servingBasis: { ingredients: basis, nutrition: basis }, pipelineCalories: undefined, pipelineProteinG: undefined, pipelineCarbsG: undefined, pipelineFatG: undefined,
+      ...{ nutrition: undefined }, nutritionCalculation: { key, status: 'ready', updatedAt: Date.now() } };
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const batch = await Promise.race([
@@ -67,6 +75,7 @@ export function repairManualRecipeNutrition(recipe: SavedRecipe): Promise<SavedR
   const operation = (async () => {
     const result = await calculateManualRecipeNutrition(recipe);
     const latest = (await getRecipes()).find(item => item.id === recipe.id);
+    if (latest?.manualNutritionPerServing) return latest;
     // Do not resurrect deleted recipes or overwrite changes made during calculation.
     if (!latest || nutritionIngredientKey(latest) !== nutritionIngredientKey(recipe)) return latest ?? recipe;
     const merged = { ...latest, aiNutrition: result.aiNutrition, servingBasis: result.servingBasis,

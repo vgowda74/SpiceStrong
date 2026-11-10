@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { type QuantityTier, type IngredientsByTier, type CookingStep, type SavedRecipe, saveRecipe, getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateManualRecipeNutrition, nutritionIngredientKey } from '@/services/manualRecipeNutritionService';
 import { ServingSelector } from '@/components/ServingSelector';
+import { ManualNutritionFields, emptyNutritionFields, nutritionFieldsFrom, readManualNutrition } from '@/components/ManualNutritionFields';
 import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 import { saveAIRecipe, uploadRecipeHeroImage, uploadStepImage, updateRecipeStatus } from '../../services/recipeService';
 import { generateAllRecipeImages, saveRecipeImages, loadRecipeImages } from '../../services/imageGenerationService';
@@ -135,6 +136,8 @@ export default function AddRecipeScreen() {
   const [ingredientsByTier, setIngredientsByTier] = useState<IngredientsByTier>(defaultIngredientsByTier);
   const selectedTier: QuantityTier = '2-3 servings';
   const [recipeServings, setRecipeServings] = useState(1);
+  const [manualNutritionEnabled, setManualNutritionEnabled] = useState(false);
+  const [manualNutritionFields, setManualNutritionFields] = useState(emptyNutritionFields);
 
   // Step 3: Cooking Steps
   const [steps, setSteps] = useState<(CookingStep & { photoUri?: string })[]>([
@@ -175,6 +178,10 @@ export default function AddRecipeScreen() {
       setDifficulty(existing.difficulty || null);
       setCookTime(existing.timeMinutes ? `${existing.timeMinutes} min` : '');
       setCuisine(existing.cuisine || null);
+      if (existing.manualNutritionPerServing) {
+        setManualNutritionEnabled(true);
+        setManualNutritionFields(nutritionFieldsFrom(existing.manualNutritionPerServing));
+      }
 
       // Populate ingredients
       if (existing.ingredients) {
@@ -332,6 +339,9 @@ export default function AddRecipeScreen() {
 
   // --- Submit ---
   const handleSubmit = async (publish: boolean = false) => {
+    let manualNutrition;
+    try { manualNutrition = readManualNutrition(manualNutritionEnabled, manualNutritionFields); }
+    catch (error) { Alert.alert('Check nutrition', error instanceof Error ? error.message : 'Check your per-serving values.'); return; }
     setSubmitting(true);
     try {
       const recipeId = isCopyAsNew ? (params.copyId || `copy-${Date.now()}`) : isEditing ? params.editRecipeId! : `user-${Date.now()}`;
@@ -361,6 +371,7 @@ export default function AddRecipeScreen() {
         status: 'ready' as const,
         source: 'user' as const,
         aiNutrition: extractedNutrition || undefined,
+        manualNutritionPerServing: manualNutrition,
       };
 
       // Nutrition is independent of image generation and community approval.
@@ -860,6 +871,7 @@ export default function AddRecipeScreen() {
                 ))}
               </View>
 
+              <ManualNutritionFields enabled={manualNutritionEnabled} onEnabledChange={setManualNutritionEnabled} value={manualNutritionFields} onChange={setManualNutritionFields} disabled={submitting} />
               {/* Info note */}
               <View style={styles.disclaimer}>
                 <Ionicons name="bookmark-outline" size={16} color={themeColor("rgba(255,255,255,0.5)")} />

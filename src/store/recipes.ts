@@ -63,7 +63,10 @@ export interface CookingStep {
   photoStorageUrl?: string;
 }
 
+export type ManualNutrition = { calories: number; proteinG: number; carbsG: number; fatG: number };
 export interface SavedRecipe {
+  /** User-entered nutrition for ONE serving; authoritative over estimates. */
+  manualNutritionPerServing?: ManualNutrition;
   nutritionCalculation?: { key: string; status: 'ready' | 'unavailable'; updatedAt: number; message?: string };
   /** Exact ingredient yield and denominator for legacy batch nutrition. Persisted with recipe JSON. */
   servingBasis?: { ingredients: number; nutrition: number };
@@ -300,6 +303,10 @@ export async function getRecipeById(recipeId: string): Promise<SavedRecipe | nul
  */
 export function getCompletionStats(recipe: SavedRecipe, servings: QuantityTier | number = 1) {
   const stats = getStoredCompletionStats(recipe, servings);
+  if (recipe.manualNutritionPerServing) {
+    const manual = recipe.manualNutritionPerServing;
+    return { ...stats, ...manual, fiberG: 0, sugarG: 0, sodiumMg: 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: manual.calories * stats.servings, batchProteinG: manual.proteinG * stats.servings };
+  }
   if (recipe.nutritionCalculation?.status === 'unavailable') return { ...stats, calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, sugarG: 0, sodiumMg: 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: 0, batchProteinG: 0 };
   if (recipe.pipelineCalories || recipe.pipelineProteinG) {
     stats.calories = Math.round(recipe.pipelineCalories ?? stats.calories);

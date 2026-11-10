@@ -225,6 +225,7 @@ function mapSupabaseRowToRecipe(row: SupabaseRecipeRow): SavedRecipe & Partial<B
     ingredients: normalizeIngredients(row.ingredients),
     servingBasis: (row.ingredients as any)?._servingBasis,
     nutritionCalculation: (row.ingredients as any)?._nutritionCalculation,
+    manualNutritionPerServing: (row.ingredients as any)?._manualNutritionPerServing,
     steps: normalizeSteps(row.steps),
     createdAt: new Date(row.created_at).getTime(),
     status: row.status === 'building' ? 'building' : 'ready',
@@ -643,7 +644,7 @@ async function syncRecipeToSupabase(
   if (!overrideDuplicate) {
     try {
       fingerprint = await generateRecipeFingerprint({
-        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
+        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
         steps: recipe.steps,
       });
     } catch (err) {
@@ -662,7 +663,7 @@ async function syncRecipeToSupabase(
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
     steps: recipe.steps,
     source: clientSafeSource,
     is_active: true,
@@ -1166,7 +1167,7 @@ export async function adminPublishRecipe(recipe: SavedRecipe): Promise<void> {
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
     steps: recipe.steps,
     ai_nutrition: recipe.aiNutrition ?? null,
   };
@@ -1499,5 +1500,6 @@ export async function uploadRecipeStepImage(
     return null;
   }
 }
+
 
 
