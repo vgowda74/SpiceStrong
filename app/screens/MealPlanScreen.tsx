@@ -1,4 +1,5 @@
 import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
+import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -430,6 +431,7 @@ export default function MealPlanScreen() {
   const { theme } = useAppTheme();
   const styles = theme === 'performance' ? {
     ...themedStyles,
+    quickActionPrimaryText: { ...themedStyles.quickActionPrimaryText, color: '#FFFFFF' },
     browseHelpSheet: { ...themedStyles.browseHelpSheet, backgroundColor: '#FFFFFF', borderColor: '#D7E0EC' },
     browseHelpTitle: { ...themedStyles.browseHelpTitle, color: '#172334' },
     browseHelpText: { ...themedStyles.browseHelpText, color: '#46566B' },
@@ -754,6 +756,7 @@ export default function MealPlanScreen() {
 
   // ── Quick Add Meal state ──
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [voiceMealOpen, setVoiceMealOpen] = useState(false);
   const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch_dinner');
   const [quickAddName, setQuickAddName] = useState('');
   const [quickAddDescription, setQuickAddDescription] = useState('');
@@ -1549,15 +1552,19 @@ ${cookTimeInstruction}
               activeOpacity={0.84}
             >
               <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.quickActionPrimaryText}>Scan Meal</Text>
+              <Text style={styles.quickActionPrimaryText}>{'Scan\nFood'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickActionSecondary} onPress={openBrowseRecipeHelp} activeOpacity={0.78}>
               <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
-              <Text style={styles.quickActionSecondaryText}>Recipes</Text>
+              <Text style={styles.quickActionSecondaryText}>{'Add\nRecipe'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickActionSecondary} onPress={() => setVoiceMealOpen(true)} activeOpacity={0.78}>
+              <Ionicons name="mic-outline" size={18} color={themeColor("#FFFFFF")} />
+              <Text style={styles.quickActionSecondaryText}>{'Voice\nNote'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickActionSecondary} onPress={() => openManualQuickAdd('lunch_dinner')} activeOpacity={0.78}>
               <Ionicons name="add-circle-outline" size={18} color={themeColor("#FFFFFF")} />
-              <Text style={styles.quickActionSecondaryText}>Add Food</Text>
+              <Text style={styles.quickActionSecondaryText}>{'Quick\nAdd'}</Text>
             </TouchableOpacity>
           </View>
 
@@ -1780,6 +1787,7 @@ ${cookTimeInstruction}
       </Modal>
 
       {/* Browse recipe instruction modal */}
+      <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
       <Modal visible={browseHelpVisible} transparent animationType="fade" onRequestClose={() => setBrowseHelpVisible(false)} statusBarTranslucent>
         <Pressable style={styles.browseHelpBackdrop} onPress={() => setBrowseHelpVisible(false)}>
           <Pressable style={styles.browseHelpSheet} onPress={() => {}}>
@@ -2658,31 +2666,31 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   quickActionPrimary: {
-    flex: 1.2,
-    flexDirection: 'row',
+    flex: 1,
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 48,
+    minHeight: 84,
     paddingHorizontal: 8,
     borderRadius: 16,
     backgroundColor: ORANGE,
   },
   quickActionSecondary: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 48,
+    minHeight: 84,
     paddingHorizontal: 8,
     borderRadius: 16,
     backgroundColor: SURFACE,
     borderWidth: 1,
     borderColor: BORDER,
   },
-  quickActionPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', flexShrink: 1 },
-  quickActionSecondaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  quickActionPrimaryText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '800', flexShrink: 1 },
+  quickActionSecondaryText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '800', flexShrink: 1 },
   container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
