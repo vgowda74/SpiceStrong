@@ -154,6 +154,7 @@ export default function RecipeFilterScreen() {
     initialTab?: 'quick' | 'advanced';
     q?: string;
     category?: string;
+    date?: string;
     // Incoming filter state
     fitnessGoal?: string;
     proteinRange?: string;
@@ -257,6 +258,7 @@ export default function RecipeFilterScreen() {
         proteinName,
         q: params.q ?? '',
         category: params.category ?? 'all',
+        date: params.date ?? '',
         proteinEmoji: params.proteinEmoji || '',
         filterApplied: 'true',
         f_fitnessGoal: fitnessGoal || '',
@@ -273,7 +275,7 @@ export default function RecipeFilterScreen() {
         f_mealPrep: JSON.stringify(mealPrep),
       },
     });
-  }, [fitnessGoal, proteinRange, carbsRange, fatRange, spiceLevel, cookingTime, difficulty, meatType, cookingMethod, cuisine, calorieRange, mealPrep, router, proteinId, proteinName, params.q, params.category, params.proteinEmoji]);
+  }, [fitnessGoal, proteinRange, carbsRange, fatRange, spiceLevel, cookingTime, difficulty, meatType, cookingMethod, cuisine, calorieRange, mealPrep, router, proteinId, proteinName, params.q, params.category, params.date, params.proteinEmoji]);
 
   // ── Single-select chip ──
   const Chip = ({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) => (

@@ -777,7 +777,6 @@ export default function MealPlanScreen() {
   const [quickAddEditableComponents, setQuickAddEditableComponents] = useState<string[]>([]);
   const [quickAddNewIngredient, setQuickAddNewIngredient] = useState('');
   const [quickAddRecalculating, setQuickAddRecalculating] = useState(false);
-  const [browseHelpVisible, setBrowseHelpVisible] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
   const [labelCameraReady, setLabelCameraReady] = useState(false);
   const [labelCapturing, setLabelCapturing] = useState(false);
@@ -812,8 +811,10 @@ export default function MealPlanScreen() {
     setQuickAddManualMode(true);
   };
 
-  const openBrowseRecipeHelp = () => {
-    setBrowseHelpVisible(true);
+  const openDiscoverRecipes = () => {
+    router.push({ pathname: '/screens/RecipeListScreen', params: {
+      proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️', date: currentDate,
+    } });
   };
 
   const closeQuickAdd = () => {
@@ -1533,7 +1534,7 @@ ${cookTimeInstruction}
               <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
               <Text style={styles.quickActionPrimaryText}>{'Scan\nFood'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionSecondary} onPress={openBrowseRecipeHelp} activeOpacity={0.78}>
+            <TouchableOpacity style={styles.quickActionSecondary} onPress={openDiscoverRecipes} activeOpacity={0.78}>
               <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Add\nRecipe'}</Text>
             </TouchableOpacity>
@@ -1767,36 +1768,8 @@ ${cookTimeInstruction}
         </View>
       </Modal>
 
-      {/* Browse recipe instruction modal */}
+      {/* Voice meal entry */}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
-      <Modal visible={browseHelpVisible} transparent animationType="fade" onRequestClose={() => setBrowseHelpVisible(false)} statusBarTranslucent>
-        <Pressable style={styles.browseHelpBackdrop} onPress={() => setBrowseHelpVisible(false)}>
-          <Pressable style={styles.browseHelpSheet} onPress={() => {}}>
-            <View style={styles.browseHelpIcon}>
-              <Text style={styles.browseHelpIconText}>📅</Text>
-            </View>
-            <Text style={styles.browseHelpTitle}>Add Recipes to Meal Plan</Text>
-            <Text style={styles.browseHelpText}>Tap + on any recipe to add it to your meal plan.</Text>
-            <TouchableOpacity
-              style={styles.browseHelpPrimary}
-              onPress={() => {
-                setBrowseHelpVisible(false);
-                router.dismissTo('/screens/ProteinSelectionScreen');
-              }}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.browseHelpPrimaryText}>Browse Recipes</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.browseHelpSecondary}
-              onPress={() => setBrowseHelpVisible(false)}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.browseHelpSecondaryText}>Cancel</Text>
-            </TouchableOpacity>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       {/* Quick Add Meal Modal */}
       <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>

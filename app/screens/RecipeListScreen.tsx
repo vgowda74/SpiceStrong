@@ -139,6 +139,7 @@ export default function RecipeListScreen() {
     f_mealPrep?: string;
     q?: string;
     category?: FilterTab;
+    date?: string;
   }>();
   const { proteinId, proteinName, proteinEmoji } = params;
   const isDiscovery = proteinId === 'all';
@@ -188,6 +189,13 @@ export default function RecipeListScreen() {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() + 1 };
   });
+  useEffect(() => {
+    if (!params.date || !/^\d{4}-\d{2}-\d{2}$/.test(params.date)) return;
+    const selected = new Date(`${params.date}T12:00:00`);
+    if (!Number.isFinite(selected.getTime())) return;
+    setMpSelectedDate(params.date);
+    setMpCalMonth({ year: selected.getFullYear(), month: selected.getMonth() + 1 });
+  }, [params.date]);
   const [mpSelectedSlot, setMpSelectedSlot] = useState<MealSlot | null>(null);
   const [mpSlotCounts, setMpSlotCounts] = useState<Record<MealSlot, number>>({ breakfast: 0, lunch_dinner: 0, snack_dessert: 0 });
   const [mpAdding, setMpAdding] = useState(false);
@@ -738,7 +746,7 @@ export default function RecipeListScreen() {
     filterCookingMethod, filterCuisine, filterCalorieRange,
   ].filter(Boolean).length + filterMealPrep.length;
   const openFilters = (initialTab: 'quick' | 'advanced') => router.push({ pathname: '/screens/RecipeFilterScreen', params: {
-    proteinId, proteinName, proteinEmoji, initialTab, q: search, category: activeFilter,
+    proteinId, proteinName, proteinEmoji, initialTab, q: search, category: activeFilter, date: params.date ?? '',
     fitnessGoal: filterFitnessGoal || '', proteinRange: filterProteinRange || '', carbsRange: filterCarbsRange || '', fatRange: filterFatRange || '',
     spiceLevel: filterSpice || '', cookingTime: filterTime || '', difficulty: filterDifficulty || '', meatType: filterMeatType || '',
     cookingMethod: filterCookingMethod || '', cuisine: filterCuisine || '', calorieRange: filterCalorieRange || '', mealPrep: JSON.stringify(filterMealPrep),
