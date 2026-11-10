@@ -14,7 +14,7 @@ struct NutritionSnapshot: Codable, Hashable {
   var carbsGoal: Double
   var fatGoal: Double
 
-  static let group = "group.com.spicestrong.app"
+  static let group = "group.group.com.spicestrong.app"
   static let key = "nutritionSnapshot"
   static func empty(at date: Date = Date()) -> NutritionSnapshot {
     let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: date))!

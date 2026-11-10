@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const plist = require('@expo/plist').default;
 const TARGET = 'SpiceStrongWidgets';
-const GROUP = 'group.com.spicestrong.app';
+const GROUP = 'group.group.com.spicestrong.app';
 
 module.exports = function withNutritionWidgets(config) {
   config = withInfoPlist(config, cfg => {
