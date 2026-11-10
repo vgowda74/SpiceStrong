@@ -2152,7 +2152,6 @@ ${cookTimeInstruction}
             )}
 
             {/* Macro inputs */}
-            <Text style={[styles.cmSectionLabel, { marginTop: 16 }]}>MACROS</Text>
             <View style={styles.cmManualGrid}>
               <View style={styles.cmManualField}>
                 <Text style={styles.cmManualLabel}>Calories</Text>
@@ -3308,6 +3307,7 @@ const styles = StyleSheet.create({
     minHeight: 76,
     paddingTop: 12,
     lineHeight: 20,
+    marginBottom: 8,
   },
   qaPhotoRow: {
     display: 'none',
