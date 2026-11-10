@@ -224,6 +224,7 @@ function mapSupabaseRowToRecipe(row: SupabaseRecipeRow): SavedRecipe & Partial<B
     mealType,
     ingredients: normalizeIngredients(row.ingredients),
     servingBasis: (row.ingredients as any)?._servingBasis,
+    nutritionCalculation: (row.ingredients as any)?._nutritionCalculation,
     steps: normalizeSteps(row.steps),
     createdAt: new Date(row.created_at).getTime(),
     status: row.status === 'building' ? 'building' : 'ready',
@@ -412,7 +413,8 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
     const cachedIds = new Set(cached.map((r) => r.id));
     // Add any local AI recipes not in the cache (offline-created, not yet synced)
     const localOnly = localForProtein.filter((r) => !cachedIds.has(r.id));
-    immediate = [...cached, ...localOnly].filter(notDeleted);
+    const localById = new Map(localForProtein.map(recipe => [recipe.id, recipe]));
+    immediate = [...cached.map(recipe => localById.get(recipe.id) ?? recipe), ...localOnly].filter(notDeleted);
   } else {
     // No cache — use built-in + local
     const builtInIds = new Set(builtIn.map((r) => r.id));
@@ -473,7 +475,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           const localById = new Map(freshLocalForProtein.map((r) => [r.id, r]));
           const patchedSupabase = supabaseRecipes.map((r) => {
             const local = localById.get(r.id);
-            if (local?.source && local.source !== r.source) return { ...r, source: local.source };
+            if (local) return local;
             return r;
           });
 
@@ -641,7 +643,7 @@ async function syncRecipeToSupabase(
   if (!overrideDuplicate) {
     try {
       fingerprint = await generateRecipeFingerprint({
-        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
+        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
         steps: recipe.steps,
       });
     } catch (err) {
@@ -660,7 +662,7 @@ async function syncRecipeToSupabase(
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
     steps: recipe.steps,
     source: clientSafeSource,
     is_active: true,
@@ -1164,7 +1166,7 @@ export async function adminPublishRecipe(recipe: SavedRecipe): Promise<void> {
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation },
     steps: recipe.steps,
     ai_nutrition: recipe.aiNutrition ?? null,
   };
@@ -1497,4 +1499,5 @@ export async function uploadRecipeStepImage(
     return null;
   }
 }
+
 

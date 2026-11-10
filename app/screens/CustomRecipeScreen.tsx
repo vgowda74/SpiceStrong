@@ -1,9 +1,10 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { saveRecipe, getRecipes, getCompletionStats, type SavedRecipe, type QuantityTier, type IngredientsByTier } from '../../src/store/recipes';
 import { ServingSelector } from '@/components/ServingSelector';
+import { calculateManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 
 const defaultIngredientsByTier = (): IngredientsByTier => ({
@@ -25,6 +26,8 @@ export default function CustomRecipeScreen() {
   const recipeIdStr = typeof recipeId === 'string' ? recipeId : Array.isArray(recipeId) ? recipeId[0] : undefined;
 
   const [recipeName, setRecipeName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [ingredientsByTier, setIngredientsByTier] = useState<IngredientsByTier>(defaultIngredientsByTier);
   const selectedTier: QuantityTier = '2-3 servings';
   const [recipeServings, setRecipeServings] = useState(1);
@@ -87,6 +90,7 @@ export default function CustomRecipeScreen() {
   };
 
 const handleSave = async () => {
+    if (savingRef.current) return;
     if (!recipeName.trim()) {
       Alert.alert('Missing Info', 'Please enter a recipe name.');
       return;
@@ -101,6 +105,8 @@ const handleSave = async () => {
       return;
     }
 
+    savingRef.current = true; setSaving(true);
+    try {
     const isUpdate = !!existingId;
     const nutrition = originalRecipe ? getCompletionStats(originalRecipe) : null;
     const recipeToSave = {
@@ -118,10 +124,13 @@ const handleSave = async () => {
       createdAt: isUpdate ? existingCreatedAt : Date.now(),
     };
 
-    await saveRecipe(recipeToSave);
-    Alert.alert(isUpdate ? 'Updated!' : 'Saved!', `${recipeName} has been ${isUpdate ? 'updated' : 'saved'}.`, [
+    const calculated = await calculateManualRecipeNutrition(recipeToSave);
+    await saveRecipe(calculated);
+    Alert.alert(isUpdate ? 'Updated!' : 'Saved!', `${recipeName} has been ${isUpdate ? 'updated' : 'saved'}.${calculated.nutritionCalculation?.status === 'unavailable' ? '\nNutrition is unavailable. Open the recipe and tap Calculate Nutrition to retry.' : '\nCalories and macros are per serving.'}`, [
       { text: 'OK', onPress: () => router.back() }
     ]);
+    } catch { Alert.alert('Could not save recipe', 'Please try again.'); }
+    finally { savingRef.current = false; setSaving(false); }
   };
 
   return (
@@ -219,8 +228,8 @@ const handleSave = async () => {
         numberOfLines={3}
       />
 
-      <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-        <Text style={styles.saveBtnText}>Save Recipe</Text>
+      <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+        <Text style={styles.saveBtnText}>{saving ? 'Calculating nutrition & saving…' : 'Save Recipe'}</Text>
       </TouchableOpacity>
     </ScrollView>
     </View>

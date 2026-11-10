@@ -20,6 +20,7 @@ import { Image } from 'expo-image';
 
 import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
 import { ServingSelector } from '@/components/ServingSelector';
+import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
 import { type BuiltInRecipe } from '../../src/data/builtInRecipes';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
@@ -203,6 +204,7 @@ export default function RecipeOverviewScreen() {
             </View>
 
             {/* Per-serving nutrition */}
+            <RecipeNutritionRecovery recipe={recipe} onUpdated={setRecipe} />
             {hasNutrition && (
               <View style={styles.macroCard}>
                 <Text style={styles.macroCardTitle}>Per Serving</Text>

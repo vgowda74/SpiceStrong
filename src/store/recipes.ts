@@ -64,6 +64,7 @@ export interface CookingStep {
 }
 
 export interface SavedRecipe {
+  nutritionCalculation?: { key: string; status: 'ready' | 'unavailable'; updatedAt: number; message?: string };
   /** Exact ingredient yield and denominator for legacy batch nutrition. Persisted with recipe JSON. */
   servingBasis?: { ingredients: number; nutrition: number };
   id: string;
@@ -207,18 +208,24 @@ export async function getRecipes(): Promise<SavedRecipe[]> {
   }
 }
 
+let recipeWriteQueue: Promise<void> = Promise.resolve();
 export async function saveRecipe(recipe: SavedRecipe): Promise<void> {
-  try {
-    const existing = await getRecipes();
-    const index = existing.findIndex((r) => r.id === recipe.id);
-    const updated = index >= 0
-      ? [...existing.slice(0, index), { ...recipe, ingredients: recipe.ingredients }, ...existing.slice(index + 1)]
-      : [...existing, recipe];
-    await AsyncStorage.setItem(KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to save recipe', e);
-    throw e;
-  }
+  const write = async () => {
+    try {
+      const existing = await getRecipes();
+      const index = existing.findIndex((r) => r.id === recipe.id);
+      const updated = index >= 0
+        ? [...existing.slice(0, index), { ...recipe, ingredients: recipe.ingredients }, ...existing.slice(index + 1)]
+        : [...existing, recipe];
+      await AsyncStorage.setItem(KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to save recipe', e);
+      throw e;
+    }
+  };
+  const next = recipeWriteQueue.then(write, write);
+  recipeWriteQueue = next.catch(() => {});
+  return next;
 }
 
 export const BUILTIN_INGREDIENT_GROUPS = _BUILTIN_GROUPS;
@@ -293,6 +300,7 @@ export async function getRecipeById(recipeId: string): Promise<SavedRecipe | nul
  */
 export function getCompletionStats(recipe: SavedRecipe, servings: QuantityTier | number = 1) {
   const stats = getStoredCompletionStats(recipe, servings);
+  if (recipe.nutritionCalculation?.status === 'unavailable') return { ...stats, calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, sugarG: 0, sodiumMg: 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: 0, batchProteinG: 0 };
   if (recipe.pipelineCalories || recipe.pipelineProteinG) {
     stats.calories = Math.round(recipe.pipelineCalories ?? stats.calories);
     stats.proteinG = Math.round(recipe.pipelineProteinG ?? stats.proteinG);

@@ -45,7 +45,7 @@ export function cleanForEdamam(ingredients: string[]): string[] {
 /**
  * Analyze nutrition for a list of ingredients via Edamam API.
  * Input format matches the app's { name, quantity } ingredient objects.
- * Returns nutrition per serving in the app's aiNutrition format.
+ * Returns BATCH totals in aiNutrition format. Display code divides by the recipe's exact yield.
  */
 export async function analyzeNutrition(
   ingredients: { name: string; quantity: string }[],
@@ -66,10 +66,13 @@ export async function analyzeNutrition(
 
   const url = `${EDAMAM_API_URL}?app_id=${EDAMAM_APP_ID}&app_key=${EDAMAM_APP_KEY}`;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     console.log(`[SpiceStrong] Calling Edamam API with ${cleaned.length} ingredients:`, cleaned);
 
     const response = await fetch(url, {
+      signal: controller.signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -86,13 +89,16 @@ export async function analyzeNutrition(
     }
 
     const data = await response.json();
+    // A successful HTTP response can still contain unparsed ingredients. Do not
+    // silently report a partial meal as complete nutrition.
+    if (Array.isArray(data.ingredients) && (data.ingredients.length !== cleaned.length || data.ingredients.some((item: any) => !Array.isArray(item.parsed) || !item.parsed.length))) return null;
 
     let totalCalories = 0, totalProtein = 0, totalCarbs = 0;
     let totalFat = 0, totalFiber = 0, totalSugar = 0, totalSodium = 0;
 
     // Higher-tier plan: top-level totalNutrients
     if (data.totalNutrients && Object.keys(data.totalNutrients).length > 0) {
-      totalCalories = data.calories || 0;
+      totalCalories = data.calories || data.totalNutrients.ENERC_KCAL?.quantity || 0;
       totalProtein = data.totalNutrients.PROCNT?.quantity || 0;
       totalCarbs = data.totalNutrients.CHOCDF?.quantity || 0;
       totalFat = data.totalNutrients.FAT?.quantity || 0;
@@ -115,6 +121,7 @@ export async function analyzeNutrition(
       }
     }
 
+    if (![totalCalories, totalProtein, totalCarbs, totalFat, totalFiber, totalSugar, totalSodium].every(value => Number.isFinite(value) && value >= 0) || totalCalories <= 0 || totalProtein + totalCarbs + totalFat <= 0) return null;
     // Return BATCH totals (not per-serving) to match aiNutrition convention
     return {
       calories: Math.round(totalCalories),
@@ -128,5 +135,5 @@ export async function analyzeNutrition(
   } catch (err) {
     console.warn('[SpiceStrong] Edamam nutrition analysis failed:', err);
     return null;
-  }
+  } finally { clearTimeout(timeout); }
 }

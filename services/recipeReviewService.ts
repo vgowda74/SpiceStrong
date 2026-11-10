@@ -573,6 +573,7 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
         if (nutrition) {
           recipe.aiNutrition = nutrition;
           recipe.servingBasis = { ingredients: ingredientBasis(recipe), nutrition: ingredientBasis(recipe) };
+          if (recipe.nutritionCalculation) recipe.nutritionCalculation = { ...recipe.nutritionCalculation, status: 'ready', message: undefined, updatedAt: Date.now() };
         }
       }
 

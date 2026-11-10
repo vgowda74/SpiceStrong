@@ -15,7 +15,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { type QuantityTier, type IngredientsByTier, type CookingStep, saveRecipe, getRecipeById, getCompletionStats } from '../../src/store/recipes';
+import { type QuantityTier, type IngredientsByTier, type CookingStep, type SavedRecipe, saveRecipe, getRecipeById, getCompletionStats } from '../../src/store/recipes';
+import { calculateManualRecipeNutrition, nutritionIngredientKey } from '@/services/manualRecipeNutritionService';
 import { ServingSelector } from '@/components/ServingSelector';
 import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 import { saveAIRecipe, uploadRecipeHeroImage, uploadStepImage, updateRecipeStatus } from '../../services/recipeService';
@@ -341,7 +342,7 @@ export default function AddRecipeScreen() {
       const finalProteinName = proteinName || 'My Recipes';
       const finalProteinEmoji = selectedProteinEmoji || '🍽';
 
-      const recipe = {
+      let recipe: SavedRecipe = {
         id: recipeId,
         name: recipeName.trim(),
         proteinId: finalProteinId,
@@ -362,6 +363,9 @@ export default function AddRecipeScreen() {
         aiNutrition: extractedNutrition || undefined,
       };
 
+      // Nutrition is independent of image generation and community approval.
+      recipe = await calculateManualRecipeNutrition(recipe);
+      const nutritionNotice = recipe.nutritionCalculation?.status === 'unavailable' ? '\n\nNutrition is not available yet. Open the recipe and tap Calculate Nutrition to retry.' : '\n\nCalories and macros have been calculated per serving.';
       if (publish) {
         const reviewResult = await reviewRecipe(recipe as any);
 
@@ -412,7 +416,7 @@ export default function AddRecipeScreen() {
         await saveRecipe(recipe);
         Alert.alert(
           'Saved! 💾',
-          `"${recipeName}" has been saved to your recipes. You can publish it later from the recipe list.`,
+          `"${recipeName}" has been saved to your recipes.${nutritionNotice}`,
           [{ text: 'OK', onPress: () => router.back() }],
         );
       }
@@ -446,6 +450,10 @@ export default function AddRecipeScreen() {
             }
           }
 
+          // Image work must not overwrite a newer nutrition repair or ingredient edit.
+          const latest = await getRecipeById(recipeId);
+          if (!latest || nutritionIngredientKey(latest) !== nutritionIngredientKey(recipe)) return;
+          recipe = latest;
           // 4. Mark recipe as ready
           recipe.status = 'ready' as const;
           await saveAIRecipe(recipe);
@@ -455,11 +463,7 @@ export default function AddRecipeScreen() {
           await submitRecipeForReview(recipe);
         } catch (err) {
           console.error('[SpiceStrong] Background recipe processing failed:', err);
-          // Still mark as ready so it doesn't stay stuck
-          try {
-            recipe.status = 'ready' as const;
-            await saveAIRecipe(recipe);
-          } catch { /* best effort */ }
+          // The recipe was already saved as ready before background work started.
         }
       })();
     } catch (err) {

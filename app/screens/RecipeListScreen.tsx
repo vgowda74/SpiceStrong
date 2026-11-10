@@ -1,6 +1,8 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { ServingSelector } from '@/components/ServingSelector';
 import { macrosForServings } from '@/src/utils/recipeServings';
+import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
+import { getRecipes as getLocalNutritionRecipes } from '@/src/store/recipes';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -239,7 +241,7 @@ export default function RecipeListScreen() {
       closeMealPlan();
       Alert.alert('Added!', `${mealPlanRecipe.name} added to your meal plan.`);
     } else {
-      Alert.alert('Slot Full', result.error ?? 'Could not add to meal plan.');
+      Alert.alert('Could not add meal', result.error ?? 'Could not add to meal plan.');
     }
     } catch {
       Alert.alert('Could not save meal', 'Your meal was not saved. Please try again.');
@@ -387,6 +389,23 @@ export default function RecipeListScreen() {
       return () => { cancelled = true; };
     }, [proteinId])
   );
+
+  // Repair old local recipes independently of image generation or approval.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const localIds = new Set((await getLocalNutritionRecipes()).map(recipe => recipe.id));
+      for (const recipe of recipes) {
+        if (!active) break;
+        if (!localIds.has(recipe.id) || recipe.status === 'building' || recipe.nutritionCalculation?.status === 'unavailable' || !needsRecipeNutrition(recipe)) continue;
+        try {
+          const updated = await repairManualRecipeNutrition(recipe);
+          if (active) setRecipes(current => current.map(item => item.id === updated.id ? updated : item));
+        } catch { /* Details screen offers a retry without interrupting browsing. */ }
+      }
+    })();
+    return () => { active = false; };
+  }, [recipes]);
 
   // Poll for building recipes — refresh when they become ready
   useEffect(() => {

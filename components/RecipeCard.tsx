@@ -143,6 +143,7 @@ export function RecipeCard({
 
             {/* ——— Calories + Macros top-left ——— */}
             <View style={styles.statsOverlay}>
+              {(!nutrition || nutrition.calories <= 0) && <View style={styles.caloriePill}><Text style={styles.calorieText}>Nutrition pending</Text></View>}
               {nutrition != null && nutrition.calories > 0 && (
                 <View style={styles.caloriePill}>
                   <Text style={styles.calorieText}>🔥 {Math.round(nutrition.calories)} cal / serving</Text>

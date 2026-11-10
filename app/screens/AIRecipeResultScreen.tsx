@@ -20,6 +20,7 @@ import { Image } from 'expo-image';
 
 import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
 import { ServingSelector } from '@/components/ServingSelector';
+import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeSteps, recipeNote, servingsFromParams } from '@/src/utils/recipeServings';
 import { incrementCookCount } from '../../src/store/ratingsFavourites';
 import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
@@ -110,6 +111,7 @@ export default function AIRecipeResultScreen() {
               </View>
             )}
             <Text style={styles.recipeName}>{recipe.name}</Text>
+            <RecipeNutritionRecovery recipe={recipe} onUpdated={setRecipe} />
 
             <ServingSelector value={servings} onChange={setServings} label="Prepare" />
             <Text style={styles.statText}>Nutrition per serving</Text>
