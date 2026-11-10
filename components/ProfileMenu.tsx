@@ -44,6 +44,7 @@ interface MenuItem {
 
 interface MenuSection {
   title?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
   items: MenuItem[];
 }
 
@@ -53,6 +54,8 @@ export function ProfileMenu() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const toggleGroup = (title: string) => setExpandedGroups(current => ({ ...current, [title]: !current[title] }));
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -93,22 +96,37 @@ export function ProfileMenu() {
   const handleProgressReport = () => closeMenu(() => router.push('/screens/ProgressReportScreen'));
   const handleFoodOrder = () => closeMenu(() => router.push('/screens/FoodOrderScreen'));
 
-  // ── Menu items (flat list, no section headers) ──
   const SECTIONS: MenuSection[] = [
     {
+      title: 'My Profile',
+      icon: 'person-circle-outline',
       items: [
-        { icon: 'body-outline',          label: 'Fitness Goals',         onPress: handleFitnessProfile },
-        { icon: 'scan-outline',          label: 'AI Body Scan',          onPress: handleBodyScan },
-        { icon: 'stats-chart-outline',   label: 'Progress Report',       onPress: handleProgressReport },
-        { icon: 'leaf-outline',          label: 'Dietary Preferences',   onPress: handleDietary },
-        { icon: 'create-outline', label: 'Create a Recipe', onPress: handleCreateRecipe },
-        { icon: 'calendar-outline',      label: 'Cal Tracker',           onPress: handleMealPlan },
-        { icon: 'sparkles-outline',      label: 'Meal Planner',          onPress: handleAutoMealPlan },
-        { icon: 'barcode-outline',       label: 'Scan Label',            onPress: handleScanLabel },
-        { icon: 'restaurant-outline',    label: 'Eat out Smart',    onPress: handleFoodOrder },
-        { icon: 'basket-outline',        label: 'My Pantry',             onPress: handleMyPantry },
+        { icon: 'body-outline', label: 'Fitness Goals', onPress: handleFitnessProfile },
+        { icon: 'scan-outline', label: 'AI Body Scan', onPress: handleBodyScan },
+        { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
+        { icon: 'leaf-outline', label: 'Dietary Preferences', onPress: handleDietary },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
-        { icon: 'star-outline',          label: 'Upgrade to Pro',        onPress: handleUpgradePro },
+      ],
+    },
+    {
+      items: [
+        { icon: 'create-outline', label: 'Create a Recipe', onPress: handleCreateRecipe },
+        { icon: 'calendar-outline', label: 'Cal Tracker', onPress: handleMealPlan },
+        { icon: 'sparkles-outline', label: 'Meal Planner', onPress: handleAutoMealPlan },
+      ],
+    },
+    {
+      title: 'Smart Tools',
+      icon: 'construct-outline',
+      items: [
+        { icon: 'barcode-outline', label: 'Scan Label', onPress: handleScanLabel },
+        { icon: 'restaurant-outline', label: 'Eat Out Smart', onPress: handleFoodOrder },
+      ],
+    },
+    {
+      items: [
+        { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
+        { icon: 'star-outline', label: 'Upgrade to Pro', onPress: handleUpgradePro },
       ],
     },
   ];
@@ -156,12 +174,24 @@ export function ProfileMenu() {
             {SECTIONS.map((section, sIdx) => (
               <View key={sIdx} style={styles.section}>
                 {section.title && (
-                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  <TouchableOpacity
+                    style={styles.menuItem}
+                    onPress={() => toggleGroup(section.title!)}
+                    activeOpacity={0.65}
+                    accessibilityRole="button"
+                    accessibilityLabel={section.title}
+                    accessibilityState={{ expanded: !!expandedGroups[section.title] }}
+                  >
+                    <Ionicons name={section.icon!} size={22} color={themeColor(ORANGE)} />
+                    <Text style={styles.menuLabel}>{section.title}</Text>
+                    <Ionicons name={expandedGroups[section.title] ? 'chevron-up' : 'chevron-down'} size={18} color={themeColor('rgba(255,255,255,0.55)')} />
+                  </TouchableOpacity>
                 )}
-                {section.items.map((item) => (
+                {(!section.title || expandedGroups[section.title]) && section.items.map((item) => (
                   <TouchableOpacity
                     key={item.label}
-                    style={styles.menuItem}
+                    style={[styles.menuItem, section.title && styles.submenuItem]}
+                    accessibilityRole="button"
                     onPress={item.onPress}
                     activeOpacity={0.65}
                   >
@@ -261,6 +291,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.08)',
     gap: 16,
+  },
+  submenuItem: {
+    marginLeft: 30,
+    paddingVertical: 12,
+    backgroundColor: 'transparent',
   },
   menuLabel: {
     flex: 1,
