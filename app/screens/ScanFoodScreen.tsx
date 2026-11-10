@@ -202,7 +202,16 @@ export default function ScanFoodScreen() {
   const themeColor = useAppThemeColor();
   const { theme } = useAppTheme();
   const scanButtonForeground = theme === 'performance' ? '#FFFFFF' : '#0F0D0B';
-  const styles = useThemedStyles(baseStyles);
+  const themedStyles = useThemedStyles(baseStyles, ['doneBtnText']);
+  const styles = theme === 'performance' ? {
+    ...themedStyles,
+    bottomBar: { ...themedStyles.bottomBar, backgroundColor: '#FFFFFF', borderTopColor: '#D7E0EC' },
+    secondaryBtn: { ...themedStyles.secondaryBtn, backgroundColor: '#F3F6FA', borderColor: '#CBD5E1' },
+    secondaryBtnActive: { ...themedStyles.secondaryBtnActive, backgroundColor: '#EAF2FF', borderColor: '#1664D9' },
+    secondaryBtnText: { ...themedStyles.secondaryBtnText, color: '#172334' },
+    doneBtn: { ...themedStyles.doneBtn, backgroundColor: '#1664D9' },
+    doneBtnText: { ...themedStyles.doneBtnText, color: '#FFFFFF' },
+  } : themedStyles;
   const router = useRouter();
   useEffect(() => { logScreenView('ScanFoodScreen'); }, []);
   const insets = useSafeAreaInsets();
@@ -444,7 +453,7 @@ export default function ScanFoodScreen() {
         <HomeButton />
       </View>
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 34 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (analysis ? 104 : 34) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.scanHero}>
           <Text style={styles.heroTitle}>Capture your meal</Text>
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
@@ -598,11 +607,11 @@ export default function ScanFoodScreen() {
             onPress={() => setEditMode((value) => !value)}
             activeOpacity={0.82}
           >
-            <Ionicons name={editMode ? 'checkmark' : 'create-outline'} size={18} color={themeColor("#F8F1E8")} />
+            <Ionicons name={editMode ? 'checkmark' : 'create-outline'} size={18} color={theme === 'performance' ? '#172334' : '#F8F1E8'} />
             <Text style={styles.secondaryBtnText}>{editMode ? 'Done' : 'Edit Macros'}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.doneBtn} onPress={saveMeal} disabled={saving} activeOpacity={0.86}>
-            {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Save Meal</Text>}
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Save Meal</Text>}
           </TouchableOpacity>
         </View>
       )}
