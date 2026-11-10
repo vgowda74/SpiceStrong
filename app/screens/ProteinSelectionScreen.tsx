@@ -10,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -53,7 +52,6 @@ const ENABLED_PROTEINS: string[] = [];
 
 const HEADER_BG = '#2A1005';
 const BODY_BG = '#FAF7F2';
-const SEARCH_BG = 'rgba(248,241,232,0.08)';
 const ORANGE = Premium.color.spice;
 
 
@@ -126,7 +124,6 @@ export default function ProteinSelectionScreen() {
     return () => clearTimeout(timer);
   }, [router]));
   const [activeFilter, setActiveFilter] = useState<Filter>('All');
-  const [search, setSearch] = useState('');
   const [dietPreference, setDietPreferenceState] = useState<DietPreference | null>(null);
 
   useFocusEffect(
@@ -138,10 +135,9 @@ export default function ProteinSelectionScreen() {
   const filtered = useMemo(() => {
     return filterProteinsForPreference(PROTEINS, dietPreference).filter((p) => {
       const matchesFilter = filterMatches(activeFilter, p.category);
-      const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
-      return matchesFilter && matchesSearch;
+      return matchesFilter;
     });
-  }, [activeFilter, dietPreference, search]);
+  }, [activeFilter, dietPreference]);
 
   const nonVeg = filtered.filter((p) => p.category === 'NON-VEG');
   const veg = filtered.filter((p) => p.category === 'VEG');
@@ -185,13 +181,6 @@ export default function ProteinSelectionScreen() {
             style={{ backgroundColor: themeColor(ORANGE), borderRadius: 16, minHeight: 54, marginBottom: 16, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>Discover Recipes</Text>
           </TouchableOpacity>
-          <TextInput
-            style={styles.search}
-            placeholder="Search proteins..."
-            placeholderTextColor={themeColor("#9CA3AF")}
-            value={search}
-            onChangeText={setSearch}
-          />
         </View>
 
         {/* BODY */}
@@ -310,16 +299,6 @@ const styles = StyleSheet.create({
   },
   headingLine2: {
     color: ORANGE,
-  },
-  search: {
-    backgroundColor: SEARCH_BG,
-    borderRadius: Premium.radius.md,
-    borderWidth: 1,
-    borderColor: Premium.color.line,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: Premium.color.cream,
-    fontSize: 16,
   },
   body: {
     backgroundColor: 'transparent',
