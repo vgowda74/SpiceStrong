@@ -1,3 +1,4 @@
+import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -246,7 +247,7 @@ function ProgressReportShareSlide({
         <View style={slideStyles.overlay} />
         <View style={slideStyles.headerRow}>
           <View style={slideStyles.titleBanner}>
-            <Text style={slideStyles.brand}>SpiceStrong</Text>
+            <BrandLockup fontSize={26} style={{ alignSelf: 'flex-start', backgroundColor: palette.background, borderRadius: 8, paddingHorizontal: 8 }} />
             <Text style={slideStyles.title}>{period === 'weekly' ? 'Weekly' : 'Monthly'} Progress Report</Text>
           </View>
           <View style={slideStyles.ratingBadge}>
@@ -344,7 +345,7 @@ function ProgressReportShareSlide({
         </View>
 
         <View style={slideStyles.footer}>
-          <Text style={slideStyles.footerTag}>Built by SpiceStrong - one strong meal at a time.</Text>
+          <Text style={slideStyles.footerTag}>Built by <BrandName /> - one strong meal at a time.</Text>
           <Text style={slideStyles.footerUrl}>www.spicestrong.app</Text>
         </View>
       </View>

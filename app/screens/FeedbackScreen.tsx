@@ -1,3 +1,4 @@
+import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -222,7 +223,7 @@ export default function FeedbackScreen() {
         </View>
 
         <View style={cardStyle}>
-          <Text style={styles.question}>Did SpiceStrong make cooking easier?</Text>
+          <Text style={styles.question}>Did <BrandName /> make cooking easier?</Text>
           <View style={styles.pillsGrid}>
             {pill('🚀 Much easier', 'much', q5 === 'much', () => setQ5('much'))}
             {pill('👍 Slightly easier', 'slightly', q5 === 'slightly', () => setQ5('slightly'))}

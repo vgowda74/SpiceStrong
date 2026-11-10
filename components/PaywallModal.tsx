@@ -1,3 +1,4 @@
+import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * PaywallModal.tsx — SpiceStrong
@@ -121,7 +122,8 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
             <Text style={styles.emoji}>💪</Text>
-            <Text style={styles.title}>SpiceStrong Premium</Text>
+            <BrandLockup fontSize={26} style={{ alignSelf: 'center' }} />
+            <Text style={styles.title}>Premium</Text>
             <Text style={styles.subtitle}>Unlock your full fitness cooking potential</Text>
 
             {/* Plan toggle */}
@@ -202,7 +204,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
             {/* Fine print */}
             {/* Required by Apple: subscription info + links */}
             <Text style={styles.finePrint}>
-              SpiceStrong Premium auto-renewable subscription. {selectedPlan === 'yearly' ? 'Yearly plan: $29.99/year.' : 'Monthly plan: $4.99/month.'} Payment will be charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless cancelled at least 24 hours before the end of the current period. Manage subscriptions in Settings &gt; Apple ID &gt; Subscriptions.
+              <BrandName /> Premium auto-renewable subscription. {selectedPlan === 'yearly' ? 'Yearly plan: $29.99/year.' : 'Monthly plan: $4.99/month.'} Payment will be charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless cancelled at least 24 hours before the end of the current period. Manage subscriptions in Settings &gt; Apple ID &gt; Subscriptions.
             </Text>
             <View style={styles.legalLinks}>
               <TouchableOpacity onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}>

@@ -1,3 +1,4 @@
+import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanLabelScreen.tsx — SpiceStrong
@@ -972,7 +973,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               const passes = density >= 6.4;
               return (
                 <View style={[styles.proteinCard, { borderColor: themeColor(passes ? GREEN + '50' : RED + '50') }]}>
-                  <Text style={styles.proteinCardTitle}>{passes ? '✅' : '❌'} SpiceStrong Standard</Text>
+                  <Text style={styles.proteinCardTitle}>{passes ? '✅' : '❌'} <BrandName /> Standard</Text>
                   <Text style={styles.proteinCardValue}>{density.toFixed(1)}g protein per 100 cal</Text>
                   <Text style={styles.proteinCardReq}>{passes ? 'Meets the 6.4g/100cal requirement' : `Below 6.4g/100cal requirement — needs ${((6.4 - density) * labelData.calories / 100).toFixed(0)}g more protein`}</Text>
                 </View>

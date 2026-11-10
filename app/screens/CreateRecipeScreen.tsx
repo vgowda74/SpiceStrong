@@ -1,3 +1,4 @@
+import { BrandCopy } from '@/components/BrandName';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,7 +26,7 @@ export default function CreateRecipeScreen() {
           <Text style={[styles.cardTitle, { color: color.text }]}>{option.title}</Text>
         </View>
         <Text style={[styles.eyebrow, { color: color.primary }]}>{option.eyebrow}</Text>
-        <Text style={[styles.description, { color: color.secondary }]}>{option.description}</Text>
+        <BrandCopy style={[styles.description, { color: color.secondary }]}>{option.description}</BrandCopy>
       </TouchableOpacity>)}
     </ScrollView>
   </SafeAreaView>;

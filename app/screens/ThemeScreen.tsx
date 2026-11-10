@@ -1,3 +1,4 @@
+import { BrandLockup } from '@/components/BrandName';
 import React from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -22,7 +23,7 @@ export default function ThemeScreen() {
         {APP_THEMES.map(option => (
           <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
             <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
-              <View style={styles.previewTop}><Text style={{ color: option.swatches[2], fontSize: 20, fontWeight: '800' }}>SpiceStrong</Text><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
+              <View style={styles.previewTop}><BrandLockup fontSize={18} theme={option.id} /><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
               <Text style={{ color: option.swatches[2], fontSize: 14 }}>Your next high-protein meal</Text>
               <View style={styles.swatches}>{option.swatches.map(color => <View key={color} style={[styles.swatch, { backgroundColor: color }]} />)}</View>
             </View>

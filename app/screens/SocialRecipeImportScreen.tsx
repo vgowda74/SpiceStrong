@@ -1,3 +1,4 @@
+import { BrandName, BrandCopy } from '@/components/BrandName';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -77,8 +78,8 @@ export default function SocialRecipeImportScreen() {
   };
   const decisionBody = draft && <>
     <Ionicons name={draft.certification.status === 'certified' ? 'shield-checkmark-outline' : 'information-circle-outline'} size={38} color={color.primary} />
-    <Text style={[styles.heading, { color: color.text }]}>{CERTIFICATION_LABEL[draft.certification.status]}</Text>
-    <Text style={[styles.body, { color: color.secondary }]}>This checks SpiceStrong’s protein, calorie, ingredient, cooking-step, and recipe-quality rules. Nutrition is an estimate.</Text>
+    <BrandCopy style={[styles.heading, { color: color.text }]}>{CERTIFICATION_LABEL[draft.certification.status]}</BrandCopy>
+    <Text style={[styles.body, { color: color.secondary }]}>This checks <BrandName />’s protein, calorie, ingredient, cooking-step, and recipe-quality rules. Nutrition is an estimate.</Text>
     {draft.certification.issues.map((issue, i) => <Text key={i} style={[styles.body, { color: color.secondary }]}>• {issue}</Text>)}
     {!!draft.recipe.reviewResult?.suggestions.length && <>
       <Text style={[styles.label, { color: color.text }]}>Suggested improvements</Text>

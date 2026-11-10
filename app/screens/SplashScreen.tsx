@@ -1,3 +1,4 @@
+import { BrandLockup } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,7 +27,7 @@ export default function SplashScreen() {
 
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>Guided High-Protein Cooking</Text>
-          <Text style={styles.title}>SpiceStrong</Text>
+          <BrandLockup fontSize={36} />
           <Text style={styles.subtitle}>Build powerful meals with bold flavor, clean macros, and chef-guided steps.</Text>
         </View>
 

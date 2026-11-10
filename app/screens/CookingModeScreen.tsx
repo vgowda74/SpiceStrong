@@ -1,3 +1,4 @@
+import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
@@ -838,7 +839,7 @@ export default function CookingModeScreen() {
             ))}
           </View>
           <Text style={styles.ratingLabelText}>
-            {appReviewRequested ? 'Thanks for rating SpiceStrong!' : APP_RATING_LABELS[appRating] ?? ''}
+            {appReviewRequested ? <>Thanks for rating <BrandName />!</> : APP_RATING_LABELS[appRating] ?? ''}
           </Text>
           <TouchableOpacity
             style={[styles.appReviewSubmitBtn, appReviewRequested && styles.appReviewSubmitBtnDisabled]}

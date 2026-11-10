@@ -1,3 +1,4 @@
+import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -120,7 +121,7 @@ export default function CookingStartScreen() {
         </View>
 
         <Text style={styles.motivating}>
-          Follow each step carefully and take your time — SpiceStrong will guide you through every step.
+          Follow each step carefully and take your time — <BrandName /> will guide you through every step.
         </Text>
 
         <View style={styles.tipBox}>

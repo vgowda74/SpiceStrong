@@ -1,3 +1,4 @@
+import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * DietaryRestrictionsScreen.tsx
@@ -197,7 +198,7 @@ export default function DietaryRestrictionsScreen() {
           ))}
 
           <Text style={styles.intro}>
-            Set your preferences and SpiceStrong will only show recipes that match — including AI-generated recipes.
+            Set your preferences and <BrandName /> will only show recipes that match — including AI-generated recipes.
           </Text>
 
           <Text style={styles.sectionLabel}>LIFESTYLE & DIET GOALS</Text>

@@ -1,3 +1,4 @@
+import { BrandLockup } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
@@ -178,10 +179,7 @@ export default function ShareableRecipeCard({
 
         {/* ===== FOOTER ===== */}
         <View style={styles.footer}>
-          <Text style={styles.brandText}>
-            <Text style={styles.brandSpice}>Spice</Text>
-            <Text style={styles.brandStrong}>Strong</Text>
-          </Text>
+          <BrandLockup fontSize={28} />
           <Text style={styles.urlText}>www.spicestrong.app</Text>
         </View>
       </View>

@@ -1,3 +1,4 @@
+import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -154,10 +155,7 @@ export default function Index() {
         >
           {/* Logo */}
           <View style={styles.logoBlock}>
-            <Text style={styles.titleRow}>
-              <Text style={styles.titleSpice}>Spice</Text>
-              <Text style={styles.titleStrong}>Strong</Text>
-            </Text>
+            <BrandLockup fontSize={38} />
             <Text style={styles.tagline}>GUIDED HIGH-PROTEIN COOKING</Text>
           </View>
 
@@ -169,7 +167,7 @@ export default function Index() {
               {' '}of your health.
             </Text>
             <Text style={styles.storyBody}>
-              You can train hard every day — but what you eat shapes your body, energy, and recovery far more than any workout. SpiceStrong makes it easy to eat right, every single day.
+              You can train hard every day — but what you eat shapes your body, energy, and recovery far more than any workout. <BrandName /> makes it easy to eat right, every single day.
             </Text>
           </View>
 
@@ -274,27 +272,27 @@ export default function Index() {
 
               <Text style={styles.disclaimerHeading}>Health & Fitness Disclaimer</Text>
               <Text style={styles.disclaimerText}>
-                SpiceStrong provides nutritional information and recipe suggestions for educational purposes only. This app is not a substitute for professional medical advice, diagnosis, or treatment. Always consult your physician, dietitian, or qualified healthcare provider before starting any new diet, exercise program, or making changes to your nutrition plan.
+                <BrandName /> provides nutritional information and recipe suggestions for educational purposes only. This app is not a substitute for professional medical advice, diagnosis, or treatment. Always consult your physician, dietitian, or qualified healthcare provider before starting any new diet, exercise program, or making changes to your nutrition plan.
               </Text>
 
               <Text style={styles.disclaimerHeading}>Nutrition Data</Text>
               <Text style={styles.disclaimerText}>
-                Nutritional values displayed in the app are estimates derived from third-party databases and AI analysis. Actual values may vary based on ingredients, portion sizes, cooking methods, and product formulations. SpiceStrong does not guarantee the accuracy of any nutritional information.
+                Nutritional values displayed in the app are estimates derived from third-party databases and AI analysis. Actual values may vary based on ingredients, portion sizes, cooking methods, and product formulations. <BrandName /> does not guarantee the accuracy of any nutritional information.
               </Text>
 
               <Text style={styles.disclaimerHeading}>Allergens & Dietary Needs</Text>
               <Text style={styles.disclaimerText}>
-                While we flag common allergens, we cannot guarantee all allergens are identified. If you have food allergies or intolerances, always verify ingredients carefully. SpiceStrong is not responsible for allergic reactions or adverse health effects.
+                While we flag common allergens, we cannot guarantee all allergens are identified. If you have food allergies or intolerances, always verify ingredients carefully. <BrandName /> is not responsible for allergic reactions or adverse health effects.
               </Text>
 
               <Text style={styles.disclaimerHeading}>AI-Generated Content</Text>
               <Text style={styles.disclaimerText}>
-                Recipes, meal plans, and nutritional assessments may be generated using artificial intelligence. AI-generated content should be reviewed for accuracy before use. SpiceStrong is not liable for errors in AI-generated recommendations.
+                Recipes, meal plans, and nutritional assessments may be generated using artificial intelligence. AI-generated content should be reviewed for accuracy before use. <BrandName /> is not liable for errors in AI-generated recommendations.
               </Text>
 
               <Text style={styles.disclaimerHeading}>Your Responsibility</Text>
               <Text style={styles.disclaimerText}>
-                By using SpiceStrong, you acknowledge that you are solely responsible for your dietary choices and health decisions. Use all information at your own risk.
+                By using <BrandName />, you acknowledge that you are solely responsible for your dietary choices and health decisions. Use all information at your own risk.
               </Text>
             </ScrollView>
 

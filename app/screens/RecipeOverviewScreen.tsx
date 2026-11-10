@@ -1,3 +1,4 @@
+import { BrandCopy } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * RecipeOverviewScreen.tsx — SpiceStrong
@@ -173,11 +174,11 @@ export default function RecipeOverviewScreen() {
                 <Text style={styles.description}>{recipe.sourceLabel ?? 'Imported recipe'}</Text>
                 <Text selectable style={styles.description}>{recipe.sourceUrl}</Text>
                 {recipe.certification && (
-                  <Text style={styles.statText}>
+                  <BrandCopy style={styles.statText}>
                     {recipe.certification.status === 'certified' ? 'SpiceStrong Certified'
                       : recipe.certification.status === 'not_certified' ? 'Not SpiceStrong Certified'
                         : 'SpiceStrong certification unverified'}
-                  </Text>
+                  </BrandCopy>
                 )}
               </View>
             )}

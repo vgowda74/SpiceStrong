@@ -1,3 +1,4 @@
+import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ProfileMenu.tsx
@@ -164,7 +165,7 @@ export function ProfileMenu() {
         >
           {/* Header */}
           <View style={styles.drawerHeader}>
-            <Text style={styles.drawerLogo}>SpiceStrong</Text>
+            <BrandLockup fontSize={21} />
             <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={24} color={themeColor("rgba(255,255,255,0.50)")} />
             </TouchableOpacity>
@@ -207,7 +208,7 @@ export function ProfileMenu() {
 
           {/* Footer */}
           <View style={[styles.drawerFooter, { paddingBottom: insets.bottom + 12 }]}>
-            <Text style={styles.footerText}>SpiceStrong v1.0</Text>
+            <Text style={styles.footerText}><BrandName /> v1.0</Text>
           </View>
         </Animated.View>
       </Modal>
