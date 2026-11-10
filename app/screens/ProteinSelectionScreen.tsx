@@ -179,7 +179,7 @@ export default function ProteinSelectionScreen() {
           </View>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })}
             style={{ backgroundColor: themeColor(ORANGE), borderRadius: 16, minHeight: 54, marginBottom: 16, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>Discover Recipes</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>🍽️ Discover Recipes ✨</Text>
           </TouchableOpacity>
         </View>
 
