@@ -104,7 +104,7 @@ function parseIngredientComponent(component: string): { name: string; calories: 
 function getFoodAnalysisErrorMessage(err: any): string {
   const message = String(err?.message || '');
   if (/non-2xx|function|proxy|anthropic/i.test(message)) {
-    return 'Food analysis is temporarily unavailable. Please try again, or use a clearer photo from your gallery.';
+    return 'The food analysis service is temporarily unavailable. Please try again later.';
   }
   return message || 'Try another photo or use gallery.';
 }
