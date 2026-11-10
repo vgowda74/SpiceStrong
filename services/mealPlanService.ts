@@ -1,3 +1,4 @@
+import { recipeMicronutrients } from '../src/utils/micronutrients';
 /**
  * mealPlanService.ts — SpiceStrong
  * Manages the user's meal plan in Supabase with AsyncStorage fallback.
@@ -190,6 +191,7 @@ export async function addToMealPlan(
     newEntry.loggedServings = count;
     await AsyncStorage.setItem(`spicestrong_macro_override_${newEntry.id}`, JSON.stringify({
       ...macrosForServings(perServing, count), perServing, loggedServings: count,
+      micronutrients: recipeMicronutrients(sourceRecipe, count),
       description: `${count} serving${count === 1 ? '' : 's'} · ${perServing.calories} kcal per serving`,
       photoUri: '', photoUris: [], source: 'recipe_servings',
     }));

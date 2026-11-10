@@ -1,3 +1,4 @@
+import { sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -42,6 +43,7 @@ const SLOT_META: Record<MealSlot, { label: string; icon: keyof typeof Ionicons.g
 };
 
 interface FoodPhotoAnalysis {
+  micronutrients?: Micronutrients;
   name: string;
   description: string;
   calories: number;
@@ -136,6 +138,7 @@ Return ONLY this JSON:
   "proteinG": 0,
   "carbsG": 0,
   "fatG": 0,
+  "micronutrients": {},
   "confidence": "high" | "medium" | "low",
   "components": [
     "Bell pepper | 25 cal | 1/2 cup",
@@ -144,6 +147,8 @@ Return ONLY this JSON:
   ],
   "isRestaurantPortion": true | false
 }
+
+Micronutrients: optionally estimate fiberG, sugarG, saturatedFatG, cholesterolMg, sodiumMg, ironMg, calciumMg for the ENTIRE pictured meal. Omit fields that cannot be reasonably estimated; never use zero for unknown values.
 
 Ingredient rules:
 - Break visible foods into separate simple ingredients whenever possible.
@@ -169,6 +174,7 @@ Ingredient rules:
     proteinG: Math.round(Number(parsed.proteinG) || 0),
     carbsG: Math.round(Number(parsed.carbsG) || 0),
     fatG: Math.round(Number(parsed.fatG) || 0),
+    micronutrients: sanitizeMicronutrients(parsed.micronutrients),
     confidence: parsed.confidence ?? 'medium',
     components: Array.isArray(parsed.components) ? parsed.components : [],
     isRestaurantPortion: !!parsed.isRestaurantPortion,
@@ -257,6 +263,7 @@ export default function ScanFoodScreen() {
           const currentCalories = current ? Number(current.calories.replace(/[^\d]/g, '')) || 0 : 0;
           return {
             ...prev,
+            micronutrients: undefined,
             calories: Math.max(0, prev.calories - currentCalories),
             caloriesMin: Math.max(0, prev.caloriesMin - currentCalories),
             caloriesMax: Math.max(0, prev.caloriesMax - currentCalories),
@@ -277,6 +284,7 @@ export default function ScanFoodScreen() {
         const nextCalories = Number(String(result.calories ?? '').replace(/[^\d]/g, '')) || 0;
         return {
           ...prev,
+            micronutrients: undefined,
           calories: Math.max(0, prev.calories + nextCalories - currentCalories),
           caloriesMin: Math.max(0, prev.caloriesMin + nextCalories - currentCalories),
           caloriesMax: Math.max(0, prev.caloriesMax + nextCalories - currentCalories),
@@ -319,11 +327,11 @@ export default function ScanFoodScreen() {
     value: string,
   ) => {
     const numericValue = Math.max(0, Math.round(Number(value.replace(/[^\d]/g, '')) || 0));
-    setAnalysis((prev) => prev ? { ...prev, [field]: numericValue } : prev);
+    setAnalysis((prev) => prev ? { ...prev, micronutrients: undefined, [field]: numericValue } : prev);
   };
 
   const addIngredient = () => {
-    setAnalysis((prev) => prev ? { ...prev, components: [...prev.components, 'Ingredient | 0 cal | qty'] } : prev);
+    setAnalysis((prev) => prev ? { ...prev, micronutrients: undefined, components: [...prev.components, 'Ingredient | 0 cal | qty'] } : prev);
   };
 
   const openIngredientEdit = async (index: number, component: string) => {
@@ -434,6 +442,7 @@ export default function ScanFoodScreen() {
           proteinG: analysis.proteinG,
           carbsG: analysis.carbsG,
           fatG: analysis.fatG,
+          micronutrients: analysis.micronutrients,
           description: analysis.description,
           components: analysis.components,
           photoUri: photoUris[0] ?? '',

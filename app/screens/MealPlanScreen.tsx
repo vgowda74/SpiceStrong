@@ -1,3 +1,4 @@
+import { aggregateMicronutrients, recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
@@ -60,9 +61,10 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
-const TRACKER_CACHE_VERSION = 3;
+const TRACKER_CACHE_VERSION = 4;
 
 interface MacroOverride {
+  micronutrients?: Micronutrients;
   loggedServings?: number;
   calories: number;
   proteinG: number;
@@ -342,6 +344,7 @@ function getFirstDayOfWeek(year: number, month: number): number {
 }
 
 interface EnrichedEntry extends MealPlanEntry {
+  micronutrients?: Micronutrients;
   recipe: SavedRecipe | null;
   imageUri: string | null;
   photoUris?: string[];
@@ -666,7 +669,7 @@ export default function MealPlanScreen() {
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, micronutrients: undefined, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -723,7 +726,7 @@ export default function MealPlanScreen() {
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, micronutrients: undefined, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -1107,6 +1110,7 @@ export default function MealPlanScreen() {
       // Enrich each entry with full recipe details + images + nutrition
       const enrichedEntries = await Promise.all(
         entries.map(async (entry): Promise<EnrichedEntry> => {
+        let micronutrients: Micronutrients = {};
         const isQuickAdd = entry.recipeId.startsWith('quick_');
         const isAutoplan = entry.recipeId.startsWith('autoplan_');
 
@@ -1119,17 +1123,19 @@ export default function MealPlanScreen() {
             const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
+              micronutrients = sanitizeMicronutrients(o.micronutrients);
               calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
               if (o.photoUri) imageUri = o.photoUri;
               photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
             }
           } catch {}
-          return { ...entry, recipe: null, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG, isQuickAdd: true };
+          return { ...entry, micronutrients, recipe: null, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG, isQuickAdd: true };
         }
 
         // Autoplan placeholders — target macros stored in aiNutrition on local recipe
         if (isAutoplan) {
           const recipe = await getRecipeById(entry.recipeId);
+          if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
           let imageUri = await resolveImage(entry.recipeId, recipe);
           let photoUris: string[] = imageUri ? [imageUri] : [];
           let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
@@ -1159,15 +1165,17 @@ export default function MealPlanScreen() {
             const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
+              micronutrients = sanitizeMicronutrients(o.micronutrients);
               calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
               if (o.photoUri) imageUri = o.photoUri;
               photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
             }
           } catch {}
-          return { ...entry, recipe, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG };
+          return { ...entry, micronutrients, recipe, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG };
         }
 
         const recipe = await getRecipeById(entry.recipeId);
+          if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
         let imageUri = await resolveImage(entry.recipeId, recipe);
         let photoUris: string[] = imageUri ? [imageUri] : [];
         const builtinImage = recipe ? getRecipeCardImage(recipe.id) : null;
@@ -1181,13 +1189,14 @@ export default function MealPlanScreen() {
           const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
           if (overrideStr) {
             const o: MacroOverride = JSON.parse(overrideStr);
+              micronutrients = sanitizeMicronutrients(o.micronutrients);
             calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
             if (o.loggedServings) entry.loggedServings = o.loggedServings;
             if (o.photoUri) imageUri = o.photoUri;
             photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
           }
         } catch {}
-        return { ...entry, recipe, imageUri, photoUris, builtinImage, calories, proteinG, carbsG, fatG };
+        return { ...entry, micronutrients, recipe, imageUri, photoUris, builtinImage, calories, proteinG, carbsG, fatG };
         })
       );
 
@@ -1557,6 +1566,7 @@ ${cookTimeInstruction}
 
           <TrackerNutritionSummary
             totals={totals}
+            micronutrients={aggregateMicronutrients(enriched)}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
           />
           {!macroTargets && (

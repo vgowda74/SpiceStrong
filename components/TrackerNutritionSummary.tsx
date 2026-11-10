@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { aggregateMicronutrients } from '@/src/utils/micronutrients';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -46,7 +47,10 @@ function NutritionRing({ consumed, target, size, color, track, icon }: {
   );
 }
 
-export function TrackerNutritionSummary({ totals, targets }: { totals: NutritionTotals; targets: NutritionTotals }) {
+export function TrackerNutritionSummary({ totals, targets, micronutrients }: { totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients> }) {
+  const pager = useRef<ScrollView>(null);
+  const [width, setWidth] = useState(0);
+  const [page, setPage] = useState(0);
   const [mode, setMode] = useState<'left' | 'consumed' | 'total'>('left');
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -59,7 +63,13 @@ export function TrackerNutritionSummary({ totals, targets }: { totals: Nutrition
   const displayLabel = (consumed: number, target: number) => mode === 'left' ? (consumed > target ? 'over' : 'left') : mode;
   const cardStyle = { backgroundColor: palette.card, borderColor: palette.border };
   return (
-    <View style={styles.summary}>
+    <View style={styles.summary} onLayout={event => {
+      const next = event.nativeEvent.layout.width;
+      if (next !== width) { setWidth(next); pager.current?.scrollTo({ x: page * next, animated: false }); }
+    }}>
+      <ScrollView ref={pager} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(2, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
+      <View style={{ width: width || undefined, gap: 12 }}>
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
         {(['left', 'consumed', 'total'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'total' ? 'Total daily targets' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => setMode(option)}
           style={[styles.toggleOption, mode === option && { backgroundColor: light ? '#1664D9' : '#8F3A1F' }]}>
@@ -87,12 +97,38 @@ export function TrackerNutritionSummary({ totals, targets }: { totals: Nutrition
           );
         })}
       </View>
+      </View>
+      {[micronutrients.slice(0, 4), micronutrients.slice(4)].map((fields, index) => (
+        <View key={index} style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
+          <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>{index === 0 ? 'More nutrients' : 'Minerals'}</Text>
+          <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
+          {fields.map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: palette.ink, fontSize: 16, fontWeight: '600' }}>{field.label}</Text>
+              <Text style={{ color: palette.secondary, fontSize: 12, marginTop: 3 }}>{field.total === 0 ? 'No meals logged' : field.known === 0 ? 'Data unavailable' : `${field.known} of ${field.total} entries${field.known < field.total ? ' · partial total' : ''}`}</Text>
+            </View>
+            <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>{field.amount === null ? '—' : `${Number(field.amount.toFixed(1)).toLocaleString()} ${field.unit}`}</Text>
+          </View>)}
+          <Text style={{ color: palette.secondary, fontSize: 12, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
+        </View>
+      ))}
+      </ScrollView>
+      <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+        {['Calories and macros', 'More nutrients', 'Minerals'].map((label, index) => <TouchableOpacity key={label}
+          accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of 3`} accessibilityState={{ selected: page === index }}
+          onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: page === index ? palette.ink : palette.border }} />
+        </TouchableOpacity>)}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  summary: { gap: 12, marginBottom: 20 },
+  summary: { marginBottom: 20 },
+  nutrientPage: { padding: 20, borderWidth: 1, borderRadius: 24, gap: 12 },
+  nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6 },
   calorieCard: { borderWidth: 1, borderRadius: 24, padding: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
