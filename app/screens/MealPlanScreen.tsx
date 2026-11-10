@@ -427,6 +427,14 @@ export default function MealPlanScreen() {
   const { theme } = useAppTheme();
   const styles = theme === 'performance' ? {
     ...themedStyles,
+    browseHelpSheet: { ...themedStyles.browseHelpSheet, backgroundColor: '#FFFFFF', borderColor: '#D7E0EC' },
+    browseHelpTitle: { ...themedStyles.browseHelpTitle, color: '#172334' },
+    browseHelpText: { ...themedStyles.browseHelpText, color: '#46566B' },
+    browseHelpIcon: { ...themedStyles.browseHelpIcon, backgroundColor: '#EAF2FF', borderColor: '#BCD1F0' },
+    browseHelpPrimary: { ...themedStyles.browseHelpPrimary, backgroundColor: '#1664D9' },
+    browseHelpPrimaryText: { ...themedStyles.browseHelpPrimaryText, color: '#FFFFFF' },
+    browseHelpSecondary: { ...themedStyles.browseHelpSecondary, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    browseHelpSecondaryText: { ...themedStyles.browseHelpSecondaryText, color: '#172334' },
     cmSheet: { ...themedStyles.cmSheet, backgroundColor: '#FFFFFF', borderColor: '#D7E0EC' },
     cmHandle: { ...themedStyles.cmHandle, backgroundColor: '#CBD5E1' },
     qaNameInput: { ...themedStyles.qaNameInput, backgroundColor: '#F3F6FA', color: '#172334', borderColor: '#D7E0EC' },
@@ -1775,7 +1783,7 @@ ${cookTimeInstruction}
               <Text style={styles.browseHelpIconText}>📅</Text>
             </View>
             <Text style={styles.browseHelpTitle}>Add Recipes to Meal Plan</Text>
-            <Text style={styles.browseHelpText}>Long press any recipe to add it to your meal plan.</Text>
+            <Text style={styles.browseHelpText}>Tap + on any recipe to add it to your meal plan.</Text>
             <TouchableOpacity
               style={styles.browseHelpPrimary}
               onPress={() => {
