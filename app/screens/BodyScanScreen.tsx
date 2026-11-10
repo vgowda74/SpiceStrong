@@ -16,6 +16,7 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import BodyOutline from '../../components/BodyOutline';
 import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
+import { BodyScanSamplesModal } from '../../components/BodyScanSamplesModal';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const ORANGE = '#E85D26';
@@ -42,6 +43,7 @@ export default function BodyScanScreen() {
   const operationRef = useRef(0);
   const busyRef = useRef(false);
   const [screen, setScreen] = useState<Screen>('start');
+  const [samplesVisible, setSamplesVisible] = useState(false);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [pose, setPose] = useState<Pose>('front');
   const [facing, setFacing] = useState<'front' | 'back'>('front');
@@ -172,6 +174,7 @@ export default function BodyScanScreen() {
     {progress()}
     <Text style={styles.reviewTitle}>{pose === 'front' ? 'First, face the camera' : 'Next, turn to the side'}</Text>
     <Text style={styles.reviewSub}>{pose === 'front' ? 'Two photos. One simple step at a time.' : 'Turn 90° so either side of your body faces the camera.'}</Text>
+    <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>
     <View style={styles.poseIllustration}><BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color={themeColor(ORANGE)} height={190} /></View>
     <View style={styles.guideCard}>
       <Text style={styles.guideLine}>📱 Prop your phone upright at waist height, or ask someone to help.</Text>
@@ -213,6 +216,7 @@ export default function BodyScanScreen() {
         <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
       </TouchableOpacity>
       <View style={styles.liveBottomRow}>
+        <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => setSamplesVisible(true)} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Sample Pics</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || counting || capturing} onPress={() => { void capturePhoto(); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Take Photo Now</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => { setCameraReady(false); setFacing(value => value === 'front' ? 'back' : 'front'); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Flip Camera</Text></TouchableOpacity>
       </View>
@@ -329,6 +333,7 @@ Return ONLY this JSON:
     >
       <Text style={styles.reviewTitle}>Review Your Photos</Text>
       <Text style={styles.reviewSub}>Make sure your full body is visible in both shots</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={scanning} style={[styles.secondaryAction, { marginBottom: 16 }]} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>
 
       {/* Photo pair */}
       <View style={styles.photoRow}>
@@ -442,6 +447,7 @@ Return ONLY this JSON:
 
 
   return <PremiumScreen>
+    <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />
     {screen !== 'camera' && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
         if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }

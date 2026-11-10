@@ -1,0 +1,32 @@
+{
+  "notes": "Real photographs downloaded unchanged from Wikimedia Commons. Display-only pose references; not body-composition measurements or endorsements. Licenses apply to the photographs, not the surrounding application code.",
+  "photos": [
+    {
+      "file": "standing-1.jpg",
+      "title": "Mr-yoga-mountain-pose-1",
+      "author": "Mr. Yoga",
+      "source": "https://commons.wikimedia.org/wiki/File:Mr-yoga-mountain-pose-1.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "None; using the cropped version published on Wikimedia Commons."
+    },
+    {
+      "file": "standing-2.jpg",
+      "title": "Mr-yoga-mountain-pose-2",
+      "author": "Mr. Yoga",
+      "source": "https://commons.wikimedia.org/wiki/File:Mr-yoga-mountain-pose-2.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "None; using the cropped version published on Wikimedia Commons."
+    },
+    {
+      "file": "standing-3.jpg",
+      "title": "Tadasana Yoga-Asana Nina-Mel",
+      "author": "Kennguru",
+      "source": "https://commons.wikimedia.org/wiki/File:Tadasana_Yoga-Asana_Nina-Mel.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "changes": "None."
+    }
+  ]
+}
