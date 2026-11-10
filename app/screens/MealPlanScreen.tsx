@@ -1,3 +1,5 @@
+import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
+import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
@@ -395,6 +397,7 @@ async function writeTrackerCache(date: string, entries: EnrichedEntry[]) {
       entries,
     };
     await AsyncStorage.setItem(trackerCacheKey(date), JSON.stringify(snapshot));
+    if (date === stringFromDate(new Date())) scheduleNutritionWidgetRefresh();
   } catch {
     // Cache writes should never block the tracker.
   }
@@ -1569,6 +1572,7 @@ ${cookTimeInstruction}
             totals={totals}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
           />
+          <NutritionWidgetControl />
           {!macroTargets && (
             <TouchableOpacity style={styles.fitnessNudge} onPress={() => router.push('/screens/FitnessProfileScreen')} activeOpacity={0.82}>
               <Ionicons name="fitness-outline" size={20} color={themeColor(ORANGE)} />

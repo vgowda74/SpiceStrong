@@ -2,10 +2,23 @@ import { StatusBar } from 'expo-status-bar';
 import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 export default function RootLayout() {
   useEffect(() => {
+    const refreshWidget = () => import('../services/nutritionWidgetService')
+      .then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
+    const widgetListener = AppState.addEventListener('change', state => { if (state === 'active') refreshWidget(); });
+    // Also catches midnight and timezone changes while the app stays open.
+    let widgetDay = new Date().toDateString() + new Date().getTimezoneOffset();
+    const widgetTimer = setInterval(() => {
+      const nextDay = new Date().toDateString() + new Date().getTimezoneOffset();
+      if (AppState.currentState === 'active' && nextDay !== widgetDay) {
+        widgetDay = nextDay;
+        refreshWidget();
+      }
+    }, 60000);
+    refreshWidget();
     const startupTimer = setTimeout(() => {
       // Keep first paint free of native-module startup work on Android.
       // Every task is lazy-imported and isolated so a failed integration cannot
@@ -65,6 +78,8 @@ export default function RootLayout() {
 
     return () => {
       clearTimeout(startupTimer);
+      clearInterval(widgetTimer);
+      widgetListener.remove();
     };
   }, []);
 

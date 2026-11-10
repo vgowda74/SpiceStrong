@@ -11,6 +11,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 
+function notifyNutritionWidget() {
+  import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
+}
+
 const LOCAL_KEY_PREFIX = 'spicestrong_mealplan_';
 const DEVICE_ID_KEY = 'spicestrong_device_id';
 
@@ -187,6 +191,7 @@ export async function addToMealPlan(
     });
   } catch {}
 
+  notifyNutritionWidget();
   return { success: true, entryId: newEntry.id };
 }
 
@@ -207,4 +212,5 @@ export async function removeFromMealPlan(entryId: string, date: string): Promise
   try {
     await supabase.from('meal_plan').delete().eq('id', entryId);
   } catch {}
+  notifyNutritionWidget();
 }

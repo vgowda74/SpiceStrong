@@ -1,3 +1,4 @@
+import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -416,6 +417,7 @@ export default function ScanFoodScreen() {
           photoUris,
         }));
       }
+      scheduleNutritionWidgetRefresh();
       trackEvent('meal_saved', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others' } });
       maybeShowRatingPrompt(router, {
         eventName: 'meal_saved',

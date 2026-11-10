@@ -1,0 +1,103 @@
+import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getMealPlanForDate } from './mealPlanService';
+import { getSavedMacroTargets } from './fitnessProfileService';
+import { getRecipeById, getCompletionStats } from '@/src/store/recipes';
+
+type Macros = { calories: number; proteinG: number; carbsG: number; fatG: number };
+type Snapshot = Macros & { day: string; updatedAt: number; expiresAt: number; calorieGoal: number; proteinGoal: number; carbsGoal: number; fatGoal: number };
+type NativeWidget = {
+  publish(json: string): Promise<void>;
+  start(json: string): Promise<string>;
+  stop(): Promise<void>;
+  status(): Promise<string>;
+};
+const native = Platform.OS === 'ios' ? requireOptionalNativeModule<NativeWidget>('NutritionWidget') : null;
+const clean = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+export function widgetDay(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+async function readSnapshot(): Promise<Snapshot> {
+  const day = widgetDay();
+  const [entries, targets] = await Promise.all([getMealPlanForDate(day), getSavedMacroTargets()]);
+  const values = await Promise.all(entries.map(async entry => {
+    const saved = await AsyncStorage.getItem(`spicestrong_macro_override_${entry.id}`);
+    if (saved) {
+      try { return JSON.parse(saved) as Macros; } catch { /* Use the recipe if an override is damaged. */ }
+    }
+    const zero: Macros = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    if (entry.recipeId.startsWith('quick_')) return zero;
+    const recipe = await getRecipeById(entry.recipeId);
+    if (!recipe) return zero;
+    if (entry.recipeId.startsWith('autoplan_')) {
+      if (recipe.status === 'ready' && (recipe.aiNutrition || (recipe as any).nutrition)) return getCompletionStats(recipe, '2-3 servings');
+      if (recipe.aiNutrition) return {
+        calories: Math.round(recipe.aiNutrition.calories / 2.5), proteinG: Math.round(recipe.aiNutrition.proteinG / 2.5),
+        carbsG: Math.round(recipe.aiNutrition.carbsG / 2.5), fatG: Math.round(recipe.aiNutrition.fatG / 2.5),
+      };
+      const description = entry.recipeName + ' ' + (recipe.description ?? '');
+      return { ...zero, calories: Number(description.match(/~?(\d+)\s*cal/i)?.[1] ?? 0), proteinG: Number(description.match(/~?(\d+)g?\s*protein/i)?.[1] ?? 0) };
+    }
+    if (recipe.pipelineCalories || recipe.pipelineProteinG) return {
+      calories: recipe.pipelineCalories ?? 0, proteinG: recipe.pipelineProteinG ?? 0,
+      carbsG: recipe.pipelineCarbsG ?? 0, fatG: recipe.pipelineFatG ?? 0,
+    };
+    return getCompletionStats(recipe, '2-3 servings');
+  }));
+  const totals = values.reduce<Macros>((sum, value) => ({
+    calories: sum.calories + clean(value?.calories), proteinG: sum.proteinG + clean(value?.proteinG),
+    carbsG: sum.carbsG + clean(value?.carbsG), fatG: sum.fatG + clean(value?.fatG),
+  }), { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 });
+  const now = new Date();
+  // If midnight passed while reading, discard this result rather than label yesterday's meals as today.
+  if (day !== widgetDay(now)) return readSnapshot();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return { ...totals, day, updatedAt: now.getTime() / 1000, expiresAt: midnight.getTime() / 1000,
+    calorieGoal: targets?.calories ?? 2000, proteinGoal: targets?.proteinG ?? 120,
+    carbsGoal: targets?.carbsG ?? 150, fatGoal: targets?.fatG ?? 80 };
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+async function snapshotWithTimeout(): Promise<Snapshot> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      readSnapshot(),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Nutrition data refresh timed out')), 20000); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+function serialized<T>(action: () => Promise<T>): Promise<T> {
+  const next = queue.then(action, action);
+  queue = next.catch(() => {});
+  return next;
+}
+export async function refreshNutritionWidget(): Promise<void> {
+  if (!native) return;
+  await serialized(async () => native.publish(JSON.stringify(await snapshotWithTimeout())));
+}
+export async function nutritionActivityStatus(): Promise<string> {
+  return native ? native.status() : 'unavailable';
+}
+export async function startNutritionActivity(): Promise<string> {
+  if (!native) return 'unavailable';
+  return serialized(async () => {
+    const json = JSON.stringify(await snapshotWithTimeout());
+    await native.publish(json);
+    return native.start(json);
+  });
+}
+export async function stopNutritionActivity(): Promise<void> {
+  if (native) await serialized(() => native.stop());
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+export function scheduleNutritionWidgetRefresh(): void {
+  if (!native) return;
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshNutritionWidget().catch(error => console.warn('[NutritionWidget] Refresh failed', error));
+  }, 750);
+}

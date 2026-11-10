@@ -175,6 +175,7 @@ export interface BodyStatsEntry {
 export async function saveFitnessProfile(profile: FitnessProfile): Promise<void> {
   profile.updatedAt = Date.now();
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
 
   // Save body stats to history for progress tracking
   try {
