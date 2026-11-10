@@ -1010,9 +1010,10 @@ export default function RecipeListScreen() {
           </ScrollView>
         </View>
 
-        {isDiscovery && <Text style={{ color: themeColor('#999999'), fontSize: 12, marginHorizontal: 20, marginBottom: 8 }}>
-          {listData.length} recipes{activeFilterCount ? ` · ${activeFilterCount} filters applied` : ''}
-          {['lunch', 'dinner'].includes(activeFilter) ? ' · Lunch and dinner share a collection.' : ['snack', 'dessert'].includes(activeFilter) ? ' · Snacks and desserts share a collection.' : ''}
+        {isDiscovery && (activeFilterCount > 0 || ['lunch', 'dinner', 'snack', 'dessert'].includes(activeFilter)) && <Text style={{ color: themeColor('#999999'), fontSize: 12, marginHorizontal: 20, marginBottom: 8 }}>
+          {[activeFilterCount > 0 ? `${activeFilterCount} filters applied` : '',
+            ['lunch', 'dinner'].includes(activeFilter) ? 'Lunch and dinner share a collection.' : ['snack', 'dessert'].includes(activeFilter) ? 'Snacks and desserts share a collection.' : '',
+          ].filter(Boolean).join(' · ')}
         </Text>}
 
         {/* Pantry filter checkbox */}
