@@ -1,5 +1,5 @@
 import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * MealPlanScreen.tsx — SpiceStrong
  * Fancy day-by-day meal plan view.
@@ -423,7 +423,23 @@ async function resolveImage(recipeId: string, recipe: SavedRecipe | null): Promi
 
 export default function MealPlanScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const themedStyles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const styles = theme === 'performance' ? {
+    ...themedStyles,
+    cmSheet: { ...themedStyles.cmSheet, backgroundColor: '#FFFFFF', borderColor: '#D7E0EC' },
+    cmHandle: { ...themedStyles.cmHandle, backgroundColor: '#CBD5E1' },
+    qaNameInput: { ...themedStyles.qaNameInput, backgroundColor: '#F3F6FA', color: '#172334', borderColor: '#D7E0EC' },
+    cmManualInput: { ...themedStyles.cmManualInput, backgroundColor: '#F3F6FA', color: '#172334', borderColor: '#D7E0EC' },
+    cmManualLabel: { ...themedStyles.cmManualLabel, color: '#46566B' },
+    cmSectionLabel: { ...themedStyles.cmSectionLabel, color: '#46566B' },
+    qaSlotOption: { ...themedStyles.qaSlotOption, backgroundColor: '#F3F6FA', borderColor: '#D7E0EC' },
+    qaSlotOptionText: { ...themedStyles.qaSlotOptionText, color: '#172334' },
+    qaSlotOptionActive: { ...themedStyles.qaSlotOptionActive, backgroundColor: '#1664D9', borderColor: '#1664D9' },
+    qaSlotOptionTextActive: { ...themedStyles.qaSlotOptionTextActive, color: '#FFFFFF' },
+    cmApplyBtnText: { ...themedStyles.cmApplyBtnText, color: '#FFFFFF' },
+    cmAnalyzeBtnText: { ...themedStyles.cmAnalyzeBtnText, color: '#FFFFFF' },
+  } : themedStyles;
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -1804,7 +1820,7 @@ ${cookTimeInstruction}
                     onPress={() => setQuickAddSlot(slot)}
                     activeOpacity={0.82}
                   >
-                    <Ionicons name={slotMeta.icon} size={16} color={themeColor(active ? '#FFFFFF' : slotMeta.accent)} />
+                    <Ionicons name={slotMeta.icon} size={16} color={active ? '#FFFFFF' : themeColor(slotMeta.accent)} />
                     <Text style={[styles.qaSlotOptionText, active && styles.qaSlotOptionTextActive]}>
                       {SLOT_LABELS[slot]}
                     </Text>
