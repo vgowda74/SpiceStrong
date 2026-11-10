@@ -1,5 +1,6 @@
 import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
+import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -60,9 +61,10 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
-const TRACKER_CACHE_VERSION = 2;
+const TRACKER_CACHE_VERSION = 3;
 
 interface MacroOverride {
+  loggedServings?: number;
   calories: number;
   proteinG: number;
   carbsG: number;
@@ -1140,11 +1142,8 @@ export default function MealPlanScreen() {
               carbsG = stats.carbsG;
               fatG = stats.fatG;
             } else if (recipe.aiNutrition) {
-              // Placeholder still building — aiNutrition has target macros (×2.5 batch)
-              calories = Math.round(recipe.aiNutrition.calories / 2.5);
-              proteinG = Math.round(recipe.aiNutrition.proteinG / 2.5);
-              carbsG = Math.round(recipe.aiNutrition.carbsG / 2.5);
-              fatG = Math.round(recipe.aiNutrition.fatG / 2.5);
+              const stats = getCompletionStats(recipe);
+              calories = stats.calories; proteinG = stats.proteinG; carbsG = stats.carbsG; fatG = stats.fatG;
             }
           }
           // Parse from description as last fallback (e.g. "~500 cal, ~38g protein")
@@ -1174,19 +1173,8 @@ export default function MealPlanScreen() {
         const builtinImage = recipe ? getRecipeCardImage(recipe.id) : null;
         let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
         if (recipe) {
-          // Pipeline values are already per-serving (highest priority)
-          if (recipe.pipelineCalories || recipe.pipelineProteinG) {
-            calories = recipe.pipelineCalories ?? 0;
-            proteinG = recipe.pipelineProteinG ?? 0;
-            carbsG = recipe.pipelineCarbsG ?? 0;
-            fatG = recipe.pipelineFatG ?? 0;
-          } else {
-            const stats = getCompletionStats(recipe, '2-3 servings');
-            calories = stats.calories;
-            proteinG = stats.proteinG;
-            carbsG = stats.carbsG;
-            fatG = stats.fatG;
-          }
+          const stats = getCompletionStats(recipe);
+          calories = stats.calories; proteinG = stats.proteinG; carbsG = stats.carbsG; fatG = stats.fatG;
         }
         // Apply saved macro override + hero image if user corrected via photo
         try {
@@ -1194,6 +1182,7 @@ export default function MealPlanScreen() {
           if (overrideStr) {
             const o: MacroOverride = JSON.parse(overrideStr);
             calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
+            if (o.loggedServings) entry.loggedServings = o.loggedServings;
             if (o.photoUri) imageUri = o.photoUri;
             photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
           }
@@ -1285,6 +1274,7 @@ export default function MealPlanScreen() {
 - The recipe name, ingredients, seasoning, and cooking technique must match the requested meal type and cuisine.
 ${cuisineInstruction}
 ${cookTimeInstruction}
+- Use "2-3 servings" only as a compatibility storage key: its ingredients MUST make exactly 2 servings. All aiNutrition values MUST be the TOTAL for those exact 2 servings, twice the per-serving targets. Steps must use those base quantities.
 - Return ONLY the JSON object with: name, proteinId, proteinName, proteinEmoji, description, ingredients (with "2-3 servings" tier), steps (array with title, description, emoji, timerMinutes, tip), chefTip, mealType, aiNutrition (calories, proteinG, carbsG, fatG, fiberG, sugarG, sodiumMg)` }],
       });
       const text = data.content?.[0]?.text || '';
@@ -1312,18 +1302,7 @@ ${cookTimeInstruction}
         const firstKey = Object.keys(rawIngredients)[0];
         tier23 = firstKey && Array.isArray(rawIngredients[firstKey]) ? rawIngredients[firstKey] : [];
       }
-      const tier46 = (rawIngredients['4-6 servings'] && Array.isArray(rawIngredients['4-6 servings']))
-        ? rawIngredients['4-6 servings']
-        : tier23.map((i: any) => {
-        // Double the quantity for 4-6 tier
-        const qty = String(i.quantity || '');
-        const numMatch = qty.match(/^([\d.\/]+)/);
-        if (numMatch) {
-          const num = parseFloat(numMatch[1]) * 2;
-          return { name: i.name, quantity: qty.replace(numMatch[1], String(num)) };
-        }
-        return { name: i.name, quantity: `2x ${qty}` };
-      });
+      const tier46 = tier23.map((item: any) => ({ ...item, quantity: scaleIngredientQuantity(String(item.quantity || ''), 2) }));
 
       const newRecipe: SavedRecipe = {
         id: entry.recipeId, // keep the same ID
@@ -1333,6 +1312,7 @@ ${cookTimeInstruction}
         proteinEmoji,
         description: String(recipeData.description || ''),
         ingredients: { '2-3 servings': tier23, '4-6 servings': tier46 },
+        servingBasis: { ingredients: 2, nutrition: 2 },
         steps: (recipeData.steps || []).map((s: any) => ({
           title: String(s.title || ''),
           description: String(s.description || ''),
@@ -1655,15 +1635,14 @@ ${cookTimeInstruction}
                             pathname: '/screens/IngredientChecklistScreen',
                             params: {
                               recipeId: entry.recipeId,
-                              quantityTier: sc <= 3 ? '2-3 servings' : '4-6 servings',
-                              mealPlanServings: String(sc),
+                              servings: String(sc),
                             },
                           });
                         } else {
                           // Regular flow: go to recipe overview
                           router.push({
                             pathname: '/screens/RecipeOverviewScreen',
-                            params: { recipeId: entry.recipeId, quantityTier: '2-3 servings' },
+                            params: { recipeId: entry.recipeId, servings: String(entry.loggedServings ?? 1) },
                           });
                         }
                       }
@@ -1702,6 +1681,10 @@ ${cookTimeInstruction}
                           {/* Bottom: title + correct macros */}
                           <View style={styles.cardBottomRow}>
                             <Text style={styles.cardOverlayTitle} numberOfLines={2}>{entry.recipeName}</Text>
+                            {!entry.isQuickAdd && entry.recipe && <Text style={{ color: '#FFFFFF', fontSize: 12, marginTop: 4 }}>
+                              Per serving: {getCompletionStats(entry.recipe).calories} kcal · {getCompletionStats(entry.recipe).proteinG}g protein
+                              {'\n'}Logged: {entry.loggedServings ?? 1} serving{(entry.loggedServings ?? 1) === 1 ? '' : 's'} · {entry.calories} kcal total
+                            </Text>}
                             <View style={styles.cardBottomActions}>
                               <TouchableOpacity
                                 style={styles.updateBtnOverlay}
@@ -4360,3 +4343,5 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
+

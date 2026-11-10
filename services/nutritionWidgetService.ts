@@ -33,18 +33,11 @@ async function readSnapshot(): Promise<Snapshot> {
     if (!recipe) return zero;
     if (entry.recipeId.startsWith('autoplan_')) {
       if (recipe.status === 'ready' && (recipe.aiNutrition || (recipe as any).nutrition)) return getCompletionStats(recipe, '2-3 servings');
-      if (recipe.aiNutrition) return {
-        calories: Math.round(recipe.aiNutrition.calories / 2.5), proteinG: Math.round(recipe.aiNutrition.proteinG / 2.5),
-        carbsG: Math.round(recipe.aiNutrition.carbsG / 2.5), fatG: Math.round(recipe.aiNutrition.fatG / 2.5),
-      };
+      if (recipe.aiNutrition) return getCompletionStats(recipe);
       const description = entry.recipeName + ' ' + (recipe.description ?? '');
       return { ...zero, calories: Number(description.match(/~?(\d+)\s*cal/i)?.[1] ?? 0), proteinG: Number(description.match(/~?(\d+)g?\s*protein/i)?.[1] ?? 0) };
     }
-    if (recipe.pipelineCalories || recipe.pipelineProteinG) return {
-      calories: recipe.pipelineCalories ?? 0, proteinG: recipe.pipelineProteinG ?? 0,
-      carbsG: recipe.pipelineCarbsG ?? 0, fatG: recipe.pipelineFatG ?? 0,
-    };
-    return getCompletionStats(recipe, '2-3 servings');
+    return getCompletionStats(recipe);
   }));
   const totals = values.reduce<Macros>((sum, value) => ({
     calories: sum.calories + clean(value?.calories), proteinG: sum.proteinG + clean(value?.proteinG),
@@ -101,3 +94,4 @@ export function scheduleNutritionWidgetRefresh(): void {
     refreshNutritionWidget().catch(error => console.warn('[NutritionWidget] Refresh failed', error));
   }, 750);
 }
+

@@ -18,7 +18,9 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 
-import { getRecipeById, getCompletionStats, type SavedRecipe, type QuantityTier, QUANTITY_TIERS, isDessertRecipe } from '../../src/store/recipes';
+import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
+import { ServingSelector } from '@/components/ServingSelector';
+import { recipeIngredients, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
 import { type BuiltInRecipe } from '../../src/data/builtInRecipes';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
 import { incrementCookCount } from '../../src/store/ratingsFavourites';
@@ -68,12 +70,11 @@ export default function RecipeOverviewScreen() {
   const params = useLocalSearchParams<{
     recipeId: string;
     quantityTier: string;
+    servings?: string;
   }>();
 
   const recipeId = params.recipeId ?? '';
-  const [selectedTier, setSelectedTier] = useState<QuantityTier>(
-    QUANTITY_TIERS.includes(params.quantityTier as QuantityTier) ? params.quantityTier as QuantityTier : '2-3 servings',
-  );
+  const [servings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -88,7 +89,7 @@ export default function RecipeOverviewScreen() {
     setRecipe(null);
     setHeroImageUri(null);
     setCheckedIngredients({});
-    setSelectedTier(QUANTITY_TIERS.includes(params.quantityTier as QuantityTier) ? params.quantityTier as QuantityTier : '2-3 servings');
+    setServings(servingsFromParams(params.servings, params.quantityTier));
     getRecipeById(recipeId).then((r) => {
       setRecipe(r);
       if (r) {
@@ -115,7 +116,7 @@ export default function RecipeOverviewScreen() {
         if (aiImgs?.dishImage) { setHeroImageUri(aiImgs.dishImage); return; }
       } catch { /* continue */ }
     })();
-  }, [recipeId, params.quantityTier]);
+  }, [recipeId, params.quantityTier, params.servings]);
 
   if (!recipe) {
     return (
@@ -126,13 +127,11 @@ export default function RecipeOverviewScreen() {
     );
   }
 
-  const availableTiers = QUANTITY_TIERS.filter(tier => recipe.ingredients[tier]?.some(ingredient => ingredient.name.trim()));
-  const quantityTier = availableTiers.includes(selectedTier) ? selectedTier : availableTiers[0] ?? '2-3 servings';
-  const ingredients = (recipe.ingredients[quantityTier] ?? []).filter(ingredient => ingredient.name.trim());
-  const singleServing = isDessertRecipe(recipe.mealType);
+  const quantityTier = String(servings); // Checklist keys distinguish quantities after scaling.
+  const ingredients = recipeIngredients(recipe, servings);
   const gatheredCount = ingredients.filter((_, index) => checkedIngredients[quantityTier + '-' + index]).length;
   const timeMinutes = (recipe as BuiltInRecipe).timeMinutes ?? null;
-  const stats = getCompletionStats(recipe, quantityTier);
+  const stats = getCompletionStats(recipe, servings);
   const gradient: readonly [string, string] = (recipe as BuiltInRecipe).gradient ?? ['#8B4513', '#5D2E0C'];
   const builtInImage = getRecipeCardImage(recipe.id);
   // Image fallback: Supabase/AI URI → built-in static → null (emoji)
@@ -199,7 +198,7 @@ export default function RecipeOverviewScreen() {
               )}
               <View style={styles.statBadge}>
                 <Text style={styles.statEmoji}>🍽</Text>
-                <Text style={styles.statText}>{singleServing ? '1 serving' : quantityTier}</Text>
+                <Text style={styles.statText}>{servingLabel(servings)}</Text>
               </View>
             </View>
 
@@ -234,23 +233,12 @@ export default function RecipeOverviewScreen() {
             {/* One-line description */}
             {(recipe.description || recipe.chefTip) ? (
               <Text style={styles.description} numberOfLines={2}>
-                {recipe.description || recipe.chefTip}
+                {recipe.description || recipeNote(recipe.chefTip)}
               </Text>
             ) : null}
 
             {/* Serving choices and optional preparation checklist */}
-            <Text style={styles.sectionTitle}>Servings</Text>
-            {singleServing ? <Text style={styles.ingredientName}>1 serving</Text> : (
-              <View style={styles.statsRow}>
-                {availableTiers.map(tier => (
-                  <TouchableOpacity key={tier} accessibilityRole="radio" accessibilityState={{ selected: quantityTier === tier }}
-                    onPress={() => setSelectedTier(tier)}
-                    style={[styles.statBadge, quantityTier === tier && { borderWidth: 1, borderColor: themeColor(ORANGE) }]}>
-                    <Text style={styles.statText}>{tier}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <ServingSelector value={servings} onChange={setServings} label="Prepare" />
             {ingredients.length > 0 && (
               <View style={styles.ingredientSection}>
                 <Text style={styles.sectionTitle}>Ingredients · {gatheredCount}/{ingredients.length} ready</Text>
@@ -265,7 +253,7 @@ export default function RecipeOverviewScreen() {
               </View>
             )}
             <TouchableOpacity style={styles.ingredientRow} onPress={() => router.push({
-              pathname: '/screens/IngredientChecklistScreen', params: { recipeId: recipe.id, quantityTier },
+              pathname: '/screens/IngredientChecklistScreen', params: { recipeId: recipe.id, servings: String(servings) },
             })}>
               <Text style={styles.ingredientName}>Shopping tools & ingredient details →</Text>
             </TouchableOpacity>
@@ -284,7 +272,7 @@ export default function RecipeOverviewScreen() {
               submitCookCount(recipe.id).catch(() => {}); // Community count (fire-and-forget)
               router.push({
                 pathname: '/screens/CookingModeScreen',
-                params: { recipeId: recipe.id, quantityTier },
+                params: { recipeId: recipe.id, servings: String(servings) },
               });
             }}
             activeOpacity={0.8}

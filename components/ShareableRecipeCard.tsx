@@ -5,6 +5,7 @@ import { View, Text, StyleSheet, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import type { ImageSourcePropType } from 'react-native';
 import type { SavedRecipe } from '../src/store/recipes';
+import { recipeIngredients, recipeSteps, servingCount, servingLabel } from '@/src/utils/recipeServings';
 
 const BANNER_RED = '#7B1A1A';
 const CREAM_BG = 'rgba(245,230,200,0.92)';
@@ -56,9 +57,8 @@ export default function ShareableRecipeCard({
     stepPhotoFrame: { ...baseStyles.stepPhotoFrame, borderColor: palette.photoBorder },
     ingThumb: { ...baseStyles.ingThumb, borderColor: palette.border },
   };
-  const tiers = ['2-3 servings', '4-6 servings'] as const;
-  const ingredientTier = tiers.find((t) => recipe.ingredients[t]?.length > 0) ?? '2-3 servings';
-  const ingredients: { name: string; quantity: string }[] = recipe.ingredients[ingredientTier] ?? [];
+  const servings = servingCount(stats?.servings);
+  const ingredients = recipeIngredients(recipe, servings);
 
   const MAX_INGREDIENTS = 12;
   const MAX_STEPS = 7;
@@ -94,14 +94,14 @@ export default function ShareableRecipeCard({
             </Text>
             {stats && (
               <Text style={styles.statsText}>
-                💪 {stats.proteinG}g protein  •  🔥 {stats.calories} kcal
+                Per serving: 💪 {stats.proteinG}g protein • 🔥 {stats.calories} kcal · Makes {servingLabel(servings)}
               </Text>
             )}
           </View>
         ) : stats ? (
           <View style={styles.descriptionWrap}>
             <Text style={styles.statsText}>
-              💪 {stats.proteinG}g protein  •  🔥 {stats.calories} kcal
+              Per serving: 💪 {stats.proteinG}g protein • 🔥 {stats.calories} kcal · Makes {servingLabel(servings)}
             </Text>
           </View>
         ) : null}
@@ -145,7 +145,7 @@ export default function ShareableRecipeCard({
               <Text style={styles.sectionHeaderText}>Instructions</Text>
             </View>
             <View style={styles.sectionBody}>
-              {recipe.steps.slice(0, MAX_STEPS).map((step, idx) => {
+              {recipeSteps(recipe, servings).slice(0, MAX_STEPS).map((step, idx) => {
                 const stepImg = stepImages?.[idx];
                 return (
                   <View key={idx} style={styles.stepRow}>

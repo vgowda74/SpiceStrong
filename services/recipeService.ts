@@ -6,6 +6,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { nutritionBasis } from '../src/utils/recipeServings';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import {
@@ -222,6 +223,7 @@ function mapSupabaseRowToRecipe(row: SupabaseRecipeRow): SavedRecipe & Partial<B
     chefTip: row.chef_tip ?? '',
     mealType,
     ingredients: normalizeIngredients(row.ingredients),
+    servingBasis: (row.ingredients as any)?._servingBasis,
     steps: normalizeSteps(row.steps),
     createdAt: new Date(row.created_at).getTime(),
     status: row.status === 'building' ? 'building' : 'ready',
@@ -639,7 +641,7 @@ async function syncRecipeToSupabase(
   if (!overrideDuplicate) {
     try {
       fingerprint = await generateRecipeFingerprint({
-        ingredients: recipe.ingredients,
+        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
         steps: recipe.steps,
       });
     } catch (err) {
@@ -658,7 +660,7 @@ async function syncRecipeToSupabase(
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: recipe.ingredients,
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
     steps: recipe.steps,
     source: clientSafeSource,
     is_active: true,
@@ -1162,7 +1164,7 @@ export async function adminPublishRecipe(recipe: SavedRecipe): Promise<void> {
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: recipe.ingredients,
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis },
     steps: recipe.steps,
     ai_nutrition: recipe.aiNutrition ?? null,
   };
@@ -1376,7 +1378,7 @@ ${flatInstructions.map((step, i) => `${i + 1}. ${step}`).join('\n')}`;
     // AI recipes store nutrition in aiNutrition (total for 2-3 servings batch).
     // Normalize to per-serving (divide by 2.5 as default serving count)
     if (recipe.aiNutrition) {
-      const servings = 2.5; // 2-3 servings tier midpoint
+      const servings = nutritionBasis(recipe);
       const ai = recipe.aiNutrition;
       if (ai.calories > 0) updatePayload.calories = Math.round(ai.calories / servings);
       if (ai.proteinG > 0) updatePayload.protein_g = parseFloat((ai.proteinG / servings).toFixed(1));
@@ -1495,3 +1497,4 @@ export async function uploadRecipeStepImage(
     return null;
   }
 }
+

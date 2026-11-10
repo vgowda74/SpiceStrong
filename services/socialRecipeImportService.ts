@@ -140,6 +140,7 @@ Keep source step order; merge or split only for readable cooking actions, withou
     proteinId: protein.id, proteinName: protein.name, proteinEmoji: protein.emoji,
     description: typeof normalized.description === 'string' ? normalized.description : '',
     ingredients: { '2-3 servings': ingredients, '4-6 servings': large },
+    servingBasis: { ingredients: baseServings, nutrition: baseServings },
     steps: normalized.steps.map((s: any) => ({ title: s.title, description: s.description,
       ingredientsUsed: typeof s.ingredientsUsed === 'string' ? s.ingredientsUsed : undefined,
       timerMinutes: Number.isFinite(s.timerMinutes) && s.timerMinutes > 0 ? s.timerMinutes : undefined })),

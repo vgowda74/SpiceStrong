@@ -1,4 +1,6 @@
 import { BrandName, BrandCopy } from '@/components/BrandName';
+import { ServingSelector } from '@/components/ServingSelector';
+import { recipeIngredients, recipeSteps } from '@/src/utils/recipeServings';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +25,7 @@ export default function SocialRecipeImportScreen() {
   const [url, setUrl] = useState('');
   const [caption, setCaption] = useState('');
   const [servings, setServings] = useState('');
+  const [previewServings, setPreviewServings] = useState(1);
   const [mealType, setMealType] = useState<MealType>('lunch_dinner');
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -127,10 +130,11 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.body, { color: color.secondary }]}>{draft.recipe.description}</Text>
           <Text selectable style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel} · {draft.recipe.sourceUrl}</Text>
           <Text style={[styles.body, { color: color.text }]}>{stats && draft.recipe.aiNutrition ? `${stats.calories} kcal · ${stats.proteinG}g protein · ${stats.carbsG}g carbs · ${stats.fatG}g fat per serving` : 'Nutrition could not be verified.'}</Text>
-          <Text style={[styles.label, { color: color.text }]}>Ingredients · 2–3 servings</Text>
-          {draft.recipe.ingredients['2-3 servings'].map((item, i) => <Text key={i} style={[styles.body, { color: color.text }]}>• {item.quantity} {item.name}</Text>)}
+          <ServingSelector value={previewServings} onChange={setPreviewServings} label="Prepare" />
+          <Text style={[styles.label, { color: color.text }]}>Ingredients</Text>
+          {recipeIngredients(draft.recipe, previewServings).map((item, i) => <Text key={i} style={[styles.body, { color: color.text }]}>• {item.quantity} {item.name}</Text>)}
           <Text style={[styles.label, { color: color.text }]}>Cooking steps</Text>
-          {draft.recipe.steps.map((step, i) => <View key={i} style={styles.step}><Text style={[styles.label, { color: color.text }]}>{i + 1}. {step.title}</Text><Text style={[styles.body, { color: color.secondary }]}>{step.description}</Text>{!!step.timerMinutes && <Text style={{ color: color.primary }}>{step.timerMinutes} min timer</Text>}</View>)}
+          {recipeSteps(draft.recipe, previewServings).map((step, i) => <View key={i} style={styles.step}><Text style={[styles.label, { color: color.text }]}>{i + 1}. {step.title}</Text><Text style={[styles.body, { color: color.secondary }]}>{step.description}</Text>{!!step.timerMinutes && <Text style={{ color: color.primary }}>{step.timerMinutes} min timer</Text>}</View>)}
           <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving} style={[styles.button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Discard Recipe</Text></TouchableOpacity>
         </>}
@@ -166,3 +170,4 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   modal: { maxHeight: '85%', borderRadius: 24, padding: 20 }, decisionContent: { gap: 12, paddingBottom: 20 },
 });
+

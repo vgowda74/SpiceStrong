@@ -2,7 +2,9 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { saveRecipe, getRecipes, QUANTITY_TIERS, type QuantityTier, type IngredientsByTier } from '../../src/store/recipes';
+import { saveRecipe, getRecipes, getCompletionStats, type SavedRecipe, type QuantityTier, type IngredientsByTier } from '../../src/store/recipes';
+import { ServingSelector } from '@/components/ServingSelector';
+import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 
 const defaultIngredientsByTier = (): IngredientsByTier => ({
   '2-3 servings': [{ name: '', quantity: '' }],
@@ -24,10 +26,12 @@ export default function CustomRecipeScreen() {
 
   const [recipeName, setRecipeName] = useState('');
   const [ingredientsByTier, setIngredientsByTier] = useState<IngredientsByTier>(defaultIngredientsByTier);
-  const [selectedTier, setSelectedTier] = useState<QuantityTier>('2-3 servings');
+  const selectedTier: QuantityTier = '2-3 servings';
+  const [recipeServings, setRecipeServings] = useState(1);
   const [steps, setSteps] = useState([{ title: '', description: '' }]);
   const [chefTip, setChefTip] = useState('');
   const [existingId, setExistingId] = useState<string | null>(null);
+  const [originalRecipe, setOriginalRecipe] = useState<SavedRecipe | null>(null);
   const [existingCreatedAt, setExistingCreatedAt] = useState<number>(Date.now());
   const [loaded, setLoaded] = useState(!recipeIdStr);
 
@@ -39,13 +43,13 @@ export default function CustomRecipeScreen() {
     getRecipes().then((all) => {
       const recipe = all.find((r) => r.id === recipeIdStr);
       if (recipe) {
+        setOriginalRecipe(recipe);
         setRecipeName(recipe.name);
-        const ing = recipe.ingredients;
         setIngredientsByTier({
-          '2-3 servings': ing['2-3 servings']?.length ? ing['2-3 servings'] : [{ name: '', quantity: '' }],
-          '4-6 servings': ing['4-6 servings']?.length ? ing['4-6 servings'] : [],
+          '2-3 servings': recipeIngredients(recipe, 1),
+          '4-6 servings': [],
         });
-        setSteps(recipe.steps.length > 0 ? recipe.steps : [{ title: '', description: '' }]);
+        setSteps(recipe.steps.length > 0 ? recipeSteps(recipe, 1) : [{ title: '', description: '' }]);
         setChefTip(recipe.chefTip ?? '');
         setExistingId(recipe.id);
         setExistingCreatedAt(recipe.createdAt ?? Date.now());
@@ -55,6 +59,11 @@ export default function CustomRecipeScreen() {
   }, [recipeIdStr]);
 
   const currentIngredients = ingredientsByTier[selectedTier];
+  const changeServings = (count: number) => {
+    setSteps(previous => previous.map(step => ({ ...step, description: scaleRecipeInstruction(step.description, count / recipeServings) })));
+    setIngredientsByTier(previous => ({ '2-3 servings': previous['2-3 servings'].map(item => ({ ...item, quantity: scaleIngredientQuantity(item.quantity, count / recipeServings) })), '4-6 servings': [] }));
+    setRecipeServings(count);
+  };
   const addIngredient = () => {
     setIngredientsByTier((prev) => ({
       ...prev,
@@ -93,13 +102,17 @@ const handleSave = async () => {
     }
 
     const isUpdate = !!existingId;
+    const nutrition = originalRecipe ? getCompletionStats(originalRecipe) : null;
     const recipeToSave = {
+      ...originalRecipe,
       id: existingId ?? Date.now().toString(),
       name: recipeName,
       proteinId: proteinId as string,
       proteinName: proteinName as string,
       proteinEmoji: proteinEmoji as string,
-      ingredients: ingredientsByTier,
+      ingredients: { ...ingredientsByTier, '4-6 servings': ingredientsByTier['2-3 servings'].map(item => ({ ...item, quantity: scaleIngredientQuantity(item.quantity, 2) })) },
+      servingBasis: { ingredients: recipeServings, nutrition: recipeServings },
+      aiNutrition: nutrition ? { calories: nutrition.calories * recipeServings, proteinG: nutrition.proteinG * recipeServings, carbsG: nutrition.carbsG * recipeServings, fatG: nutrition.fatG * recipeServings, fiberG: nutrition.fiberG * recipeServings, sugarG: nutrition.sugarG * recipeServings, sodiumMg: nutrition.sodiumMg * recipeServings } : undefined,
       steps,
       chefTip,
       createdAt: isUpdate ? existingCreatedAt : Date.now(),
@@ -136,20 +149,10 @@ const handleSave = async () => {
 
       {/* Ingredients */}
       <Text style={styles.sectionTitle}>Ingredients</Text>
-      <View style={styles.tierTabs}>
-        {QUANTITY_TIERS.map((tier) => (
-          <TouchableOpacity
-            key={tier}
-            style={[styles.tierTab, selectedTier === tier && styles.tierTabActive]}
-            onPress={() => setSelectedTier(tier)}
-          >
-            <Text style={[styles.tierTabText, selectedTier === tier && styles.tierTabTextActive]}>{tier}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <ServingSelector value={recipeServings} onChange={changeServings} label="Recipe makes" />
       {currentIngredients.length === 0 ? (
         <TouchableOpacity style={styles.addBtn} onPress={addIngredient}>
-          <Text style={styles.addBtnText}>+ Add first ingredient for {selectedTier}</Text>
+          <Text style={styles.addBtnText}>+ Add first ingredient</Text>
         </TouchableOpacity>
       ) : (
         <>

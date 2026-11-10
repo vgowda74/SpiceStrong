@@ -229,6 +229,7 @@ function createPlaceholderRecipe(
       '2-3 servings': placeholderIngredients,
       '4-6 servings': placeholderIngredients.map((i) => ({ ...i, quantity: `2x ${i.quantity}` })),
     },
+    servingBasis: { ingredients: 2.5, nutrition: 2.5 },
     steps: [],
     chefTip: '',
     createdAt: Date.now(),

@@ -44,6 +44,7 @@ export interface MealPlanEntry {
   proteinEmoji: string;
   mealType?: string;
   servingCount?: number; // exact serving count for autoplan (e.g., 2)
+  loggedServings?: number; // Portions eaten, separate from the quantity prepared.
 }
 
 async function getDeviceId(): Promise<string> {
@@ -71,6 +72,7 @@ export async function getMealPlanForDate(date: string): Promise<MealPlanEntry[]>
       .order('created_at', { ascending: true });
 
     if (!error && data) {
+      const cached: MealPlanEntry[] = JSON.parse(await AsyncStorage.getItem(localKey(date)) || '[]');
       const entries: MealPlanEntry[] = data.map((row) => ({
         id: row.id,
         date: row.date,
@@ -80,6 +82,8 @@ export async function getMealPlanForDate(date: string): Promise<MealPlanEntry[]>
         proteinName: row.protein_name,
         proteinEmoji: row.protein_emoji,
         mealType: row.meal_type,
+        servingCount: cached.find(entry => entry.id === row.id)?.servingCount,
+        loggedServings: cached.find(entry => entry.id === row.id)?.loggedServings,
       }));
       await AsyncStorage.setItem(localKey(date), JSON.stringify(entries));
       return entries;
@@ -139,7 +143,7 @@ export async function getMealPlanForMonth(year: number, month: number): Promise<
 export async function addToMealPlan(
   date: string,
   slot: MealSlot,
-  recipe: { id: string; name: string; proteinName: string; proteinEmoji: string; mealType?: string; servingCount?: number }
+  recipe: { id: string; name: string; proteinName: string; proteinEmoji: string; mealType?: string; servingCount?: number; loggedServings?: number }
 ): Promise<{ success: boolean; entryId?: string; error?: string }> {
   // Check slot capacity
   const existing = await getMealPlanForDate(date);
@@ -169,8 +173,24 @@ export async function addToMealPlan(
     proteinEmoji: recipe.proteinEmoji,
     mealType: recipe.mealType,
     servingCount: recipe.servingCount,
+    loggedServings: recipe.loggedServings,
   };
 
+  // Snapshot logged portions in the override path shared by tracker, reports and widgets.
+  if (recipe.loggedServings !== undefined) {
+    const { getRecipeById, getCompletionStats } = await import('../src/store/recipes');
+    const { servingCount, macrosForServings } = await import('../src/utils/recipeServings');
+    const sourceRecipe = await getRecipeById(recipe.id);
+    if (!sourceRecipe) return { success: false, error: 'Could not load nutrition for this recipe. Please try again.' };
+    const count = servingCount(recipe.loggedServings);
+    const perServing = getCompletionStats(sourceRecipe);
+    newEntry.loggedServings = count;
+    await AsyncStorage.setItem(`spicestrong_macro_override_${newEntry.id}`, JSON.stringify({
+      ...macrosForServings(perServing, count), perServing, loggedServings: count,
+      description: `${count} serving${count === 1 ? '' : 's'} · ${perServing.calories} kcal per serving`,
+      photoUri: '', photoUris: [], source: 'recipe_servings',
+    }));
+  }
   // Save locally first
   const updated = [...existing, newEntry];
   await AsyncStorage.setItem(localKey(date), JSON.stringify(updated));

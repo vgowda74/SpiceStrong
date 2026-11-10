@@ -1,4 +1,6 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { ServingSelector } from '@/components/ServingSelector';
+import { macrosForServings } from '@/src/utils/recipeServings';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -23,7 +25,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import RecipeCard, { type RecipeDifficulty, type CardNutrition } from '../../components/RecipeCard';
 import { CommunityReviewsModal } from '../../components/CommunityReviewsModal';
-import { getAllRecipesForProteinWithRefresh, getAllRecipesForProtein, getCompletionStats, SavedRecipe, QUANTITY_TIERS, type QuantityTier, type MealType, SERVINGS_PER_TIER } from '../../src/store/recipes';
+import { getAllRecipesForProteinWithRefresh, getAllRecipesForProtein, getCompletionStats, SavedRecipe, type MealType } from '../../src/store/recipes';
 import { type NutritionInfo, BUILTIN_RECIPES } from '../../src/data/builtInRecipes';
 import { adminDeactivateRecipe, adminPublishRecipe, getCachedRecipeImageUrls, getRecipeImageUrls, deleteAIRecipe } from '../../services/recipeService';
 import { getDietaryRestrictions, applyDietaryFilter } from '../../services/dietaryService';
@@ -141,7 +143,6 @@ export default function RecipeListScreen() {
       }
     });
   }, [proteinId, router]);
-  const [selectedTierByRecipeId, setSelectedTierByRecipeId] = useState<Record<string, QuantityTier>>({});
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
   const [pantryNames, setPantryNames] = useState<string[]>([]);
   const [pantryFilterOn, setPantryFilterOn] = useState(false);
@@ -162,6 +163,7 @@ export default function RecipeListScreen() {
   // ── Meal Plan modal state ──
   const [mealPlanRecipe, setMealPlanRecipe] = useState<SavedRecipe | null>(null);
   const [mealPlanOpen, setMealPlanOpen] = useState(false);
+  const [mpServings, setMpServings] = useState(1);
   const [mpSelectedDate, setMpSelectedDate] = useState<string>(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -173,6 +175,7 @@ export default function RecipeListScreen() {
   const [mpSelectedSlot, setMpSelectedSlot] = useState<MealSlot | null>(null);
   const [mpSlotCounts, setMpSlotCounts] = useState<Record<MealSlot, number>>({ breakfast: 0, lunch_dinner: 0, snack_dessert: 0 });
   const [mpAdding, setMpAdding] = useState(false);
+  const mpAddLock = useRef(false);
   const mpSlideAnim = useRef(new Animated.Value(300)).current;
 
   const mpToday = (() => {
@@ -203,6 +206,7 @@ export default function RecipeListScreen() {
   }, [mpCalMonth]);
 
   const openMealPlan = (recipe: SavedRecipe) => {
+    setMpServings(1);
     setMealPlanRecipe(recipe);
     setMpSelectedSlot((recipe.mealType as MealSlot) ?? null);
     setMealPlanOpen(true);
@@ -210,6 +214,7 @@ export default function RecipeListScreen() {
   };
 
   const closeMealPlan = () => {
+    if (mpAdding) return;
     Animated.timing(mpSlideAnim, { toValue: 300, duration: 220, useNativeDriver: true }).start(() => {
       setMealPlanOpen(false);
       setMealPlanRecipe(null);
@@ -217,14 +222,17 @@ export default function RecipeListScreen() {
   };
 
   const handleAddToMealPlan = async () => {
-    if (!mealPlanRecipe || !mpSelectedSlot) return;
+    if (!mealPlanRecipe || !mpSelectedSlot || mpAddLock.current) return;
+    mpAddLock.current = true;
     setMpAdding(true);
+    try {
     const result = await addToMealPlan(mpSelectedDate, mpSelectedSlot, {
       id: mealPlanRecipe.id,
       name: mealPlanRecipe.name,
       proteinName: mealPlanRecipe.proteinName,
       proteinEmoji: mealPlanRecipe.proteinEmoji,
       mealType: mealPlanRecipe.mealType,
+      loggedServings: mpServings,
     });
     setMpAdding(false);
     if (result.success) {
@@ -233,6 +241,9 @@ export default function RecipeListScreen() {
     } else {
       Alert.alert('Slot Full', result.error ?? 'Could not add to meal plan.');
     }
+    } catch {
+      Alert.alert('Could not save meal', 'Your meal was not saved. Please try again.');
+    } finally { mpAddLock.current = false; setMpAdding(false); }
   };
 
   // Pick up filter params returned from RecipeFilterScreen
@@ -675,7 +686,7 @@ export default function RecipeListScreen() {
         onPress={() =>
           router.push({
             pathname: '/screens/RecipeOverviewScreen',
-            params: { recipeId: item.id, quantityTier: (selectedTierByRecipeId[item.id] ?? '2-3 servings') },
+            params: { recipeId: item.id, servings: '1' },
           })
         }
         onMenuPress={() => handleRecipeMenu(item)}
@@ -1023,6 +1034,7 @@ export default function RecipeListScreen() {
       <Modal visible={mealPlanOpen} transparent animationType="none" onRequestClose={closeMealPlan} statusBarTranslucent>
         <Pressable style={styles.mpBackdrop} onPress={closeMealPlan}>
           <Animated.View style={[styles.mpSheet, { transform: [{ translateY: mpSlideAnim }] }]}>
+            <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.85 }} keyboardShouldPersistTaps="handled">
             <Pressable onPress={() => {}}>
               <View style={styles.mpHandle} />
               <Text style={styles.mpTitle}>
@@ -1086,6 +1098,11 @@ export default function RecipeListScreen() {
                 })}
               </View>
 
+              <ServingSelector value={mpServings} onChange={setMpServings} label="Servings to log" disabled={mpAdding} />
+              {mealPlanRecipe && <Text style={styles.mpSlotLabel}>
+                Per serving: {getCompletionStats(mealPlanRecipe).calories} kcal · {getCompletionStats(mealPlanRecipe).proteinG}g protein
+                {'\n'}Logging: {macrosForServings(getCompletionStats(mealPlanRecipe), mpServings).calories} kcal for {mpServings} serving{mpServings === 1 ? '' : 's'}
+              </Text>}
               {/* Slot selector */}
               <Text style={styles.mpSlotLabel}>MEAL SLOT</Text>
               {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => {
@@ -1132,6 +1149,7 @@ export default function RecipeListScreen() {
                 <Text style={styles.mpConfirmText}>{mpAdding ? 'Adding…' : 'Add to Meal Plan'}</Text>
               </TouchableOpacity>
             </Pressable>
+            </ScrollView>
           </Animated.View>
         </Pressable>
       </Modal>
@@ -1663,3 +1681,4 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+

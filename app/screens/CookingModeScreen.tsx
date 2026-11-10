@@ -28,11 +28,12 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import ViewShot from 'react-native-view-shot';
-import { getRecipeById, getCompletionStats, SavedRecipe, BUILTIN_INGREDIENT_GROUPS, type CookingStep, type QuantityTier } from '../../src/store/recipes';
+import { getRecipeById, getCompletionStats, SavedRecipe, BUILTIN_INGREDIENT_GROUPS, type CookingStep } from '../../src/store/recipes';
 import { showTimerVolumeWarningOnce } from '../../src/utils/timerWarning';
 import { getRatings, setRating, getFavourites, setFavourites } from '../../src/store/ratingsFavourites';
 import { submitReview, submitRating as submitCommunityRating } from '../../services/ratingsService';
 import ShareableRecipeCard from '../../components/ShareableRecipeCard';
+import { recipeIngredients, recipeSteps, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
 import { getRecipeStepImage, getRecipeCardImage } from '../../src/data/recipeImages';
 import { getIngredientImage } from '../../src/data/ingredientImages';
 import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
@@ -86,12 +87,12 @@ function getIngredientsForStep(recipe: SavedRecipe, stepIndex: number): string[]
 function getStepIngredientsWithQty(
   recipe: SavedRecipe,
   stepIndex: number,
-  tier: '2-3 servings' | '4-6 servings',
+  servings: number,
 ): { name: string; quantity: string }[] {
   const step = recipe.steps[stepIndex];
   if (!step?.ingredientsUsed) return [];
 
-  const ingredientList = recipe.ingredients[tier] ?? recipe.ingredients['2-3 servings'] ?? [];
+  const ingredientList = recipeIngredients(recipe, servings);
   if (ingredientList.length === 0) return [];
 
   const usedNames = step.ingredientsUsed.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -209,8 +210,8 @@ export default function CookingModeScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
-  const { recipeId, quantityTier: tierParam } = useLocalSearchParams<{ recipeId: string; quantityTier?: string }>();
-  const selectedTier: QuantityTier = tierParam === '4-6 servings' ? '4-6 servings' : '2-3 servings';
+  const { recipeId, quantityTier: tierParam, servings: servingsParam } = useLocalSearchParams<{ recipeId: string; quantityTier?: string; servings?: string }>();
+  const selectedServings = servingsFromParams(servingsParam, tierParam);
 
   // AI-generated step images (loaded from AsyncStorage)
   const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
@@ -351,7 +352,7 @@ export default function CookingModeScreen() {
   }, [recipeId, done]);
 
   const totalSteps = recipe?.steps.length ?? 0;
-  const step = recipe?.steps[currentStep];
+  const step = recipe ? recipeSteps(recipe, selectedServings)[currentStep] : undefined;
   const stepTimerDefault = step && typeof step.timerMinutes === 'number' ? step.timerMinutes * 60 : 0;
 
   useEffect(() => {
@@ -651,13 +652,13 @@ export default function CookingModeScreen() {
   const stepNum = currentStep + 1;
   const stepLabel = `STEP ${String(stepNum).padStart(2, '0')}`;
   const stepEmoji = step?.emoji ?? '🍳';
-  const tipText = step?.tip ?? recipe.chefTip;
+  const tipText = recipeNote(step?.tip ?? recipe.chefTip);
   const showTipBox = Boolean(tipText?.trim());
   const atMin = timerSeconds === 0;
   const atMax = timerSeconds >= TIMER_MAX_MINUTES * 60;
 
   if (done && recipe) {
-    const stats = getCompletionStats(recipe, selectedTier);
+    const stats = getCompletionStats(recipe, selectedServings);
     const handleCookAnother = () => {
       router.dismissTo('/screens/ProteinSelectionScreen');
     };
@@ -742,67 +743,67 @@ export default function CookingModeScreen() {
           >
             <View style={styles.nutritionBoxHeader}>
               <View style={styles.nutritionBoxSummary}>
-                <Text style={styles.nutritionBoxValue}>🔥 {stats.batchCalories} kcal</Text>
+                <Text style={styles.nutritionBoxValue}>🔥 {stats.calories} kcal</Text>
                 <Text style={styles.nutritionBoxDot}>•</Text>
-                <Text style={styles.nutritionBoxValue}>💪 {stats.batchProteinG}g protein</Text>
+                <Text style={styles.nutritionBoxValue}>💪 {stats.proteinG}g protein</Text>
               </View>
               <Text style={styles.nutritionBoxArrow}>{showNutritionDetails ? '▲' : '▼'}</Text>
             </View>
-            <Text style={styles.nutritionBoxHint}>total for {selectedTier}  •  {showNutritionDetails ? 'tap to collapse' : 'tap for full nutrition'}</Text>
+            <Text style={styles.nutritionBoxHint}>Per serving · Prepared {servingLabel(selectedServings)} • {showNutritionDetails ? 'tap to collapse' : 'tap for full nutrition'}</Text>
 
             {showNutritionDetails && (
               <View style={styles.nutritionDetailsGrid}>
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Calories</Text>
-                  <Text style={styles.nutritionDetailVal}>{stats.batchCalories} kcal</Text>
+                  <Text style={styles.nutritionDetailLabel}>Calories</Text>
+                  <Text style={styles.nutritionDetailVal}>{stats.calories} kcal</Text>
                 </View>
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Protein</Text>
-                  <Text style={styles.nutritionDetailVal}>{stats.batchProteinG}g</Text>
+                  <Text style={styles.nutritionDetailLabel}>Protein</Text>
+                  <Text style={styles.nutritionDetailVal}>{stats.proteinG}g</Text>
                 </View>
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Carbs</Text>
-                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.carbsG * stats.servings)}g</Text>
+                  <Text style={styles.nutritionDetailLabel}>Carbs</Text>
+                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.carbsG)}g</Text>
                 </View>
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Fat</Text>
-                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.fatG * stats.servings)}g</Text>
+                  <Text style={styles.nutritionDetailLabel}>Fat</Text>
+                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.fatG)}g</Text>
                 </View>
                 {stats.saturatedFatG > 0 && (
                   <View style={styles.nutritionDetailRow}>
                     <Text style={styles.nutritionDetailLabelIndent}>Saturated Fat</Text>
-                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.saturatedFatG * stats.servings)}g</Text>
+                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.saturatedFatG)}g</Text>
                   </View>
                 )}
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Fiber</Text>
-                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.fiberG * stats.servings)}g</Text>
+                  <Text style={styles.nutritionDetailLabel}>Fiber</Text>
+                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.fiberG)}g</Text>
                 </View>
                 <View style={styles.nutritionDetailRow}>
-                  <Text style={styles.nutritionDetailLabel}>Total Sugar</Text>
-                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.sugarG * stats.servings)}g</Text>
+                  <Text style={styles.nutritionDetailLabel}>Sugar</Text>
+                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.sugarG)}g</Text>
                 </View>
                 <View style={styles.nutritionDivider} />
                 {stats.cholesterolMg > 0 && (
                   <View style={styles.nutritionDetailRow}>
                     <Text style={styles.nutritionDetailLabel}>Cholesterol</Text>
-                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.cholesterolMg * stats.servings)}mg</Text>
+                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.cholesterolMg)}mg</Text>
                   </View>
                 )}
                 <View style={styles.nutritionDetailRow}>
                   <Text style={styles.nutritionDetailLabel}>Sodium</Text>
-                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.sodiumMg * stats.servings)}mg</Text>
+                  <Text style={styles.nutritionDetailVal}>{Math.round(stats.sodiumMg)}mg</Text>
                 </View>
                 {stats.ironMg > 0 && (
                   <View style={styles.nutritionDetailRow}>
                     <Text style={styles.nutritionDetailLabel}>Iron</Text>
-                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.ironMg * stats.servings)}mg</Text>
+                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.ironMg)}mg</Text>
                   </View>
                 )}
                 {stats.calciumMg > 0 && (
                   <View style={styles.nutritionDetailRow}>
                     <Text style={styles.nutritionDetailLabel}>Calcium</Text>
-                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.calciumMg * stats.servings)}mg</Text>
+                    <Text style={styles.nutritionDetailVal}>{Math.round(stats.calciumMg)}mg</Text>
                   </View>
                 )}
                 <View style={styles.nutritionDivider} />
@@ -812,7 +813,7 @@ export default function CookingModeScreen() {
                 </View>
                 <View style={styles.nutritionDivider} />
                 <Text style={styles.nutritionHelpText}>
-                  ℹ️ These are total values for the entire {selectedTier} batch. Calculate your intake based on how much you actually consume.
+                  Nutrition is always per serving. In Cal Tracker, select the number of servings you ate.
                 </Text>
               </View>
             )}
@@ -1072,7 +1073,7 @@ export default function CookingModeScreen() {
               <Text style={styles.ingredientModalTitle}>🧺 Step {stepNum} — Ingredients</Text>
               <Text style={styles.ingredientModalSubtitle}>{step.title}</Text>
               {(() => {
-                const withQty = getStepIngredientsWithQty(recipe, currentStep, selectedTier);
+                const withQty = getStepIngredientsWithQty(recipe, currentStep, selectedServings);
                 if (withQty.length > 0) {
                   return withQty.map((ing, i) => (
                     <View key={i} style={styles.ingredientModalRow}>
@@ -1984,3 +1985,5 @@ const styles = StyleSheet.create({
 
 // Share the original palette with themed component styles.
 const baseStyles = styles;
+
+

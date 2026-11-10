@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { filterRecipesForPreference, getDietPreference } from '../utils/dietPreference';
+import { nutritionBasis, servingCount } from '../utils/recipeServings';
 
 // Re-export built-in data from the dedicated module.
 import {
@@ -63,6 +64,8 @@ export interface CookingStep {
 }
 
 export interface SavedRecipe {
+  /** Exact ingredient yield and denominator for legacy batch nutrition. Persisted with recipe JSON. */
+  servingBasis?: { ingredients: number; nutrition: number };
   id: string;
   name: string;
   proteinId: string;
@@ -281,14 +284,27 @@ export async function getRecipeById(recipeId: string): Promise<SavedRecipe | nul
 /**
  * Completion stats helper — used by CookingModeScreen.
  *
- * Nutrition is stored as the whole "2-3 servings" batch.
- * This function returns PER-SERVING values for the selected tier:
- *   perServing = batchValue × tierFactor ÷ servingsInTier
+ * Always returns PER-SERVING nutrition, independent of the number prepared.
+ * Stored batches retain their original denominator for compatibility. Numeric
+ * serving counts affect batch metadata only, never the displayed serving macros.
  *
  * @param recipe   The recipe with nutrition data
- * @param tier     Selected serving tier (default: '2-3 servings')
+ * @param tier     Exact number prepared (legacy tier strings remain readable).
  */
-export function getCompletionStats(recipe: SavedRecipe, tier: QuantityTier = '2-3 servings'): {
+export function getCompletionStats(recipe: SavedRecipe, servings: QuantityTier | number = 1) {
+  const stats = getStoredCompletionStats(recipe, servings);
+  if (recipe.pipelineCalories || recipe.pipelineProteinG) {
+    stats.calories = Math.round(recipe.pipelineCalories ?? stats.calories);
+    stats.proteinG = Math.round(recipe.pipelineProteinG ?? stats.proteinG);
+    stats.carbsG = Math.round(recipe.pipelineCarbsG ?? stats.carbsG);
+    stats.fatG = Math.round(recipe.pipelineFatG ?? stats.fatG);
+    stats.batchCalories = stats.calories * stats.servings;
+    stats.batchProteinG = stats.proteinG * stats.servings;
+  }
+  return stats;
+}
+
+function getStoredCompletionStats(recipe: SavedRecipe, tier: QuantityTier | number = 1): {
   proteinG: number;
   calories: number;
   carbsG: number;
@@ -304,11 +320,11 @@ export function getCompletionStats(recipe: SavedRecipe, tier: QuantityTier = '2-
   batchCalories: number;
   batchProteinG: number;
 } {
-  const factor = TIER_FACTOR[tier];
-  const servings = SERVINGS_PER_TIER[tier];
+  const servings = typeof tier === 'number' ? servingCount(tier) : SERVINGS_PER_TIER[tier];
+  const factor = servings / nutritionBasis(recipe);
 
   // Helper: convert batch nutrition to per-serving for the selected tier
-  const perServing = (batchVal: number) => Math.round(batchVal * factor / servings);
+  const perServing = (batchVal: number) => Math.round((Number.isFinite(batchVal) ? batchVal : 0) / nutritionBasis(recipe));
 
   // Try to get full nutrition from built-in recipe (stored as batch totals)
   const builtIn = BUILTIN_RECIPES.find((r) => r.id === recipe.id);
@@ -336,20 +352,20 @@ export function getCompletionStats(recipe: SavedRecipe, tier: QuantityTier = '2-
   if (supabaseNutrition && supabaseNutrition.calories > 0) {
     const n = supabaseNutrition;
     return {
-      proteinG: Math.round(n.proteinG * factor),
-      calories: Math.round(n.calories * factor),
-      carbsG: Math.round(n.carbsG * factor),
-      fatG: Math.round(n.fatG * factor),
-      fiberG: Math.round(n.fiberG * factor),
-      sugarG: Math.round(n.sugarG * factor),
-      sodiumMg: Math.round(n.sodiumMg * factor),
-      cholesterolMg: Math.round((n.cholesterolMg ?? 0) * factor),
-      saturatedFatG: Math.round((n.saturatedFatG ?? 0) * factor),
-      ironMg: Math.round((n.ironMg ?? 0) * factor),
-      calciumMg: Math.round((n.calciumMg ?? 0) * factor),
+      proteinG: Math.round(n.proteinG),
+      calories: Math.round(n.calories),
+      carbsG: Math.round(n.carbsG),
+      fatG: Math.round(n.fatG),
+      fiberG: Math.round(n.fiberG),
+      sugarG: Math.round(n.sugarG),
+      sodiumMg: Math.round(n.sodiumMg),
+      cholesterolMg: Math.round(n.cholesterolMg ?? 0),
+      saturatedFatG: Math.round(n.saturatedFatG ?? 0),
+      ironMg: Math.round(n.ironMg ?? 0),
+      calciumMg: Math.round(n.calciumMg ?? 0),
       servings,
-      batchCalories: Math.round(n.calories * servings * factor),
-      batchProteinG: Math.round(n.proteinG * servings * factor),
+      batchCalories: Math.round(n.calories * servings),
+      batchProteinG: Math.round(n.proteinG * servings),
     };
   }
   // Try AI-generated nutrition data

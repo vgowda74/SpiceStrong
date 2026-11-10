@@ -12,6 +12,7 @@
  */
 
 import { type SavedRecipe } from '../src/store/recipes';
+import { ingredientBasis, nutritionBasis } from '../src/utils/recipeServings';
 import { analyzeNutrition } from './nutritionService';
 import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe, uploadRecipeHeroImage, uploadRecipeStepImage } from './recipeService';
 import * as Notifications from 'expo-notifications';
@@ -272,16 +273,16 @@ Difficulty: ${recipe.difficulty || 'Not specified'}
 Meal Type: ${recipe.mealType || 'Not specified'}
 Cook Time: ${recipe.timeMinutes || 'Not specified'} minutes
 
-Ingredients (2-3 servings):
+Ingredients (${ingredientBasis(recipe)} servings):
   ${ingredientList}
 
-Ingredients (4-6 servings):
+Ingredients (${ingredientBasis(recipe) * 2} servings, compatibility data):
   ${ingredientListLarge}
 
 Cooking Steps:
 ${stepList}
 
-Nutrition (per batch for 2-3 servings, divide by 2.5 for per-serving):
+Nutrition (stored batch, divide by ${nutritionBasis(recipe)} for per-serving; judge all nutrition criteria per serving):
 ${nutritionText}
 
 Chef's Tip: ${recipe.chefTip || 'None'}
@@ -568,9 +569,10 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
       // Step 5a: Get nutrition from Edamam
       const ingredients = recipe.ingredients['2-3 servings'];
       if (ingredients?.length > 0) {
-        const nutrition = await analyzeNutrition(ingredients, 2.5);
+        const nutrition = await analyzeNutrition(ingredients, ingredientBasis(recipe));
         if (nutrition) {
           recipe.aiNutrition = nutrition;
+          recipe.servingBasis = { ingredients: ingredientBasis(recipe), nutrition: ingredientBasis(recipe) };
         }
       }
 

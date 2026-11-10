@@ -15,7 +15,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { HomeButton } from '../../components/HomeButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { QUANTITY_TIERS, type QuantityTier, type SavedRecipe, type MealType, saveRecipe as upsertRecipe } from '../../src/store/recipes';
+import { QUANTITY_TIERS, getCompletionStats, type QuantityTier, type SavedRecipe, type MealType, saveRecipe as upsertRecipe } from '../../src/store/recipes';
 import { generateAllRecipeImages, saveRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
 import { saveAIRecipe, uploadRecipeHeroImage, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import * as Notifications from 'expo-notifications';
@@ -345,7 +345,7 @@ async function callClaudeAPI(
 
   const servingRule = isSnackDessert
     ? '- This is a dessert/snack: provide ingredients for 1 SERVING only under "2-3 servings" key. User will multiply as needed.'
-    : '- Provide ingredients for BOTH "2-3 servings" and "4-6 servings" tiers. The 4-6 servings should be roughly 2x the 2-3 servings quantities.';
+    : '- Compatibility storage keys only: "2-3 servings" MUST contain exactly 2 servings; "4-6 servings" MUST contain exactly 4 servings, precisely twice every ingredient. These keys are not displayed to users.';
 
   const systemPrompt = SPICEBUILDER_SYSTEM_PROMPT + `
 
@@ -357,8 +357,8 @@ ${servingRule}
 
 IMPORTANT — OUTPUT FORMAT OVERRIDE:
 The nutrition values ("protein", "calories", "fatG", "carbsG", etc.) must be the TOTAL for the entire "2-3 servings" batch, NOT per serving.
-Formula: per-serving value × 2.5 = batch total.
-Example: if per-serving protein is 37g → report "protein": "92g" (37 × 2.5 ≈ 92)
+Formula: per-serving value × ${isSnackDessert ? 1 : 2} = batch total.
+The base recipe makes exactly ${isSnackDessert ? 1 : 2} servings. This exact yield overrides all legacy serving-range assumptions. Steps must use the base recipe quantities.
 
 IMPORTANT - TARGET HANDLING:
 - Always return the JSON recipe object. Never explain why targets are difficult, incompatible, or outside a fitness goal.
@@ -513,8 +513,9 @@ async function saveRecipeFromAI(recipe: Record<string, unknown>, existingId: str
     proteinEmoji: String(recipe.proteinEmoji ?? '🍗'),
     description: String(recipe.description ?? ''),
     ingredients: normalizeAIIngredients(recipe.ingredients),
+    servingBasis: (recipe.servingBasis as SavedRecipe['servingBasis']) ?? { ingredients: mealType === 'snack_dessert' ? 1 : 2, nutrition: mealType === 'snack_dessert' ? 1 : 2 },
     steps: stepsNormalized,
-    chefTip: `${String(recipe.protein ?? '0g')} protein | ${String(recipe.calories ?? '0 kcal')} | ${String(recipe.description ?? steps[0]?.tip ?? '')}`,
+    chefTip: String(recipe.chefTip ?? steps[0]?.tip ?? ''),
     createdAt: Date.now(),
     mealType,
     status: 'building', // still building until images are done
@@ -1052,6 +1053,7 @@ Return ONLY the JSON, no explanation.`,
 
       // Build the recipe object matching saveRecipeFromAI format
       const recipeForSave: Record<string, unknown> = {
+        servingBasis: { ingredients: 2.5, nutrition: 2.5 },
         name: parsed.name,
         proteinId: pId,
         proteinName: pName,
@@ -1450,8 +1452,8 @@ Return ONLY the JSON, no explanation.`,
             </Text>
             {importedRecipe.aiNutrition && (
               <View style={{ flexDirection: 'row', gap: 16, marginBottom: 20 }}>
-                <Text style={{ color: themeColor('#8F3A1F'), fontSize: 13, fontWeight: '700' }}>{Math.round((importedRecipe.aiNutrition.proteinG || 0) / 2.5)}g protein</Text>
-                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{Math.round((importedRecipe.aiNutrition.calories || 0) / 2.5)} cal</Text>
+                <Text style={{ color: themeColor('#8F3A1F'), fontSize: 13, fontWeight: '700' }}>{getCompletionStats(importedRecipe).proteinG}g protein / serving</Text>
+                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{getCompletionStats(importedRecipe).calories} cal / serving</Text>
                 <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{(importedRecipe.steps?.length || 0)} steps</Text>
               </View>
             )}

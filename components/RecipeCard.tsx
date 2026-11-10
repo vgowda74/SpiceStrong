@@ -145,7 +145,7 @@ export function RecipeCard({
             <View style={styles.statsOverlay}>
               {nutrition != null && nutrition.calories > 0 && (
                 <View style={styles.caloriePill}>
-                  <Text style={styles.calorieText}>🔥 {Math.round(nutrition.calories)} cal</Text>
+                  <Text style={styles.calorieText}>🔥 {Math.round(nutrition.calories)} cal / serving</Text>
                 </View>
               )}
               {nutrition != null && (nutrition.proteinG > 0 || nutrition.fatG > 0 || nutrition.carbsG > 0) && (

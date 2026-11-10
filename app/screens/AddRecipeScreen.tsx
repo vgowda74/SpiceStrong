@@ -15,7 +15,9 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { QUANTITY_TIERS, type QuantityTier, type IngredientsByTier, type CookingStep, saveRecipe, getRecipeById } from '../../src/store/recipes';
+import { type QuantityTier, type IngredientsByTier, type CookingStep, saveRecipe, getRecipeById, getCompletionStats } from '../../src/store/recipes';
+import { ServingSelector } from '@/components/ServingSelector';
+import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
 import { saveAIRecipe, uploadRecipeHeroImage, uploadStepImage, updateRecipeStatus } from '../../services/recipeService';
 import { generateAllRecipeImages, saveRecipeImages, loadRecipeImages } from '../../services/imageGenerationService';
 import { submitRecipeForReview, reviewRecipe } from '../../services/recipeReviewService';
@@ -130,7 +132,8 @@ export default function AddRecipeScreen() {
 
   // Step 2: Ingredients
   const [ingredientsByTier, setIngredientsByTier] = useState<IngredientsByTier>(defaultIngredientsByTier);
-  const [selectedTier, setSelectedTier] = useState<QuantityTier>('2-3 servings');
+  const selectedTier: QuantityTier = '2-3 servings';
+  const [recipeServings, setRecipeServings] = useState(1);
 
   // Step 3: Cooking Steps
   const [steps, setSteps] = useState<(CookingStep & { photoUri?: string })[]>([
@@ -174,12 +177,14 @@ export default function AddRecipeScreen() {
 
       // Populate ingredients
       if (existing.ingredients) {
-        setIngredientsByTier(existing.ingredients);
+        setIngredientsByTier({ '2-3 servings': recipeIngredients(existing, 1), '4-6 servings': [] });
+        const stats = getCompletionStats(existing);
+        if (stats.calories > 0) setExtractedNutrition({ calories: stats.calories, proteinG: stats.proteinG, carbsG: stats.carbsG, fatG: stats.fatG, fiberG: stats.fiberG, sugarG: stats.sugarG, sodiumMg: stats.sodiumMg });
       }
 
       // Populate steps
       if (existing.steps?.length > 0) {
-        setSteps(existing.steps.map(s => ({
+        setSteps(recipeSteps(existing, 1).map(s => ({
           ...s,
           photoUri: (s as any).photoUri || (s as any).photoStorageUrl || undefined,
         })));
@@ -201,6 +206,13 @@ export default function AddRecipeScreen() {
   const currentStepIndex = WIZARD_STEPS.indexOf(currentStep);
 
   const currentIngredients = ingredientsByTier[selectedTier];
+  const changeServings = (count: number) => {
+    const factor = count / recipeServings;
+    setSteps(previous => previous.map(step => ({ ...step, description: scaleRecipeInstruction(step.description, factor) })));
+    setIngredientsByTier(previous => ({ '2-3 servings': previous['2-3 servings'].map(item => ({ ...item, quantity: scaleIngredientQuantity(item.quantity, factor) })), '4-6 servings': [] }));
+    setExtractedNutrition(previous => previous ? Object.fromEntries(Object.entries(previous).map(([key, value]) => [key, value * factor])) as typeof previous : null);
+    setRecipeServings(count);
+  };
 
   const addIngredient = () => {
     setIngredientsByTier(prev => ({
@@ -336,7 +348,8 @@ export default function AddRecipeScreen() {
         proteinName: finalProteinName,
         proteinEmoji: finalProteinEmoji,
         description: description.trim() || undefined,
-        ingredients: ingredientsByTier,
+        ingredients: { ...ingredientsByTier, '4-6 servings': ingredientsByTier['2-3 servings'].map(item => ({ ...item, quantity: scaleIngredientQuantity(item.quantity, 2) })) },
+        servingBasis: { ingredients: recipeServings, nutrition: recipeServings },
         steps: steps.filter(s => s.description.trim()),
         chefTip: `User recipe — ${finalProteinName}`,
         createdAt: Date.now(),
@@ -618,19 +631,7 @@ export default function AddRecipeScreen() {
           {currentStep === 'ingredients' && (
             <>
               <Text style={styles.sectionTitle}>Ingredients</Text>
-              <View style={styles.tierTabs}>
-                {QUANTITY_TIERS.map(tier => (
-                  <TouchableOpacity
-                    key={tier}
-                    style={[styles.tierTab, selectedTier === tier && styles.tierTabActive]}
-                    onPress={() => setSelectedTier(tier)}
-                  >
-                    <Text style={[styles.tierTabText, selectedTier === tier && styles.tierTabTextActive]}>
-                      {tier}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <ServingSelector value={recipeServings} onChange={changeServings} label="Recipe makes" />
 
               {currentIngredients.map((ing, i) => (
                 <View key={i} style={styles.ingredientRow}>

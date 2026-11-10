@@ -29,7 +29,7 @@ export default function CookingStartScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
-  const params = useLocalSearchParams<{ recipeId: string; quantityTier?: string }>();
+  const params = useLocalSearchParams<{ recipeId: string; quantityTier?: string; servings?: string }>();
   const recipeId = typeof params.recipeId === 'string' ? params.recipeId : Array.isArray(params.recipeId) ? params.recipeId[0] : undefined;
   const quantityTier = typeof params.quantityTier === 'string' ? params.quantityTier : Array.isArray(params.quantityTier) ? params.quantityTier?.[0] : undefined;
 
@@ -78,6 +78,7 @@ export default function CookingStartScreen() {
   const handleStart = () => {
     const query: Record<string, string> = { recipeId: r.id };
     if (quantityTier) query.quantityTier = quantityTier;
+    if (params.servings) query.servings = String(params.servings);
     router.replace({ pathname: '/screens/CookingModeScreen', params: query });
   };
 
