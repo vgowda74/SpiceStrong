@@ -360,12 +360,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
       {/* Nutrition IQ button */}
       {items.length > 0 && (
         <TouchableOpacity style={styles.nutritionIQBtn} onPress={handleNutritionIQ} activeOpacity={0.8}>
-          <Text style={styles.nutritionIQEmoji}>🧠</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
-            <Text style={styles.nutritionIQSub}>Tap for a health report of your pantry</Text>
-          </View>
-          <Text style={styles.nutritionIQArrow}>›</Text>
+          <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
         </TouchableOpacity>
       )}
 
@@ -652,10 +647,7 @@ const styles = StyleSheet.create({
     borderColor: ACCENT_BORDER,
     gap: 12,
   },
-  nutritionIQEmoji: { fontSize: 28 },
-  nutritionIQTitle: { fontSize: 15, fontWeight: '800', color: ACCENT },
-  nutritionIQSub: { fontSize: 11, color: Premium.color.creamMuted, marginTop: 1 },
-  nutritionIQArrow: { fontSize: 24, color: 'rgba(232,168,124,0.50)', fontWeight: '300' },
+  nutritionIQTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: ACCENT, textAlign: 'center' },
 
   // Modals
   modalOverlay: {

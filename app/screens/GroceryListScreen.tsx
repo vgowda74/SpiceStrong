@@ -357,12 +357,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
       {/* Smart Summary button */}
       {items.length > 0 && (
         <TouchableOpacity style={styles.smartSummaryBtn} onPress={handleSmartSummary} activeOpacity={0.8}>
-          <Text style={styles.smartSummaryEmoji}>🧠</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.smartSummaryTitle}>Nutrition IQ</Text>
-            <Text style={styles.smartSummarySub}>Tap for a health check of your shopping list</Text>
-          </View>
-          <Text style={styles.smartSummaryArrow}>›</Text>
+          <Text style={styles.smartSummaryTitle}>Nutrition IQ</Text>
         </TouchableOpacity>
       )}
 
@@ -638,10 +633,7 @@ const styles = StyleSheet.create({
     borderColor: ACCENT_BORDER,
     gap: 12,
   },
-  smartSummaryEmoji: { fontSize: 28 },
-  smartSummaryTitle: { fontSize: 15, fontWeight: '800', color: ACCENT },
-  smartSummarySub: { fontSize: 11, color: Premium.color.creamMuted, marginTop: 1 },
-  smartSummaryArrow: { fontSize: 24, color: 'rgba(232,168,124,0.50)', fontWeight: '300' },
+  smartSummaryTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: ACCENT, textAlign: 'center' },
 
   // Modals
   modalOverlay: {
