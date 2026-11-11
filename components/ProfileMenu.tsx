@@ -116,6 +116,7 @@ export function ProfileMenu() {
         { icon: 'create-outline', label: 'Create a Recipe', onPress: handleCreateRecipe },
         { icon: 'calendar-outline', label: 'Cal Tracker', onPress: handleMealPlan },
         { icon: 'sparkles-outline', label: 'Meal Planner', onPress: handleAutoMealPlan },
+        { icon: 'fitness-outline', label: 'Explore Workouts', onPress: () => closeMenu(() => router.push('/screens/ExploreWorkoutsScreen')) },
       ],
     },
     {

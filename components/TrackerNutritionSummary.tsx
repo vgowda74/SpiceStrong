@@ -53,7 +53,8 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
   const pager = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
-  const [mode, setMode] = useState<'left' | 'consumed' | 'total'>('left');
+  const [mode, setMode] = useState<'left' | 'consumed' | 'burned'>('left');
+  const [macroMode, setMacroMode] = useState<'left' | 'consumed'>('left');
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const palette = light
@@ -61,8 +62,8 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
     : { card: '#1D1814', ink: '#F8F1E8', secondary: '#D8C8B8', track: '#352C25', border: '#44352B' };
   const calories = safeAmount(totals.calories);
   const calorieGoal = safeAmount(targets.calories);
-  const displayValue = (consumed: number, target: number) => mode === 'left' ? Math.abs(target - consumed) : mode === 'consumed' ? consumed : target;
-  const displayLabel = (consumed: number, target: number) => mode === 'left' ? (consumed > target ? 'over' : 'left') : mode;
+  const displayValue = (consumed: number, target: number) => macroMode === 'left' ? Math.abs(target - consumed) : consumed;
+  const displayLabel = (consumed: number, target: number) => macroMode === 'left' ? (consumed > target ? 'over' : 'left') : 'consumed';
   const cardStyle = { backgroundColor: palette.card, borderColor: palette.border };
   return (
     <View style={styles.summary} onLayout={event => {
@@ -73,28 +74,30 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
         onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(2, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
       <View style={{ width: width || undefined, gap: 12 }}>
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
-        {(['left', 'consumed', 'total'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'total' ? 'Total daily targets' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => setMode(option)}
+        {(['left', 'consumed', 'burned'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'burned' ? 'Calories burned' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => { setMode(option); if (option !== 'burned') setMacroMode(option); }}
           style={[styles.toggleOption, mode === option && { backgroundColor: light ? '#1664D9' : '#8F3A1F' }]}>
-          <Text style={{ color: mode === option ? '#FFFFFF' : palette.ink, fontWeight: '700', fontSize: 14 }}>{option === 'left' ? 'Left' : option === 'consumed' ? 'Consumed' : 'Total'}</Text>
+          <Text style={{ color: mode === option ? '#FFFFFF' : palette.ink, fontWeight: '700', fontSize: 14 }}>{option === 'left' ? 'Left' : option === 'consumed' ? 'Consumed' : 'Burned'}</Text>
         </TouchableOpacity>)}
       </View>
-      <View style={[styles.calorieCard, cardStyle]} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${mode === 'total' ? 'daily target' : displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
+      {mode === 'burned' ? <View style={[styles.calorieCard, cardStyle]}>
+        <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
+      </View> : <View style={[styles.calorieCard, cardStyle]} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
         <View style={styles.calorieCopy}>
           <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
           <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {displayLabel(calories, calorieGoal)}</Text>
-          <Text style={[styles.goalCaption, { color: palette.secondary }]}>{mode === 'total' ? `Daily target · ${Math.round(calories).toLocaleString()} kcal consumed` : `${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()} kcal`}</Text>
+          <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()} kcal`}</Text>
         </View>
-        <NutritionRing consumed={calories} target={calorieGoal} size={110} color={palette.ink} track={palette.track} icon="flame" />
-      </View>
+        <NutritionRing consumed={calories} target={calorieGoal} size={96} color={palette.ink} track={palette.track} icon="flame" />
+      </View>}
       <View style={styles.macros}>
         {MACROS.map(macro => {
           const consumed = safeAmount(totals[macro.key]);
           const target = safeAmount(targets[macro.key]);
           return (
-            <View key={macro.key} style={[styles.macroCard, cardStyle]} accessible accessibilityLabel={`${macro.label}: ${Math.round(displayValue(consumed, target))} grams ${mode === 'total' ? 'daily target' : displayLabel(consumed, target)}. ${Math.round(consumed)} of ${Math.round(target)} grams consumed.`}>
+            <View key={macro.key} style={[styles.macroCard, cardStyle]} accessible accessibilityLabel={`${macro.label}: ${Math.round(displayValue(consumed, target))} grams ${displayLabel(consumed, target)}. ${Math.round(consumed)} of ${Math.round(target)} grams consumed.`}>
               <Text style={[styles.macroNumber, { color: palette.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{Math.round(displayValue(consumed, target))}<Text style={styles.unit}>g</Text></Text>
               <Text style={[styles.macroLabel, { color: palette.secondary }]}>{macro.label} {displayLabel(consumed, target)}</Text>
-              <NutritionRing consumed={consumed} target={target} size={64} color={macro.color} track={palette.track} icon={macro.icon} />
+              <NutritionRing consumed={consumed} target={target} size={58} color={macro.color} track={palette.track} icon={macro.icon} />
             </View>
           );
         })}
@@ -138,14 +141,14 @@ const styles = StyleSheet.create({
   nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6 },
-  calorieCard: { borderWidth: 1, borderRadius: 24, padding: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  calorieCard: { borderWidth: 1, borderRadius: 24, padding: 18, minHeight: 132, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   calorieCopy: { flex: 1 },
-  calorieNumber: { fontSize: 42, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  calorieNumber: { fontSize: 38, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   calorieLabel: { fontSize: 16, fontWeight: '500', marginTop: 3 },
   goalCaption: { fontSize: 12, marginTop: 10, fontVariant: ['tabular-nums'] },
   macros: { flexDirection: 'row', gap: 10 },
-  macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 15, alignItems: 'center', gap: 12 },
-  macroNumber: { fontSize: 25, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 18, fontWeight: '500' },
+  macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 12, alignItems: 'center', gap: 10 },
+  macroNumber: { fontSize: 23, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 16, fontWeight: '500' },
   macroLabel: { fontSize: 11, lineHeight: 14, minHeight: 28, fontWeight: '500', textAlign: 'center', marginTop: -7 },
 });
