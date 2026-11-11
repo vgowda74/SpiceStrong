@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { ServingSelector } from '@/components/ServingSelector';
 import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { getRecipes as getLocalNutritionRecipes } from '@/src/store/recipes';
@@ -116,6 +116,8 @@ const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
 
 export default function RecipeListScreen() {
   const themeColor = useAppThemeColor();
+  const { theme } = useAppTheme();
+  const calendarAccent = theme === 'performance' ? '#1664D9' : '#8F3A1F';
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -225,6 +227,7 @@ export default function RecipeListScreen() {
     for (let d = 1; d <= daysInMonth; d++) {
       days.push(`${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
     }
+    while (days.length % 7 !== 0) days.push(null);
     return days;
   }, [mpCalMonth]);
 
@@ -1139,7 +1142,9 @@ export default function RecipeListScreen() {
 
               {/* Calendar grid */}
               <View style={styles.mpGrid}>
-                {mpCalendarDays.map((date, idx) => {
+                {Array.from({ length: mpCalendarDays.length / 7 }, (_, week) => (
+                  <View key={week} style={{ flexDirection: 'row', alignSelf: 'stretch' }}>
+                  {mpCalendarDays.slice(week * 7, week * 7 + 7).map((date, idx) => {
                   if (!date) return <View key={`empty-${idx}`} style={styles.mpDayCell} />;
                   const isToday = date === mpToday;
                   const isSelected = date === mpSelectedDate;
@@ -1149,23 +1154,28 @@ export default function RecipeListScreen() {
                       key={date}
                       style={[
                         styles.mpDayCell,
-                        isToday && styles.mpDayCellToday,
-                        isSelected && styles.mpDayCellSelected,
-                        isPast && styles.mpDayCellPast,
+                        isToday && { borderWidth: 1.5, borderRadius: 100, borderColor: calendarAccent },
+                        isSelected && { borderRadius: 100, backgroundColor: calendarAccent },
                       ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={date}
+                      accessibilityState={{ selected: isSelected, disabled: isPast }}
+                      disabled={isPast}
                       onPress={() => !isPast && setMpSelectedDate(date)}
                       activeOpacity={isPast ? 1 : 0.7}
                     >
                       <Text style={[
                         styles.mpDayNum,
-                        isSelected && styles.mpDayNumSelected,
-                        isPast && styles.mpDayNumPast,
+                        { color: isSelected ? '#FFFFFF' : theme === 'performance' ? (isPast ? '#697586' : '#172334') : (isPast ? '#B9AA9B' : '#F8F1E8') },
+                        isSelected && { fontWeight: '800' },
                       ]}>
                         {parseInt(date.split('-')[2], 10)}
                       </Text>
                     </TouchableOpacity>
                   );
-                })}
+                  })}
+                  </View>
+                ))}
               </View>
 
               <ServingSelector value={mpServings} onChange={setMpServings} label="Serving Size" disabled={mpAdding} />
@@ -1644,10 +1654,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.40)',
     textTransform: 'uppercase',
   },
-  mpGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 16 },
+  mpGrid: { marginBottom: 16, alignSelf: 'stretch', flexShrink: 0 },
   mpDayCell: {
-    width: `${100 / 7}%`,
-    aspectRatio: 1,
+    flex: 1,
+    height: 44,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
