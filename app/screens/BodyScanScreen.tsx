@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -30,6 +30,8 @@ interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number;
 
 export default function BodyScanScreen() {
   const themeColor = useAppThemeColor();
+  const { theme } = useAppTheme();
+  const guideColor = theme === 'performance' ? '#174A91' : '#8F3028';
   const styles = useThemedStyles(baseStyles, [
     'liveCamera', 'liveOverlay', 'liveIconButton', 'liveTitle', 'liveFrame',
     'countdownBubble', 'countdownNumber', 'liveInstructions', 'liveInstructionText',
@@ -236,9 +238,9 @@ export default function BodyScanScreen() {
         <Text style={styles.liveTitle}>{pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute countdown' : 'Enable spoken countdown'} disabled={counting} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
-      <View style={styles.liveFrame} onLayout={event => setFrameHeight(event.nativeEvent.layout.height)}>
+      <View style={[styles.liveFrame, { borderColor: guideColor }]} onLayout={event => setFrameHeight(event.nativeEvent.layout.height)}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color="#FFFFFF" opacity={0.5} height={Math.max(160, (frameHeight || height - insets.top - insets.bottom - 100) - 24)} />
+          <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color={guideColor} opacity={0.9} sideWidthScale={1.25} height={Math.max(160, (frameHeight || height - insets.top - insets.bottom - 100) - 24)} />
         </View>
         {counting && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{timer}</Text></View>}
         {capturing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}

@@ -14,6 +14,7 @@ interface Props {
   color?: string;
   opacity?: number;
   height?: number;
+  sideWidthScale?: number;
 }
 
 // ─────────────────────────────────────────
@@ -358,12 +359,12 @@ function FemaleSide({ c, sw, h }: { c: string; sw: number; h: number }) {
 // ─────────────────────────────────────────
 // Main export
 // ─────────────────────────────────────────
-export default function BodyOutline({ pose, gender, color = '#FFFFFF', opacity = 0.7, height = 400 }: Props) {
+export default function BodyOutline({ pose, gender, color = '#FFFFFF', opacity = 0.7, height = 400, sideWidthScale = 1 }: Props) {
   const isFemale = gender === 'female';
   const sw = 3.0;
 
   return (
-    <View style={{ opacity }}>
+    <View style={{ opacity, transform: [{ scaleX: pose === 'side' ? sideWidthScale : 1 }] }}>
       {pose === 'front'
         ? isFemale
           ? <FemaleFront c={color} sw={sw} h={height} />
