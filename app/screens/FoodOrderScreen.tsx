@@ -15,9 +15,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -147,7 +145,7 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
       const text = htmlToReadableText(html).slice(0, 7000);
       return text ? `Fetched content from ${url}:\n${text}` : '';
     } catch {
-      return `Could not fetch live page content from ${url}. Use the URL/domain and any visible details supplied by the user, but ask for a menu photo if the menu items are still unclear.`;
+      return `Could not fetch live page content from ${url}. Use the URL/domain and any visible details supplied by the user, but ask for a clearer menu link if the menu items are still unclear.`;
     }
   }));
 
@@ -164,12 +162,10 @@ export default function FoodOrderScreen() {
   const scrollRef = useRef<ScrollView>(null);
 
   const [restaurantName, setRestaurantName] = useState('');
-  const [manualLocation, setManualLocation] = useState('');
   const [currentLocation, setCurrentLocation] = useState('');
   const [currentLocationSearchContext, setCurrentLocationSearchContext] = useState('');
   const [locationLoading, setLocationLoading] = useState(false);
   const [restaurantInfo, setRestaurantInfo] = useState('');
-  const [menuPhotos, setMenuPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [results, setResults] = useState<FoodOrderItem[] | null>(null);
   const [issue, setIssue] = useState<FoodOrderIssue | null>(null);
@@ -179,28 +175,10 @@ export default function FoodOrderScreen() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  const locationDisplay = manualLocation.trim() || currentLocation;
-  const locationSearchContext = manualLocation.trim() || currentLocationSearchContext;
+  const locationDisplay = currentLocation;
+  const locationSearchContext = currentLocationSearchContext;
   const canSearch = restaurantName.trim().length > 1
-    && (locationSearchContext.length > 1 || restaurantInfo.trim().length > 4 || menuPhotos.length > 0);
-
-  const addMenuPhoto = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Permission needed', 'Photo library access is required.'); return; }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: true });
-    if (!r.canceled && r.assets?.[0]) appendPhoto(r.assets[0].uri);
-  };
-
-  const appendPhoto = async (uri: string) => {
-    if (menuPhotos.length >= 3) return;
-    try {
-      const compressed = await manipulateAsync(uri, [{ resize: { width: 768 } }], { compress: 0.5, format: SaveFormat.JPEG, base64: true });
-      let base64 = compressed.base64 ?? '';
-      if (base64.includes(',')) base64 = base64.split(',')[1];
-      if (!base64) return;
-      setMenuPhotos((prev) => [...prev, { uri, base64 }]);
-    } catch {}
-  };
+    && (locationSearchContext.length > 1 || restaurantInfo.trim().length > 4);
 
   const useCurrentLocation = async () => {
     setLocationLoading(true);
@@ -210,7 +188,7 @@ export default function FoodOrderScreen() {
         setIssue({
           type: 'uncertain_match',
           title: 'Location needed',
-          message: 'Location permission was not granted. Enter a city, neighborhood, country, or paste a Maps link so we can match the right restaurant.',
+          message: 'Location permission was not granted. Allow location access or paste a restaurant website or Maps link in Website or menu details.',
         });
         return;
       }
@@ -228,13 +206,12 @@ export default function FoodOrderScreen() {
 
       setCurrentLocation(label);
       setCurrentLocationSearchContext(`Search for restaurants within a 10 mile radius of latitude ${latitude.toFixed(5)}, longitude ${longitude.toFixed(5)}. User-facing city label: ${label}.`);
-      setManualLocation('');
       setIssue(null);
     } catch (err: any) {
       setIssue({
         type: 'uncertain_match',
         title: 'Could not get current location',
-        message: err?.message || 'Enter a city, neighborhood, country, or paste a Maps link so we can match the right restaurant.',
+        message: err?.message || 'Allow location access or paste a restaurant website or Maps link in Website or menu details.',
       });
     } finally {
       setLocationLoading(false);
@@ -285,18 +262,12 @@ export default function FoodOrderScreen() {
         ? `Additional restaurant info from user: ${restaurantInfo.trim()}${fetchedMenuDetails ? `\n\nFetched website/menu page text:\n${fetchedMenuDetails}` : ''}`
         : 'No website, menu link, or extra restaurant info was provided.';
 
-      const imageBlocks = menuPhotos.slice(0, 3).map((p) => ({
-        type: 'image' as const,
-        source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: p.base64 },
-      }));
-
       const data = await invokeAnthropicMessages({
         model: 'claude-sonnet-4-6',
         max_tokens: 2000,
         system: `You are a fitness nutrition expert for SpiceStrong, a high-protein cooking app.
 The user is eating at a restaurant and needs the 5 best menu items for their fitness goals.
 Use your knowledge of the restaurant's real menu, but do not invent dishes the restaurant is unlikely to sell.
-${menuPhotos.length > 0 ? 'The user has attached menu photos — use them to refine your recommendations.' : ''}
 ${strictRestrictions}
 ${dietaryPrefs}
 ${defaultDietContext}
@@ -310,13 +281,13 @@ SpiceStrong minimum criteria:
 - If no dishes pass, return [].
 
 Restaurant match rules:
-- If a direct restaurant website/menu URL, fetched page text, or menu photo is provided, use that as the primary menu source. Do not block only because you cannot independently verify the exact map location.
+- If a direct restaurant website/menu URL, or fetched page text is provided, use that as the primary menu source. Do not block only because you cannot independently verify the exact map location.
 - Location context is only for disambiguation. A direct menu URL is enough to recommend dishes if menu items are visible or reasonably inferable from the page.
-- If you can identify menu items from the supplied URL text/photos/details but the exact location is not certain, still set "status" to "matched", lower "restaurantConfidence" if needed, and explain that macros are estimates from the supplied menu.
-- If you cannot identify any real menu items from the restaurant name, supplied URL/details, fetched text, or photos, set "status" to "uncertain_match" and return no items.
+- If you can identify menu items from the supplied URL text/details but the exact location is not certain, still set "status" to "matched", lower "restaurantConfidence" if needed, and explain that macros are estimates from the supplied menu.
+- If you cannot identify any real menu items from the restaurant name, supplied URL/details, or fetched text, set "status" to "uncertain_match" and return no items.
 - Treat GPS-derived locations as a nearby search area with an approximate 10 mile radius.
 - Location may be GPS-derived, a neighborhood/city/country, or an international address. Do not assume this is in the United States.
-- You do not have live Google Maps search. If the restaurant is not known from your data or the provided website/menu/details/photos/fetched page text, set "status" to "uncertain_match" and ask for a website, menu link, Google Maps/Yelp link, or menu photo.
+- You do not have live Google Maps search. If the restaurant is not known from your data or the provided website/menu/details/fetched page text, set "status" to "uncertain_match" and ask for a website, menu link, or Google Maps/Yelp link.
 - If the restaurant is identified but no dishes pass the SpiceStrong minimum, set "status" to "no_good_options" and return no items.
 - If the restaurant is identified and qualifying dishes exist, set "status" to "matched".
 
@@ -344,7 +315,6 @@ Rank by best protein-to-calorie ratio for their goal. Use real menu nutrition da
         messages: [{
           role: 'user',
           content: [
-            ...imageBlocks,
             {
               type: 'text' as const,
               text: `Restaurant: ${restaurantName.trim()}
@@ -352,7 +322,7 @@ Location context: ${resolvedLocationContext}
 ${restaurantInfo.trim() ? `Website/menu/details: ${restaurantInfo.trim()}` : 'Website/menu/details: not provided'}
 ${fetchedMenuDetails ? `Fetched website/menu page text:\n${fetchedMenuDetails}` : 'Fetched website/menu page text: not available'}
 ${goalDesc}
-Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu text is provided, prioritize it over map certainty. If you cannot identify real menu items, ask for a clearer menu link or menu photos through the JSON status/message.`,
+Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu text is provided, prioritize it over map certainty. If you cannot identify real menu items, ask for a clearer menu link through the JSON status/message.`,
             },
           ],
         }],
@@ -372,7 +342,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         setIssue({
           type: 'uncertain_match',
           title: 'Help us find the right restaurant',
-          message: responseMessage || 'We could not confidently match this restaurant from the name and location. Add a website, menu link, Google Maps/Yelp link, or menu photos so we can make accurate recommendations.',
+          message: responseMessage || 'We could not confidently match this restaurant from the name and location. Add a website, menu link, or Google Maps/Yelp link so we can make accurate recommendations.',
         });
         return;
       }
@@ -527,40 +497,6 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
           </View>
 
           <View>
-            <Text style={styles.fieldLabel}>City / state</Text>
-            <TextInput
-              style={[styles.textInput, styles.manualLocationInput]}
-              value={manualLocation}
-              onChangeText={setManualLocation}
-              placeholder={currentLocation ? `Optional, overrides ${currentLocation}` : 'Bellevue, WA or city/state'}
-              placeholderTextColor={themeColor("rgba(248,241,232,0.30)")}
-              returnKeyType="next"
-            />
-          </View>
-
-          <View style={styles.photoSection}>
-            <Text style={styles.fieldLabel}>
-              Menu photos <Text style={styles.optionalLabel}>(optional · up to 3)</Text>
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoScroll}>
-              {menuPhotos.map((p, i) => (
-                <View key={i} style={styles.photoThumbWrap}>
-                  <Image source={{ uri: p.uri }} style={styles.photoThumb} contentFit="cover" />
-                  <TouchableOpacity style={styles.removePhotoBtn} onPress={() => setMenuPhotos((prev) => prev.filter((_, j) => j !== i))}>
-                    <Ionicons name="close-circle" size={20} color={themeColor("#FFFFFF")} />
-                  </TouchableOpacity>
-                </View>
-              ))}
-              {menuPhotos.length < 3 && (
-                <TouchableOpacity style={styles.addPhotoBtn} onPress={addMenuPhoto} activeOpacity={0.8}>
-                  <Ionicons name="images-outline" size={22} color={themeColor("rgba(248,241,232,0.5)")} />
-                  <Text style={styles.addPhotoLabel}>Upload</Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
-          </View>
-
-          <View>
             <Text style={styles.fieldLabel}>Website or menu details <Text style={styles.optionalLabel}>(optional)</Text></Text>
             <TextInput
               style={[styles.textInput, styles.detailsInput]}
@@ -609,14 +545,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             <View style={styles.issueTextWrap}>
               <Text style={styles.issueTitle}>{issue.title}</Text>
               <Text style={styles.issueMessage}>{issue.message}</Text>
-              {issue.type === 'uncertain_match' && (
-                <View style={styles.issueActions}>
-                  <TouchableOpacity style={styles.issueActionBtn} onPress={addMenuPhoto} activeOpacity={0.82}>
-                    <Ionicons name="images-outline" size={14} color={themeColor("#FFFFFF")} />
-                    <Text style={styles.issueActionText}>Upload menu photo</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+
             </View>
           </View>
         )}
@@ -838,26 +767,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     lineHeight: 20,
   },
-  manualLocationInput: { minHeight: 46 },
-  photoSection: { gap: 0 },
   optionalLabel: { color: 'rgba(248,241,232,0.35)', fontWeight: '700', textTransform: 'none', letterSpacing: 0 },
-  photoScroll: { gap: 10, paddingBottom: 4 },
-  photoThumbWrap: { position: 'relative' },
-  photoThumb: { width: 72, height: 72, borderRadius: 16, backgroundColor: 'rgba(248,241,232,0.08)' },
-  removePhotoBtn: { position: 'absolute', top: -6, right: -6 },
-  addPhotoBtn: {
-    width: 72,
-    height: 72,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: 'rgba(248,241,232,0.18)',
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(13,11,9,0.28)',
-  },
-  addPhotoLabel: { color: 'rgba(248,241,232,0.45)', fontSize: 11, fontWeight: '800' },
   searchBtn: {
     minHeight: 56,
     borderRadius: 22,
