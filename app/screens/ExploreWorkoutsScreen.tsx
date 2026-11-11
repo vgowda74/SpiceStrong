@@ -50,7 +50,16 @@ export default function ExploreWorkoutsScreen() {
           {failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}
           <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>
         </View>
-        <View style={s.details}><Text numberOfLines={3} style={[s.videoTitle, text]}>{item.title}</Text><Text numberOfLines={1} style={{ color: p.muted, fontSize: 12 }}>{item.creator}</Text><Text style={{ color: p.accent, fontWeight: '700', fontSize: 12 }}>{item.minutes === null ? 'Length not listed' : `About ${item.minutes} min`}</Text><Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text><Text style={{ color: p.muted, fontSize: 11 }}>Watch on YouTube</Text></View>
+        <View style={s.details}>
+          <Text numberOfLines={3} style={[s.videoTitle, text]}>{item.title}</Text>
+          <Text numberOfLines={1} style={{ color: p.muted, fontSize: 12 }}>{item.creator}</Text>
+          <View style={badgeStyles.row}>
+            {item.tags.filter(tag => ['Beginner', 'Intermediate', 'Advanced'].includes(tag)).map(level => <View key={level} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Text style={badgeStyles.label}>{level}</Text></View>)}
+            {item.minutes !== null && <View accessibilityLabel={`Approximately ${item.minutes} minutes`} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Ionicons name="time-outline" size={13} color="#FFFFFF" /><Text style={badgeStyles.label}>~{item.minutes} min</Text></View>}
+          </View>
+          <Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text>
+          <Text style={{ color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
+        </View>
       </TouchableOpacity>}
         ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
@@ -61,5 +70,10 @@ export default function ExploreWorkoutsScreen() {
 const categoryStyles = StyleSheet.create({
   card: { width: '48%', flexGrow: 1, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
   label: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+});
+const badgeStyles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6 },
+  label: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
 });
 const s = StyleSheet.create({ screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontSize: 22, fontWeight: '800' }, content: { padding: 20 }, heading: { fontSize: 26, fontWeight: '800', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontSize: 17, fontWeight: '800', marginBottom: 4 }, caption: { fontSize: 12, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 10 }, search: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontSize: 12, lineHeight: 17, marginHorizontal: 20, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontSize: 15, fontWeight: '800', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });
