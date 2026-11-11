@@ -1658,7 +1658,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.40)',
     textTransform: 'uppercase',
   },
-  mpGrid: { marginBottom: 16, alignSelf: 'stretch', flexShrink: 0 },
+  mpGrid: { marginBottom: 0, alignSelf: 'stretch', flexShrink: 0 },
   mpDayCell: {
     flex: 1,
     height: 44,
