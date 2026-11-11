@@ -34,6 +34,8 @@ import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { getDietPreference, hasNonVegText } from '../../src/utils/dietPreference';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
+const ORANGE = '#8F3A1F';
+const BORDER = 'rgba(248,241,232,0.12)';
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const MIN_SPICESTRONG_PROTEIN_DENSITY = 6.4;
 
