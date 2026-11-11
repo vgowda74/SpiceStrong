@@ -147,9 +147,8 @@ export function ProfileMenu() {
     {
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
-        { icon: 'person-circle-outline', label: accountUser ? 'Account' : 'Sign in', onPress: () => closeMenu(() => router.push('/screens/SignInScreen')) },
         { icon: 'star-outline', label: 'Upgrade to Pro', onPress: handleUpgradePro },
-        ...(accountUser ? [{ icon: 'log-out-outline' as const, label: 'Logout', onPress: handleLogout }] : []),
+        { icon: accountUser ? 'log-out-outline' : 'log-in-outline', label: accountUser ? 'Logout' : 'Sign in', onPress: accountUser ? handleLogout : () => closeMenu(() => router.push('/screens/SignInScreen')) },
       ],
     },
   ];
