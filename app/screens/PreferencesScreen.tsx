@@ -1,5 +1,6 @@
-import React from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, AppState, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,12 +12,52 @@ export default function PreferencesScreen() {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#172334' : '#F8F1E8';
+  const accent = light ? '#1664D9' : '#8F3A1F';
+  const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [permissionError, setPermissionError] = useState(false);
+  const refreshPermission = useCallback(async () => {
+    try { setPermission(await Notifications.getPermissionsAsync()); setPermissionError(false); }
+    catch { setPermissionError(true); }
+  }, []);
+  useEffect(() => {
+    void refreshPermission();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void refreshPermission(); });
+    return () => listener.remove();
+  }, [refreshPermission]);
+  const enabled = permission?.granted || permission?.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+  const manageNotifications = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const current = await Notifications.getPermissionsAsync();
+      if (current.granted || current.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL || !current.canAskAgain) {
+        await Linking.openSettings();
+      } else {
+        setPermission(await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } }));
+      }
+      setPermissionError(false);
+    } catch { Alert.alert('Could not open notifications', 'Please try again or open your phone Settings to manage SpiceStrong notifications.'); }
+    finally { setBusy(false); }
+  };
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ padding: 10 }}><Ionicons name="arrow-back" size={26} color={ink} /></TouchableOpacity>
       <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>Preferences</Text>
     </View>
     <ScrollView contentContainerStyle={{ padding: 20 }}>
+      <View style={{ padding: 18, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Ionicons name="notifications-outline" size={24} color={accent} />
+          <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Notifications</Text>
+        </View>
+        <Text accessibilityLiveRegion="polite" style={{ color: ink, opacity: 0.75, marginTop: 10, marginBottom: 16, lineHeight: 21 }}>
+          {permissionError ? 'Unable to check notification permissions.' : !permission ? 'Checking notification permissions…' : enabled ? 'Notifications are allowed. Manage alerts and sounds in your phone Settings.' : 'Allow SpiceStrong to send notifications. You can change this in your phone Settings anytime.'}
+        </Text>
+        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void manageNotifications(); }} style={{ backgroundColor: accent, borderRadius: 14, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{busy ? 'Opening…' : enabled ? 'Manage Notifications' : 'Allow Notifications'}</Text>
+        </TouchableOpacity>
+      </View>
       <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Live Activity</Text>
       <NutritionWidgetControl />
     </ScrollView>
