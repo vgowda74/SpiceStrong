@@ -1,3 +1,4 @@
+import { HomeButton } from '@/components/HomeButton';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * GroceryListScreen.tsx — SpiceStrong
@@ -223,9 +224,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
-          <Ionicons name="chevron-back" size={26} color={themeColor(Premium.color.cream)} />
-        </TouchableOpacity>
+
         <View style={styles.tabs} accessibilityRole="tablist">
           <View style={[styles.tab, styles.activeTab]} accessibilityRole="tab" accessibilityState={{ selected: true }}>
             <Text style={[styles.tabText, styles.activeTabText]}>Shopping List</Text>
@@ -234,6 +233,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             <Text style={styles.tabText}>Pantry</Text>
           </TouchableOpacity>
         </View>
+        <HomeButton />
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nutrition IQ" accessibilityState={{ disabled: items.length === 0 }} disabled={items.length === 0}
