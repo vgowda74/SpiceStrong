@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -48,6 +48,14 @@ export default function PreferencesScreen() {
       <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>Preferences</Text>
     </View>
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
+      <View style={{ padding: 6, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/ThemeScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54 }}>
+          <Ionicons name="color-palette-outline" size={24} color={accent} /><Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>Appearance</Text><Ionicons name="chevron-forward" size={20} color={ink} />
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54, borderTopWidth: 1, borderTopColor: light ? '#D7E0EC' : '#392B23' }}>
+          <Ionicons name="heart-outline" size={24} color={accent} /><Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}</Text><Ionicons name="chevron-forward" size={20} color={ink} />
+        </TouchableOpacity>
+      </View>
       <View style={{ padding: 18, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="notifications-outline" size={24} color={accent} />
