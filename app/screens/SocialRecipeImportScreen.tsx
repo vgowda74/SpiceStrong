@@ -1,3 +1,4 @@
+import { ProcessingRing } from '@/components/ProcessingRing';
 import { BrandCopy } from '@/components/BrandName';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -41,6 +42,7 @@ export default function SocialRecipeImportScreen() {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
+    setProgress('Preparing import…');
     setBusy(true);
     Keyboard.dismiss();
     try {
@@ -117,7 +119,8 @@ export default function SocialRecipeImportScreen() {
           <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="https://…" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
           <Text style={[styles.small, { color: color.secondary }]}>Uses one AI recipe credit after a successful import. The original recipe is preserved; nothing is saved until you choose Save.</Text>
           {busy ? <View style={[styles.progress, { borderColor: color.border, backgroundColor: color.card }]}>
-            <ActivityIndicator color={color.primary} /><Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text }]}>{progress || 'Preparing import…'}</Text>
+            <ProcessingRing color={color.primary} trackColor={color.border} size={104} expectedMs={45000} sublabel="Estimated progress · video analysis may take a few minutes" />
+            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text, textAlign: 'center' }]}>{progress || 'Preparing import…'}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={() => request.current?.abort()} style={styles.secondaryButton}><Text style={{ color: color.danger }}>Cancel import</Text></TouchableOpacity>
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
         </> : <>
