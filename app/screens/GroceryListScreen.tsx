@@ -555,9 +555,9 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 22, fontWeight: '700', color: Premium.color.cream },
   emptySub: { fontSize: 14, color: Premium.color.creamMuted, textAlign: 'center' },
   section: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: SURFACE },
-  sectionLabel: { flex: 1, fontSize: 20, fontWeight: '700', color: Premium.color.cream, textAlign: 'center' },
+  sectionLabel: { flex: 1, fontSize: 16, fontWeight: '700', color: Premium.color.cream, textAlign: 'center' },
   doneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: Premium.color.surface2, borderBottomWidth: 1, borderBottomColor: BORDER },
-  sectionLabelDone: { fontSize: 20, fontWeight: '700', color: Premium.color.cream },
+  sectionLabelDone: { fontSize: 16, fontWeight: '700', color: Premium.color.cream },
   clearBtn: { fontSize: 13, fontWeight: '600', color: ACCENT },
   itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER, backgroundColor: SURFACE },
   itemCardDone: {
