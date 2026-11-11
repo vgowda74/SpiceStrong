@@ -154,7 +154,7 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 
 export default function FoodOrderScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, ['searchBtnText']);
   const router = useRouter();
   useEffect(() => { logScreenView('FoodOrderScreen'); }, []);
   const insets = useSafeAreaInsets();
@@ -575,8 +575,8 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             disabled={!canSearch || analyzing}
             activeOpacity={0.86}
           >
-            <Ionicons name="restaurant-outline" size={20} color={themeColor(canSearch ? '#0F0D0B' : 'rgba(248,241,232,0.35)')} />
-            <Text style={[styles.searchBtnText, (!canSearch || analyzing) && styles.searchBtnTextDisabled]}>
+            <Ionicons name="restaurant-outline" size={20} color="#FFFFFF" />
+            <Text style={styles.searchBtnText}>
               Find Best Dishes
             </Text>
           </TouchableOpacity>
@@ -862,16 +862,15 @@ const styles = StyleSheet.create({
   searchBtn: {
     minHeight: 56,
     borderRadius: 22,
-    backgroundColor: '#F8F1E8',
+    backgroundColor: ORANGE,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     marginTop: 4,
   },
-  searchBtnDisabled: { backgroundColor: 'rgba(248,241,232,0.10)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.12)' },
-  searchBtnText: { color: '#0F0D0B', fontSize: 16, fontWeight: '900' },
-  searchBtnTextDisabled: { color: 'rgba(248,241,232,0.35)' },
+  searchBtnDisabled: { opacity: 0.5 },
+  searchBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   loadingCard: {
     minHeight: 160,
     borderRadius: 24,
