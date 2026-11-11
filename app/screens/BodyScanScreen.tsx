@@ -19,6 +19,8 @@ import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { BodyScanSamplesModal } from '../../components/BodyScanSamplesModal';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { checkLimit, recordUsage, type LimitCheck } from '@/services/subscriptionService';
+import PaywallModal from '@/components/PaywallModal';
 
 const ORANGE = '#E85D26';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -30,6 +32,7 @@ interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number;
 
 export default function BodyScanScreen() {
   const themeColor = useAppThemeColor();
+  const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
   const { theme } = useAppTheme();
   const guideColor = theme === 'performance' ? '#174A91' : '#8F3028';
   const styles = useThemedStyles(baseStyles, [
@@ -284,6 +287,8 @@ export default function BodyScanScreen() {
     setScanResult(null);
     setScanning(true);
     try {
+      const access = await checkLimit('body_scan');
+      if (!access.allowed) { setPaywallCheck(access); return; }
       const gender = profile?.gender ?? 'not provided';
       const age = profile?.age ?? 'not provided';
       const weightKg = profile?.weightKg ?? 'not provided';
@@ -350,6 +355,7 @@ Return ONLY this JSON:
         assessment: parsed.assessment || 'Use this as a trend marker.',
         nutritionFocus: parsed.nutritionFocus || 'Keep protein consistent.',
       };
+      await recordUsage('body_scan');
       setScanResult(result);
 
       // Persist body fat into the fitness profile
@@ -489,6 +495,7 @@ Return ONLY this JSON:
 
 
   return <PremiumScreen>
+    <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
     <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />
     {screen !== 'camera' && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {

@@ -29,6 +29,7 @@ import { getFitnessProfile, calculateMacroTargets } from '../../services/fitness
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { generateFoodItemImage } from '../../services/imageGenerationService';
 import { trackEvent } from '../../services/analyticsService';
+import { requireFeatureAccess, recordUsage } from '@/services/subscriptionService';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { getDietPreference, hasNonVegText } from '../../src/utils/dietPreference';
@@ -247,6 +248,7 @@ export default function FoodOrderScreen() {
     setExpandedId(null);
 
     try {
+      await requireFeatureAccess('scan');
       const [profile, dietary] = await Promise.all([
         getFitnessProfile().catch(() => null),
         getDietaryRestrictions().catch(() => ({ dietaryTags: [], allergenTags: [] })),
@@ -397,6 +399,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         return;
       }
 
+      await recordUsage('scan');
       setIssue(null);
       setResults(items);
       trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: restaurantName.trim() } });

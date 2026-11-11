@@ -182,7 +182,10 @@ export default function AutoMealPlanScreen() {
       eventName: 'auto_meal_plan_generated',
       eventOptions: { screen: 'AutoMealPlanScreen', metadata: { slots: slots.length } },
     }).catch(() => {});
-    recordUsage('meal_plan');
+    if (result.totalFilled > 0) {
+      try { await recordUsage('meal_plan'); }
+      catch (error) { Alert.alert('Could not record plan usage', error instanceof Error ? error.message : 'Please try again.'); }
+    }
   };
 
   return (

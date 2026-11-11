@@ -1119,7 +1119,7 @@ Return ONLY the JSON, no explanation.`,
         const totalCount = countStr ? parseInt(countStr, 10) : 0;
         await AsyncStorage.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
       } catch { /* non-critical */ }
-      recordUsage('ai_recipe');
+      await recordUsage('ai_recipe');
 
       // Show the review screen with Save/Publish options
       setImportedRecipe(saved);
@@ -1261,7 +1261,7 @@ Return ONLY the JSON, no explanation.`,
         const totalCount = countStr ? parseInt(countStr, 10) : 0;
         await AsyncStorage.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
       } catch { /* non-critical */ }
-      recordUsage('ai_recipe');
+      await recordUsage('ai_recipe');
 
       // Show recipe immediately — user can view it while images generate
       setGenRecipeId(saved.id);

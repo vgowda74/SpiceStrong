@@ -8,6 +8,7 @@ import { recipeMicronutrients } from '../src/utils/micronutrients';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { useTrackerDay } from './subscriptionService';
 
 function notifyNutritionWidget() {
   import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
@@ -171,6 +172,8 @@ export async function addToMealPlan(
     }));
   }
   // Save locally first
+  try { await useTrackerDay(date); }
+  catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Could not check Cal Tracker access.' }; }
   const updated = [...existing, newEntry];
   await AsyncStorage.setItem(localKey(date), JSON.stringify(updated));
 

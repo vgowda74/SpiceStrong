@@ -29,6 +29,7 @@ import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { addToMealPlan, type MealSlot } from '../../services/mealPlanService';
 import { trackEvent } from '../../services/analyticsService';
+import { requireFeatureAccess, recordUsage } from '@/services/subscriptionService';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { INGREDIENT_EDIT_IN, INGREDIENT_EDIT_OUT } from './EditIngredientScreen';
@@ -311,7 +312,9 @@ export default function ScanFoodScreen() {
     setPhotos(nextPhotos);
     setScanning(true);
     try {
+      await requireFeatureAccess('scan');
       const result = await analyzeFoodPhotosDirect(nextPhotos, analysis?.name || 'meal');
+      await recordUsage('scan');
       setAnalysis(result);
       setEditMode(false);
       trackEvent('scan_food', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others', confidence: result.confidence } });

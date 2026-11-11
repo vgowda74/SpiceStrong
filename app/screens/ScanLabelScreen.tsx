@@ -34,7 +34,7 @@ import { useRouter } from 'expo-router';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { normalizeDietType, type DietType } from '../../src/utils/dietPreference';
 import { getSavedMacroTargets } from '../../services/fitnessProfileService';
-import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
+import { checkLimit, recordUsage, isPremium, type LimitCheck } from '../../services/subscriptionService';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import PaywallModal from '../../components/PaywallModal';
@@ -139,6 +139,8 @@ export default function ScanLabelScreen() {
   const [dailyPct, setDailyPct] = useState<DailyTargetPct | null>(null);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [premium, setPremium] = useState(false);
+  useEffect(() => { isPremium().then(setPremium).catch(() => setPremium(false)); }, [labelData]);
 
   useEffect(() => { logScreenView('ScanLabelScreen'); }, []);
   useEffect(() => {
@@ -205,6 +207,8 @@ export default function ScanLabelScreen() {
   };
 
   const analyzeLabelImage = async (uri: string) => {
+    const access = await checkLimit('scan');
+    if (!access.allowed) { setPaywallCheck(access); setPaywallVisible(true); return; }
     let extractedLabel = false;
     setLabelData(null);
     setHealthScore(null);
@@ -324,7 +328,7 @@ Rules:
         dietReason: typeof parsed.dietReason === 'string' ? parsed.dietReason : '',
       };
       setLabelData(label);
-      void recordUsage('scan').catch(err => console.warn('[ScanLabel] Usage recording failed', err));
+      await recordUsage('scan');
       trackEvent('scan_label', {
         screen: 'ScanLabelScreen',
         metadata: { method: 'photo', dietType: label.dietType },
@@ -352,6 +356,7 @@ Rules:
       }
 
       // Step 5: Generate AI health summary
+      if (!await isPremium()) return;
       const summaryData = await invokeAnthropicMessages({
         model: ANTHROPIC_MODEL,
         max_tokens: 300,
@@ -590,7 +595,7 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
       setBarcodeOpen(false);
       setBarcodeLookupError(null);
       setLabelData(label);
-      recordUsage('scan');
+      await recordUsage('scan');
       trackEvent('scan_label', { screen: 'ScanLabelScreen', metadata: { method: 'barcode', dietType: label.dietType } });
       const score = calculateHealthScore(label);
       setHealthScore(score);
@@ -614,6 +619,7 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
       } catch (e) { console.log('[SpiceStrong] Macro targets failed', e); }
 
       try {
+        if (!await isPremium()) return;
         const sd = await invokeAnthropicMessages({
           model: ANTHROPIC_MODEL,
           max_tokens: 300,
@@ -902,7 +908,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             )}
 
             {/* Health Score Card */}
-            <View style={[styles.scoreCard, { borderColor: themeColor(healthScore.color + '50') }]}>
+            {premium && <View style={[styles.scoreCard, { borderColor: themeColor(healthScore.color + '50') }]}>
               <View style={styles.scoreHeader}>
                 <Text style={styles.scoreEmoji}>{healthScore.emoji}</Text>
                 <View>
@@ -967,6 +973,11 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               )}
             </View>
 
+            }
+            {!premium && <TouchableOpacity style={styles.proteinCard} onPress={() => { setPaywallCheck(null); setPaywallVisible(true); }} accessibilityRole="button">
+              <Text style={styles.cardTitle}>🔒 Protein tier ratings & clean ingredient scan</Text>
+              <Text style={styles.servingSize}>Upgrade to Pro for unlimited access.</Text>
+            </TouchableOpacity>}
             {/* SpiceStrong Protein Check */}
             {(() => {
               const density = labelData.calories > 0 ? (labelData.proteinG / labelData.calories) * 100 : 0;
@@ -981,7 +992,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             })()}
 
             {/* Protein Tier Badge */}
-            {(() => {
+            {premium && (() => {
               const tier = getProductTier(labelData.productName, labelData.proteinG, labelData.calories);
               const calPer25g = labelData.proteinG > 0 ? Math.round((25 / labelData.proteinG) * labelData.calories) : 0;
               return (
@@ -1049,7 +1060,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             </View>
 
             {/* Processing Level */}
-            {(() => {
+            {premium && (() => {
               const proc = getProcessingLevel(labelData.additives);
               return (
                 <View style={styles.processingCard}>
@@ -1081,7 +1092,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             )}
 
             {/* AI Health Summary */}
-            {aiSummary ? (
+            {premium && aiSummary ? (
               <View style={styles.summaryCard}>
                 <Text style={styles.cardTitle}>🤖 AI Health Assessment</Text>
                 <Text style={styles.summaryText}>{aiSummary}</Text>
@@ -1095,7 +1106,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
           </>
         )}
       </ScrollView>
-      <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); /* TODO: IAP */ }} />
+      <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); isPremium().then(setPremium).catch(() => setPremium(false)); }} />
     </PremiumScreen>
   );
 }

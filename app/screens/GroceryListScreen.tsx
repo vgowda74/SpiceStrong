@@ -137,7 +137,7 @@ Give a shopping report card (use emojis):
 Keep it under 250 words. Be specific to THEIR items.` }],
       });
       setSummaryText(data.content?.[0]?.text || 'Could not generate summary.');
-      recordUsage('nutrition_iq');
+      await recordUsage('nutrition_iq');
     } catch (err) {
       console.error('[SpiceStrong] Smart Summary failed:', err);
       setSummaryText('Could not connect. Check your internet and try again.');

@@ -10,10 +10,10 @@
  *   - Nutrition/menu scans: 10
  *   - Meal plans: 2
  *   - Nutrition IQ reports: 5
- *   - Ingredient info: unlimited (cached, pennies)
+ *   - AI body scans: 1; Cal Tracker: 5 distinct logging days
  *
  * Premium ($29.99/year):
- *   - AI recipes: 50/year
+ *   - All listed features: unlimited
  *   - Scans: unlimited
  *   - Meal plans: unlimited
  *   - Nutrition IQ: unlimited
@@ -25,7 +25,7 @@ import { DEVICE_ID_KEY, isAdminDeviceId } from './adminService';
 const PREMIUM_KEY = 'spicestrong_premium_status';
 const USAGE_PREFIX = 'spicestrong_usage_';
 
-export type Feature = 'ai_recipe' | 'scan' | 'meal_plan' | 'nutrition_iq';
+export type Feature = 'ai_recipe' | 'scan' | 'meal_plan' | 'nutrition_iq' | 'body_scan' | 'protein_tier' | 'clean_scan';
 
 interface UsageData {
   count: number;
@@ -38,13 +38,19 @@ const FREE_LIMITS: Record<Feature, number> = {
   scan: 10,
   meal_plan: 2,
   nutrition_iq: 5,
+  body_scan: 1,
+  protein_tier: 0,
+  clean_scan: 0,
 };
 
 const PREMIUM_LIMITS: Record<Feature, number> = {
-  ai_recipe: 50,       // per year
-  scan: 999999,         // unlimited
-  meal_plan: 999999,    // unlimited
-  nutrition_iq: 999999, // unlimited
+  ai_recipe: Infinity,
+  scan: Infinity,
+  meal_plan: Infinity,
+  nutrition_iq: Infinity,
+  body_scan: Infinity,
+  protein_tier: Infinity,
+  clean_scan: Infinity,
 };
 
 const FEATURE_LABELS: Record<Feature, string> = {
@@ -52,6 +58,9 @@ const FEATURE_LABELS: Record<Feature, string> = {
   scan: 'Nutrition Scans',
   meal_plan: 'Meal Plans',
   nutrition_iq: 'Nutrition IQ Reports',
+  body_scan: 'AI Body Scan',
+  protein_tier: 'Protein Tier Ratings',
+  clean_scan: 'Clean Ingredient Scan',
 };
 
 const FREE_LABEL: Record<Feature, string> = {
@@ -59,6 +68,9 @@ const FREE_LABEL: Record<Feature, string> = {
   scan: '10 nutrition scans total',
   meal_plan: '2 meal plans total',
   nutrition_iq: '5 Nutrition IQ reports total',
+  body_scan: '1 AI body scan total',
+  protein_tier: 'Available with Pro',
+  clean_scan: 'Available with Pro',
 };
 
 // ── Admin bypass — unlimited access for admin devices ──
@@ -123,7 +135,11 @@ function getUsageKey(feature: Feature, premium: boolean): string {
 async function getUsage(feature: Feature, premium: boolean): Promise<UsageData> {
   const key = getUsageKey(feature, premium);
   const data = await AsyncStorage.getItem(key);
-  if (data) return JSON.parse(data);
+  if (data) {
+    const usage = JSON.parse(data);
+    if (!Number.isSafeInteger(usage.count) || usage.count < 0) throw new Error('Invalid saved feature usage');
+    return usage;
+  }
 
   if (!premium) {
     // Carry all previously recorded free months forward. Annual premium keys
@@ -153,6 +169,8 @@ async function incrementUsage(feature: Feature, premium: boolean): Promise<numbe
   const write = usageWriteQueue.then(async () => {
     const key = getUsageKey(feature, premium);
     const current = await getUsage(feature, premium);
+    const limit = (premium ? PREMIUM_LIMITS : FREE_LIMITS)[feature];
+    if (current.count >= limit) throw new Error(`${FEATURE_LABELS[feature]}: ${FREE_LABEL[feature]}. Upgrade to Pro for unlimited access.`);
     current.count += 1;
     await AsyncStorage.setItem(key, JSON.stringify(current));
     return current.count;
@@ -205,10 +223,47 @@ export async function recordUsage(feature: Feature): Promise<number> {
  * Get usage summary for all features (for settings/profile screen).
  */
 export async function getUsageSummary(): Promise<Record<Feature, LimitCheck>> {
-  const features: Feature[] = ['ai_recipe', 'scan', 'meal_plan', 'nutrition_iq'];
+  const features: Feature[] = ['ai_recipe', 'scan', 'meal_plan', 'nutrition_iq', 'body_scan', 'protein_tier', 'clean_scan'];
   const result: Record<string, LimitCheck> = {};
   for (const f of features) {
     result[f] = await checkLimit(f);
   }
   return result as Record<Feature, LimitCheck>;
+}
+
+/** Shared guard for alternate entry points such as retry buttons. */
+export async function requireFeatureAccess(feature: Feature): Promise<void> {
+  const check = await checkLimit(feature);
+  if (!check.allowed) throw new Error(`${check.featureLabel}: ${check.freeLabel}. Upgrade to Pro for unlimited access.`);
+}
+
+const TRACKER_DAYS_KEY = 'spicestrong_tracker_free_days';
+let trackerQueue: Promise<unknown> = Promise.resolve();
+/** Five lifetime calendar dates with logged meals/water, not five entries.
+ * Previously logged dates remain editable and readable; deleting logs cannot reset usage.
+ */
+export async function useTrackerDay(date: string): Promise<void> {
+  const action = trackerQueue.then(async () => {
+    if (await isPremium()) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid tracking date');
+    const raw = await AsyncStorage.getItem(TRACKER_DAYS_KEY);
+    let days: string[];
+    if (raw) {
+      const stored = JSON.parse(raw);
+      if (!Array.isArray(stored) || stored.some(day => typeof day !== 'string')) throw new Error('Could not read Cal Tracker allowance');
+      days = stored;
+    } else {
+      // Preserve existing logged dates when introducing the allowance.
+      const keys = (await AsyncStorage.getAllKeys()).filter(key => /^spicestrong_mealplan_\d{4}-\d{2}-\d{2}$/.test(key) || /^spicestrong_water_ml_\d{4}-\d{2}-\d{2}$/.test(key));
+      const values = await AsyncStorage.multiGet(keys);
+      days = values.filter(([key, value]) => value && (key.startsWith('spicestrong_water_ml_') ? Number(value) > 0 : Array.isArray(JSON.parse(value)) && JSON.parse(value).length > 0)).map(([key]) => key.slice(-10));
+    }
+    if (!days.includes(date)) {
+      if (new Set(days).size >= 5) throw new Error('Your 5 free Cal Tracker days have been used. Upgrade to Pro for unlimited tracking days.');
+      days.push(date);
+    }
+    await AsyncStorage.setItem(TRACKER_DAYS_KEY, JSON.stringify([...new Set(days)]));
+  });
+  trackerQueue = action.catch(() => {});
+  return action;
 }

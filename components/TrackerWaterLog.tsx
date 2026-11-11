@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { useTrackerDay } from '@/services/subscriptionService';
 
 const ML_PER_US_FL_OZ = 29.5735295625;
 
@@ -42,10 +43,11 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
     setSaving(true);
     const next = Math.round((total + ml) * 100) / 100;
     try {
+      await useTrackerDay(date);
       await AsyncStorage.setItem(storageKey, String(next));
       if (mounted.current) setTotal(next);
-    } catch {
-      if (mounted.current) Alert.alert('Could not save water', 'Please try again.');
+    } catch (error) {
+      if (mounted.current) Alert.alert('Could not save water', error instanceof Error ? error.message : 'Please try again.');
     } finally {
       locked.current = false;
       if (mounted.current) setSaving(false);

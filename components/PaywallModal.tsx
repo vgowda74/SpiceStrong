@@ -20,7 +20,6 @@ import {
 } from 'react-native';
 import type { LimitCheck } from '../services/subscriptionService';
 import { trackEvent } from '../services/analyticsService';
-import { getCuratedRecipeCount } from '../services/recipeService';
 
 const ORANGE = '#8F3A1F';
 const GREEN = '#22C55E';
@@ -30,15 +29,15 @@ const BORDER = 'rgba(255,255,255,0.08)';
 const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 const BASE_FEATURES = [
-  { label: 'Curated recipes', free: '300+', pro: '300+', freeCheck: true, proCheck: true },
-  { label: 'AI recipe builder', free: '5 total', pro: '50/year', freeCheck: true, proCheck: true },
+  { label: 'Curated recipe access', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'AI recipe builder', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'AI body scan', free: '1 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Calorie tracker', free: '5 days', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition scans', free: '10 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Meal plans', free: '2 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition IQ', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
-  { label: 'Ingredient info', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
-  { label: 'Protein tier ratings', free: '—', pro: '✓', freeCheck: false, proCheck: true },
-  { label: 'Clean ingredient scan', free: '—', pro: '✓', freeCheck: false, proCheck: true },
-  { label: 'Receipt & list scanner', free: '—', pro: 'Unlimited', freeCheck: false, proCheck: true },
+  { label: 'Protein tier ratings', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
+  { label: 'Clean ingredient scan', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
 ];
 
 interface Props {
@@ -54,13 +53,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>('yearly');
-  const [curatedRecipeLabel, setCuratedRecipeLabel] = useState('300+');
-
-  const features = BASE_FEATURES.map((feature) => (
-    feature.label === 'Curated recipes'
-      ? { ...feature, free: curatedRecipeLabel, pro: curatedRecipeLabel }
-      : feature
-  ));
+  const features = BASE_FEATURES;
 
   useEffect(() => {
     if (visible) {
@@ -69,9 +62,6 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
         metadata: { featureLabel: limitCheck?.featureLabel },
       });
 
-      getCuratedRecipeCount()
-        .then((count) => setCuratedRecipeLabel(`${Math.max(count, 300)}+`))
-        .catch(() => setCuratedRecipeLabel('300+'));
     }
   }, [visible, limitCheck?.featureLabel]);
 
@@ -112,8 +102,6 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
       setRestoring(false);
     }
   };
-
-  if (!limitCheck) return null;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
