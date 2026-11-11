@@ -1,6 +1,5 @@
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { ServingSelector } from '@/components/ServingSelector';
-import { macrosForServings } from '@/src/utils/recipeServings';
 import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { getRecipes as getLocalNutritionRecipes } from '@/src/store/recipes';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -1170,10 +1169,6 @@ export default function RecipeListScreen() {
               </View>
 
               <ServingSelector value={mpServings} onChange={setMpServings} label="Serving Size" disabled={mpAdding} />
-              {mealPlanRecipe && <Text style={styles.mpSlotLabel}>
-                Per serving: {getCompletionStats(mealPlanRecipe).calories} kcal · {getCompletionStats(mealPlanRecipe).proteinG}g protein
-                {'\n'}Logging: {macrosForServings(getCompletionStats(mealPlanRecipe), mpServings).calories} kcal for {mpServings} serving{mpServings === 1 ? '' : 's'}
-              </Text>}
               {/* Slot selector */}
               <Text style={styles.mpSlotLabel}>MEAL SLOT</Text>
               {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => {
