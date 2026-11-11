@@ -1757,7 +1757,17 @@ ${cookTimeInstruction}
         <Pressable style={styles.cmBackdrop} onPress={() => { Keyboard.dismiss(); closeQuickAdd(); }}>
           <ScrollView>
           <Pressable style={styles.cmSheet} onPress={() => Keyboard.dismiss()}>
-            <View style={styles.cmHandle} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={{ color: themeColor('#FFFFFF'), fontSize: 18, fontWeight: '800' }}>Quick Add</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Close Quick Add"
+                onPress={() => { Keyboard.dismiss(); closeQuickAdd(); }}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: themeColor('rgba(255,255,255,0.15)'), backgroundColor: themeColor('rgba(255,255,255,0.06)') }}
+              >
+                <Ionicons name="close" size={22} color={themeColor('#FFFFFF')} />
+              </TouchableOpacity>
+            </View>
 
             <ScrollView
               horizontal
