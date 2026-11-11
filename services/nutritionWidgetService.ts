@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getMealPlanForDate } from './mealPlanService';
@@ -14,6 +14,15 @@ type NativeWidget = {
   status(): Promise<string>;
 };
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<NativeWidget>('NutritionWidget') : null;
+const LIVE_ACTIVITY_ENABLED_KEY = 'spicestrong_live_activity_enabled';
+export async function isNutritionActivityEnabled(): Promise<boolean> {
+  return (await AsyncStorage.getItem(LIVE_ACTIVITY_ENABLED_KEY)) !== 'false';
+}
+export async function setNutritionActivityEnabled(enabled: boolean): Promise<void> {
+  await AsyncStorage.setItem(LIVE_ACTIVITY_ENABLED_KEY, String(enabled));
+  if (enabled) await refreshNutritionWidget();
+  else await stopNutritionActivity();
+}
 const clean = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
 export function widgetDay(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -69,7 +78,13 @@ function serialized<T>(action: () => Promise<T>): Promise<T> {
 }
 export async function refreshNutritionWidget(): Promise<void> {
   if (!native) return;
-  await serialized(async () => native.publish(JSON.stringify(await snapshotWithTimeout())));
+  await serialized(async () => {
+    const json = JSON.stringify(await snapshotWithTimeout());
+    await native.publish(json);
+    if (AppState.currentState === 'active' && await isNutritionActivityEnabled() && await native.status() === 'inactive') {
+      await native.start(json);
+    }
+  });
 }
 export async function nutritionActivityStatus(): Promise<string> {
   return native ? native.status() : 'unavailable';
