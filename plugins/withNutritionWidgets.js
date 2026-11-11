@@ -8,9 +8,11 @@ const GROUP = 'group.group.com.spicestrong.app';
 module.exports = function withNutritionWidgets(config) {
   config = withInfoPlist(config, cfg => {
     cfg.modResults.NSSupportsLiveActivities = true;
+    cfg.modResults.NSHealthShareUsageDescription = 'SpiceStrong reads your active calories burned from Apple Health to display activity energy for the day you select in Cal Tracker.';
     return cfg;
   });
   config = withEntitlementsPlist(config, cfg => {
+    cfg.modResults['com.apple.developer.healthkit'] = true;
     cfg.modResults['com.apple.security.application-groups'] = [...new Set([
       ...(cfg.modResults['com.apple.security.application-groups'] || []), GROUP,
     ])];

@@ -10,6 +10,7 @@ Pod::Spec.new do |s|
   s.source = { :git => '' }
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
+  s.frameworks = 'HealthKit'
   s.source_files = '*.swift'
   s.resource_bundles = { 'NutritionWidgetPrivacy' => ['PrivacyInfo.xcprivacy'] }
   s.swift_version = '5.0'

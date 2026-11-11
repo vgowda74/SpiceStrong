@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { TrackerWaterLog } from './TrackerWaterLog';
+import { TrackerBurnedCalories } from './TrackerBurnedCalories';
 
 interface NutritionTotals {
   calories: number;
@@ -115,11 +116,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <TrackerWaterLog key={date} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track} accent={light ? '#1664D9' : '#8F3A1F'} />
           <View style={[styles.nutrientRow, { borderColor: palette.border, marginTop: 8 }]}>
             <Ionicons name="flame-outline" size={28} color={palette.secondary} />
-            <View style={{ flex: 1, gap: 5 }}>
-              <Text style={{ color: palette.ink, fontSize: 20, fontWeight: '700' }}>Calories burnt</Text>
-              <Text style={{ color: palette.secondary, fontSize: 13 }}>Coming soon</Text>
-            </View>
-            <Text style={{ color: palette.secondary, fontSize: 28 }}>—</Text>
+            <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
           </View>
         </View>
       </ScrollView>

@@ -1,1 +1,1 @@
-{"platforms":["apple"],"apple":{"modules":["NutritionWidgetModule"]}}
+{"platforms":["apple"],"apple":{"modules":["NutritionWidgetModule","HealthCaloriesModule"]}}
