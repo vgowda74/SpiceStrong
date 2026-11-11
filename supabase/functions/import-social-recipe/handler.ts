@@ -1,6 +1,6 @@
 // Ported from SpiceChef social recipe import pipeline; keep source-evidence protections intact.
 import {estimateRecipeGaps} from './recipeEstimates.ts';
-import {isSupportedVideo, needsVideoAnalysis, startVideoAnalysis, pollVideoAnalysis} from './videoAnalysis.ts';
+import {VideoAnalysisError, isSupportedVideo, needsVideoAnalysis, startVideoAnalysis, pollVideoAnalysis} from './videoAnalysis.ts';
 import { collectEvidence, type Evidence } from './sourceEvidence.ts';
 // Supabase Edge Function: import-social-recipe
 // Imports a recipe from a public URL or a screenshot/photo.
@@ -254,7 +254,7 @@ export async function handleRequest(req:Request) {
       return jsonResponse({ error: 'Provide a URL, caption text, or screenshot.' }, 400);
     }
 
-    const providerKey=Deno.env.get('SUPADATA_API_KEY');
+    const providerKey=Deno.env.get('SUPADATA_API_KEY')?.trim();
     if(action==='video-status'){
       if(!providerKey||!isSupportedVideo(url))return jsonResponse({error:'Video analysis is unavailable.'},400);
       return jsonResponse(await pollVideoAnalysis(url,video_token,providerKey));
@@ -263,7 +263,7 @@ export async function handleRequest(req:Request) {
     if(action==='extract' && suppliedEvidence) {
       evidence={text:String(suppliedEvidence.text||'').slice(0,48000),sources:Array.isArray(suppliedEvidence.sources)?suppliedEvidence.sources.filter((s:unknown)=>typeof s==='string').slice(0,10):[],warnings:Array.isArray(suppliedEvidence.warnings)?suppliedEvidence.warnings.filter((s:unknown)=>typeof s==='string').slice(0,10):[],image_url:suppliedEvidence.image_url,video_url:suppliedEvidence.video_url};
     } else if(url) {
-      evidence=await collectEvidence(url,extractPageText,async u=>detectSourceType(u)==='youtube'?await fetchYouTubeOEmbed(u):detectSourceType(u)==='tiktok'?await fetchTikTokOEmbed(u):'',Deno.env.get('SUPADATA_API_KEY'));
+      evidence=await collectEvidence(url,extractPageText,async u=>detectSourceType(u)==='youtube'?await fetchYouTubeOEmbed(u):detectSourceType(u)==='tiktok'?await fetchTikTokOEmbed(u):'',Deno.env.get('SUPADATA_API_KEY')?.trim());
     }
     if(action==='prepare')return jsonResponse({evidence});
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
@@ -327,7 +327,7 @@ export async function handleRequest(req:Request) {
     for(const item of parsed.ingredients||[])if(item.amount===null || item.amount===undefined || !Number.isFinite(Number(item.amount))){item.amount=0;item.quantity_missing=true;}
     if(canAnalyze&&!attempted&&needsVideoAnalysis(parsed)){
       try{return jsonResponse({video_analysis:await startVideoAnalysis(url,evidence.video_url||url,providerKey!),evidence});}
-      catch{if(last_resort_approximation!==true)return jsonResponse({identified:false,error:'The source needs video analysis, but it is unavailable right now. Please retry or paste the recipe caption.'});attempted=true;evidence.warnings.push('Video analysis was unavailable.');}
+      catch(error){if(last_resort_approximation!==true)return jsonResponse({identified:false,error:error instanceof VideoAnalysisError ? error.message : 'Video analysis could not start. Please retry with the original public video link.'});attempted=true;evidence.warnings.push('Video analysis was unavailable.');}
     }
     if((canAnalyze||last_resort_approximation===true)&&!estimating&&allow_approximate===true&&parsed.identified!==false&&(!parsed.base_serves||parsed.duration_mins==null||(parsed.ingredients||[]).some((i:any)=>i.quantity_missing||!i.amount))){
       try{parsed=await estimateRecipeGaps(parsed,apiKey);estimating=parsed.approximate===true;}catch{parsed.review_warnings=[...(parsed.review_warnings||[]),'Missing details could not be estimated. Review and fill them in manually.'];}
