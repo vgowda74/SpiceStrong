@@ -28,9 +28,9 @@ export const SLOT_LABELS: Record<MealSlot, string> = {
 
 export type MealConsumptionStatus = 'planned' | 'consumed';
 
-// Legacy entries already contributed to intake; preserve that history.
+// Meals count toward intake only after an explicit consumed status is saved.
 export function isMealConsumed(entry: MealPlanEntry): boolean {
-  return entry.consumptionStatus !== 'planned';
+  return entry.consumptionStatus === 'consumed';
 }
 
 const consumptionKey = (id: string) => `spicestrong_meal_consumption_${id}`;

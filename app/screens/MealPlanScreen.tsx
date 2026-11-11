@@ -63,7 +63,7 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
-const TRACKER_CACHE_VERSION = 5;
+const TRACKER_CACHE_VERSION = 6;
 
 interface MacroOverride {
   imageKind?: 'illustration';
@@ -1087,7 +1087,7 @@ export default function MealPlanScreen() {
       name,
       proteinName: 'Custom',
       proteinEmoji: '🍽',
-      consumptionStatus: 'consumed', mealType: quickAddSlot,
+      consumptionStatus: 'planned', mealType: quickAddSlot,
     });
 
     if (!result.success) {
