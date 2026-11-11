@@ -22,6 +22,7 @@ interface ProcessingRingProps {
   strokeWidth?: number;
   /** Ring color. Default SpiceStrong amber. */
   color?: string;
+  trackColor?: string;
   /**
    * Expected total duration of the operation in ms.
    * Tunes the speed of the curve — ring reaches ~63% at this time.
@@ -41,6 +42,7 @@ export function ProcessingRing({
   size = 96,
   strokeWidth = 8,
   color = '#E8A87C',
+  trackColor = 'rgba(255,255,255,0.10)',
   expectedMs = 8000,
   done = false,
 }: ProcessingRingProps) {
@@ -84,7 +86,7 @@ export function ProcessingRing({
           <Circle
             cx={cx} cy={cy} r={r}
             fill="none"
-            stroke="rgba(255,255,255,0.10)"
+            stroke={trackColor}
             strokeWidth={strokeWidth}
           />
           {/* Progress arc */}

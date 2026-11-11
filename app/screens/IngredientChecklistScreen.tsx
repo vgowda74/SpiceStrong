@@ -1,4 +1,5 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
@@ -174,6 +175,11 @@ function getIngredientCategory(name: string): { label: string; color: string } |
 }
 
 export default function IngredientChecklistScreen() {
+  const { theme } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const infoColors = theme === 'performance'
+    ? { background: '#FFFFFF', text: '#172334', secondary: '#536174', border: '#E1E6EE', accent: '#1664D9', track: '#E8EDF5' }
+    : { background: '#1D1814', text: '#F8F1E8', secondary: '#D8C8B8', border: '#44352B', accent: '#E8A87C', track: '#44352B' };
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -732,21 +738,22 @@ export default function IngredientChecklistScreen() {
       </Modal>
 
       <Modal visible={infoVisible} transparent animationType="slide" onRequestClose={() => setInfoVisible(false)}>
-        <View style={styles.infoOverlay}>
-          <View style={styles.infoCard}>
-            <View style={styles.infoHeader}>
-              <Text style={styles.infoTitle}>Learn About {infoItemName}</Text>
-              <TouchableOpacity onPress={() => setInfoVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-                <Text style={styles.infoClose}>×</Text>
+        <View style={[styles.infoOverlay, { backgroundColor: 'rgba(0,0,0,0.45)' }]}>
+          <View style={[styles.infoCard, { backgroundColor: infoColors.background, paddingBottom: Math.max(insets.bottom, 20) }]}>
+            <View style={[styles.infoHeader, { borderBottomColor: infoColors.border }]}>
+              <Text style={[styles.infoTitle, { color: infoColors.text }]}>Learn About {infoItemName}</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close ingredient information" onPress={() => setInfoVisible(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={[styles.infoClose, { color: infoColors.secondary }]}>×</Text>
               </TouchableOpacity>
             </View>
             {infoLoading ? (
               <View style={styles.infoLoading}>
-                <ProcessingRing label={`Looking up ${infoItemName}…`} expectedMs={5000} size={72} />
+                <ProcessingRing color={infoColors.accent} trackColor={infoColors.track} expectedMs={5000} size={72} />
+                <Text style={[styles.infoLoadingText, { color: infoColors.secondary, textAlign: 'center', paddingHorizontal: 20 }]}>Looking up {infoItemName}…</Text>
               </View>
             ) : (
-              <RNScrollView style={styles.infoScroll} showsVerticalScrollIndicator={false}>
-                <Text style={styles.infoBody}>{infoText}</Text>
+              <RNScrollView style={styles.infoScroll} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator>
+                <Text selectable style={[styles.infoBody, { color: infoColors.text }]}>{infoText}</Text>
               </RNScrollView>
             )}
           </View>
