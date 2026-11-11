@@ -5,7 +5,6 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
  * - Items with checkboxes (tap to mark bought)
  * - Grouped by category
  * - Move back to pantry
- * - Share list
  * - Pantry items auto-subtracted
  */
 
@@ -18,7 +17,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -199,22 +197,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
     loadItems();
   };
 
-  const handleShare = async () => {
-    const unchecked = items.filter((i) => !i.checked);
-    const checked = items.filter((i) => i.checked);
-    let text = '🛒 Grocery List\n\n';
-    if (unchecked.length > 0) {
-      text += 'To Buy:\n';
-      unchecked.forEach((i) => { text += `  ☐ ${i.quantity} ${i.name}\n`; });
-    }
-    if (checked.length > 0) {
-      text += '\nDone:\n';
-      checked.forEach((i) => { text += `  ✓ ${i.quantity} ${i.name}\n`; });
-    }
-    text += '\nPowered by SpiceStrong 💪';
-    await Share.share({ message: text });
-  };
-
   const handleClearChecked = () => {
     Alert.alert('Clear Checked Items', 'Remove all checked items from the list?', [
       { text: 'Cancel', style: 'cancel' },
@@ -281,9 +263,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           </TouchableOpacity>
         </View>
       </View>
-      <TouchableOpacity style={styles.shareAction} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share shopping list">
-        <Ionicons name="share-outline" size={20} color={themeColor(ACCENT)} /><Text style={styles.shareBtnText}>Share list</Text>
-      </TouchableOpacity>
         {/* Empty state */}
         {items.length === 0 && (
           <View style={styles.emptyWrap}>
