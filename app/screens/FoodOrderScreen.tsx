@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -154,7 +154,8 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 
 export default function FoodOrderScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles, ['searchBtnText']);
+  const { theme } = useAppTheme();
+  const styles = useThemedStyles(baseStyles, ['searchBtnText', 'rankBadge', 'rankText', 'imageKind', 'imageKindText', 'savedOverlay']);
   const router = useRouter();
   useEffect(() => { logScreenView('FoodOrderScreen'); }, []);
   const insets = useSafeAreaInsets();
@@ -171,6 +172,7 @@ export default function FoodOrderScreen() {
   const [results, setResults] = useState<FoodOrderItem[] | null>(null);
   const [issue, setIssue] = useState<FoodOrderIssue | null>(null);
   const [heroImages, setHeroImages] = useState<Record<string, string>>({});
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -244,6 +246,7 @@ export default function FoodOrderScreen() {
     setResults(null);
     setIssue(null);
     setHeroImages({});
+    setFailedImages(new Set());
     setSavedIds(new Set());
     setExpandedId(null);
 
@@ -416,7 +419,8 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       try {
         const url = await generateFoodItemImage(item.name, item.description);
         if (url) setHeroImages((prev) => ({ ...prev, [item.id]: url }));
-      } catch {}
+        else setFailedImages(prev => new Set([...prev, item.id]));
+      } catch { setFailedImages(prev => new Set([...prev, item.id])); }
     });
   };
 
@@ -424,7 +428,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
     setSavingId(item.id);
     try {
       const result = await addToMealPlan(todayIso(), slot, {
-        id: `food_order_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        id: `quick_food_order_${Date.now()}_${Math.random().toString(36).slice(2)}`,
         name: item.name.trim() || 'Restaurant Dish',
         proteinName: 'Custom',
         proteinEmoji: '🍽️',
@@ -445,6 +449,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
           description: item.description,
           components: [],
           photoUri: heroImages[item.id] ?? '',
+          imageKind: 'illustration',
           photoUris: [],
         }));
       }
@@ -634,13 +639,14 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
               return (
                 <View key={item.id} style={styles.itemCard}>
+                  <View style={styles.itemSummary}>
                   <View style={styles.heroImgWrap}>
                     {heroUri ? (
                       <Image source={{ uri: heroUri }} style={styles.heroImg} contentFit="cover" />
                     ) : (
                       <View style={styles.heroImgPlaceholder}>
-                        <ActivityIndicator color={themeColor("rgba(248,241,232,0.25)")} size="small" />
-                        <Text style={styles.imgLoadingText}>Generating image…</Text>
+                        {failedImages.has(item.id) ? <Ionicons name="restaurant-outline" size={32} color={themeColor(ORANGE)} /> : <ActivityIndicator color={themeColor(ORANGE)} size="small" />}
+                        <Text style={styles.imgLoadingText}>{failedImages.has(item.id) ? 'Food image unavailable' : 'Preparing photo…'}</Text>
                       </View>
                     )}
                     <View style={styles.rankBadge}>
@@ -649,36 +655,29 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                     {isSaved && (
                       <View style={styles.savedOverlay}>
                         <Ionicons name="checkmark-circle" size={20} color={themeColor("#22C55E")} />
-                        <Text style={styles.savedOverlayText}>Saved to tracker</Text>
                       </View>
                     )}
+                    {heroUri && <View style={styles.imageKind}><Text style={styles.imageKindText}>AI image</Text></View>}
+                    {!isSaved && !isExpanded && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${item.name} to Cal Tracker`} onPress={() => setExpandedId(item.id)} style={styles.imageAdd}>
+                      <View style={[styles.imageAddCircle, { backgroundColor: theme === 'performance' ? '#EAF2FF' : '#F2DFCC' }]}><Ionicons name="add" size={22} color={themeColor(ORANGE)} /></View>
+                    </TouchableOpacity>}
                   </View>
 
                   <View style={styles.itemBody}>
-                    <Text style={styles.itemName}>{item.name}</Text>
-                    <Text style={styles.itemDesc} numberOfLines={2}>{item.description}</Text>
-
-                    <View style={styles.reasonRow}>
-                      <Ionicons name="fitness-outline" size={13} color={themeColor("#E8A87C")} />
-                      <Text style={styles.reasonText} numberOfLines={2}>{item.reason}</Text>
-                    </View>
-
+                    <Text style={styles.itemName} numberOfLines={3}>{item.name}</Text>
+                    <Text style={styles.itemCalories}>{item.calories} kcal <Text style={styles.servingCaption}>/ serving</Text></Text>
                     <View style={styles.macroRow}>
-                      <MacroPill icon="flame" value={item.calories} unit="cal" color={themeColor("#E85D26")} />
-                      <MacroPill icon="barbell-outline" value={item.proteinG} unit="P" color={themeColor("#EF6A6A")} />
-                      <MacroPill icon="leaf-outline" value={item.carbsG} unit="C" color={themeColor("#E8A87C")} />
-                      <MacroPill icon="water-outline" value={item.fatG} unit="F" color={themeColor("#60A5FA")} />
+                      <MacroPill value={item.proteinG} unit="P" />
+                      <MacroPill value={item.carbsG} unit="C" />
+                      <MacroPill value={item.fatG} unit="F" />
                     </View>
-
-                    {!isSaved && !isExpanded && (
-                      <TouchableOpacity style={styles.addBtn} onPress={() => setExpandedId(item.id)} activeOpacity={0.82}>
-                        <Ionicons name="add-circle-outline" size={17} color={themeColor("#FFFFFF")} />
-                        <Text style={styles.addBtnText}>Add to Daily Tracker</Text>
-                      </TouchableOpacity>
-                    )}
+                    <Text style={styles.itemDesc} numberOfLines={2}>{item.description}</Text>
+                  </View>
+                  </View>
 
                     {!isSaved && isExpanded && (
                       <View style={styles.slotPicker}>
+                        <Text style={styles.reasonText}>{item.reason}</Text>
                         <Text style={styles.slotPickerLabel}>Save to which meal?</Text>
                         <View style={styles.slotGrid}>
                           {(Object.keys(SLOT_META) as MealSlot[]).map((slot) => (
@@ -712,7 +711,6 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                         <Text style={styles.savedRowText}>Added to your daily tracker</Text>
                       </View>
                     )}
-                  </View>
                 </View>
               );
             })}
@@ -725,21 +723,20 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 }
 
 function MacroPill({
-  icon, value, unit, color,
+  value, unit,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
   value: number;
-  unit: string;
-  color: string;
+  unit: 'P' | 'C' | 'F';
 }) {
-  const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const palette = {
+    P: { name: 'Protein', color: light ? '#A93250' : '#FF9AAF', backgroundColor: light ? '#FCECF0' : '#45232D' },
+    C: { name: 'Carbs', color: light ? '#866014' : '#F1C676', backgroundColor: light ? '#FBF2DE' : '#3D311C' },
+    F: { name: 'Fat', color: light ? '#235CA3' : '#9DC6FF', backgroundColor: light ? '#EAF2FC' : '#20334B' },
+  }[unit];
   return (
-    <View style={styles.macroPill}>
-      <Ionicons name={icon} size={12} color={themeColor(color)} />
-      <Text style={styles.macroPillValue}>{value}</Text>
-      <Text style={styles.macroPillUnit}>{unit}</Text>
-    </View>
+    <Text accessibilityLabel={`${palette.name}: ${value} grams per serving`} style={{ color: palette.color, backgroundColor: palette.backgroundColor, fontSize: 12, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{value}g {unit}</Text>
   );
 }
 
@@ -929,24 +926,28 @@ const styles = StyleSheet.create({
   },
   disclaimerText: { flex: 1, color: 'rgba(248,241,232,0.60)', fontSize: 12, fontWeight: '600', lineHeight: 17 },
   itemCard: {
-    borderRadius: 24,
-    backgroundColor: 'rgba(248,241,232,0.08)',
+    borderRadius: 20,
+    backgroundColor: '#1D1814',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
     overflow: 'hidden',
     marginBottom: 14,
   },
-  heroImgWrap: { width: '100%', height: 190, position: 'relative' },
-  heroImg: { width: '100%', height: '100%' },
+  itemSummary: { flexDirection: 'row', minHeight: 170 },
+  heroImgWrap: { width: '40%', alignSelf: 'stretch', position: 'relative', overflow: 'hidden' },
+  heroImg: { ...StyleSheet.absoluteFillObject },
   heroImgPlaceholder: {
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(13,11,9,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  imgLoadingText: { color: 'rgba(248,241,232,0.35)', fontSize: 11, fontWeight: '700' },
+  imgLoadingText: { color: 'rgba(248,241,232,0.65)', fontSize: 11, fontWeight: '700', textAlign: 'center', paddingHorizontal: 8 },
+  imageKind: { position: 'absolute', bottom: 12, left: 8, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 5, paddingVertical: 3, borderRadius: 6 },
+  imageKindText: { color: '#FFFFFF', fontSize: 9, fontWeight: '600' },
+  imageAdd: { position: 'absolute', bottom: 4, right: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  imageAddCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' },
   rankBadge: {
     position: 'absolute',
     top: 12,
@@ -977,12 +978,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.45)',
   },
   savedOverlayText: { color: '#22C55E', fontSize: 12, fontWeight: '900' },
-  itemBody: { padding: 16, gap: 10 },
-  itemName: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', lineHeight: 25 },
+  itemBody: { flex: 1, minWidth: 0, padding: 12, gap: 5 },
+  itemCalories: { color: '#F8F1E8', fontSize: 21, fontWeight: '800' },
+  servingCaption: { color: 'rgba(248,241,232,0.65)', fontSize: 10, fontWeight: '500' },
+  itemName: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', lineHeight: 22 },
   itemDesc: { color: 'rgba(248,241,232,0.60)', fontSize: 13, fontWeight: '600', lineHeight: 18 },
   reasonRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  reasonText: { flex: 1, color: '#E8A87C', fontSize: 12, fontWeight: '700', lineHeight: 17 },
-  macroRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  reasonText: { color: '#E8A87C', fontSize: 12, fontWeight: '700', lineHeight: 17 },
+  macroRow: { flexDirection: 'row', gap: 5, flexWrap: 'wrap' },
   macroPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1006,7 +1009,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
-  slotPicker: { gap: 10 },
+  slotPicker: { gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: BORDER },
   slotPickerLabel: { color: 'rgba(248,241,232,0.55)', fontSize: 12, fontWeight: '800', textAlign: 'center' },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   slotBtn: {
