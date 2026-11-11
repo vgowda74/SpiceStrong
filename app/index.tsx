@@ -35,7 +35,7 @@ const FEATURES = [
   { emoji: '💪', label: 'Fitness Profile with AI Body Composition Scan', soon: false },
 ];
 
-const TERMS_VERSION = '2026-08-14';
+const TERMS_VERSION = '2026-11-11-third-party-content';
 const TERMS_ACCEPTANCE_KEY = 'spicestrong_terms_accepted_version';
 const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
 
@@ -314,7 +314,11 @@ export default function Index() {
                   >
                     Terms of Service
                   </Text>
-                  {' '}and{' '}
+                  {', '}
+                  <Text style={styles.linkText} onPress={() => router.push('/screens/ThirdPartyContentTermsScreen')}>
+                    Third-Party Content Terms
+                  </Text>
+                  {', and '}
                   <Text
                     style={styles.linkText}
                     onPress={() => Linking.openURL('https://www.spicestrong.app/privacy.html')}

@@ -30,7 +30,9 @@ struct WidgetBrand: View {
   var body: some View {
     HStack(spacing: 4) {
       logo.frame(width: 23, height: 23)
-        .clipShape(RoundedRectangle(cornerRadius: 5))
+        // Match the in-app logo crop: remove the source image's white matte.
+        .scaleEffect(1.4)
+        .clipShape(RoundedRectangle(cornerRadius: 23 * 0.28))
         .widgetAccentable(false)
         .unredacted()
         .accessibilityHidden(true)

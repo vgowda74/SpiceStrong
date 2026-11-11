@@ -110,7 +110,6 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
         <View style={styles.card}>
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
-            <Text style={styles.emoji}>💪</Text>
             <BrandLockup fontSize={26} style={{ alignSelf: 'center' }} />
             <Text style={styles.title}>Premium</Text>
             <Text style={styles.subtitle}>Unlock your full fitness cooking potential</Text>
@@ -226,7 +225,6 @@ const styles = StyleSheet.create({
     paddingBottom: 34,
     maxHeight: '92%',
   },
-  emoji: { fontSize: 40, textAlign: 'center', marginBottom: 8 },
   title: {
     fontSize: 24,
     fontWeight: '800',
