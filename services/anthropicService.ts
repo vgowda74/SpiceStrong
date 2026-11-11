@@ -5,6 +5,7 @@ type AnthropicMessageRequest = {
   max_tokens: number;
   system?: string;
   messages: unknown[];
+  tools?: { type: 'web_search_20250305'; name: 'web_search'; max_uses: number }[];
 };
 
 export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessageRequest): Promise<T> {
