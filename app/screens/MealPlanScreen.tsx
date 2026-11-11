@@ -45,7 +45,6 @@ import {
   getMealPlanForDate,
   removeFromMealPlan,
   SLOT_LABELS,
-  SLOT_LIMITS,
   type MealPlanEntry,
   type MealSlot,
 } from '../../services/mealPlanService';

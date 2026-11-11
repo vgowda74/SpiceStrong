@@ -34,9 +34,7 @@ import { getDietaryRestrictions, applyDietaryFilter } from '../../services/dieta
 import { getPantryIngredientNames } from '../../services/pantryService';
 import {
   addToMealPlan,
-  getMealPlanForDate,
   SLOT_LABELS,
-  SLOT_LIMITS,
   type MealSlot,
 } from '../../services/mealPlanService';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
@@ -198,7 +196,6 @@ export default function RecipeListScreen() {
     setMpCalMonth({ year: selected.getFullYear(), month: selected.getMonth() + 1 });
   }, [params.date]);
   const [mpSelectedSlot, setMpSelectedSlot] = useState<MealSlot | null>(null);
-  const [mpSlotCounts, setMpSlotCounts] = useState<Record<MealSlot, number>>({ breakfast: 0, lunch_dinner: 0, snack_dessert: 0 });
   const [mpAdding, setMpAdding] = useState(false);
   const mpAddLock = useRef(false);
   const mpSlideAnim = useRef(new Animated.Value(300)).current;
@@ -209,15 +206,6 @@ export default function RecipeListScreen() {
   })();
 
   const MP_MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-
-  useEffect(() => {
-    if (!mealPlanOpen) return;
-    getMealPlanForDate(mpSelectedDate).then((entries) => {
-      const counts: Record<MealSlot, number> = { breakfast: 0, lunch_dinner: 0, snack_dessert: 0 };
-      entries.forEach((e) => { counts[e.slot] = (counts[e.slot] ?? 0) + 1; });
-      setMpSlotCounts(counts);
-    });
-  }, [mpSelectedDate, mealPlanOpen]);
 
   const mpCalendarDays = useMemo(() => {
     const { year, month } = mpCalMonth;
@@ -1186,9 +1174,6 @@ export default function RecipeListScreen() {
               {/* Slot selector */}
               <Text style={styles.mpSlotLabel}>MEAL SLOT</Text>
               {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => {
-                const count = mpSlotCounts[slot] ?? 0;
-                const limit = SLOT_LIMITS[slot];
-                const full = count >= limit;
                 const selected = mpSelectedSlot === slot;
                 const isRecommended = mealPlanRecipe?.mealType === slot;
                 const notRecommended = !!mealPlanRecipe?.mealType && !isRecommended;
@@ -1198,14 +1183,13 @@ export default function RecipeListScreen() {
                     style={[
                       styles.mpSlot,
                       selected && styles.mpSlotSelected,
-                      full && styles.mpSlotFull,
                       notRecommended && styles.mpSlotDimmed,
                     ]}
-                    onPress={() => !full && setMpSelectedSlot(slot)}
-                    activeOpacity={full ? 1 : 0.75}
+                    onPress={() => setMpSelectedSlot(slot)}
+                    activeOpacity={0.75}
                   >
                     <View style={styles.mpSlotLeft}>
-                      <Text style={[styles.mpSlotText, selected && styles.mpSlotTextSelected, full && styles.mpSlotTextFull]}>
+                      <Text style={[styles.mpSlotText, selected && styles.mpSlotTextSelected]}>
                         {SLOT_LABELS[slot]}
                       </Text>
                       {isRecommended && (
@@ -1214,7 +1198,6 @@ export default function RecipeListScreen() {
                         </View>
                       )}
                     </View>
-                    <Text style={styles.mpSlotCount}>{count}/{limit}</Text>
                   </TouchableOpacity>
                 );
               })}

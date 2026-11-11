@@ -3,10 +3,7 @@ import { recipeMicronutrients } from '../src/utils/micronutrients';
  * mealPlanService.ts — SpiceStrong
  * Manages the user's meal plan in Supabase with AsyncStorage fallback.
  *
- * Slot limits per day:
- *   breakfast:     1
- *   lunch_dinner:  2
- *   snack_dessert: 2
+ * Meal categories allow unlimited entries, including repeat recipes.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,13 +17,6 @@ const LOCAL_KEY_PREFIX = 'spicestrong_mealplan_';
 const DEVICE_ID_KEY = 'spicestrong_device_id';
 
 export type MealSlot = 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'others';
-
-export const SLOT_LIMITS: Record<MealSlot, number> = {
-  breakfast: 1,
-  lunch_dinner: 2,
-  snack_dessert: 1,
-  others: 10,
-};
 
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -140,29 +130,13 @@ export async function getMealPlanForMonth(year: number, month: number): Promise<
   return {};
 }
 
-/** Add a recipe to the meal plan. Returns error string if slot is full. */
+/** Each intentional add is a separate entry, including repeat meals on the same day. */
 export async function addToMealPlan(
   date: string,
   slot: MealSlot,
   recipe: { id: string; name: string; proteinName: string; proteinEmoji: string; mealType?: string; servingCount?: number; loggedServings?: number }
 ): Promise<{ success: boolean; entryId?: string; error?: string }> {
-  // Check slot capacity
   const existing = await getMealPlanForDate(date);
-  const slotEntries = existing.filter((e) => e.slot === slot);
-  if (slotEntries.length >= SLOT_LIMITS[slot]) {
-    const label = SLOT_LABELS[slot];
-    const limit = SLOT_LIMITS[slot];
-    return {
-      success: false,
-      error: `${label} already has ${limit} recipe${limit > 1 ? 's' : ''} planned for this day.`,
-    };
-  }
-
-  // Check for duplicate recipe on same day
-  const alreadyAdded = existing.some((e) => e.recipeId === recipe.id);
-  if (alreadyAdded) {
-    return { success: false, error: 'This recipe is already in your meal plan for this day.' };
-  }
 
   const newEntry: MealPlanEntry = {
     id: `${Date.now()}_${Math.random().toString(36).slice(2)}`,
