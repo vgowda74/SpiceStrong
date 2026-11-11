@@ -63,8 +63,10 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
     setUnit(next);
   };
   return <View style={{ gap: 14 }}>
-    <Ionicons name="water" size={30} color="#739CD9" />
-    <Text style={{ color: ink, fontSize: 22, fontWeight: '700' }}>Water consumed</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Ionicons name="water" size={30} color="#739CD9" />
+      <Text style={{ color: ink, fontSize: 22, fontWeight: '700' }}>Water consumed</Text>
+    </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
       <Text style={{ flexGrow: 1, color: ink, fontSize: 32, fontWeight: '700' }} accessibilityLiveRegion="polite">{ready ? `${Number((unit === 'mL' ? total : total / ML_PER_US_FL_OZ).toFixed(unit === 'mL' ? 0 : 1)).toLocaleString()} ${unit}` : '—'}</Text>
       <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Water units">
