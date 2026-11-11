@@ -1107,10 +1107,14 @@ export default function RecipeListScreen() {
       <Modal visible={mealPlanOpen} transparent animationType="none" onRequestClose={closeMealPlan} statusBarTranslucent>
         <Pressable style={styles.mpBackdrop} onPress={closeMealPlan}>
           <Animated.View style={[styles.mpSheet, { transform: [{ translateY: mpSlideAnim }] }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close recipe calendar" onPress={event => { event.stopPropagation(); closeMealPlan(); }}
+              style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: theme === 'performance' ? '#EEF2F7' : '#352C25', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={24} color={theme === 'performance' ? '#172334' : '#F8F1E8'} />
+            </TouchableOpacity>
             <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.85 }} keyboardShouldPersistTaps="handled">
             <Pressable onPress={() => {}}>
               <View style={styles.mpHandle} />
-              <Text style={styles.mpTitle}>
+              <Text style={[styles.mpTitle, { paddingHorizontal: 36 }]}>
                 {mealPlanRecipe ? `Add "${mealPlanRecipe.name.replace(/^High-Protein\s+/i, '')}"` : 'Add to Meal Plan'}
               </Text>
 
