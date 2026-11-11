@@ -313,7 +313,7 @@ After searching, your final response must be ONLY one raw JSON object. Do not wr
   "items": [
     {
       "name": "Exact menu item name",
-      "description": "One sentence description of the dish",
+      "description": "Factual dish description including ingredients, preparation and serving details only when supported by the menu; do not invent presentation details",
       "reason": "One sentence why this fits their fitness goal",
       "calories": 650,
       "proteinG": 45,
@@ -427,7 +427,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
   const generateHeroImages = (items: FoodOrderItem[]) => {
     items.forEach(async (item) => {
       try {
-        const url = await generateFoodItemImage(item.name, item.description);
+        const url = await generateFoodItemImage(item.name, item.description, restaurantName.trim());
         if (url) setHeroImages((prev) => ({ ...prev, [item.id]: url }));
         else setFailedImages(prev => new Set([...prev, item.id]));
       } catch { setFailedImages(prev => new Set([...prev, item.id])); }
