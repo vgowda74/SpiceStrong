@@ -1611,10 +1611,9 @@ ${cookTimeInstruction}
 
           {SLOT_ORDER.map((slot) => {
             const slotEntries = grouped[slot];
-            const limit = SLOT_LIMITS[slot];
             const slotMeta = SLOT_META[slot];
             return (
-              <View key={slot} style={styles.slotSection}>
+              <View key={slot} style={[styles.slotSection, { backgroundColor: theme === 'performance' ? '#FFFFFF' : '#1D1814', borderColor: theme === 'performance' ? '#E1E6EE' : '#44352B' }]}>
                 <View style={styles.slotHeader}>
                   <View style={styles.slotTitleWrap}>
                     <View style={[styles.slotIconBadge, { backgroundColor: themeColor('rgba(232,168,124,0.10)'), borderColor: themeColor('rgba(232,168,124,0.30)') }]}>
@@ -1625,11 +1624,6 @@ ${cookTimeInstruction}
                       <Text style={styles.slotHint}>{slotMeta.hint}</Text>
                     </View>
                   </View>
-                  {slot !== 'others' && (
-                    <View style={styles.slotCountPill}>
-                      <Text style={styles.slotCount}>{slotEntries.length}/{limit}</Text>
-                    </View>
-                  )}
                 </View>
 
                 {slotEntries.map((entry) => {
@@ -2992,7 +2986,7 @@ const styles = StyleSheet.create({
   },
 
   // Slot sections
-  slotSection: { marginBottom: 30 },
+  slotSection: { marginBottom: 16, borderWidth: 1, borderRadius: 18, padding: 12 },
   slotHeader: {
     flexDirection: 'row',
     alignItems: 'center',
