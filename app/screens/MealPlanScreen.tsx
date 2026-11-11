@@ -1,3 +1,4 @@
+import { LoggedMealCard } from '@/components/LoggedMealCard';
 import { aggregateMicronutrients, recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
@@ -1658,71 +1659,19 @@ ${cookTimeInstruction}
                       }
                     };
                     return (
-                      <TouchableOpacity key={entry.id} style={styles.card} onPress={handleCardTap} activeOpacity={0.85}>
-                        {/* Full hero with overlaid info */}
-                        <View style={styles.cardHero}>
-                          {entry.imageUri ? (
-                            <Image source={{ uri: entry.imageUri }} style={styles.cardHeroImg} contentFit="cover" />
-                          ) : entry.builtinImage ? (
-                            <Image source={entry.builtinImage} style={styles.cardHeroImg} contentFit="cover" />
-                          ) : (
-                            <LinearGradient colors={themeColor(['#3D1A0A', '#1A0500'])} style={styles.cardHeroFallback}>
-                              <Text style={styles.cardHeroEmoji}>{entry.proteinEmoji}</Text>
-                            </LinearGradient>
-                          )}
-                          {/* Top gradient for macro pills */}
-                          <LinearGradient colors={themeColor(['rgba(0,0,0,0.65)', 'transparent'])} style={styles.cardTopGradient} />
-                          {/* Bottom gradient for title */}
-                          <LinearGradient colors={themeColor(['transparent', 'rgba(0,0,0,0.80)'])} style={styles.cardHeroGradient} />
-
-                          {/* Top row: macros + remove */}
-                          <View style={styles.cardTopRow}>
-                            <View style={styles.cardMacroPills}>
-                              {entry.calories > 0 && <Text style={styles.cardMacroPill}>🔥 {entry.calories}</Text>}
-                              {entry.proteinG > 0 && <Text style={[styles.cardMacroPill, styles.cardMacroPillProtein]}>💪 {entry.proteinG}g</Text>}
-                              {entry.carbsG > 0 && <Text style={styles.cardMacroPill}>🌾 {entry.carbsG}g</Text>}
-                              {entry.fatG > 0 && <Text style={styles.cardMacroPill}>🥑 {entry.fatG}g</Text>}
-                            </View>
-                            <TouchableOpacity style={styles.removeBtn} onPress={() => handleRemove(entry)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                              <Ionicons name="close" size={15} color={themeColor("#FFFFFF")} />
-                            </TouchableOpacity>
-                          </View>
-
-                          {/* Bottom: title + correct macros */}
-                          <View style={styles.cardBottomRow}>
-                            <Text style={styles.cardOverlayTitle} numberOfLines={2}>{entry.recipeName}</Text>
-                            {!entry.isQuickAdd && entry.recipe && <Text style={{ color: '#FFFFFF', fontSize: 12, marginTop: 4 }}>
-                              Per serving: {getCompletionStats(entry.recipe).calories} kcal · {getCompletionStats(entry.recipe).proteinG}g protein
-                              {'\n'}Logged: {entry.loggedServings ?? 1} serving{(entry.loggedServings ?? 1) === 1 ? '' : 's'} · {entry.calories} kcal total
-                            </Text>}
-                            <View style={styles.cardBottomActions}>
-                              <TouchableOpacity
-                                style={styles.updateBtnOverlay}
-                                onPress={(e) => {
-                                  e.stopPropagation();
-                                  router.push({
-                                    pathname: '/screens/EditMealNutritionScreen',
-                                    params: { date: currentDate, entryId: entry.id },
-                                  });
-                                }}
-                                activeOpacity={0.75}
-                              >
-                                <Ionicons name="create-outline" size={14} color={themeColor("#FFFFFF")} />
-                                <Text style={styles.updateBtnOverlayText}>Update</Text>
-                              </TouchableOpacity>
-                              {isAutoplanPlaceholder && !isGenerating && (
-                                <Text style={styles.tapToGenerate}>Tap to generate</Text>
-                              )}
-                              {isGenerating && (
-                                <View style={styles.generatingRow}>
-                                  <ActivityIndicator color={themeColor("#FFFFFF")} size="small" />
-                                  <Text style={styles.generatingText}>Generating...</Text>
-                                </View>
-                              )}
-                            </View>
-                          </View>
-                        </View>
-                      </TouchableOpacity>
+                      <LoggedMealCard key={entry.id}
+                        name={entry.recipeName}
+                        image={entry.imageUri ? { uri: entry.imageUri } : entry.builtinImage ?? undefined}
+                        emoji={entry.proteinEmoji}
+                        calories={entry.calories} proteinG={entry.proteinG} carbsG={entry.carbsG} fatG={entry.fatG}
+                        portion={entry.isQuickAdd ? 'Logged meal' : entry.servingCount && !entry.loggedServings
+                          ? 'Preparing ' + entry.servingCount + ' servings · nutrition per serving'
+                          : 'Logged: ' + (entry.loggedServings ?? 1) + ' serving' + ((entry.loggedServings ?? 1) === 1 ? '' : 's')}
+                        pending={isAutoplanPlaceholder} generating={isGenerating}
+                        onOpen={handleCardTap}
+                        onRemove={() => handleRemove(entry)}
+                        onEdit={() => router.push({ pathname: '/screens/EditMealNutritionScreen', params: { date: currentDate, entryId: entry.id } })}
+                      />
                     );
                   })}
 

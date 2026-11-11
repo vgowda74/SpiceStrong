@@ -22,7 +22,6 @@ import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/s
 import { ServingSelector } from '@/components/ServingSelector';
 import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeSteps, recipeNote, servingsFromParams } from '@/src/utils/recipeServings';
-import { incrementCookCount } from '../../src/store/ratingsFavourites';
 import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
 
 const ORANGE = '#8F3A1F';
@@ -234,8 +233,7 @@ export default function AIRecipeResultScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.startButton}
-            onPress={async () => {
-              await incrementCookCount(recipe.id);
+            onPress={() => {
               router.push({
                 pathname: '/screens/IngredientChecklistScreen',
                 params: { recipeId: recipe.id, servings: String(servings) },

@@ -79,7 +79,7 @@ export default function CookingStartScreen() {
     const query: Record<string, string> = { recipeId: r.id };
     if (quantityTier) query.quantityTier = quantityTier;
     if (params.servings) query.servings = String(params.servings);
-    router.replace({ pathname: '/screens/CookingModeScreen', params: query });
+    router.replace({ pathname: '/screens/IngredientChecklistScreen', params: query });
   };
 
   const handleShareCart = async () => {
