@@ -1182,7 +1182,7 @@ export default function RecipeListScreen() {
                 ))}
               </View>
 
-              <ServingSelector value={mpServings} onChange={setMpServings} label="Serving Size" disabled={mpAdding} />
+              <ServingSelector value={mpServings} onChange={setMpServings} label="Servings eaten" disabled={mpAdding} />
               {/* Slot selector */}
               <Text style={styles.mpSlotLabel}>MEAL SLOT</Text>
               {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => {
