@@ -13,10 +13,10 @@ export default function AuthCallback() {
     const query = new URLSearchParams();
     if (typeof params.code === 'string') query.set('code', params.code);
     if (typeof params.error === 'string') query.set('error', params.error);
-    void completeSignIn(`${AUTH_REDIRECT_URL}?${query}`).then(() => { if (active) router.replace('/screens/SignInScreen'); }).catch(() => { if (active) setFailed(true); });
+    void completeSignIn(`${AUTH_REDIRECT_URL}?${query}`).then(() => { if (active) router.replace('/auth'); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [params.code, params.error, router]);
   return <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 20, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }}>
-    {failed ? <><Text style={{ color: light ? '#172334' : '#F8F1E8', fontSize: 18 }}>Sign-in could not be completed. Please try again.</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/screens/SignInScreen')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: light ? '#1664D9' : '#E8A87C', fontSize: 17 }}>Return to sign in</Text></TouchableOpacity></> : <ActivityIndicator size="large" color={light ? '#1664D9' : '#E8A87C'} />}
+    {failed ? <><Text style={{ color: light ? '#172334' : '#F8F1E8', fontSize: 18 }}>Sign-in could not be completed. Please try again.</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: light ? '#1664D9' : '#E8A87C', fontSize: 17 }}>Return to sign in</Text></TouchableOpacity></> : <ActivityIndicator size="large" color={light ? '#1664D9' : '#E8A87C'} />}
   </View>;
 }

@@ -1,7 +1,8 @@
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Alert,
@@ -83,6 +84,7 @@ export default function Index() {
     buttonWrapper: { ...themedStyles.buttonWrapper, shadowOpacity: 0.12, shadowColor: '#1664D9' },
   } : themedStyles;
   const router = useRouter();
+  const auth = useAuth();
   const insets = useSafeAreaInsets();
   const [showDisclaimer, setShowDisclaimer] = useState(false);
   const [termsChecked, setTermsChecked] = useState(false);
@@ -139,6 +141,7 @@ export default function Index() {
     }
   };
 
+  if (auth.ready) return <Redirect href="/screens/ProteinSelectionScreen" />;
   if (checkingPreferences) return <View style={styles.container} />;
 
   return (

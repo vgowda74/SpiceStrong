@@ -148,7 +148,7 @@ export function ProfileMenu() {
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
         { icon: 'star-outline', label: 'Upgrade to Pro', onPress: handleUpgradePro },
-        { icon: accountUser ? 'log-out-outline' : 'log-in-outline', label: accountUser ? 'Logout' : 'Sign in', onPress: accountUser ? handleLogout : () => closeMenu(() => router.push('/screens/SignInScreen')) },
+        { icon: 'log-out-outline', label: 'Logout', onPress: handleLogout },
       ],
     },
   ];

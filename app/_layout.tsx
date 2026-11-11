@@ -2,8 +2,9 @@ import { StatusBar } from 'expo-status-bar';
 import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { startAuthRefresh } from '../services/authService';
+import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 
 export default function RootLayout() {
   useEffect(() => startAuthRefresh(), []);
@@ -98,12 +99,22 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <AppThemeProvider><ThemedStack /></AppThemeProvider>
+    <AppThemeProvider><AuthProvider><ThemedStack /></AuthProvider></AppThemeProvider>
   );
 }
 
 function ThemedStack() {
   const { theme, ready } = useAppTheme();
-  if (!ready) return null;
-  return <><StatusBar style={theme === 'classic' ? 'light' : 'dark'} /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme === 'classic' ? '#0F0F0F' : '#FFFFFF' } }} /></>;
+  const auth = useAuth();
+  const backgroundColor = theme === 'classic' ? '#0F0F0F' : '#FFFFFF';
+  if (!ready || !auth.ready) return <View style={{ flex: 1, backgroundColor, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={theme === 'classic' ? '#E8A87C' : '#1664D9'} /></View>;
+  return <><StatusBar style={theme === 'classic' ? 'light' : 'dark'} /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor } }}>
+    <Stack.Protected guard={!!auth.session && auth.introSeen && auth.termsAccepted}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="screens" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="modal" />
+    </Stack.Protected>
+    <Stack.Screen name="auth" />
+  </Stack></>;
 }

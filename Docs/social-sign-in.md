@@ -11,13 +11,14 @@ Source implementation uses Supabase OAuth in the system authentication browser, 
 
 Only source has been implemented; provider setup, return-flow verification on physical iOS/Android devices, and session persistence/expiry tests remain required. Credentials have not been assumed configured. OAuth cancellation returns to the sign-in screen. Callback code exchange is shared by the browser result and cold-start Router route to prevent duplicate exchanges.
 
-The project's public Auth settings were checked during implementation: both `external.apple` and `external.google` were false. The app checks provider availability before opening the authentication browser and shows an unavailable message until the provider is enabled.
+The project's public Auth settings initially reported both providers disabled. The user subsequently configured Google and Apple and confirmed successful sign-in with each on their iPhone. The app checks provider availability before opening the authentication browser.
 
 ## Current scope and release work
 
-- Menu → Sign in offers Apple and Google only; no email/password form. Existing app entry remains available while onboarding design is being discussed.
+- App access now requires a Supabase session. Root protected routes cover the main screens, legacy tabs, landing entry, and modal. The public auth stack hosts only the first-run introduction, terms, sign-in, and OAuth callback. Logout removes protected navigation history; the menu only offers Logout below Upgrade to Pro.
+- Introduction completion and versioned terms acceptance are stored separately from auth state. They persist across logout on this device; reinstalling or clearing storage may show them again. A terms-version change requires renewed acceptance.
 - A signed-in name is shown below the menu logo, with email/member fallback. Apple may not provide a display name through browser OAuth; do not invent one.
-- Logout appears immediately below Upgrade to Pro and removes this device's auth session. Meals/preferences remain local to the device and are explicitly described as such. Account-specific data isolation, cloud sync, billing identity linking, and account deletion are not implemented by this change.
+- Successful sign-in returns directly to the app without a signed-in confirmation page. Meals/preferences remain local to the device and are explicitly described as such. Account-specific data isolation, cloud sync, billing identity linking, and account deletion are not implemented by this change.
 - Before public release with account creation, implement an authenticated account-deletion flow, including Apple token revocation where applicable, update privacy disclosures for account data, verify provider button branding, and review user-scoped database policies. Authentication alone does not migrate device data or enforce account-level quotas.
 - The Supabase client now persists the auth session using AsyncStorage and refreshes it only while the app is active. Follow the platform threat model when deciding whether to migrate token storage to native secure storage in a later build.
 
