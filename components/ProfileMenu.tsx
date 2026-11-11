@@ -6,9 +6,10 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
  * Profile icon in top-right opens the drawer from the left.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Alert,
   Dimensions,
   Modal,
   Platform,
@@ -24,6 +25,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import PaywallModal from './PaywallModal';
 import { type LimitCheck } from '../services/subscriptionService';
+import { supabase } from '@/services/supabase';
+import { signOut } from '@/services/authService';
+import type { User } from '@supabase/supabase-js';
 
 const ORANGE = '#8F3A1F';
 const BG = '#0D0B09';
@@ -55,6 +59,14 @@ export function ProfileMenu() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [accountUser, setAccountUser] = useState<User | null>(null);
+  const loggingOut = useRef(false);
+  useEffect(() => {
+    let active = true; let changed = false;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { changed = true; if (active) setAccountUser(session?.user ?? null); });
+    void supabase.auth.getSession().then(({ data }) => { if (active && !changed) setAccountUser(data.session?.user ?? null); }).catch(() => {});
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const toggleGroup = (title: string) => setExpandedGroups(current => ({ ...current, [title]: !current[title] }));
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
@@ -96,6 +108,11 @@ export function ProfileMenu() {
   const handleScanLabel = () => closeMenu(() => router.push('/screens/ScanLabelScreen'));
   const handleProgressReport = () => closeMenu(() => router.push('/screens/ProgressReportScreen'));
   const handleFoodOrder = () => closeMenu(() => router.push('/screens/FoodOrderScreen'));
+  const handleLogout = () => closeMenu(() => {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
+    void signOut().catch(() => Alert.alert('Could not log out', 'Please try again.')).finally(() => { loggingOut.current = false; });
+  });
 
   const SECTIONS: MenuSection[] = [
     {
@@ -130,7 +147,9 @@ export function ProfileMenu() {
     {
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
+        { icon: 'person-circle-outline', label: accountUser ? 'Account' : 'Sign in', onPress: () => closeMenu(() => router.push('/screens/SignInScreen')) },
         { icon: 'star-outline', label: 'Upgrade to Pro', onPress: handleUpgradePro },
+        ...(accountUser ? [{ icon: 'log-out-outline' as const, label: 'Logout', onPress: handleLogout }] : []),
       ],
     },
   ];
@@ -168,7 +187,10 @@ export function ProfileMenu() {
         >
           {/* Header */}
           <View style={styles.drawerHeader}>
-            <BrandLockup fontSize={21} />
+            <View style={{ flex: 1, gap: 12, paddingBottom: accountUser ? 12 : 0 }}>
+              <BrandLockup fontSize={21} />
+              {accountUser && <Text numberOfLines={2} style={{ color: themeColor('#F8F1E8'), fontSize: 16, fontWeight: '600', lineHeight: 22 }}>{accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.email || 'SpiceStrong member'}</Text>}
+            </View>
             <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={24} color={themeColor("rgba(255,255,255,0.50)")} />
             </TouchableOpacity>

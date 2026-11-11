@@ -3,8 +3,10 @@ import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
+import { startAuthRefresh } from '../services/authService';
 
 export default function RootLayout() {
+  useEffect(() => startAuthRefresh(), []);
   useEffect(() => {
     let mounted = true;
     let stopReleaseListener: (() => void) | undefined;
