@@ -68,30 +68,36 @@ function todayIso() {
 }
 
 function extractFirstJsonValue(text: string): any {
-  // Strip markdown code fences if present
   const stripped = text.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '');
-
-  const starts = [stripped.indexOf('{'), stripped.indexOf('[')]
-    .filter((i) => i >= 0)
-    .sort((a, b) => a - b);
-
-  for (const start of starts) {
-    const opener = stripped[start];
-    const closer = opener === '{' ? '}' : ']';
-    let depth = 0;
+  // Ignore braces inside quoted descriptions and continue past non-JSON preambles.
+  for (let start = 0; start < stripped.length; start++) {
+    if (stripped[start] !== '{' && stripped[start] !== '[') continue;
+    const stack: string[] = [];
+    let quoted = false, escaped = false;
     for (let i = start; i < stripped.length; i++) {
       const ch = stripped[i];
-      if (ch === opener) depth++;
-      if (ch === closer) {
-        depth--;
-        if (depth === 0) {
-          return JSON.parse(stripped.slice(start, i + 1));
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') quoted = false;
+        continue;
+      }
+      if (ch === '"') { quoted = true; continue; }
+      if (ch === '{' || ch === '[') stack.push(ch);
+      else if (ch === '}' || ch === ']') {
+        const opener = stack.pop();
+        if ((ch === '}' && opener !== '{') || (ch === ']' && opener !== '[')) break;
+        if (!stack.length) {
+          try {
+            const parsed = JSON.parse(stripped.slice(start, i + 1));
+            if (Array.isArray(parsed) || (parsed && Array.isArray(parsed.items))) return parsed;
+          } catch {}
+          break;
         }
       }
     }
   }
-
-  throw new Error('Could not parse menu response. Try again.');
+  throw new Error('The restaurant was found, but the dish breakdown could not be read. Please try again.');
 }
 
 function proteinDensity(item: Pick<FoodOrderItem, 'calories' | 'proteinG'>): number {
@@ -169,6 +175,7 @@ export default function FoodOrderScreen() {
   const [restaurantInfo, setRestaurantInfo] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [results, setResults] = useState<FoodOrderItem[] | null>(null);
+  const [sourcesExpanded, setSourcesExpanded] = useState(false);
   const [menuSources, setMenuSources] = useState<{ title: string; url: string }[]>([]);
   const [issue, setIssue] = useState<FoodOrderIssue | null>(null);
   const [heroImages, setHeroImages] = useState<Record<string, string>>({});
@@ -226,6 +233,7 @@ export default function FoodOrderScreen() {
     setAnalyzing(true);
     setResults(null);
     setMenuSources([]);
+    setSourcesExpanded(false);
     setIssue(null);
     setHeroImages({});
     setFailedImages(new Set());
@@ -354,8 +362,10 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         throw new Error('Could not verify a menu through web search. Try again or add a restaurant menu link.');
       }
       // Search responses include tool blocks and may contain a preamble before the final JSON.
-      const text = blocks.filter(block => block.type === 'text').map(block => block.text).reverse()
-        .find((text: string) => text.includes('"items"') && text.includes('"status"')) || '';
+      const lastToolIndex = blocks.reduce((last, block, index) =>
+        block.type === 'web_search_tool_result' ? index : last, -1);
+      const text = blocks.slice(lastToolIndex + 1).filter(block => block.type === 'text')
+        .map(block => block.text || '').join('');
       const parsedResponse = extractFirstJsonValue(text);
       const parsedItems = Array.isArray(parsedResponse)
         ? parsedResponse
@@ -407,7 +417,8 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: restaurantName.trim() } });
       generateHeroImages(items);
     } catch (err: any) {
-      Alert.alert('Could not fetch menu', err?.message ?? 'Check the restaurant name and try again.');
+      setIssue({ type: 'uncertain_match', title: 'Could not prepare dish recommendations',
+        message: err?.message ?? 'Check the restaurant name and try again.' });
     } finally {
       setAnalyzing(false);
     }
@@ -564,8 +575,12 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
         {!analyzing && menuSources.length > 0 && (
           <View style={{ gap: 8, marginBottom: 16 }}>
-            <Text style={styles.fieldLabel}>Menu sources</Text>
-            {menuSources.map(source => (
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: sourcesExpanded }}
+              onPress={() => setSourcesExpanded(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+              <Ionicons name={sourcesExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={themeColor('#E8A87C')} />
+              <Text style={{ color: themeColor('#E8A87C'), fontWeight: '700', fontSize: 13 }}>Menu sources ({menuSources.length})</Text>
+            </TouchableOpacity>
+            {sourcesExpanded && menuSources.map(source => (
               <TouchableOpacity key={source.url} accessibilityRole="link"
                 onPress={() => { void Linking.openURL(source.url).catch(() => Alert.alert('Could not open source', 'Please try again.')); }}>
                 <Text style={{ color: themeColor('#E8A87C'), fontSize: 13, textDecorationLine: 'underline', paddingVertical: 5 }}>{source.title}</Text>
