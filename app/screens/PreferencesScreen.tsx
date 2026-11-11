@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
+import { MealReminderPreferences } from '@/components/MealReminderPreferences';
 
 export default function PreferencesScreen() {
   const router = useRouter();
@@ -45,7 +46,7 @@ export default function PreferencesScreen() {
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ padding: 10 }}><Ionicons name="arrow-back" size={26} color={ink} /></TouchableOpacity>
       <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>Preferences</Text>
     </View>
-    <ScrollView contentContainerStyle={{ padding: 20 }}>
+    <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
       <View style={{ padding: 18, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="notifications-outline" size={24} color={accent} />
@@ -58,6 +59,7 @@ export default function PreferencesScreen() {
           <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{busy ? 'Opening…' : enabled ? 'Manage Notifications' : 'Allow Notifications'}</Text>
         </TouchableOpacity>
       </View>
+      <MealReminderPreferences />
       <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Live Activity</Text>
       <NutritionWidgetControl />
     </ScrollView>
