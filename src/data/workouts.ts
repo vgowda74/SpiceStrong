@@ -15,9 +15,3 @@ export const DURATION_RANGES = [[0, 600], [600, 1200], [1200, 1800], [1800, 2700
 export function workoutGroups(category: WorkoutCategory): Record<string, readonly string[]> {
   return { Duration: DURATION_OPTIONS, Level: ['Beginner', 'Intermediate', 'Advanced'], ...category.groups };
 }
-export function workoutQuery(category: WorkoutCategory, search: string, filters: WorkoutFilters) {
-  // Alternatives within a group are OR; different groups refine the same search.
-  const groups = Object.entries(filters).filter(([key, values]) => key !== 'Duration' && values.length)
-    .map(([, values]) => values.map(value => `"${value}"`).join('|'));
-  return [category.id === 'stretching' ? 'stretching flexibility' : category.name, 'workout', search.replace(/[|"<>]/g, ' ').slice(0, 100), ...groups].filter(Boolean).join(' ');
-}
