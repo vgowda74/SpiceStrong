@@ -8,7 +8,8 @@ export default function RootLayout() {
   useEffect(() => {
     const refreshWidget = () => import('../services/nutritionWidgetService')
       .then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
-    const widgetListener = AppState.addEventListener('change', state => { if (state === 'active') refreshWidget(); });
+    const checkUpdates = () => import('../services/appUpdateService').then(m => m.checkForAppUpdate()).catch(() => {});
+    const widgetListener = AppState.addEventListener('change', state => { if (state === 'active') { refreshWidget(); void checkUpdates(); } });
     // Also catches midnight and timezone changes while the app stays open.
     let widgetDay = new Date().toDateString() + new Date().getTimezoneOffset();
     const widgetTimer = setInterval(() => {
@@ -20,6 +21,7 @@ export default function RootLayout() {
     }, 60000);
     refreshWidget();
     const startupTimer = setTimeout(() => {
+      void checkUpdates();
       // Keep first paint free of native-module startup work on Android.
       // Every task is lazy-imported and isolated so a failed integration cannot
       // crash the splash-to-landing transition.
