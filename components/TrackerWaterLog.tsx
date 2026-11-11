@@ -57,7 +57,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
       <Text style={{ color: accent }}>Could not load water. Tap to retry.</Text>
     </TouchableOpacity> : <>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {[250, 500].map(ml => <TouchableOpacity key={ml} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Log ${ml} milliliters of water`}
+        {[250].map(ml => <TouchableOpacity key={ml} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Log ${ml} milliliters of water`}
           onPress={() => void logWater(ml)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: track, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}>
           <Text style={{ color: ink, fontWeight: '700' }}>+ {ml} mL</Text>
         </TouchableOpacity>)}
