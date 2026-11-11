@@ -36,6 +36,7 @@ export default function PreferencesScreen() {
         await Linking.openSettings();
       } else {
         setPermission(await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } }));
+        void import('@/services/releasePushService').then(m => m.syncReleasePushRegistration());
       }
       setPermissionError(false);
     } catch { Alert.alert('Could not open notifications', 'Please try again or open your phone Settings to manage SpiceStrong notifications.'); }

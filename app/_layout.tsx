@@ -6,9 +6,17 @@ import { AppState, Platform } from 'react-native';
 
 export default function RootLayout() {
   useEffect(() => {
+    let mounted = true;
+    let stopReleaseListener: (() => void) | undefined;
+    import('../services/releasePushService').then(m => {
+      if (mounted) stopReleaseListener = m.listenForReleasePushTaps();
+    }).catch(() => {});
     const refreshWidget = () => import('../services/nutritionWidgetService')
       .then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
-    const checkUpdates = () => import('../services/appUpdateService').then(m => m.checkForAppUpdate()).catch(() => {});
+    const checkUpdates = () => {
+      import('../services/releasePushService').then(m => m.syncReleasePushRegistration()).catch(() => {});
+      return import('../services/appUpdateService').then(m => m.checkForAppUpdate()).catch(() => {});
+    };
     const widgetListener = AppState.addEventListener('change', state => { if (state === 'active') { refreshWidget(); void checkUpdates(); } });
     // Also catches midnight and timezone changes while the app stays open.
     let widgetDay = new Date().toDateString() + new Date().getTimezoneOffset();
@@ -79,6 +87,8 @@ export default function RootLayout() {
     }, 1200);
 
     return () => {
+      mounted = false;
+      stopReleaseListener?.();
       clearTimeout(startupTimer);
       clearInterval(widgetTimer);
       widgetListener.remove();
