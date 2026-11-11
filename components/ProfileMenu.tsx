@@ -120,12 +120,12 @@ export function ProfileMenu() {
       icon: 'person-circle-outline',
       items: [
         { icon: 'body-outline', label: 'Fitness Goals', onPress: handleFitnessProfile },
-        { icon: 'heart-outline', label: Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect', onPress: () => closeMenu(() => router.push('/screens/HealthConnectionScreen')) },
         { icon: 'scan-outline', label: 'AI Body Scan', onPress: handleBodyScan },
         { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
         { icon: 'leaf-outline', label: 'Dietary Preferences', onPress: handleDietary },
         { icon: 'color-palette-outline', label: 'Theme', onPress: () => closeMenu(() => router.push('/screens/ThemeScreen')) },
         { icon: 'settings-outline', label: 'Preferences', onPress: () => closeMenu(() => router.push('/screens/PreferencesScreen')) },
+        { icon: 'heart-outline', label: Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect', onPress: () => closeMenu(() => router.push('/screens/HealthConnectionScreen')) },
       ],
     },
     {
