@@ -345,9 +345,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                       </View>
                     )}
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
-                    <Text style={styles.itemQty}>{item.quantity}</Text>
-                  </TouchableOpacity>
                   <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={'Select ' + item.name} accessibilityState={{ checked: isSelected }} hitSlop={10} style={[styles.selectBox, styles.itemSelectBox, isSelected && styles.selectBoxOn]} onPress={() => toggleSelect(item.name)} activeOpacity={0.7}>
                     {isSelected && <Ionicons name="checkmark" size={19} color={themeColor(Premium.color.cream)} />}
                   </TouchableOpacity>
@@ -515,8 +512,8 @@ const styles = StyleSheet.create({
 
   selectionBar: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, gap: 10, backgroundColor: Premium.color.ink, borderTopWidth: 1, borderTopColor: BORDER },
   selectionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 20, gap: 12, backgroundColor: Premium.color.surface2, borderBottomWidth: 1, borderBottomColor: BORDER },
-  catSection: { marginBottom: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: SURFACE },
+  catHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 14, paddingVertical: 8, gap: 10, backgroundColor: Premium.color.surface2, borderBottomWidth: 1, borderBottomColor: BORDER },
+  catSection: { marginBottom: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: SURFACE },
 
   // Category sections
 
@@ -552,7 +549,7 @@ const styles = StyleSheet.create({
 
   addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: SURFACE, marginBottom: 18 },
   scroll: { paddingHorizontal: 20, paddingTop: 10 },
-  catLabel: { fontSize: 20, fontWeight: '700', color: Premium.color.cream, flex: 1, textAlign: 'center', paddingRight: 28 },
+  catLabel: { fontSize: 16, fontWeight: '700', color: Premium.color.cream, flex: 1, textAlign: 'center', paddingRight: 28 },
   selectionCount: { fontSize: 13, fontWeight: '700', color: Premium.color.creamMuted },
   selectionAction: {
     flexGrow: 1,
@@ -589,8 +586,8 @@ const styles = StyleSheet.create({
     borderColor: ORANGE,
     backgroundColor: Premium.color.surface2,
   },
-  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER, backgroundColor: SURFACE },
-  itemIcon: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER, backgroundColor: SURFACE },
+  itemIcon: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   itemIconText: { fontSize: 18 },
   itemLeft: { flex: 1 },
   itemName: { fontSize: 16, fontWeight: '500', color: Premium.color.cream, marginBottom: 2, textTransform: 'capitalize' },
