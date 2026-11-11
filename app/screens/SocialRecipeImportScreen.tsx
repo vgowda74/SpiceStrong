@@ -1,8 +1,6 @@
-import { BrandName, BrandCopy } from '@/components/BrandName';
-import { ServingSelector } from '@/components/ServingSelector';
-import { recipeIngredients, recipeSteps } from '@/src/utils/recipeServings';
+import { BrandCopy } from '@/components/BrandName';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,23 +12,29 @@ import { saveAIRecipe } from '@/services/recipeService';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 
-const CERTIFICATION_LABEL = { certified: 'SpiceStrong Certified', not_certified: 'Doesn’t Meet SpiceStrong Criteria', unverified: 'SpiceStrong Criteria Not Verified' };
+const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 'SpiceStrong Rejected', unverified: 'SpiceStrong Not Verified' };
 
 export default function SocialRecipeImportScreen() {
   const router = useRouter();
   const { sharedUrl, shareId } = useLocalSearchParams<{ sharedUrl?: string; shareId?: string }>();
   const color = useRecipeCreationTheme();
   const [url, setUrl] = useState('');
-  useEffect(() => { if (typeof sharedUrl === 'string') { try { setUrl(normalizeRecipeUrl(sharedUrl)); } catch {} } }, [sharedUrl, shareId]);
-  const [previewServings, setPreviewServings] = useState(1);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState('');
   const [draft, setDraft] = useState<SocialRecipeDraft | null>(null);
-  const [showDecision, setShowDecision] = useState(false);
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
+  useEffect(() => {
+    if (typeof sharedUrl !== 'string' || savingRef.current) return;
+    try {
+      const link = normalizeRecipeUrl(sharedUrl);
+      request.current?.abort();
+      setDraft(null);
+      setUrl(link);
+    } catch {}
+  }, [sharedUrl, shareId]);
   useEffect(() => { active.current = true; return () => { active.current = false; request.current?.abort(); }; }, []);
   const fieldStyle = [styles.input, { color: color.text, borderColor: color.border, backgroundColor: color.card }];
   const beginImport = async () => {
@@ -50,7 +54,6 @@ export default function SocialRecipeImportScreen() {
       await recordUsage('ai_recipe');
       if (!active.current || controller.signal.aborted) return;
       setDraft(result);
-      setShowDecision(true);
     } catch (error) {
       if (active.current && !controller.signal.aborted) Alert.alert('Could not import recipe', error instanceof Error ? error.message : 'Please try again.');
     } finally {
@@ -58,7 +61,7 @@ export default function SocialRecipeImportScreen() {
       if (active.current) { setBusy(false); setProgress(''); }
     }
   };
-  const discard = () => { if (savingRef.current) return; setShowDecision(false); setDraft(null); };
+  const discard = () => { if (savingRef.current) return; setDraft(null); };
   const save = async () => {
     if (!draft || savingRef.current) return;
     if (draft.certification.status !== 'certified') {
@@ -72,16 +75,17 @@ export default function SocialRecipeImportScreen() {
       if (filterRecipesForPreference([draft.recipe], preference).length === 0) throw new Error('This recipe conflicts with your diet preference. Change your Dietary Preferences before saving it.');
       await saveAIRecipe(draft.recipe);
       if (!active.current) return;
-      setShowDecision(false);
       router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: draft.recipe.id, quantityTier: '2-3 servings' } });
     } catch (error) {
       if (active.current) Alert.alert('Could not save recipe', error instanceof Error ? error.message : 'Please try again.');
     } finally { savingRef.current = false; if (active.current) setSaving(false); }
   };
+  const approved = draft?.certification.status === 'certified';
+  const statusColor = approved ? '#248044' : '#C83232';
   const decisionBody = draft && <>
-    <Ionicons name={draft.certification.status === 'certified' ? 'shield-checkmark-outline' : 'information-circle-outline'} size={38} color={color.primary} />
-    <BrandCopy style={[styles.heading, { color: color.text }]}>{CERTIFICATION_LABEL[draft.certification.status]}</BrandCopy>
-    <Text style={[styles.body, { color: color.secondary }]}>This checks <BrandName />’s protein, calorie, ingredient, cooking-step, and recipe-quality rules. Nutrition is an estimate.</Text>
+    <Ionicons name={approved ? 'checkmark-circle' : 'close-circle'} size={30} color={statusColor} />
+    <BrandCopy style={[styles.heading, { color: statusColor }]}>{CERTIFICATION_LABEL[draft.certification.status]}</BrandCopy>
+    <Text style={[styles.body, { color: color.secondary }]}>{approved ? "Meets SpiceStrong recipe criteria. Nutrition is an estimate." : "Doesn’t meet SpiceStrong criteria, or approval could not be verified. This recipe cannot be saved."}</Text>
     {draft.certification.issues.map((issue, i) => <Text key={i} style={[styles.body, { color: color.secondary }]}>• {issue}</Text>)}
     {!!draft.recipe.reviewResult?.suggestions.length && <>
       <Text style={[styles.label, { color: color.text }]}>Suggested improvements</Text>
@@ -117,30 +121,24 @@ export default function SocialRecipeImportScreen() {
             <TouchableOpacity accessibilityRole="button" onPress={() => request.current?.abort()} style={styles.secondaryButton}><Text style={{ color: color.danger }}>Cancel import</Text></TouchableOpacity>
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
         </> : <>
-          <View style={[styles.statusCard, { backgroundColor: color.card, borderColor: color.border }]}>{decisionBody}</View>
-          {draft.recipe.sourceImageUrl && <Image source={{ uri: draft.recipe.sourceImageUrl }} style={styles.recipeImage} contentFit="cover" accessibilityLabel={draft.recipe.name} />}
-          <Text style={[styles.heading, { color: color.text }]}>{draft.recipe.name}</Text>
-          <Text style={[styles.body, { color: color.secondary }]}>{draft.recipe.description}</Text>
-          <Text selectable style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel} · {draft.recipe.sourceUrl}</Text>
-          <Text style={[styles.body, { color: color.text }]}>{stats && draft.recipe.aiNutrition ? `${stats.calories} kcal · ${stats.proteinG}g protein · ${stats.carbsG}g carbs · ${stats.fatG}g fat per serving` : 'Nutrition could not be verified.'}</Text>
-          <ServingSelector value={previewServings} onChange={setPreviewServings} label="Serving Size" />
-          <Text style={[styles.label, { color: color.text }]}>Ingredients</Text>
-          {recipeIngredients(draft.recipe, previewServings).map((item, i) => <Text key={i} style={[styles.body, { color: color.text }]}>• {item.quantity} {item.name}</Text>)}
-          <Text style={[styles.label, { color: color.text }]}>Cooking steps</Text>
-          {recipeSteps(draft.recipe, previewServings).map((step, i) => <View key={i} style={styles.step}><Text style={[styles.label, { color: color.text }]}>{i + 1}. {step.title}</Text><Text style={[styles.body, { color: color.secondary }]}>{step.description}</Text>{!!step.timerMinutes && <Text style={{ color: color.primary }}>{step.timerMinutes} min timer</Text>}</View>)}
-          <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving || draft?.certification.status !== 'certified'} accessibilityState={{ disabled: saving || draft?.certification.status !== 'certified' }} style={[styles.button, { backgroundColor: color.primary, opacity: saving || draft?.certification.status !== 'certified' ? 0.45 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
+          <View style={[styles.previewCard, { backgroundColor: color.card, borderColor: color.border }]}>
+            {draft.recipe.sourceImageUrl
+              ? <Image source={{ uri: draft.recipe.sourceImageUrl }} style={styles.previewImage} contentFit="cover" accessibilityLabel={draft.recipe.name} />
+              : <View style={[styles.previewImage, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="restaurant-outline" size={38} color={color.primary} /></View>}
+            <View style={{ flex: 1, padding: 12, gap: 8 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: color.text }} numberOfLines={3}>{draft.recipe.name}</Text>
+              <Text style={[styles.small, { color: color.secondary }]} numberOfLines={3}>{draft.recipe.description}</Text>
+              <Text style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel}</Text>
+              <Text style={[styles.body, { color: color.text }]}>{stats && draft.recipe.aiNutrition ? `${stats.calories} kcal · ${stats.proteinG}g protein · ${stats.carbsG}g carbs · ${stats.fatG}g fat per serving` : 'Nutrition could not be verified.'}</Text>
+            </View>
+          </View>
+          <View style={[styles.statusCard, { backgroundColor: color.card, borderColor: statusColor }]}>{decisionBody}</View>
+          {approved && <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving} style={[styles.button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>}
           <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
-    <Modal visible={showDecision && !!draft} transparent animationType="fade" onRequestClose={() => { if (!saving) setShowDecision(false); }}>
-      <View style={styles.backdrop}><View style={[styles.modal, { backgroundColor: color.background }]}>
-        <ScrollView contentContainerStyle={styles.decisionContent}>{decisionBody}</ScrollView>
-        <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving || draft?.certification.status !== 'certified'} accessibilityState={{ disabled: saving || draft?.certification.status !== 'certified' }} style={[styles.button, { backgroundColor: color.primary, opacity: saving || draft?.certification.status !== 'certified' ? 0.45 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
-        {draft?.certification.status === 'certified' && <TouchableOpacity accessibilityRole="button" onPress={() => setShowDecision(false)} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.primary, fontWeight: '700' }}>Review Full Recipe</Text></TouchableOpacity>}
-        <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
-      </View></View>
-    </Modal>
+
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
@@ -157,9 +155,8 @@ const styles = StyleSheet.create({
   secondaryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10 },
   progress: { padding: 20, borderWidth: 1, borderRadius: 18, gap: 12 },
   statusCard: { padding: 20, borderWidth: 1, borderRadius: 20, gap: 12 }, step: { gap: 8, paddingBottom: 12 },
-  recipeImage: { width: '100%', height: 200, borderRadius: 20 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
-  modal: { maxHeight: '85%', borderRadius: 24, padding: 20 }, decisionContent: { gap: 12, paddingBottom: 20 },
+  previewCard: { flexDirection: 'row', borderRadius: 18, borderWidth: 1, overflow: 'hidden', minHeight: 170 },
+  previewImage: { width: '40%', alignSelf: 'stretch' },
 });
 
 
