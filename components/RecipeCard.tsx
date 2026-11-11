@@ -67,10 +67,8 @@ export function RecipeCard({
   communityLoading,
   cookCount,
   emoji,
-  isFavorite,
   onPress,
   onMenuPress,
-  onFavoriteToggle,
   onRatingPress,
   actionRow,
   imageSource,
@@ -97,13 +95,6 @@ export function RecipeCard({
       <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
         {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" priority={imagePriority} transition={200} /> : <Text style={{ fontSize: 48 }}>{emoji}</Text>}
         {!isBuilding && <>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={isFavorite ? 'Remove favorite' : 'Save favorite'} accessibilityState={{ selected: isFavorite }}
-            onPress={e => { e.stopPropagation(); onFavoriteToggle(e); }}
-            style={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: light ? '#FFFFFFF2' : '#241C16F2', borderWidth: 1.5, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="heart" size={27} color={isFavorite ? accent : light ? '#536174' : '#D8C8B8'} />
-            </View>
-          </TouchableOpacity>
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
