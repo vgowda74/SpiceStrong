@@ -100,13 +100,19 @@ export function RecipeCard({
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={isFavorite ? 'Remove favorite' : 'Save favorite'} accessibilityState={{ selected: isFavorite }}
             onPress={e => { e.stopPropagation(); onFavoriteToggle(e); }}
             style={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={28} color={accent} style={{ textShadowColor: '#FFFFFF', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } }} />
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: light ? '#FFFFFFF2' : '#241C16F2', borderWidth: 1.5, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="heart" size={27} color={isFavorite ? accent : light ? '#536174' : '#D8C8B8'} />
+            </View>
           </TouchableOpacity>
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }}
-              style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: light ? '#1664D9' : '#8F3A1F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-horizontal" size={25} color="#FFFFFF" /></TouchableOpacity> : <View />}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: light ? '#EAF2FFF2' : '#F2DFCCF2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-horizontal" size={20} color={light ? '#1658B5' : '#73331D'} /></View>
+            </TouchableOpacity> : <View />}
             {onMealPlan && <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Add ' + recipeTitle} onPress={e => { e.stopPropagation(); onMealPlan(e); }}
-              style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: light ? '#1664D9' : '#8F3A1F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={25} color="#FFFFFF" /></TouchableOpacity>}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: light ? '#EAF2FFF2' : '#F2DFCCF2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={21} color={light ? '#1658B5' : '#73331D'} /></View>
+            </TouchableOpacity>}
           </View>
         </>}
       </View>
