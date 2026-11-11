@@ -1,3 +1,4 @@
+import { RecipeShareReceiver } from '../components/RecipeShareReceiver';
 import { StatusBar } from 'expo-status-bar';
 import { AppThemeProvider, useAppTheme } from '../src/theme/AppTheme';
 import { Stack } from 'expo-router';
@@ -99,7 +100,7 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <AppThemeProvider><AuthProvider><ThemedStack /></AuthProvider></AppThemeProvider>
+    <AppThemeProvider><AuthProvider><ThemedStack /><RecipeShareReceiver /></AuthProvider></AppThemeProvider>
   );
 }
 

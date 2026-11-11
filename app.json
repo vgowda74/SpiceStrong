@@ -94,7 +94,21 @@
       ],
       "./plugins/withFirebaseStaticFix",
       "expo-web-browser",
-      "./plugins/withNutritionWidgets"
+      "./plugins/withNutritionWidgets",
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
+            "NSExtensionActivationSupportsText": true
+          },
+          "iosAppGroupIdentifier": "group.group.com.spicestrong.app",
+          "androidIntentFilters": [
+            "text/plain"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

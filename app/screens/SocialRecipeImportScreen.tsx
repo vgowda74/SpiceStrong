@@ -4,7 +4,7 @@ import { recipeIngredients, recipeSteps } from '@/src/utils/recipeServings';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/RecipeCreationHeader';
@@ -18,8 +18,10 @@ const CERTIFICATION_LABEL = { certified: 'SpiceStrong Certified', not_certified:
 
 export default function SocialRecipeImportScreen() {
   const router = useRouter();
+  const { sharedUrl, shareId } = useLocalSearchParams<{ sharedUrl?: string; shareId?: string }>();
   const color = useRecipeCreationTheme();
   const [url, setUrl] = useState('');
+  useEffect(() => { if (typeof sharedUrl === 'string') { try { setUrl(normalizeRecipeUrl(sharedUrl)); } catch {} } }, [sharedUrl, shareId]);
   const [previewServings, setPreviewServings] = useState(1);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
