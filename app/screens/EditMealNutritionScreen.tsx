@@ -1,4 +1,4 @@
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
@@ -66,9 +66,29 @@ function numeric(value: string) {
   return Math.max(0, Math.round(Number(value.replace(/[^\d]/g, '')) || 0));
 }
 
+function useEditFoodStyles() {
+  const themed = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const primary = light ? '#1664D9' : '#A33A1F';
+  return {
+    ...themed,
+    container: [themed.container, { backgroundColor: light ? '#FFFFFF' : '#0D0B09' }],
+    calorieIcon: [themed.calorieIcon, { backgroundColor: primary }],
+    addBtn: [themed.addBtn, { backgroundColor: primary, borderColor: primary }],
+    addBtnText: [themed.addBtnText, { color: '#FFFFFF' }],
+    doneBtn: [themed.doneBtn, { backgroundColor: primary }],
+    doneBtnText: [themed.doneBtnText, { color: '#FFFFFF' }],
+    bottomBar: [themed.bottomBar, { backgroundColor: light ? '#FFFFFF' : '#0D0B09', borderTopColor: light ? '#E1E6EE' : '#44352B' }],
+    calorieCard: [themed.calorieCard, { backgroundColor: light ? '#F4F6FA' : '#1D1814', borderColor: light ? '#E1E6EE' : '#44352B' }],
+    macroBox: [themed.macroBox, { backgroundColor: light ? '#F4F6FA' : '#1D1814', borderColor: light ? '#E1E6EE' : '#44352B' }],
+    ingredientRow: [themed.ingredientRow, { backgroundColor: light ? '#F4F6FA' : '#1D1814', borderColor: light ? '#E1E6EE' : '#44352B' }],
+  };
+}
+
 export default function EditMealNutritionScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useEditFoodStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ date?: string; entryId?: string }>();
@@ -268,7 +288,7 @@ export default function EditMealNutritionScreen() {
 
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
-            <Ionicons name="flame" size={27} color={themeColor("#FFFFFF")} />
+            <Ionicons name="flame" size={27} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.metricLabel}>Calories</Text>
@@ -292,7 +312,7 @@ export default function EditMealNutritionScreen() {
         <View style={styles.ingredientsHeader}>
           <Text style={styles.ingredientsTitle}>Ingredients</Text>
           <TouchableOpacity style={styles.addBtn} onPress={addIngredient} activeOpacity={0.82}>
-            <Ionicons name="add" size={18} color={themeColor("#FFFFFF")} />
+            <Ionicons name="add" size={18} color="#FFFFFF" />
             <Text style={styles.addBtnText}>Add</Text>
           </TouchableOpacity>
         </View>
@@ -323,7 +343,7 @@ export default function EditMealNutritionScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={styles.doneBtn} onPress={save} disabled={saving} activeOpacity={0.86}>
-          {saving ? <ActivityIndicator color={themeColor("#FFFFFF")} /> : <Text style={styles.doneBtnText}>Done</Text>}
+          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.doneBtnText}>Done</Text>}
         </TouchableOpacity>
       </View>
     </PremiumScreen>
@@ -344,7 +364,7 @@ function MacroBox({
   onChange: (value: string) => void;
 }) {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useEditFoodStyles();
   return (
     <View style={styles.macroBox}>
       <Ionicons name={icon} size={20} color={themeColor(color)} />
