@@ -1088,7 +1088,7 @@ export default function MealPlanScreen() {
     });
 
     if (!result.success) {
-      Alert.alert('Slot Full', result.error ?? 'Could not add meal.');
+      Alert.alert('Could not add meal', result.error ?? 'Please try again.');
       return;
     }
 

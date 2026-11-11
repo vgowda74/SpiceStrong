@@ -432,7 +432,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       });
 
       if (!result.success) {
-        Alert.alert('Slot Full', result.error ?? 'Could not add to tracker.');
+        Alert.alert('Could not add meal', result.error ?? 'Please try again.');
         return;
       }
 
