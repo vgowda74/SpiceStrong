@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 
 export type RecipeDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -92,28 +93,42 @@ export function RecipeCard({
       onPress={isBuilding ? undefined : onPress} onLongPress={isBuilding ? undefined : onLongPress} disabled={isBuilding}
       style={({ pressed }) => [{ marginHorizontal: 16, marginVertical: 10, borderRadius: 20, borderWidth: 1,
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
-        overflow: 'hidden', flexDirection: 'row', minHeight: 200, opacity: pressed ? 0.85 : 1 }]}>
+        overflow: 'hidden', flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
         {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" priority={imagePriority} transition={200} /> : <Text style={{ fontSize: 48 }}>{emoji}</Text>}
+        {!isBuilding && <>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={isFavorite ? 'Remove favorite' : 'Save favorite'} accessibilityState={{ selected: isFavorite }}
+            onPress={e => { e.stopPropagation(); onFavoriteToggle(e); }}
+            style={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={28} color={accent} style={{ textShadowColor: '#FFFFFF', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } }} />
+          </TouchableOpacity>
+          <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+            {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }}
+              style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: light ? '#1664D9' : '#8F3A1F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-horizontal" size={25} color="#FFFFFF" /></TouchableOpacity> : <View />}
+            {onMealPlan && <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Add ' + recipeTitle} onPress={e => { e.stopPropagation(); onMealPlan(e); }}
+              style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: light ? '#1664D9' : '#8F3A1F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={25} color="#FFFFFF" /></TouchableOpacity>}
+          </View>
+        </>}
       </View>
-      <View style={{ flex: 1, minWidth: 0, padding: 12, gap: 8 }}>
+      <View style={{ flex: 1, minWidth: 0, padding: 12, gap: 5 }}>
         <Text style={{ color: ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }} numberOfLines={3}>{recipeTitle}</Text>
         {isBuilding ? <View style={{ gap: 8 }}><ActivityIndicator color={accent} /><Text style={{ color: secondary }}>Crafting your recipe…</Text></View> : <>
           <Text style={{ color: secondary, fontSize: 12 }} numberOfLines={2}>{[time, difficulty].filter(Boolean).join(' · ')}</Text>
-          <Text style={{ color: ink, fontSize: 21, fontWeight: '800' }}>{nutrition && nutrition.calories > 0 ? Math.round(nutrition.calories) + ' kcal' : 'Nutrition pending'}</Text>
+          <Text style={{ color: ink, fontSize: 21, fontWeight: '800' }}>{nutrition && nutrition.calories > 0 ? <>{Math.round(nutrition.calories)} kcal <Text style={{ color: secondary, fontSize: 10, fontWeight: '500' }}>/ serving</Text></> : 'Nutrition pending'}</Text>
           {nutrition && nutrition.calories > 0 && <>
-            <Text style={{ color: secondary, fontSize: 11 }}>Per serving</Text>
-            <Text style={{ color: secondary, fontSize: 12, lineHeight: 18 }}>{Math.round(nutrition.proteinG)}g P · {Math.round(nutrition.carbsG)}g C · {Math.round(nutrition.fatG)}g F</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+              {([
+                { label: 'P', name: 'Protein', value: nutrition.proteinG, color: light ? '#A93250' : '#FF9AAF', background: light ? '#FCECF0' : '#45232D' },
+                { label: 'C', name: 'Carbs', value: nutrition.carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
+                { label: 'F', name: 'Fat', value: nutrition.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
+              ]).map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams per serving`}
+                style={{ color: macro.color, backgroundColor: macro.background, fontSize: 12, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
+            </View>
           </>}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Ratings for ' + recipeTitle} onPress={e => { e.stopPropagation(); onRatingPress?.(); }} style={{ minHeight: 32, justifyContent: 'center' }}>
             <Text style={{ color: secondary, fontSize: 12 }}>⭐ {communityLoading ? '…' : rating || 'New'}{communityCount ? ' (' + communityCount + ')' : ''}{cookCount ? ' · ' + cookCount + ' cooked' : ''}</Text>
           </TouchableOpacity>
           {actionRow}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={isFavorite ? 'Remove favorite' : 'Save favorite'} onPress={e => { e.stopPropagation(); onFavoriteToggle(e); }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22, color: accent }}>{isFavorite ? '♥' : '♡'}</Text></TouchableOpacity>
-            {onMenuPress && <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: ink, fontSize: 26 }}>…</Text></TouchableOpacity>}
-            {onMealPlan && <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Add ' + recipeTitle} onPress={e => { e.stopPropagation(); onMealPlan(e); }} style={{ minWidth: 44, minHeight: 44, borderRadius: 12, backgroundColor: light ? '#1664D9' : '#8F3A1F', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 26 }}>+</Text></TouchableOpacity>}
-          </View>
         </>}
       </View>
     </Pressable>
