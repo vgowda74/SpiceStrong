@@ -36,7 +36,12 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
       <Text style={{ color: secondary, fontSize: 12, lineHeight: 17 }}>{portion}</Text>
       <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>{Math.round(calories).toLocaleString()} <Text style={{ color: secondary, fontSize: 12, fontWeight: '500' }}>kcal</Text></Text>
       <View style={styles.macros}>
-        {[['P', proteinG, '#C94D66'], ['C', carbsG, '#B07934'], ['F', fatG, '#477DC0']].map(([label, amount, color]) => <Text key={String(label)} style={{ color: secondary, fontSize: 12 }}><Text style={{ color: String(color), fontWeight: '800' }}>{label}</Text> {Math.round(Number(amount))}g</Text>)}
+        {[
+          { label: 'P', name: 'Protein', value: proteinG, color: light ? '#A93250' : '#FF9AAF', background: light ? '#FCECF0' : '#45232D' },
+          { label: 'C', name: 'Carbs', value: carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
+          { label: 'F', name: 'Fat', value: fatG, color: light ? '#285E9B' : '#9FC8FF', background: light ? '#EAF2FC' : '#20344D' },
+        ].map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams`}
+          style={{ color: macro.color, backgroundColor: macro.background, fontSize: 14, fontWeight: '800', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${name}: ${consumed ? 'Consumed. Mark planned' : 'Planned. Mark consumed'}`} accessibilityState={{ selected: consumed }} onPress={onToggleConsumed} style={[styles.status, { backgroundColor: consumed ? '#256B43' : light ? '#1664D9' : '#9E3B22' }]}>
@@ -57,7 +62,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'flex-start' },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '800' },
   iconButton: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
-  macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   edit: { position: 'absolute', top: 8, left: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 12, flexDirection: 'row', gap: 5, alignItems: 'center' },
   status: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center' },
