@@ -1018,21 +1018,24 @@ export default function RecipeListScreen() {
         {pantryNames.length > 0 && (
           <View style={styles.pantryCoachWrap}>
             <TouchableOpacity
-              style={[styles.pantryCheckRow, pantryFilterOn && styles.pantryCheckRowOn]}
+              style={[styles.pantryCheckRow, { backgroundColor: theme === 'performance' ? (pantryFilterOn ? '#E2EDFF' : '#F0F5FD') : (pantryFilterOn ? '#453025' : '#30251E'), borderColor: pantryFilterOn ? calendarAccent : theme === 'performance' ? '#D3E0F2' : '#604B3C' }]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: pantryFilterOn }}
+              accessibilityLabel="Cook with my pantry only"
               onPress={() => setPantryFilterOn(!pantryFilterOn)}
               activeOpacity={0.75}
             >
               {/* Vegetable emoji background */}
-              <Text style={styles.pantryBgText}>🥬🥕🍅🥦🌽🫑🧅🥑</Text>
-              <View style={styles.pantryCheckContent}>
-                <View style={[styles.pantryCheckBox, pantryFilterOn && styles.pantryCheckBoxOn]}>
-                  {pantryFilterOn && <Text style={styles.pantryCheckMark}>✓</Text>}
+              <Text accessibilityElementsHidden importantForAccessibility="no" style={[styles.pantryBgText, { opacity: 0.08 }]}>🥬🥕🍅🥦🌽🫑🧅🥑</Text>
+              <View style={[styles.pantryCheckContent, { backgroundColor: 'transparent' }]}>
+                <View style={[styles.pantryCheckBox, { borderColor: theme === 'performance' ? '#1664D9' : '#E8A87C', backgroundColor: pantryFilterOn ? (theme === 'performance' ? '#1664D9' : '#8F3A1F') : 'transparent' }]}>
+                  {pantryFilterOn && <Text style={[styles.pantryCheckMark, { color: '#FFFFFF' }]}>✓</Text>}
                 </View>
                 <View style={styles.pantryCheckTextBlock}>
-                  <Text style={[styles.pantryCheckLabel, pantryFilterOn && styles.pantryCheckLabelOn]}>
+                  <Text style={[styles.pantryCheckLabel, { color: theme === 'performance' ? '#172334' : '#F8F1E8' }]}>
                     Cook with my pantry only
                   </Text>
-                  <Text style={styles.pantryItemCount}>{pantryNames.length} items in your pantry</Text>
+                  <Text style={[styles.pantryItemCount, { color: theme === 'performance' ? '#536174' : '#D8C8B8' }]}>{pantryNames.length} items in your pantry</Text>
                 </View>
               </View>
             </TouchableOpacity>
