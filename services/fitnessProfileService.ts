@@ -28,6 +28,7 @@ export interface FitnessProfile {
   neckCm?: number;          // optional tape measurement
   hipCm?: number;           // optional tape measurement
   activityLevel: ActivityLevel;
+  customMacroTargets?: Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>;
   updatedAt: number;        // timestamp
 }
 
@@ -141,6 +142,11 @@ export function calculateMacroTargets(profile: FitnessProfile): MacroTargets {
   const carbCal = Math.max(0, calories - proteinCal - fatCal);
   const carbsG = Math.round(carbCal / 4);
 
+  const custom = profile.customMacroTargets;
+  if (custom && Number.isFinite(custom.calories) && custom.calories > 0 &&
+      [custom.proteinG, custom.carbsG, custom.fatG].every(value => Number.isFinite(value) && value >= 0)) {
+    return { ...custom, tdee, bmr };
+  }
   return { calories, proteinG, carbsG, fatG, tdee, bmr };
 }
 

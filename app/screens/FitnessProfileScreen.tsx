@@ -7,6 +7,8 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
+  Modal,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -79,12 +81,40 @@ export default function FitnessProfileScreen() {
 
   // Results
   const [macros, setMacros] = useState<MacroTargets | null>(null);
+  const [draftProfile, setDraftProfile] = useState<FitnessProfile | null>(null);
+  const [editingTargets, setEditingTargets] = useState(false);
+  const [targetDraft, setTargetDraft] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '' });
+  const [savingTargets, setSavingTargets] = useState(false);
+  const openTargetEditor = () => {
+    if (!macros) return;
+    setTargetDraft({ calories: String(macros.calories), proteinG: String(macros.proteinG), carbsG: String(macros.carbsG), fatG: String(macros.fatG) });
+    setEditingTargets(true);
+  };
+  const applyTargetEdits = () => {
+    const custom = { calories: Number(targetDraft.calories), proteinG: Number(targetDraft.proteinG), carbsG: Number(targetDraft.carbsG), fatG: Number(targetDraft.fatG) };
+    if (Object.values(targetDraft).some(value => !value.trim()) || !Number.isFinite(custom.calories) || custom.calories <= 0 ||
+        [custom.proteinG, custom.carbsG, custom.fatG].some(value => !Number.isFinite(value) || value < 0)) {
+      Alert.alert('Check your targets', 'Enter calories greater than zero and valid, non-negative macro amounts.');
+      return;
+    }
+    setMacros(current => current ? { ...current, ...custom } : current);
+    setDraftProfile(current => current ? { ...current, customMacroTargets: custom } : current);
+    Keyboard.dismiss(); setEditingTargets(false);
+  };
+  const saveTargets = async () => {
+    if (!draftProfile || savingTargets) return;
+    setSavingTargets(true);
+    try { await saveFitnessProfile(draftProfile); router.back(); }
+    catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
+    finally { setSavingTargets(false); }
+  };
 
   // Load existing profile
   useEffect(() => {
     (async () => {
       const existing = await getFitnessProfile();
       if (existing) {
+        setDraftProfile(existing);
         setGoal(existing.goal);
         setGender(existing.gender);
         setAge(String(existing.age));
@@ -154,12 +184,13 @@ export default function FitnessProfileScreen() {
       neckCm: measurementToCm(neck),
       hipCm: measurementToCm(hip),
       activityLevel,
+      customMacroTargets: draftProfile?.customMacroTargets,
       updatedAt: Date.now(),
     };
 
     const targets = calculateMacroTargets(profile);
     setMacros(targets);
-    await saveFitnessProfile(profile);
+    setDraftProfile(profile);
   };
 
   const stepIndex = STEPS.indexOf(step);
@@ -188,6 +219,30 @@ export default function FitnessProfileScreen() {
         <Text style={styles.headerTitle}>Fitness Profile</Text>
         <HomeButton />
       </View>
+
+      <Modal visible={editingTargets} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditingTargets(false)}>
+        <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <View style={styles.header}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)}><Text style={styles.back}>←</Text></TouchableOpacity>
+            <Text style={styles.headerTitle}>Edit & Adjust</Text>
+            <View style={{ width: 32 }} />
+          </View>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              <Text style={styles.stepTitle}>Your Daily Targets</Text>
+              <Text style={styles.stepHint}>Adjust your daily targets, then apply changes. Save & Done saves them to your profile.</Text>
+              {([{ key: 'calories', label: 'Calories / day' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => (
+                <View key={field.key} style={{ marginBottom: 18 }}>
+                  <Text style={styles.resultsLabel}>{field.label}</Text>
+                  <TextInput accessibilityLabel={field.label} value={targetDraft[field.key]} onChangeText={value => setTargetDraft(current => ({ ...current, [field.key]: value }))} keyboardType="decimal-pad" selectTextOnFocus style={styles.targetInput} />
+                </View>
+              ))}
+              <TouchableOpacity style={styles.doneBtn} onPress={applyTargetEdits}><Text style={styles.doneBtnText}>Apply Changes</Text></TouchableOpacity>
+              <TouchableOpacity style={{ padding: 18, alignItems: 'center' }} onPress={() => setEditingTargets(false)}><Text style={styles.resultsLabel}>Cancel</Text></TouchableOpacity>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
 
       {/* Progress bar */}
       <View style={styles.progressBar}>
@@ -377,7 +432,7 @@ export default function FitnessProfileScreen() {
           {step === 'results' && macros && (
             <>
               <Text style={styles.stepTitle}>Your Daily Targets</Text>
-              <Text style={styles.stepHint}>Based on your profile — {GOAL_LABELS[goal].label}</Text>
+              <Text style={styles.stepHint}>{draftProfile?.customMacroTargets ? 'Your adjusted targets' : 'Based on your profile'} — {GOAL_LABELS[goal].label}</Text>
 
               <View style={styles.resultsCard}>
                 <View style={styles.resultsBig}>
@@ -409,14 +464,18 @@ export default function FitnessProfileScreen() {
 
               <TouchableOpacity
                 style={styles.doneBtn}
-                onPress={() => router.back()}
+                disabled={savingTargets}
+                onPress={() => { void saveTargets(); }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.doneBtnText}>Save & Done</Text>
+                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : 'Save & Done'}</Text>
               </TouchableOpacity>
 
+              <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
+                <Text style={styles.doneBtnText}>Edit & Adjust</Text>
+              </TouchableOpacity>
               <Text style={styles.resultsNote}>
-                These targets will auto-fill when you create an Auto Meal Plan. You can always adjust them there.
+                Your saved targets apply to Cal Tracker and auto-fill your Auto Meal Plan.
               </Text>
             </>
           )}
@@ -593,6 +652,7 @@ const styles = StyleSheet.create({
   resultsDetailText: { fontSize: 12, color: 'rgba(255,255,255,0.30)' },
   resultsNote: { fontSize: 13, color: 'rgba(255,255,255,0.40)', textAlign: 'center', lineHeight: 20, marginTop: 12 },
 
+  targetInput: { marginTop: 8, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE, color: '#F8F1E8', fontSize: 24, fontWeight: '700' },
   doneBtn: {
     backgroundColor: ORANGE,
     borderRadius: 16,
