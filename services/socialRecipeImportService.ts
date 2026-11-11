@@ -69,13 +69,13 @@ export async function importSocialRecipe(input: ImportInput): Promise<SocialReci
       const data = await response.json().catch(() => null);
       if (!response.ok || data?.error) {
         throw new Error(response.status === 404 ? 'Social recipe import is not available on the server yet.'
-          : typeof data?.error === 'string' ? data.error : 'Could not read this recipe. Try pasting its caption below.');
+          : typeof data?.error === 'string' ? data.error : 'Could not read this recipe. Try a public link with the full recipe.');
       }
       if (!data) throw new Error('The recipe service returned an empty response. Please retry.');
       return data;
     } catch (error) {
       checkCancelled(input.signal);
-      if (controller.signal.aborted) throw new Error('Reading the recipe took too long. Your link is kept; please try again or add its caption.');
+      if (controller.signal.aborted) throw new Error('Reading the recipe took too long. Your link is kept; please try again with a public recipe link.');
       throw error;
     } finally { clearTimeout(timeout); input.signal.removeEventListener('abort', cancel); }
   };
@@ -98,15 +98,15 @@ export async function importSocialRecipe(input: ImportInput): Promise<SocialReci
   const raw = result.recipe;
   if (result.identified === false || !raw || typeof raw.title !== 'string' || !Array.isArray(raw.ingredients)
     || !raw.ingredients.length || !Array.isArray(raw.steps) || !raw.steps.length) {
-    throw new Error('Not enough recipe details were available. Paste the ingredients and directions in the caption field and try again.');
+    throw new Error('Not enough recipe details were available. Use a public link that includes the full ingredients and directions.');
   }
   const sourceServings = input.servings ?? Number(raw.base_serves);
   if (!Number.isFinite(sourceServings) || sourceServings <= 0 || sourceServings > 100) {
-    throw new Error('The source does not specify servings. Enter the original number of servings and try again.');
+    throw new Error('The source does not specify servings. Use a recipe link that includes the original serving count.');
   }
   if (raw.ingredients.some((i: any) => !i || typeof i.name !== 'string' || !i.name.trim() || i.quantity_missing
     || !Number.isFinite(Number(i.amount)) || Number(i.amount) <= 0)) {
-    throw new Error('Some ingredient amounts are missing. Add their exact measurements in the caption field, then retry.');
+    throw new Error('Some ingredient amounts are missing. Use a recipe link that includes exact ingredient measurements.');
   }
   const baseServings = SERVINGS_PER_TIER['2-3 servings'];
   const factor = baseServings / sourceServings;

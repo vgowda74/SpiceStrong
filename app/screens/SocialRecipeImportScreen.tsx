@@ -11,22 +11,16 @@ import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/Recip
 import { importSocialRecipe, normalizeRecipeUrl, type SocialRecipeDraft } from '@/services/socialRecipeImportService';
 import { checkLimit, recordUsage } from '@/services/subscriptionService';
 import { saveAIRecipe } from '@/services/recipeService';
-import { getCompletionStats, type MealType } from '@/src/store/recipes';
+import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 
-const MEALS: { id: MealType; label: string }[] = [
-  { id: 'breakfast', label: 'Breakfast' }, { id: 'lunch_dinner', label: 'Lunch / Dinner' }, { id: 'snack_dessert', label: 'Snack / Dessert' },
-];
 const CERTIFICATION_LABEL = { certified: 'SpiceStrong Certified', not_certified: 'Doesn’t Meet SpiceStrong Criteria', unverified: 'Couldn’t Verify Certification' };
 
 export default function SocialRecipeImportScreen() {
   const router = useRouter();
   const color = useRecipeCreationTheme();
   const [url, setUrl] = useState('');
-  const [caption, setCaption] = useState('');
-  const [servings, setServings] = useState('');
   const [previewServings, setPreviewServings] = useState(1);
-  const [mealType, setMealType] = useState<MealType>('lunch_dinner');
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState('');
@@ -45,11 +39,10 @@ export default function SocialRecipeImportScreen() {
     Keyboard.dismiss();
     try {
       const link = normalizeRecipeUrl(url);
-      if (servings.trim() && (!Number.isFinite(Number(servings)) || Number(servings) <= 0 || Number(servings) > 100)) throw new Error('Enter a serving count between 1 and 100, or leave it blank.');
       const limit = await checkLimit('ai_recipe');
       if (!limit.allowed) throw new Error(`Recipe import uses your AI recipe allowance. You have used ${limit.used} of ${limit.limit}.`);
       if (controller.signal.aborted) return;
-      const result = await importSocialRecipe({ url: link, caption, mealType, servings: servings.trim() ? Number(servings) : undefined,
+      const result = await importSocialRecipe({ url: link, mealType: 'lunch_dinner',
         signal: controller.signal, onProgress: message => { if (active.current && !controller.signal.aborted) setProgress(message); } });
       if (!active.current || controller.signal.aborted) return;
       await recordUsage('ai_recipe');
@@ -98,7 +91,7 @@ export default function SocialRecipeImportScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!draft ? <>
           <Text style={[styles.heading, { color: color.text }]}>Found something worth cooking?</Text>
-          <Text style={[styles.body, { color: color.secondary }]}>Paste a public Facebook, YouTube, TikTok, Instagram, or recipe website link. Private posts may need the recipe caption.</Text>
+          <Text style={[styles.body, { color: color.secondary }]}>Paste a public Facebook, YouTube, TikTok, Instagram, or recipe website link. The link must provide accessible ingredients, directions, and serving information.</Text>
           <View style={styles.platforms}>
             <Ionicons name="logo-facebook" size={24} color="#1877F2" accessibilityLabel="Facebook" />
             <Ionicons name="logo-youtube" size={24} color="#FF0000" accessibilityLabel="YouTube" />
@@ -112,12 +105,6 @@ export default function SocialRecipeImportScreen() {
           </View>
           <Text style={[styles.label, { color: color.text }]}>Recipe link</Text>
           <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="https://…" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
-          <Text style={[styles.label, { color: color.text }]}>Meal type</Text>
-          <View style={styles.choices}>{MEALS.map(meal => <TouchableOpacity key={meal.id} accessibilityRole="radio" accessibilityState={{ checked: mealType === meal.id }} onPress={() => setMealType(meal.id)} disabled={busy} style={[styles.choice, { borderColor: mealType === meal.id ? color.primary : color.border, backgroundColor: color.card }]}><Text style={{ color: mealType === meal.id ? color.primary : color.text, fontWeight: '600' }}>{meal.label}</Text></TouchableOpacity>)}</View>
-          <Text style={[styles.label, { color: color.text }]}>Original servings · optional</Text>
-          <TextInput accessibilityLabel="Original recipe servings" style={fieldStyle} value={servings} onChangeText={setServings} keyboardType="decimal-pad" placeholder="Use the source’s serving count if it is missing" placeholderTextColor={color.secondary} editable={!busy} />
-          <Text style={[styles.label, { color: color.text }]}>Recipe caption · optional</Text>
-          <TextInput accessibilityLabel="Original recipe caption, ingredients and directions" multiline style={[fieldStyle, styles.caption]} value={caption} onChangeText={setCaption} maxLength={24000} placeholder="Paste the original ingredients and directions if the link doesn’t contain them." placeholderTextColor={color.secondary} editable={!busy} />
           <Text style={[styles.small, { color: color.secondary }]}>Uses one AI recipe credit after a successful import. The original recipe is preserved; nothing is saved until you choose Save.</Text>
           {busy ? <View style={[styles.progress, { borderColor: color.border, backgroundColor: color.card }]}>
             <ActivityIndicator color={color.primary} /><Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text }]}>{progress || 'Preparing import…'}</Text>
@@ -159,8 +146,6 @@ const styles = StyleSheet.create({
   tiktokCyan: { position: 'absolute', left: 0, top: 0 },
   tiktokPink: { position: 'absolute', left: 4, top: 4 },
   input: { borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 15, minHeight: 50 },
-  caption: { minHeight: 120, textAlignVertical: 'top' }, choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   button: { minHeight: 50, padding: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   secondaryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10 },
