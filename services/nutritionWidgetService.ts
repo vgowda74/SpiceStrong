@@ -1,7 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getMealPlanForDate } from './mealPlanService';
+import { getMealPlanForDate, isMealConsumed } from './mealPlanService';
 import { getSavedMacroTargets } from './fitnessProfileService';
 import { getRecipeById, getCompletionStats } from '@/src/store/recipes';
 
@@ -31,7 +31,7 @@ export function widgetDay(date = new Date()): string {
 async function readSnapshot(): Promise<Snapshot> {
   const day = widgetDay();
   const [entries, targets] = await Promise.all([getMealPlanForDate(day), getSavedMacroTargets()]);
-  const values = await Promise.all(entries.map(async entry => {
+  const values = await Promise.all(entries.filter(isMealConsumed).map(async entry => {
     const saved = await AsyncStorage.getItem(`spicestrong_macro_override_${entry.id}`);
     if (saved) {
       try { return JSON.parse(saved) as Macros; } catch { /* Use the recipe if an override is damaged. */ }

@@ -434,7 +434,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         name: item.name.trim() || 'Restaurant Dish',
         proteinName: 'Custom',
         proteinEmoji: '🍽️',
-        mealType: slot,
+        consumptionStatus: 'consumed', mealType: slot,
       });
 
       if (!result.success) {

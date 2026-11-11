@@ -431,7 +431,7 @@ export default function ScanFoodScreen() {
         name: analysis.name.trim() || 'Detected Food',
         proteinName: 'Custom',
         proteinEmoji: 'SS',
-        mealType: slot,
+        consumptionStatus: 'consumed', mealType: slot,
       });
       if (!result.success) {
         Alert.alert('Could not add meal', result.error ?? 'Please try again.');

@@ -26,6 +26,29 @@ export const SLOT_LABELS: Record<MealSlot, string> = {
   others: 'Others',
 };
 
+export type MealConsumptionStatus = 'planned' | 'consumed';
+
+// Legacy entries already contributed to intake; preserve that history.
+export function isMealConsumed(entry: MealPlanEntry): boolean {
+  return entry.consumptionStatus !== 'planned';
+}
+
+const consumptionKey = (id: string) => `spicestrong_meal_consumption_${id}`;
+
+async function withConsumption(entries: MealPlanEntry[]): Promise<MealPlanEntry[]> {
+  return Promise.all(entries.map(async (entry): Promise<MealPlanEntry> => {
+    const status = await AsyncStorage.getItem(consumptionKey(entry.id));
+    return status === 'planned' || status === 'consumed'
+      ? { ...entry, consumptionStatus: status } : entry;
+  }));
+}
+
+/** Status is device-local, like serving metadata, until account sync is implemented. */
+export async function setMealConsumption(entryId: string, status: MealConsumptionStatus): Promise<void> {
+  await AsyncStorage.setItem(consumptionKey(entryId), status);
+  notifyNutritionWidget();
+}
+
 export interface MealPlanEntry {
   id: string;          // uuid
   date: string;        // ISO date string YYYY-MM-DD
@@ -36,6 +59,7 @@ export interface MealPlanEntry {
   proteinEmoji: string;
   mealType?: string;
   servingCount?: number; // exact serving count for autoplan (e.g., 2)
+  consumptionStatus?: MealConsumptionStatus;
   loggedServings?: number; // Portions eaten, separate from the quantity prepared.
 }
 
@@ -78,7 +102,7 @@ export async function getMealPlanForDate(date: string): Promise<MealPlanEntry[]>
         loggedServings: cached.find(entry => entry.id === row.id)?.loggedServings,
       }));
       await AsyncStorage.setItem(localKey(date), JSON.stringify(entries));
-      return entries;
+      return withConsumption(entries);
     }
   } catch {}
 
@@ -88,7 +112,7 @@ export async function getMealPlanForDate(date: string): Promise<MealPlanEntry[]>
     if (stored) {
       let data;
       try { data = JSON.parse(stored); } catch { console.warn('[SpiceStrong] Corrupted meal plan data for', date, '— using fallback'); data = []; }
-      return data;
+      return withConsumption(data);
     }
   } catch {}
   return [];
@@ -135,7 +159,7 @@ export async function getMealPlanForMonth(year: number, month: number): Promise<
 export async function addToMealPlan(
   date: string,
   slot: MealSlot,
-  recipe: { id: string; name: string; proteinName: string; proteinEmoji: string; mealType?: string; servingCount?: number; loggedServings?: number }
+  recipe: { id: string; name: string; proteinName: string; proteinEmoji: string; mealType?: string; servingCount?: number; loggedServings?: number; consumptionStatus?: MealConsumptionStatus }
 ): Promise<{ success: boolean; entryId?: string; error?: string }> {
   const existing = await getMealPlanForDate(date);
 
@@ -150,6 +174,7 @@ export async function addToMealPlan(
     mealType: recipe.mealType,
     servingCount: recipe.servingCount,
     loggedServings: recipe.loggedServings,
+    consumptionStatus: recipe.consumptionStatus ?? 'planned',
   };
 
   // Snapshot logged portions in the override path shared by tracker, reports and widgets.
@@ -174,6 +199,7 @@ export async function addToMealPlan(
   // Save locally first
   try { await useTrackerDay(date); }
   catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Could not check Cal Tracker access.' }; }
+  await AsyncStorage.setItem(consumptionKey(newEntry.id), newEntry.consumptionStatus!);
   const updated = [...existing, newEntry];
   await AsyncStorage.setItem(localKey(date), JSON.stringify(updated));
 

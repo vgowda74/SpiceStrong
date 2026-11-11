@@ -57,7 +57,7 @@ export async function saveVoiceMeal(date: string, slot: MealSlot, description: s
   const totals = voiceMealTotals(items);
   const recipeId = `quick_voice_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const photoUri = await generateVoiceMealImage(recipeId, items.map(item => `${item.portion} ${item.name}`).join('; '));
-  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.map(item => item.name).join(' · '), proteinName: 'Custom', proteinEmoji: '🍽️', mealType: slot });
+  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.map(item => item.name).join(' · '), proteinName: 'Custom', proteinEmoji: '🍽️', consumptionStatus: 'consumed', mealType: slot });
   if (!result.success || !result.entryId) throw new Error(result.error || 'Could not save this meal.');
   try {
     await AsyncStorage.setItem(`spicestrong_macro_override_${result.entryId}`, JSON.stringify({

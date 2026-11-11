@@ -29,7 +29,7 @@ import ViewShot from 'react-native-view-shot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { getMealPlanForDate } from '../../services/mealPlanService';
+import { getMealPlanForDate, isMealConsumed } from '../../services/mealPlanService';
 import { getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory, type FitnessProfile, type BodyStatsEntry, type MacroTargets } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
@@ -444,7 +444,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       const entries = await getMealPlanForDate(date);
 
       let dayCal = 0, dayPro = 0, dayCarb = 0, dayFat = 0;
-      for (const entry of entries) {
+      for (const entry of entries.filter(isMealConsumed)) {
         // Check for macro override first
         try {
           const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);

@@ -42,6 +42,8 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addToMealPlan,
+  isMealConsumed,
+  setMealConsumption,
   getMealPlanForDate,
   removeFromMealPlan,
   SLOT_LABELS,
@@ -61,7 +63,7 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
-const TRACKER_CACHE_VERSION = 4;
+const TRACKER_CACHE_VERSION = 5;
 
 interface MacroOverride {
   imageKind?: 'illustration';
@@ -467,6 +469,7 @@ export default function MealPlanScreen() {
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
+  const togglingMeals = useRef(new Set<string>());
   const [macroTargets, setMacroTargets] = useState<MacroTargets | null>(null);
 
   // Macro correction modal state
@@ -1084,7 +1087,7 @@ export default function MealPlanScreen() {
       name,
       proteinName: 'Custom',
       proteinEmoji: '🍽',
-      mealType: quickAddSlot,
+      consumptionStatus: 'consumed', mealType: quickAddSlot,
     });
 
     if (!result.success) {
@@ -1392,7 +1395,8 @@ ${cookTimeInstruction}
   };
 
   // Daily totals (per serving — each entry already stores per-serving values)
-  const totals = enriched.reduce(
+  const consumedEntries = enriched.filter(isMealConsumed);
+  const totals = consumedEntries.reduce(
     (acc, e) => ({
       calories: acc.calories + e.calories,
       proteinG: acc.proteinG + e.proteinG,
@@ -1570,7 +1574,7 @@ ${cookTimeInstruction}
           <TrackerNutritionSummary
             date={currentDate}
             totals={totals}
-            micronutrients={aggregateMicronutrients(enriched)}
+            micronutrients={aggregateMicronutrients(consumedEntries)}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
           />
           {!macroTargets && (
@@ -1656,14 +1660,33 @@ ${cookTimeInstruction}
                     };
                     return (
                       <LoggedMealCard key={entry.id}
+                        consumed={isMealConsumed(entry)}
+                        onToggleConsumed={async () => {
+                          if (togglingMeals.current.size > 0) return;
+                          togglingMeals.current.add(entry.id);
+                          const loadId = ++activeLoadRef.current;
+                          try {
+                            const consumptionStatus: 'planned' | 'consumed' = isMealConsumed(entry) ? 'planned' : 'consumed';
+                            await setMealConsumption(entry.id, consumptionStatus);
+                            if (activeLoadRef.current !== loadId) return;
+                            const updated = enriched.map(meal => meal.id === entry.id ? { ...meal, consumptionStatus } : meal);
+                            setEnriched(updated);
+                            setLoading(false);
+                            void writeTrackerCache(currentDate, updated);
+                          } catch {
+                            Alert.alert('Could not update meal', 'Please try again.');
+                          } finally {
+                            togglingMeals.current.delete(entry.id);
+                          }
+                        }}
                         name={entry.recipeName}
                         illustrated={entry.imageKind === 'illustration'}
                         image={entry.imageUri ? { uri: entry.imageUri } : entry.builtinImage ?? undefined}
                         emoji={entry.proteinEmoji}
                         calories={entry.calories} proteinG={entry.proteinG} carbsG={entry.carbsG} fatG={entry.fatG}
-                        portion={entry.isQuickAdd ? 'Logged meal' : entry.servingCount && !entry.loggedServings
+                        portion={entry.isQuickAdd ? 'Meal entry' : entry.servingCount && !entry.loggedServings
                           ? 'Preparing ' + entry.servingCount + ' servings · nutrition per serving'
-                          : 'Logged: ' + (entry.loggedServings ?? 1) + ' serving' + ((entry.loggedServings ?? 1) === 1 ? '' : 's')}
+                          : '' + (entry.loggedServings ?? 1) + ' serving' + ((entry.loggedServings ?? 1) === 1 ? '' : 's')}
                         pending={isAutoplanPlaceholder} generating={isGenerating}
                         onOpen={handleCardTap}
                         onRemove={() => handleRemove(entry)}
