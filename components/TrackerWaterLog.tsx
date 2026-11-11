@@ -53,7 +53,6 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
     <Ionicons name="water" size={30} color="#739CD9" />
     <Text style={{ color: ink, fontSize: 22, fontWeight: '700' }}>Water consumed</Text>
     <Text style={{ color: ink, fontSize: 36, fontWeight: '700' }} accessibilityLiveRegion="polite">{ready ? `${total.toLocaleString()} mL` : '—'}</Text>
-    <Text style={{ color: secondary, fontSize: 13 }}>Selected day · {date}</Text>
     {loadFailed ? <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ color: accent }}>Could not load water. Tap to retry.</Text>
     </TouchableOpacity> : <>
