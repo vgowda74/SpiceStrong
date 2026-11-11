@@ -65,6 +65,7 @@ const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
 const TRACKER_CACHE_VERSION = 4;
 
 interface MacroOverride {
+  imageKind?: 'illustration';
   micronutrients?: Micronutrients;
   loggedServings?: number;
   calories: number;
@@ -345,6 +346,7 @@ function getFirstDayOfWeek(year: number, month: number): number {
 }
 
 interface EnrichedEntry extends MealPlanEntry {
+  imageKind?: 'illustration';
   micronutrients?: Micronutrients;
   recipe: SavedRecipe | null;
   imageUri: string | null;
@@ -1117,6 +1119,7 @@ export default function MealPlanScreen() {
 
         // Quick-add meals — no recipe, macros from override only
         if (isQuickAdd) {
+          let imageKind: 'illustration' | undefined;
           let imageUri: string | null = null;
           let photoUris: string[] = [];
           let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
@@ -1124,13 +1127,14 @@ export default function MealPlanScreen() {
             const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
+              imageKind = o.imageKind === 'illustration' ? 'illustration' : undefined;
               micronutrients = sanitizeMicronutrients(o.micronutrients);
               calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
               if (o.photoUri) imageUri = o.photoUri;
               photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
             }
           } catch {}
-          return { ...entry, micronutrients, recipe: null, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG, isQuickAdd: true };
+          return { ...entry, imageKind, micronutrients, recipe: null, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG, isQuickAdd: true };
         }
 
         // Autoplan placeholders — target macros stored in aiNutrition on local recipe
@@ -1661,6 +1665,7 @@ ${cookTimeInstruction}
                     return (
                       <LoggedMealCard key={entry.id}
                         name={entry.recipeName}
+                        illustrated={entry.imageKind === 'illustration'}
                         image={entry.imageUri ? { uri: entry.imageUri } : entry.builtinImage ?? undefined}
                         emoji={entry.proteinEmoji}
                         calories={entry.calories} proteinG={entry.proteinG} carbsG={entry.carbsG} fatG={entry.fatG}

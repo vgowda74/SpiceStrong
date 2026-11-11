@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { invokeAnthropicMessages } from './anthropicService';
 import { addToMealPlan, removeFromMealPlan, type MealSlot } from './mealPlanService';
 import { scheduleNutritionWidgetRefresh } from './nutritionWidgetService';
+import { generateVoiceMealImage } from './imageGenerationService';
 
 export type VoiceMealItem = {
   id: string; name: string; portion: string; assumption: string;
@@ -55,12 +56,14 @@ export async function saveVoiceMeal(date: string, slot: MealSlot, description: s
   if (!items.length) throw new Error('Estimate your meal before saving.');
   const totals = voiceMealTotals(items);
   const recipeId = `quick_voice_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.length === 1 ? items[0].name : `Voice Meal · ${items.length} items`, proteinName: 'Custom', proteinEmoji: '🎙️', mealType: slot });
+  const photoUri = await generateVoiceMealImage(recipeId, items.map(item => `${item.portion} ${item.name}`).join('; '));
+  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.map(item => item.name).join(' · '), proteinName: 'Custom', proteinEmoji: '🍽️', mealType: slot });
   if (!result.success || !result.entryId) throw new Error(result.error || 'Could not save this meal.');
   try {
     await AsyncStorage.setItem(`spicestrong_macro_override_${result.entryId}`, JSON.stringify({
       ...totals, description, components: items.map(item => `${item.name} | ${item.portion} | ~${item.calories} cal | ${item.proteinG}g protein | ${item.carbsG}g carbs | ${item.fatG}g fat`),
-      voiceItems: items, source: 'voice_note', estimated: true, photoUri: '', photoUris: [],
+      voiceItems: items, source: 'voice_note', estimated: true, imageKind: photoUri ? 'illustration' : undefined,
+      photoUri: photoUri ?? '', photoUris: photoUri ? [photoUri] : [],
     }));
   } catch (error) {
     await removeFromMealPlan(result.entryId, date);

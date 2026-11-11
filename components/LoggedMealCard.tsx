@@ -4,7 +4,8 @@ import { Image, type ImageSource } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 
-export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove }: {
+export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated }: {
+  illustrated?: boolean;
   name: string; image?: ImageSource | number; emoji: string; calories: number; proteinG: number; carbsG: number; fatG: number;
   portion: string; generating: boolean; pending: boolean; onOpen: () => void; onEdit: () => void; onRemove: () => void;
 }) {
@@ -16,6 +17,7 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
   return <View style={[styles.card, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }]}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={onOpen} disabled={generating} activeOpacity={0.85} style={styles.photo}>
       {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[styles.fallback, { backgroundColor: light ? '#EEF1F5' : '#352C25' }]}><Text style={{ fontSize: 42 }}>{emoji || '🍽️'}</Text></View>}
+      {illustrated && image && <Text style={{ position: 'absolute', bottom: 8, left: 6, right: 6, textAlign: 'center', color: '#FFFFFF', backgroundColor: '#172334CC', borderRadius: 6, paddingVertical: 4, fontSize: 10 }}>AI illustration</Text>}
     </TouchableOpacity>
     <View style={styles.details}>
       <View style={styles.heading}>
