@@ -21,6 +21,7 @@ import { BodyScanSamplesModal } from '../../components/BodyScanSamplesModal';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { checkLimit, recordUsage, type LimitCheck } from '@/services/subscriptionService';
 import PaywallModal from '@/components/PaywallModal';
+import { BodyScanConsent } from '@/components/BodyScanConsent';
 
 const ORANGE = '#E85D26';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -33,6 +34,8 @@ interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number;
 export default function BodyScanScreen() {
   const themeColor = useAppThemeColor();
   const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
+  const [hasPhotoConsent, setHasPhotoConsent] = useState(false);
+  const photoConsent = useRef(false);
   const { theme } = useAppTheme();
   const guideColor = theme === 'performance' ? '#174A91' : '#8F3028';
   const styles = useThemedStyles(baseStyles, [
@@ -87,7 +90,12 @@ export default function BodyScanScreen() {
     setScanning(false);
     Speech.stop();
   }, []);
-  useFocusEffect(useCallback(() => () => stopCapture(), [stopCapture]));
+  useFocusEffect(useCallback(() => () => {
+    stopCapture();
+    photoConsent.current = false; setHasPhotoConsent(false);
+    setPendingPhoto(null); setFrontUri(null); setSideUri(null); setFrontB64(''); setSideB64('');
+    setScanResult(null); setScreen('start'); setSamplesVisible(false);
+  }, [stopCapture]));
   useEffect(() => {
     let mounted = true;
     logScreenView('BodyScanScreen');
@@ -137,6 +145,7 @@ export default function BodyScanScreen() {
     setScreen('start');
   };
   const startCamera = async (nextPose: Pose) => {
+    if (!photoConsent.current) return;
     const operation = ++operationRef.current;
     try {
       const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
@@ -153,7 +162,7 @@ export default function BodyScanScreen() {
     } catch { Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }
   };
   const capturePhoto = async () => {
-    if (!cameraRef.current || !cameraReady || busyRef.current) return;
+    if (!photoConsent.current || !cameraRef.current || !cameraReady || busyRef.current) return;
     busyRef.current = true; setCapturing(true); setCounting(false); Speech.stop();
     const operation = ++operationRef.current;
     const capturedPose = pose;
@@ -181,7 +190,7 @@ export default function BodyScanScreen() {
   }, [screen, cameraReady, counting, pose, sound]);
 
   const pickFromGallery = async (nextPose: Pose) => {
-    if (busyRef.current) return;
+    if (!photoConsent.current || busyRef.current) return;
     busyRef.current = true; setUploadingPose(nextPose);
     const operation = ++operationRef.current;
     try {
@@ -280,7 +289,7 @@ export default function BodyScanScreen() {
 
   // ── Run AI analysis ──
   const runAnalysis = async () => {
-    if (!frontB64 || !sideB64 || busyRef.current) return;
+    if (!photoConsent.current || !frontB64 || !sideB64 || busyRef.current) return;
     busyRef.current = true;
     const operation = ++operationRef.current;
     setImageUnusable(false);
@@ -319,6 +328,7 @@ Return ONLY this JSON:
         },
       ];
 
+      if (!photoConsent.current || operation !== operationRef.current) return;
       const data = await invokeAnthropicMessages({ model: 'claude-sonnet-4-6', max_tokens: 320, messages: [{ role: 'user', content }] });
       if (operation !== operationRef.current) return;
       const text = data.content?.[0]?.text || '';
@@ -493,6 +503,8 @@ Return ONLY this JSON:
     </ScrollView>
   );
 
+
+  if (!hasPhotoConsent) return <BodyScanConsent onAccept={() => { photoConsent.current = true; setHasPhotoConsent(true); }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/ProteinSelectionScreen'); }} />;
 
   return <PremiumScreen>
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
