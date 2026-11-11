@@ -19,12 +19,16 @@ export function BrandLockup({ fontSize = 24, style, theme }: { fontSize?: number
   const logoSize = Math.round(fontSize * 1.65);
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: Math.max(4, fontSize * 0.2), flexShrink: 1 }, style]}>
-      <Image
-        source={require('@/assets/images/icon_resized.png')}
-        style={{ width: logoSize, height: logoSize }}
-        resizeMode="contain"
-        accessible={false}
-      />
+      {/* The source has ~14% white padding. Zoom into its rounded dark tile,
+          then clip its corners so the white matte never shows on either theme. */}
+      <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize * 0.28, overflow: 'hidden', flexShrink: 0 }}>
+        <Image
+          source={require('@/assets/images/icon_resized.png')}
+          style={{ width: logoSize, height: logoSize, transform: [{ scale: 1.4 }] }}
+          resizeMode="contain"
+          accessible={false}
+        />
+      </View>
       <BrandName theme={theme} style={{ fontSize, fontWeight: '800', flexShrink: 1 }} />
     </View>
   );
