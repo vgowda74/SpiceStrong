@@ -24,8 +24,6 @@ import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
 import { type BuiltInRecipe } from '../../src/data/builtInRecipes';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
-import { incrementCookCount } from '../../src/store/ratingsFavourites';
-import { submitCookCount } from '../../services/ratingsService';
 import { getRecipeImageUrls } from '../../services/recipeService';
 // imageCacheService no longer needed — expo-image handles caching
 import { loadRecipeImages } from '../../services/imageGenerationService';
@@ -270,10 +268,8 @@ export default function RecipeOverviewScreen() {
           <TouchableOpacity
             style={styles.startButton}
             onPress={() => {
-              incrementCookCount(recipe.id).catch(() => {});
-              submitCookCount(recipe.id).catch(() => {}); // Community count (fire-and-forget)
               router.push({
-                pathname: '/screens/CookingModeScreen',
+                pathname: '/screens/IngredientChecklistScreen',
                 params: { recipeId: recipe.id, servings: String(servings) },
               });
             }}

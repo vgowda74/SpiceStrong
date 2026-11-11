@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { ServingSelector } from '@/components/ServingSelector';
 import { recipeIngredients, servingsFromParams, servingLabel, ingredientBasis, scaleIngredientQuantity } from '@/src/utils/recipeServings';
+import { incrementCookCount } from '@/src/store/ratingsFavourites';
+import { submitCookCount } from '@/services/ratingsService';
 import {
   Animated,
   Linking,
@@ -265,8 +267,9 @@ export default function IngredientChecklistScreen() {
   const cartCount = Object.keys(cartItems).length;
 
   useEffect(() => {
-    setSelectedTier(initialTier);
-  }, [initialTier]);
+    setServings(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
+    setChecked({});
+  }, [recipeId, params.servings, params.mealPlanServings, quantityTierParam]);
 
   useEffect(() => {
     if (!recipeId) {
@@ -289,6 +292,8 @@ export default function IngredientChecklistScreen() {
 
   const handleStartCooking = () => {
     if (!recipe) return;
+    incrementCookCount(recipe.id).catch(() => {});
+    submitCookCount(recipe.id).catch(() => {});
     const navParams: Record<string, string> = { recipeId: recipe.id };
     navParams.servings = String(servings);
     router.replace({
