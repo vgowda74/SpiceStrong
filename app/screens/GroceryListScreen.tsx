@@ -292,9 +292,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                   <Text style={styles.itemName}>{item.name}</Text>
                   {item.fromRecipe && <Text style={styles.itemRecipe}>{item.fromRecipe}</Text>}
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
-                  <Text style={styles.itemQty}>{item.quantity}</Text>
-                </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={'Mark ' + item.name + ' bought'} hitSlop={10} style={styles.checkbox} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
                   <View style={styles.checkboxInner} />
                 </TouchableOpacity>
@@ -322,9 +319,6 @@ Keep it under 250 words. Be specific to THEIR items.` }],
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.itemContent} onPress={() => openEditItem(item)} activeOpacity={0.7}>
                   <Text style={[styles.itemName, styles.itemNameDone]}>{item.name}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => openEditItem(item)} activeOpacity={0.7}>
-                  <Text style={[styles.itemQty, styles.itemQtyDone]}>{item.quantity}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: true }} accessibilityLabel={'Mark ' + item.name + ' to buy'} hitSlop={10} style={[styles.checkbox, styles.checkboxDone]} onPress={() => handleToggle(item.name)} activeOpacity={0.7}>
                   <Ionicons name="checkmark" size={19} color={themeColor(Premium.color.cream)} />
