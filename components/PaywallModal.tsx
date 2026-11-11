@@ -34,6 +34,7 @@ const BASE_FEATURES = [
   { label: 'AI body scan', free: '1 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Calorie tracker', free: '5 days', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition scans', free: '10 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Eat Out Smart', free: 'Shares 10 scans', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Meal plans', free: '2 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition IQ', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Protein tier ratings', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
