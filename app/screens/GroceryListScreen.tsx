@@ -236,6 +236,10 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         </View>
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nutrition IQ" accessibilityState={{ disabled: items.length === 0 }} disabled={items.length === 0}
+        style={[styles.smartSummaryBtn, { marginHorizontal: 0, marginTop: 0, marginBottom: 12, opacity: items.length ? 1 : 0.5 }]} onPress={handleSmartSummary} activeOpacity={0.8}>
+        <Text style={styles.smartSummaryTitle}>Nutrition IQ</Text>
+      </TouchableOpacity>
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
         <Text style={styles.addTitle}>Add your shopping item</Text>
@@ -327,12 +331,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             ))}
           </View>
         )}
-      {/* Smart Summary button */}
-      {items.length > 0 && (
-        <TouchableOpacity style={styles.smartSummaryBtn} onPress={handleSmartSummary} activeOpacity={0.8}>
-          <Text style={styles.smartSummaryTitle}>Nutrition IQ</Text>
-        </TouchableOpacity>
-      )}
+
 
 
       </ScrollView>

@@ -270,6 +270,10 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         </View>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scroll, { paddingBottom: isSelecting ? 24 : insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nutrition IQ" accessibilityState={{ disabled: items.length === 0 }} disabled={items.length === 0}
+        style={[styles.nutritionIQBtn, { marginHorizontal: 0, marginTop: 0, marginBottom: 12, opacity: items.length ? 1 : 0.5 }]} onPress={handleNutritionIQ} activeOpacity={0.8}>
+        <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
+      </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Scan a receipt with the camera or photo library and add items to pantry"
         onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}
         activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 14, marginBottom: 12, borderRadius: 16, borderWidth: 1, borderColor: theme === 'performance' ? '#C9DBF6' : '#604B3C', backgroundColor: theme === 'performance' ? '#EDF4FF' : '#2B2018' }}>
@@ -364,12 +368,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             </View>
           );
         })}
-      {/* Nutrition IQ button */}
-      {items.length > 0 && (
-        <TouchableOpacity style={styles.nutritionIQBtn} onPress={handleNutritionIQ} activeOpacity={0.8}>
-          <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
-        </TouchableOpacity>
-      )}
+
 
 
       </ScrollView>
