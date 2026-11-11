@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -20,6 +20,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const [transcript, setTranscript] = useState('');
   const [slot, setSlot] = useState<MealSlot>('others');
   const [items, setItems] = useState<VoiceMealItem[]>([]);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -40,7 +41,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   useEffect(() => {
     active.current = visible;
     if (!visible) return;
-    setTranscript(''); setItems([]); setSlot('others'); setError(''); saved.current = false; lock.current = false;
+    setTranscript(''); setItems([]); setEditingItemId(null); setSlot('others'); setError(''); saved.current = false; lock.current = false;
     setRecording(false); setStarting(false); setStopping(false); setEstimating(false); setSaving(false);
     try { native.current = require('expo-speech-recognition').ExpoSpeechRecognitionModule; } catch { native.current = null; }
     const module = native.current;
@@ -98,7 +99,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   };
   const estimate = async () => {
     if (lock.current || voiceBusy || !transcript.trim()) return;
-    lock.current = true; setEstimating(true); setError(''); setItems([]);
+    lock.current = true; setEstimating(true); setError(''); setItems([]); setEditingItemId(null);
     const operation = ++requestId.current;
     try {
       const result = await estimateVoiceMeal(transcript);
@@ -108,6 +109,11 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   };
   const save = async () => {
     if (lock.current || saved.current || !items.length) return;
+    if (items.some(item => !item.name.trim() || !item.portion.trim())) {
+      setError('Enter a food name and portion for each item before saving.');
+      return;
+    }
+    Keyboard.dismiss();
     lock.current = true; setSaving(true); setError('');
     try {
       await saveVoiceMeal(date, slot, transcript, items);
@@ -142,23 +148,41 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', lineHeight: 22 }}>{error}</Text>}
         {items.length > 0 && <>
           <Text style={{ color: color.ink, fontSize: 21, fontWeight: '800' }}>Review Your Meal</Text>
-          <Text style={{ color: color.secondary }}>Estimates depend on portions and preparation. Edit calories below, or change your description and re-estimate.</Text>
+          <Text style={{ color: color.secondary }}>Tap Edit on any item to correct its name, portion, calories, or macros before saving. Totals update immediately.</Text>
           {items.map(item => <View key={item.id} style={{ padding: 14, borderRadius: 16, backgroundColor: color.card, borderWidth: 1, borderColor: color.border, gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ flex: 1 }}><Text style={{ color: color.ink, fontWeight: '800', fontSize: 16 }}>{item.name}</Text><Text style={{ color: color.secondary, marginTop: 4 }}>{item.portion}</Text></View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} accessibilityState={{ expanded: editingItemId === item.id }} disabled={saving}
+                style={{ minHeight: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                onPress={() => { Keyboard.dismiss(); setEditingItemId(current => current === item.id ? null : item.id); }}>
+                <Ionicons name="create-outline" size={18} color={color.primary} /><Text style={{ color: color.primary, fontWeight: '700' }}>{editingItemId === item.id ? 'Done' : 'Edit'}</Text>
+              </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`} disabled={saving} style={{ padding: 10 }} onPress={() => setItems(current => current.filter(value => value.id !== item.id))}><Ionicons name="trash-outline" size={21} color={color.secondary} /></TouchableOpacity>
             </View>
             {!!item.assumption && <Text style={{ color: color.secondary, fontSize: 13, lineHeight: 19 }}>Assumed: {item.assumption}</Text>}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ color: color.secondary }}>Estimated calories</Text>
-              <TextInput accessibilityLabel={`Calories for ${item.name}`} editable={!saving} keyboardType="number-pad" selectTextOnFocus value={String(item.calories)} maxLength={5}
-                onChangeText={text => { if (/^\d*$/.test(text)) setItems(current => current.map(value => value.id === item.id ? { ...value, calories: Number(text) } : value)); }}
-                style={{ color: color.ink, backgroundColor: color.bg, borderWidth: 1, borderColor: color.border, borderRadius: 10, padding: 10, minWidth: 80, fontWeight: '800' }} />
-              <Text style={{ color: color.secondary }}>kcal</Text>
-            </View>
-            <Text style={{ color: color.secondary, fontSize: 12 }}>P {item.proteinG}g · C {item.carbsG}g · F {item.fatG}g (estimated separately)</Text>
+            {editingItemId === item.id ? <>
+              {(['name', 'portion'] as const).map(field => <View key={field} style={{ gap: 5 }}>
+                <Text style={{ color: color.secondary, fontSize: 12 }}>{field === 'name' ? 'Food name' : 'Portion eaten'}</Text>
+                <TextInput accessibilityLabel={`${field === 'name' ? 'Food name' : 'Portion'} for ${item.name}`} value={item[field]} editable={!saving} maxLength={160}
+                  onChangeText={text => setItems(current => current.map(value => value.id === item.id ? { ...value, [field]: text, assumption: '' } : value))}
+                  style={{ color: color.ink, backgroundColor: color.bg, borderWidth: 1, borderColor: color.border, borderRadius: 10, padding: 12, minHeight: 44 }} />
+              </View>)}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {([{ key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 5 }}>
+                  <Text style={{ color: color.secondary, fontSize: 12 }}>{field.label}</Text>
+                  <TextInput accessibilityLabel={`${field.label} for ${item.name}`} editable={!saving} keyboardType="number-pad" selectTextOnFocus value={String(item[field.key])} maxLength={5}
+                    onChangeText={text => { if (/^\d*$/.test(text)) setItems(current => current.map(value => value.id === item.id ? { ...value, [field.key]: Number(text) } : value)); }}
+                    style={{ color: color.ink, backgroundColor: color.bg, borderWidth: 1, borderColor: color.border, borderRadius: 10, padding: 12, minHeight: 44, fontWeight: '800' }} />
+                </View>)}
+              </View>
+              <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Values are for the full portion eaten. Changing the portion text does not recalculate nutrition; adjust the numbers or re-estimate the meal.</Text>
+            </> : <>
+              <Text style={{ color: color.ink, fontSize: 18, fontWeight: '800' }}>~{item.calories} kcal</Text>
+              <Text style={{ color: color.secondary, fontSize: 12 }}>P {item.proteinG}g · C {item.carbsG}g · F {item.fatG}g</Text>
+            </>}
           </View>)}
           <Text style={{ color: color.ink, fontSize: 24, fontWeight: '800' }}>Total: ~{totals.calories} kcal</Text>
+          <Text accessibilityLiveRegion="polite" style={{ color: color.secondary }}>Protein {totals.proteinG}g · Carbs {totals.carbsG}g · Fat {totals.fatG}g</Text>
           <Text style={{ color: color.secondary, fontSize: 13 }}>Save to {date}</Text>
           <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Saving also creates an AI illustration from the foods listed above. It is not a photo of your actual meal.</Text>
           {saving && <Text style={{ color: color.secondary, fontSize: 12 }}>Creating meal image and saving…</Text>}
