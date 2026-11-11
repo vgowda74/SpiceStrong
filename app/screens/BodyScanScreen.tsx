@@ -8,6 +8,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { getFitnessProfile, saveFitnessProfile, type FitnessProfile } from '../../services/fitnessProfileService';
 import { trackEvent } from '../../services/analyticsService';
@@ -40,6 +41,14 @@ export default function BodyScanScreen() {
   const { height } = useWindowDimensions();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
+  const isFocused = useIsFocused();
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  const [cameraMounted, setCameraMounted] = useState(false);
+  const [cameraSession, setCameraSession] = useState(0);
+  const cameraSessionRef = useRef(0);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [cameraStalled, setCameraStalled] = useState(false);
+  const [frameHeight, setFrameHeight] = useState(0);
   const operationRef = useRef(0);
   const busyRef = useRef(false);
   const [screen, setScreen] = useState<Screen>('start');
@@ -78,9 +87,32 @@ export default function BodyScanScreen() {
     let mounted = true;
     logScreenView('BodyScanScreen');
     getFitnessProfile().then(value => { if (mounted) setProfile(value); }).catch(() => {});
-    const listener = AppState.addEventListener('change', state => { if (state === 'background') stopCapture(); });
+    const listener = AppState.addEventListener('change', state => {
+      setAppActive(state === 'active');
+      if (state !== 'active') { setCounting(false); Speech.stop(); }
+      if (state === 'background') stopCapture();
+    });
     return () => { mounted = false; listener.remove(); };
   }, [stopCapture]);
+
+  // Release the native session before reusing the same lens for another pose.
+  // Tokens prevent a callback from a retiring camera enabling the next one.
+  useEffect(() => {
+    const session = ++cameraSessionRef.current;
+    setCameraMounted(false); setCameraReady(false); setCameraStalled(false);
+    setCounting(false); setTimer(12);
+    if (screen !== 'camera' || !isFocused || !appActive || samplesVisible) return;
+    const restart = setTimeout(() => {
+      setCameraSession(session); setCameraMounted(true);
+    }, 250);
+    return () => { clearTimeout(restart); cameraSessionRef.current += 1; };
+  }, [screen, facing, pose, isFocused, appActive, samplesVisible, cameraAttempt]);
+
+  useEffect(() => {
+    if (!cameraMounted || cameraReady) return;
+    const timeout = setTimeout(() => setCameraStalled(true), 8000);
+    return () => clearTimeout(timeout);
+  }, [cameraMounted, cameraReady, cameraSession]);
 
   const compressForApi = async (uri: string) => {
     const photo = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1000 } }],
@@ -110,7 +142,9 @@ export default function BodyScanScreen() {
         ]);
         return;
       }
-      setPose(nextPose); setCameraReady(false); setCounting(false); setTimer(12); setScreen('camera');
+      busyRef.current = false; setCapturing(false);
+      setPose(nextPose); setCameraReady(false); setCounting(false); setTimer(12);
+      setCameraAttempt(value => value + 1); setScreen('camera');
     } catch { Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }
   };
   const capturePhoto = async () => {
@@ -193,24 +227,29 @@ export default function BodyScanScreen() {
   </ScrollView>;
 
   const renderCamera = () => <View style={styles.liveCamera}>
-    <CameraView key={facing} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
-      onCameraReady={() => setCameraReady(true)}
-      onMountError={() => { stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} />
+    {cameraMounted && <CameraView key={`${cameraSession}-${facing}-${pose}`} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
+      onCameraReady={() => { if (cameraSession === cameraSessionRef.current) { setCameraReady(true); setCameraStalled(false); } }}
+      onMountError={() => { if (cameraSession !== cameraSessionRef.current) return; stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} />}
     <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
         <Text style={styles.liveTitle}>{pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute countdown' : 'Enable spoken countdown'} disabled={counting} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
-      <View style={styles.liveFrame}>
-        <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color="#FFFFFF" opacity={0.7} height={Math.max(160, Math.min(360, height - insets.top - insets.bottom - 330))} />
+      <View style={styles.liveFrame} onLayout={event => setFrameHeight(event.nativeEvent.layout.height)}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color="#FFFFFF" opacity={0.5} height={Math.max(160, (frameHeight || height - insets.top - insets.bottom - 100) - 24)} />
+        </View>
         {counting && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{timer}</Text></View>}
         {capturing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}
-      </View>
+      <View style={{ flex: 1 }} pointerEvents="none" />
       <View style={styles.liveInstructions}>
         <Text style={styles.liveInstructionText}>{pose === 'front' ? 'Face the camera · Head and feet inside the frame' : 'Turn 90° · Show your full side profile'}</Text>
         <Text style={styles.liveHint}>{counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
       </View>
+      {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}>
+        <Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text>
+      </TouchableOpacity>}
       <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || capturing} style={[styles.livePrimary, (!cameraReady || capturing) && { opacity: 0.55 }]}
         onPress={() => { if (counting) { setCounting(false); Speech.stop(); } else { setTimer(12); setCounting(true); } }}>
         <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
@@ -219,6 +258,7 @@ export default function BodyScanScreen() {
         <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => setSamplesVisible(true)} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Sample Pics</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || counting || capturing} onPress={() => { void capturePhoto(); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Take Photo Now</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => { setCameraReady(false); setFacing(value => value === 'front' ? 'back' : 'front'); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Flip Camera</Text></TouchableOpacity>
+      </View>
       </View>
     </View>
   </View>;
@@ -482,8 +522,8 @@ const styles = StyleSheet.create({
   liveTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   liveIconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
   liveTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', backgroundColor: 'rgba(0,0,0,0.65)', padding: 10, borderRadius: 12, flexShrink: 1 },
-  liveFrame: { flex: 1, alignItems: 'center', justifyContent: 'center', marginVertical: 12, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 20 },
-  countdownBubble: { position: 'absolute', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
+  liveFrame: { flex: 1, marginTop: 12, padding: 10, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden' },
+  countdownBubble: { position: 'absolute', top: '28%', alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
   countdownNumber: { color: '#FFFFFF', fontSize: 48, fontWeight: '900' },
   liveInstructions: { backgroundColor: 'rgba(0,0,0,0.75)', padding: 12, borderRadius: 14, marginBottom: 12, gap: 4 },
   liveInstructionText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, fontWeight: '800', textAlign: 'center' },
