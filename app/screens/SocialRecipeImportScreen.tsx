@@ -14,7 +14,7 @@ import { saveAIRecipe } from '@/services/recipeService';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 
-const CERTIFICATION_LABEL = { certified: 'SpiceStrong Certified', not_certified: 'Doesn’t Meet SpiceStrong Criteria', unverified: 'Couldn’t Verify Certification' };
+const CERTIFICATION_LABEL = { certified: 'SpiceStrong Certified', not_certified: 'Doesn’t Meet SpiceStrong Criteria', unverified: 'SpiceStrong Criteria Not Verified' };
 
 export default function SocialRecipeImportScreen() {
   const router = useRouter();
@@ -59,6 +59,10 @@ export default function SocialRecipeImportScreen() {
   const discard = () => { if (savingRef.current) return; setShowDecision(false); setDraft(null); };
   const save = async () => {
     if (!draft || savingRef.current) return;
+    if (draft.certification.status !== 'certified') {
+      Alert.alert('Cannot save recipe', 'Only recipes that meet SpiceStrong criteria can be saved.');
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -82,7 +86,7 @@ export default function SocialRecipeImportScreen() {
       {draft.recipe.reviewResult.suggestions.map((suggestion, i) => <Text key={i} style={[styles.body, { color: color.secondary }]}>• {suggestion}</Text>)}
     </>}
     {draft.warnings.length > 0 && <Text style={[styles.body, { color: color.secondary }]}>{draft.warnings.join('\n')}</Text>}
-    <Text style={[styles.body, { color: color.secondary }]}>You can save this recipe privately even if it is not certified, or discard it.</Text>
+    <Text style={[styles.body, { color: color.secondary }]}>{draft.certification.status === 'certified' ? 'This recipe meets SpiceStrong criteria. Save it or cancel.' : 'Save is unavailable because this recipe does not meet SpiceStrong criteria or could not be verified. Cancel to try another recipe.'}</Text>
   </>;
   const stats = draft ? getCompletionStats(draft.recipe) : null;
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
@@ -122,17 +126,17 @@ export default function SocialRecipeImportScreen() {
           {recipeIngredients(draft.recipe, previewServings).map((item, i) => <Text key={i} style={[styles.body, { color: color.text }]}>• {item.quantity} {item.name}</Text>)}
           <Text style={[styles.label, { color: color.text }]}>Cooking steps</Text>
           {recipeSteps(draft.recipe, previewServings).map((step, i) => <View key={i} style={styles.step}><Text style={[styles.label, { color: color.text }]}>{i + 1}. {step.title}</Text><Text style={[styles.body, { color: color.secondary }]}>{step.description}</Text>{!!step.timerMinutes && <Text style={{ color: color.primary }}>{step.timerMinutes} min timer</Text>}</View>)}
-          <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving} style={[styles.button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Discard Recipe</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving || draft?.certification.status !== 'certified'} accessibilityState={{ disabled: saving || draft?.certification.status !== 'certified' }} style={[styles.button, { backgroundColor: color.primary, opacity: saving || draft?.certification.status !== 'certified' ? 0.45 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
     <Modal visible={showDecision && !!draft} transparent animationType="fade" onRequestClose={() => { if (!saving) setShowDecision(false); }}>
       <View style={styles.backdrop}><View style={[styles.modal, { backgroundColor: color.background }]}>
         <ScrollView contentContainerStyle={styles.decisionContent}>{decisionBody}</ScrollView>
-        <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving} style={[styles.button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" onPress={() => setShowDecision(false)} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.primary, fontWeight: '700' }}>Review Full Recipe</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Discard</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving || draft?.certification.status !== 'certified'} accessibilityState={{ disabled: saving || draft?.certification.status !== 'certified' }} style={[styles.button, { backgroundColor: color.primary, opacity: saving || draft?.certification.status !== 'certified' ? 0.45 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>
+        {draft?.certification.status === 'certified' && <TouchableOpacity accessibilityRole="button" onPress={() => setShowDecision(false)} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.primary, fontWeight: '700' }}>Review Full Recipe</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
       </View></View>
     </Modal>
   </SafeAreaView>;
