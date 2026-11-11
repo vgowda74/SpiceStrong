@@ -1437,7 +1437,6 @@ ${cookTimeInstruction}
             <Text style={styles.dayLabel}>{formatDisplayDate(currentDate)}</Text>
             <Ionicons name="calendar-outline" size={15} color={themeColor(ORANGE)} />
           </View>
-          <Text style={styles.daySubLabel}>{isToday ? 'Live targets and logged meals' : 'Review or plan this day'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.dayArrowBtn} onPress={goToNext} hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}>
           <Ionicons name="chevron-forward" size={21} color={themeColor("#FFFFFF")} />
@@ -2637,7 +2636,7 @@ const styles = StyleSheet.create({
   },
   back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
   headerCenter: { alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  headerTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   autoPlanBtn: {
     backgroundColor: 'rgba(143,58,31,0.15)',
