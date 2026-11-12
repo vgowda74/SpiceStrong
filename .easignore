@@ -20,7 +20,8 @@ android/build/
 
 .tmp-release-check/
 fastlane/
-.env.production
+.env
+.env.*
 *.p8
 *.jks
 *.keystore
