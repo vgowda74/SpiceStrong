@@ -46,7 +46,7 @@ export async function calculateManualRecipeNutrition(recipe: SavedRecipe): Promi
   if (recipe.manualNutritionPerServing) {
     const manual = recipe.manualNutritionPerServing;
     const basis = ingredientBasis(recipe);
-    return { ...recipe, aiNutrition: { calories: manual.calories * basis, proteinG: manual.proteinG * basis, carbsG: manual.carbsG * basis, fatG: manual.fatG * basis, fiberG: 0, sugarG: 0, sodiumMg: 0 },
+    return { ...recipe, aiNutrition: { calories: manual.calories * basis, proteinG: manual.proteinG * basis, carbsG: manual.carbsG * basis, fatG: manual.fatG * basis, fiberG: (manual.fiberG ?? 0) * basis, sugarG: (manual.sugarG ?? 0) * basis, sodiumMg: (manual.sodiumMg ?? 0) * basis },
       servingBasis: { ingredients: basis, nutrition: basis }, pipelineCalories: undefined, pipelineProteinG: undefined, pipelineCarbsG: undefined, pipelineFatG: undefined,
       ...{ nutrition: undefined }, nutritionCalculation: { key, status: 'ready', updatedAt: Date.now() } };
   }

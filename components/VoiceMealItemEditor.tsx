@@ -1,3 +1,4 @@
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,13 +13,16 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
   const light = theme === 'performance';
   const color = { bg: light ? '#FFFFFF' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', secondary: light ? '#536174' : '#D8C8B8', field: light ? '#F3F6FA' : '#352C25', border: light ? '#D7E0EC' : '#49382D', primary: light ? '#1664D9' : '#8F3A1F' };
   const [draft, setDraft] = useState({ name: item.name, portion: item.portion, calories: String(item.calories), proteinG: String(item.proteinG), carbsG: String(item.carbsG), fatG: String(item.fatG) });
+  const [extras, setExtras] = useState<ExtraNutritionFields>(() => extraNutritionFrom(item.micronutrients));
   const [error, setError] = useState('');
   const apply = () => {
     const keys = ['calories', 'proteinG', 'carbsG', 'fatG'] as const;
     if (!draft.name.trim() || !draft.portion.trim() || keys.some(key => !draft[key].trim() || !Number.isFinite(Number(draft[key])) || Number(draft[key]) < 0)) {
       setError('Enter a food name, portion, and valid nutrition values.'); return;
     }
-    onSave({ ...item, name: draft.name.trim(), portion: draft.portion.trim(), assumption: '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
+    let micronutrients;
+    try { micronutrients = readExtraNutrition(extras); } catch (error) { setError((error as Error).message); return; }
+    onSave({ ...item, micronutrients, name: draft.name.trim(), portion: draft.portion.trim(), assumption: '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
   };
   return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -32,14 +36,14 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
           <TextInput accessibilityLabel={key === 'name' ? 'Food name' : 'Portion eaten'} value={draft[key]} maxLength={160} onChangeText={text => setDraft(current => ({ ...current, [key]: text }))}
             style={{ minHeight: 48, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 17 }} />
         </View>)}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <NutritionInputPager value={extras} onChange={setExtras}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {([{ key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 6 }}>
             <Text style={{ color: color.secondary }}>{field.label}</Text>
             <TextInput accessibilityLabel={field.label} value={draft[field.key]} keyboardType="decimal-pad" selectTextOnFocus maxLength={8}
               onChangeText={text => { if (/^\d*(\.\d{0,2})?$/.test(text)) setDraft(current => ({ ...current, [field.key]: text })); }}
               style={{ minHeight: 60, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 26, fontWeight: '800' }} />
           </View>)}
-        </View>
+        </View></NutritionInputPager>
         <Text style={{ color: color.secondary, fontSize: 13, lineHeight: 19 }}>Nutrition is for the full portion eaten. Changing the portion text does not recalculate the numbers.</Text>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D' }}>{error}</Text>}
         <TouchableOpacity accessibilityRole="button" onPress={apply} style={{ minHeight: 54, backgroundColor: color.primary, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}>

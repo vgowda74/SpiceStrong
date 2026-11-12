@@ -1,3 +1,4 @@
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
@@ -30,6 +31,7 @@ export interface IngredientEditPayload {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  micronutrients?: Partial<Record<"sodiumMg" | "fiberG" | "sugarG", number>>;
   deleted?: boolean;
 }
 
@@ -63,6 +65,8 @@ export default function EditIngredientScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
+  const [extras, setExtras] = useState<ExtraNutritionFields>({});
+  const originalExtras = useRef<ExtraNutritionFields>({});
   const [index, setIndex] = useState(-1);
   const [name, setName] = useState('');
   const [calories, setCalories] = useState('');
@@ -95,6 +99,8 @@ export default function EditIngredientScreen() {
       }
       const data: IngredientEditPayload = JSON.parse(raw);
       setIndex(data.index);
+      setExtras(extraNutritionFrom(data.micronutrients));
+      originalExtras.current = extraNutritionFrom(data.micronutrients);
       setName(data.name);
       setCalories(data.calories.replace(/[^\d]/g, ''));
       setQuantity(data.quantity);
@@ -133,8 +139,10 @@ export default function EditIngredientScreen() {
     Keyboard.dismiss();
     setSaving(true);
     try {
+      const micronutrients = readExtraNutrition(extras);
       const payload: IngredientEditPayload = {
         index,
+        micronutrients,
         name: name.trim() || 'Ingredient',
         calories: `${num(calories)} cal`,
         quantity: quantity.trim() || 'qty',
@@ -159,6 +167,7 @@ export default function EditIngredientScreen() {
     if (!original?.quantityAmount || !nextAmount) return;
 
     const scale = nextAmount / original.quantityAmount;
+    setExtras(Object.fromEntries(Object.entries(originalExtras.current).map(([key, amount]) => [key, amount ? String(Math.round(Number(amount) * scale * 100) / 100) : ""])));
     setCalories(String(Math.round(original.calories * scale)));
     setProteinG(String(Math.round(original.proteinG * scale)));
     setCarbsG(String(Math.round(original.carbsG * scale)));
@@ -217,6 +226,7 @@ export default function EditIngredientScreen() {
           />
         </View>
 
+        <NutritionInputPager value={extras} onChange={setExtras}>
         <Text style={styles.fieldLabel}>Calories</Text>
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
@@ -267,6 +277,7 @@ export default function EditIngredientScreen() {
             onSubmitEditing={handleSave}
           />
         </View>
+        </NutritionInputPager>
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>

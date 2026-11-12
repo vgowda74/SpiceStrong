@@ -1,3 +1,4 @@
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { LoggedMealCard } from '@/components/LoggedMealCard';
 import { aggregateMicronutrients, recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
@@ -525,6 +526,7 @@ export default function MealPlanScreen() {
     setCorrectionPhotos(savedPhotoUris.slice(0, MAX_MEAL_PHOTOS).map((uri) => ({ uri, base64: '' })));
     setCorrecting(false);
     setManualMode(false);
+    setManualExtras(extraNutritionFrom(entry.micronutrients));
     const fallbackComponent = `${entry.recipeName || 'Meal'} | ${initialMacros.calories} cal | 1 serving`;
     setCorrectionComponents(savedComponents.length > 0 ? savedComponents : [fallbackComponent]);
     setCorrectionCalRange(null);
@@ -661,6 +663,8 @@ export default function MealPlanScreen() {
   };
 
   const applyManualEntry = async () => {
+    let micronutrients;
+    try { micronutrients = readExtraNutrition(manualExtras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     if (!correctEntry) return;
     const macros = {
       calories: Math.round(Number(manualCal) || 0),
@@ -669,12 +673,12 @@ export default function MealPlanScreen() {
       fatG: Math.round(Number(manualFat) || 0),
     };
     const existingPhotoUris = correctEntry.photoUris ?? (correctEntry.imageUri ? [correctEntry.imageUri] : []);
-    const override: MacroOverride = { ...macros, photoUri: existingPhotoUris[0] ?? '', photoUris: existingPhotoUris };
+    const override: MacroOverride = { ...macros, micronutrients, photoUri: existingPhotoUris[0] ?? '', photoUris: existingPhotoUris };
     await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${correctEntry.id}`, JSON.stringify(override));
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, micronutrients: undefined, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, micronutrients, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -718,11 +722,14 @@ export default function MealPlanScreen() {
 
   const applyCorrection = async () => {
     if (!correctEntry || !correctedMacros) return;
+    let micronutrients;
+    try { micronutrients = readExtraNutrition(manualExtras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
 
     const existingPhotoUris = correctEntry.photoUris ?? (correctEntry.imageUri ? [correctEntry.imageUri] : []);
     const components = correctionEditableComponents.filter((item) => item.trim());
     const override: MacroOverride = {
       ...correctedMacros,
+      micronutrients,
       components,
       photoUri: existingPhotoUris[0] ?? '',
       photoUris: existingPhotoUris,
@@ -731,7 +738,7 @@ export default function MealPlanScreen() {
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, micronutrients: undefined, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, micronutrients, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -774,6 +781,8 @@ export default function MealPlanScreen() {
   const [quickAddLabelMode, setQuickAddLabelMode] = useState(false);
   const [quickAddManualMode, setQuickAddManualMode] = useState(false);
   const [quickAddEstimated, setQuickAddEstimated] = useState(false);
+  const [quickAddExtras, setQuickAddExtras] = useState<ExtraNutritionFields>({});
+  const [manualExtras, setManualExtras] = useState<ExtraNutritionFields>({});
   const [quickAddMacros, setQuickAddMacros] = useState<{ calories: string; proteinG: string; carbsG: string; fatG: string }>({ calories: '', proteinG: '', carbsG: '', fatG: '' });
   const [quickAddCalRange, setQuickAddCalRange] = useState<{ min: number; max: number } | null>(null);
   const [quickAddComponents, setQuickAddComponents] = useState<string[]>([]);
@@ -801,6 +810,7 @@ export default function MealPlanScreen() {
     setQuickAddManualMode(false);
     setQuickAddEstimated(false);
     setQuickAddMacros({ calories: '', proteinG: '', carbsG: '', fatG: '' });
+    setQuickAddExtras({});
     setQuickAddCalRange(null);
     setQuickAddComponents([]);
     setQuickAddConfidence(null);
@@ -1071,6 +1081,8 @@ export default function MealPlanScreen() {
   };
 
   const saveQuickAdd = async () => {
+    let micronutrients;
+    try { micronutrients = readExtraNutrition(quickAddExtras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     const name = quickAddName.trim() || 'My Meal';
     const description = quickAddDescription.trim();
     const entryId = `quick_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -1097,7 +1109,7 @@ export default function MealPlanScreen() {
 
     // Save macros + photo as override using the entry ID returned by the service
     const photoUris = await persistMealPhotoUris(quickAddPhotos, `quick_${Date.now()}`);
-    const override: MacroOverride = { ...macros, description, components: quickAddComponents, photoUri: photoUris[0] ?? '', photoUris };
+    const override: MacroOverride = { ...macros, micronutrients, description, components: quickAddComponents, photoUri: photoUris[0] ?? '', photoUris };
     if (result.entryId) {
       await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${result.entryId}`, JSON.stringify(override));
     }
@@ -2142,7 +2154,7 @@ ${cookTimeInstruction}
             )}
 
             {/* Macro inputs */}
-            <View style={styles.cmManualGrid}>
+            <NutritionInputPager value={quickAddExtras} onChange={setQuickAddExtras}><View style={styles.cmManualGrid}>
               <View style={styles.cmManualField}>
                 <Text style={styles.cmManualLabel}>Calories</Text>
                 <TextInput
@@ -2194,7 +2206,7 @@ ${cookTimeInstruction}
                   placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
                 />
               </View>
-            </View>
+            </View></NutritionInputPager>
 
             {/* Save button */}
             <TouchableOpacity style={styles.cmApplyBtn} onPress={saveQuickAdd} activeOpacity={0.8}>
@@ -2218,6 +2230,7 @@ ${cookTimeInstruction}
             <Text style={styles.cmTitle}>Update Meal</Text>
             <Text style={styles.cmRecipeName}>{correctEntry?.recipeName}</Text>
 
+            <NutritionInputPager value={manualExtras} onChange={setManualExtras}>
             <View style={styles.updateEditCard}>
               <View style={styles.updateCaloriesCard}>
                 <View style={styles.nutritionCaloriesIcon}>
@@ -2261,6 +2274,7 @@ ${cookTimeInstruction}
               </View>
             </View>
 
+            </NutritionInputPager>
             <View style={styles.updateIngredientsHeader}>
               <Text style={styles.nutritionIngredientsTitle}>Ingredients</Text>
               <TouchableOpacity style={styles.updateAddIngredientBtn} onPress={addCorrectionIngredient} activeOpacity={0.82}>
@@ -2327,7 +2341,7 @@ ${cookTimeInstruction}
             {/* Manual entry mode */}
             {manualMode && !correcting && (
               <View style={styles.cmManualWrap}>
-                <View style={styles.cmManualGrid}>
+                <NutritionInputPager value={manualExtras} onChange={setManualExtras}><View style={styles.cmManualGrid}>
                   <View style={styles.cmManualField}>
                     <Text style={styles.cmManualLabel}>Calories</Text>
                     <TextInput style={styles.cmManualInput} value={manualCal} onChangeText={setManualCal} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
@@ -2344,7 +2358,7 @@ ${cookTimeInstruction}
                     <Text style={styles.cmManualLabel}>Fat (g)</Text>
                     <TextInput style={styles.cmManualInput} value={manualFat} onChangeText={setManualFat} keyboardType="numeric" returnKeyType="done" placeholder="0" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
                   </View>
-                </View>
+                </View></NutritionInputPager>
                 <TouchableOpacity style={styles.cmApplyBtn} onPress={applyManualEntry} activeOpacity={0.8}>
                   <Text style={styles.cmApplyBtnText}>Save Macros</Text>
                 </TouchableOpacity>

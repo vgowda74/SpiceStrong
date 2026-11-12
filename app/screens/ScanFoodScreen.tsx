@@ -1,3 +1,5 @@
+import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -229,7 +231,9 @@ export default function ScanFoodScreen() {
 
   const [slot, setSlot] = useState<MealSlot | null>(null);
   const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
+  const [extras, setExtras] = useState<ExtraNutritionFields>({});
   const [analysis, setAnalysis] = useState<FoodPhotoAnalysis | null>(null);
+  useEffect(() => setExtras(extraNutritionFrom(analysis?.micronutrients)), [analysis?.micronutrients]);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -258,6 +262,7 @@ export default function ScanFoodScreen() {
       setAnalysis((prev) => {
         if (!prev) return prev;
         const components = [...prev.components];
+        const previousComponent = components[result.index] ?? "";
         const current = components[result.index] ? parseIngredientComponent(components[result.index]) : null;
         if (result.deleted) {
           components.splice(result.index, 1);
@@ -278,6 +283,7 @@ export default function ScanFoodScreen() {
               result.proteinG ? `${result.proteinG}g protein` : '',
               result.carbsG ? `${result.carbsG}g carbs` : '',
               result.fatG ? `${result.fatG}g fat` : '',
+                ...ingredientNutritionText(result.micronutrients),
             ].filter(Boolean).join(' | ');
             components[result.index] = [result.name, result.calories, result.quantity, macros].filter(Boolean).join(' | ');
         }
@@ -285,7 +291,7 @@ export default function ScanFoodScreen() {
         const nextCalories = Number(String(result.calories ?? '').replace(/[^\d]/g, '')) || 0;
         return {
           ...prev,
-            micronutrients: undefined,
+          micronutrients: updateIngredientMicronutrients(prev.micronutrients, previousComponent, components[result.index], components.length),
           calories: Math.max(0, prev.calories + nextCalories - currentCalories),
           caloriesMin: Math.max(0, prev.caloriesMin + nextCalories - currentCalories),
           caloriesMax: Math.max(0, prev.caloriesMax + nextCalories - currentCalories),
@@ -316,6 +322,7 @@ export default function ScanFoodScreen() {
       const result = await analyzeFoodPhotosDirect(nextPhotos, analysis?.name || 'meal');
       await recordUsage('scan');
       setAnalysis(result);
+      setExtras(extraNutritionFrom(result.micronutrients));
       setEditMode(false);
       trackEvent('scan_food', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others', confidence: result.confidence } });
     } catch (err: any) {
@@ -330,7 +337,7 @@ export default function ScanFoodScreen() {
     value: string,
   ) => {
     const numericValue = Math.max(0, Math.round(Number(value.replace(/[^\d]/g, '')) || 0));
-    setAnalysis((prev) => prev ? { ...prev, micronutrients: undefined, [field]: numericValue } : prev);
+    setAnalysis((prev) => prev ? { ...prev, [field]: numericValue } : prev);
   };
 
   const addIngredient = () => {
@@ -357,7 +364,7 @@ export default function ScanFoodScreen() {
 
     await AsyncStorage.setItem(INGREDIENT_EDIT_IN, JSON.stringify({
       index, name: item.name, calories: item.calories, quantity: item.quantity,
-      proteinG, carbsG, fatG,
+      proteinG, carbsG, fatG, micronutrients: ingredientMicronutrients(component),
     }));
     router.push('/screens/EditIngredientScreen');
   };
@@ -422,6 +429,8 @@ export default function ScanFoodScreen() {
 
   const saveMeal = async () => {
     if (!analysis) return;
+    let extra;
+    try { extra = readExtraNutrition(extras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     Keyboard.dismiss();
     setSaving(true);
     try {
@@ -445,7 +454,7 @@ export default function ScanFoodScreen() {
           proteinG: analysis.proteinG,
           carbsG: analysis.carbsG,
           fatG: analysis.fatG,
-          micronutrients: analysis.micronutrients,
+          micronutrients: { ...analysis.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...extra },
           description: analysis.description,
           components: analysis.components,
           photoUri: photoUris[0] ?? '',
@@ -546,6 +555,7 @@ export default function ScanFoodScreen() {
               multiline
             />
 
+            <NutritionInputPager value={extras} onChange={setExtras} disabled={!editMode}>
             <View style={styles.calorieCard}>
               <View style={styles.calorieIcon}>
                 <Ionicons name="flame" size={25} color={themeColor("#FFFFFF")} />
@@ -593,6 +603,7 @@ export default function ScanFoodScreen() {
               />
             </View>
 
+            </NutritionInputPager>
             <View style={styles.ingredientsHeader}>
               <Text style={styles.ingredientsTitle}>Ingredients</Text>
               <TouchableOpacity style={styles.addIngredientBtn} onPress={addIngredient} activeOpacity={0.82}>

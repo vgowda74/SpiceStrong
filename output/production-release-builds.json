@@ -4,14 +4,14 @@
     "status": "FINISHED",
     "appVersion": "1.0.11",
     "appBuildVersion": "61",
-    "submissionStatus": "WAITING_HEALTH_DECLARATION"
+    "submissionStatus": "NOT_SENT_FOR_REVIEW"
   },
   "ios": {
     "id": "966be250-e20d-4b37-9425-9151e15b9ab0",
     "status": "FINISHED",
     "appVersion": "1.0.11",
     "appBuildVersion": "99",
-    "submissionStatus": "WAITING_FOR_REVIEW",
+    "submissionStatus": "IN_REVIEW",
     "easSubmissionId": "98c3b809-b63c-4761-8952-7a876af6dc09",
     "appleBuildId": "b26f20b6-ff1f-4213-b99e-2ccee8c8822f"
   }

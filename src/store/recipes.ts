@@ -63,7 +63,7 @@ export interface CookingStep {
   photoStorageUrl?: string;
 }
 
-export type ManualNutrition = { calories: number; proteinG: number; carbsG: number; fatG: number };
+export type ManualNutrition = { calories: number; proteinG: number; carbsG: number; fatG: number; sodiumMg?: number; fiberG?: number; sugarG?: number };
 export interface SavedRecipe {
   /** User-entered nutrition for ONE serving; authoritative over estimates. */
   manualNutritionPerServing?: ManualNutrition;
@@ -305,7 +305,7 @@ export function getCompletionStats(recipe: SavedRecipe, servings: QuantityTier |
   const stats = getStoredCompletionStats(recipe, servings);
   if (recipe.manualNutritionPerServing) {
     const manual = recipe.manualNutritionPerServing;
-    return { ...stats, ...manual, fiberG: 0, sugarG: 0, sodiumMg: 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: manual.calories * stats.servings, batchProteinG: manual.proteinG * stats.servings };
+    return { ...stats, ...manual, fiberG: manual.fiberG ?? 0, sugarG: manual.sugarG ?? 0, sodiumMg: manual.sodiumMg ?? 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: manual.calories * stats.servings, batchProteinG: manual.proteinG * stats.servings };
   }
   if (recipe.nutritionCalculation?.status === 'unavailable') return { ...stats, calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, sugarG: 0, sodiumMg: 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: 0, batchProteinG: 0 };
   if (recipe.pipelineCalories || recipe.pipelineProteinG) {

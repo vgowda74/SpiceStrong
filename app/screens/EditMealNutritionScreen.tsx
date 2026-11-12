@@ -1,5 +1,8 @@
+import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
+import { recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import {
   ActivityIndicator,
@@ -25,6 +28,7 @@ import { INGREDIENT_EDIT_IN, INGREDIENT_EDIT_OUT } from './EditIngredientScreen'
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 
 interface MacroOverride {
+  micronutrients?: Micronutrients;
   calories: number;
   proteinG: number;
   carbsG: number;
@@ -36,6 +40,7 @@ interface MacroOverride {
 }
 
 interface EditState {
+  micronutrients?: Micronutrients;
   title: string;
   description: string;
   calories: number;
@@ -95,7 +100,9 @@ export default function EditMealNutritionScreen() {
   const date = typeof params.date === 'string' ? params.date : '';
   const entryId = typeof params.entryId === 'string' ? params.entryId : '';
 
+  const [extras, setExtras] = useState<ExtraNutritionFields>({});
   const [meal, setMeal] = useState<EditState | null>(null);
+  useEffect(() => setExtras(extraNutritionFrom(meal?.micronutrients)), [meal?.micronutrients]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const initialLoadDone = useRef(false);
@@ -112,12 +119,14 @@ export default function EditMealNutritionScreen() {
           setMeal((prev) => {
             if (!prev) return prev;
             const components = [...prev.components];
+            const previousComponent = components[result.index] ?? "";
             const current = components[result.index] ? parseIngredientComponent(components[result.index]) : null;
             if (result.deleted) {
               components.splice(result.index, 1);
               const currentCalories = current ? Number(current.calories.replace(/[^\d]/g, '')) || 0 : 0;
               return {
                 ...prev,
+                micronutrients: undefined,
                 calories: Math.max(0, prev.calories - currentCalories),
                 proteinG: Math.max(0, prev.proteinG - (current?.proteinG ?? 0)),
                 carbsG: Math.max(0, prev.carbsG - (current?.carbsG ?? 0)),
@@ -129,13 +138,16 @@ export default function EditMealNutritionScreen() {
                 result.proteinG ? `${result.proteinG}g protein` : '',
                 result.carbsG ? `${result.carbsG}g carbs` : '',
                 result.fatG ? `${result.fatG}g fat` : '',
+                ...ingredientNutritionText(result.micronutrients),
               ].filter(Boolean).join(' | ');
               components[result.index] = [result.name, result.calories, result.quantity, macros].filter(Boolean).join(' | ');
             }
+            const micronutrients = updateIngredientMicronutrients(prev.micronutrients, previousComponent, components[result.index], components.length);
             const currentCalories = current ? Number(current.calories.replace(/[^\d]/g, '')) || 0 : 0;
             const nextCalories = Number(String(result.calories ?? '').replace(/[^\d]/g, '')) || 0;
             return {
               ...prev,
+              micronutrients,
               calories: Math.max(0, prev.calories + nextCalories - currentCalories),
               proteinG: Math.max(0, prev.proteinG + Math.round(Number(result.proteinG) || 0) - (current?.proteinG ?? 0)),
               carbsG: Math.max(0, prev.carbsG + Math.round(Number(result.carbsG) || 0) - (current?.carbsG ?? 0)),
@@ -166,7 +178,10 @@ export default function EditMealNutritionScreen() {
           : [`${entry.recipeName} | ${Math.round(baseCalories)} cal | 1 serving`];
 
         if (mounted) {
+          const micronutrients = override ? sanitizeMicronutrients(override.micronutrients) : recipe ? recipeMicronutrients(recipe, entry.loggedServings) : {};
+          setExtras(extraNutritionFrom(micronutrients));
           setMeal({
+            micronutrients,
             title: entry.recipeName || 'Meal',
             description: override?.description ?? recipe?.description ?? '',
             calories: Math.round(baseCalories),
@@ -218,7 +233,7 @@ export default function EditMealNutritionScreen() {
 
     await AsyncStorage.setItem(INGREDIENT_EDIT_IN, JSON.stringify({
       index, name: item.name, calories: item.calories, quantity: item.quantity,
-      proteinG, carbsG, fatG,
+      proteinG, carbsG, fatG, micronutrients: ingredientMicronutrients(component),
     }));
     router.push('/screens/EditIngredientScreen');
   };
@@ -226,9 +241,12 @@ export default function EditMealNutritionScreen() {
   const save = async () => {
     if (!meal || !entryId) return;
     Keyboard.dismiss();
+    let micronutrients;
+    try { micronutrients = readExtraNutrition(extras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     setSaving(true);
     try {
       await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${entryId}`, JSON.stringify({
+        micronutrients: { ...meal.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...micronutrients },
         calories: meal.calories,
         proteinG: meal.proteinG,
         carbsG: meal.carbsG,
@@ -286,6 +304,7 @@ export default function EditMealNutritionScreen() {
           multiline
         />
 
+        <NutritionInputPager value={extras} onChange={setExtras}>
         <View style={styles.calorieCard}>
           <View style={styles.calorieIcon}>
             <Ionicons name="flame" size={27} color="#FFFFFF" />
@@ -309,6 +328,7 @@ export default function EditMealNutritionScreen() {
           <MacroBox icon="water-outline" label="Fats" color={themeColor("#60A5FA")} value={meal.fatG} onChange={(value) => updateNumber('fatG', value)} />
         </View>
 
+        </NutritionInputPager>
         <View style={styles.ingredientsHeader}>
           <Text style={styles.ingredientsTitle}>Ingredients</Text>
           <TouchableOpacity style={styles.addBtn} onPress={addIngredient} activeOpacity={0.82}>

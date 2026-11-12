@@ -1,11 +1,12 @@
 import React from 'react';
+import { NutritionInputPager, extraNutritionFrom, readExtraNutrition } from './NutritionInputPager';
 import { Switch, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import type { ManualNutrition } from '@/src/store/recipes';
 
-export type NutritionFields = Record<keyof ManualNutrition, string>;
+export type NutritionFields = Record<'calories' | 'proteinG' | 'carbsG' | 'fatG', string> & Partial<Record<'sodiumMg' | 'fiberG' | 'sugarG', string>>;
 export const emptyNutritionFields = (): NutritionFields => ({ calories: '', proteinG: '', carbsG: '', fatG: '' });
-export const nutritionFieldsFrom = (nutrition: ManualNutrition): NutritionFields => ({ calories: String(nutrition.calories), proteinG: String(nutrition.proteinG), carbsG: String(nutrition.carbsG), fatG: String(nutrition.fatG) });
+export const nutritionFieldsFrom = (nutrition: ManualNutrition): NutritionFields => ({ calories: String(nutrition.calories), proteinG: String(nutrition.proteinG), carbsG: String(nutrition.carbsG), fatG: String(nutrition.fatG), ...extraNutritionFrom(nutrition) });
 export function readManualNutrition(enabled: boolean, fields: NutritionFields): ManualNutrition | undefined {
   if (!enabled) return undefined;
   const result = {} as ManualNutrition;
@@ -15,7 +16,7 @@ export function readManualNutrition(enabled: boolean, fields: NutritionFields): 
     result[key] = Number(text);
   }
   if (result.calories <= 0) throw new Error('Enter calories greater than zero per serving.');
-  return result;
+  return { ...result, ...readExtraNutrition(fields) };
 }
 export function ManualNutritionFields({ enabled, onEnabledChange, value, onChange, disabled = false }: { enabled: boolean; onEnabledChange: (enabled: boolean) => void; value: NutritionFields; onChange: (fields: NutritionFields) => void; disabled?: boolean }) {
   const { theme } = useAppTheme();
@@ -28,12 +29,12 @@ export function ManualNutritionFields({ enabled, onEnabledChange, value, onChang
       <Switch accessibilityLabel="Enter nutrition manually" value={enabled} onValueChange={onEnabledChange} disabled={disabled} />
     </View>
     <Text style={{ color: secondary, lineHeight: 21 }}>{enabled ? 'Enter values for ONE serving. These stay the same when you change how many servings to prepare and override automatic estimates.' : 'Optional. Leave this off to calculate nutrition from your ingredients.'}</Text>
-    {enabled && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+    {enabled && <NutritionInputPager value={value} onChange={extra => onChange({ ...value, ...extra })} disabled={disabled}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       {([{ key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 6 }}>
         <Text style={{ color: ink, fontWeight: '700' }}>{field.label}</Text>
         <TextInput accessibilityLabel={`${field.label} per serving`} keyboardType="decimal-pad" editable={!disabled} value={value[field.key]} onChangeText={text => onChange({ ...value, [field.key]: text })} maxLength={8} placeholder="0" placeholderTextColor={secondary}
           style={{ color: ink, fontSize: 17, padding: 12, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#49382D', backgroundColor: light ? '#FFFFFF' : '#0D0B09' }} />
       </View>)}
-    </View>}
+    </View></NutritionInputPager>}
   </View>;
 }

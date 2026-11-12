@@ -14,6 +14,33 @@ export const MICRO_FIELDS = [
 export type MicroKey = typeof MICRO_FIELDS[number]['key'];
 export type Micronutrients = Partial<Record<MicroKey, number>>;
 
+export function ingredientMicronutrients(component: string): Micronutrients {
+  const result: Micronutrients = {};
+  for (const [key, label, unit] of [['sodiumMg', 'sodium', 'mg'], ['fiberG', 'fiber', 'g'], ['sugarG', 'sugar', 'g']] as const) {
+    const match = component.match(new RegExp(`(?:^|\\|)\\s*(\\d+(?:\\.\\d+)?)${unit}\\s+${label}\\b`, 'i'));
+    if (match) result[key] = Number(match[1]);
+  }
+  return result;
+}
+
+export function ingredientNutritionText(value: unknown): string[] {
+  const micro = sanitizeMicronutrients(value);
+  return MICRO_FIELDS.filter(field => micro[field.key] !== undefined).map(field => `${micro[field.key]}${field.unit} ${field.label.toLowerCase()}`);
+}
+
+/** Never retain an old whole-meal total when an ingredient's contribution is unknown. */
+export function updateIngredientMicronutrients(totals: Micronutrients | undefined, previous: string, next: string, count: number): Micronutrients {
+  const before = ingredientMicronutrients(previous), after = ingredientMicronutrients(next);
+  const result = sanitizeMicronutrients(totals);
+  for (const key of ['sodiumMg', 'fiberG', 'sugarG'] as const) {
+    if (before[key] === after[key]) continue;
+    if (count === 1 && after[key] !== undefined) result[key] = after[key];
+    else if (result[key] !== undefined && before[key] !== undefined && after[key] !== undefined) result[key] = Math.max(0, result[key]! - before[key]! + after[key]!);
+    else delete result[key];
+  }
+  return result;
+}
+
 export function sanitizeMicronutrients(value: unknown): Micronutrients {
   const result: Micronutrients = {};
   if (!value || typeof value !== 'object') return result;
@@ -26,7 +53,12 @@ export function sanitizeMicronutrients(value: unknown): Micronutrients {
 
 /** Read raw fields: completion stats use zero defaults that cannot prove nutrient coverage. */
 export function recipeMicronutrients(recipe: SavedRecipe, portions: unknown = 1): Micronutrients {
-  if (recipe.manualNutritionPerServing || recipe.nutritionCalculation?.status === 'unavailable') return {};
+  if (recipe.manualNutritionPerServing) {
+    const result = sanitizeMicronutrients(recipe.manualNutritionPerServing);
+    for (const { key } of MICRO_FIELDS) if (result[key] !== undefined) result[key] = result[key]! * servingCount(portions);
+    return result;
+  }
+  if (recipe.nutritionCalculation?.status === 'unavailable') return {};
   const builtIn = BUILTIN_RECIPES.find(item => item.id === recipe.id);
   const remote = (recipe as SavedRecipe & { nutrition?: unknown }).nutrition;
   const source = builtIn?.nutrition ?? remote ?? recipe.aiNutrition;

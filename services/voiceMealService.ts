@@ -1,3 +1,4 @@
+import { aggregateMicronutrients, ingredientNutritionText, type Micronutrients } from '@/src/utils/micronutrients';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { invokeAnthropicMessages } from './anthropicService';
 import { addToMealPlan, removeFromMealPlan, type MealSlot } from './mealPlanService';
@@ -5,6 +6,7 @@ import { scheduleNutritionWidgetRefresh } from './nutritionWidgetService';
 import { generateVoiceMealImage } from './imageGenerationService';
 
 export type VoiceMealItem = {
+  micronutrients?: Micronutrients;
   id: string; name: string; portion: string; assumption: string;
   calories: number; proteinG: number; carbsG: number; fatG: number;
 };
@@ -61,7 +63,7 @@ export async function saveVoiceMeal(date: string, slot: MealSlot, description: s
   if (!result.success || !result.entryId) throw new Error(result.error || 'Could not save this meal.');
   try {
     await AsyncStorage.setItem(`spicestrong_macro_override_${result.entryId}`, JSON.stringify({
-      ...totals, description, components: items.map(item => `${item.name} | ${item.portion} | ~${item.calories} cal | ${item.proteinG}g protein | ${item.carbsG}g carbs | ${item.fatG}g fat`),
+      ...totals, micronutrients: Object.fromEntries(aggregateMicronutrients(items).filter(field => field.known === items.length).map(field => [field.key, field.amount])), description, components: items.map(item => [`${item.name} | ${item.portion} | ~${item.calories} cal | ${item.proteinG}g protein | ${item.carbsG}g carbs | ${item.fatG}g fat`, ...ingredientNutritionText(item.micronutrients)].join(" | ")),
       voiceItems: items, source: 'voice_note', estimated: true, imageKind: photoUri ? 'illustration' : undefined,
       photoUri: photoUri ?? '', photoUris: photoUri ? [photoUri] : [],
     }));

@@ -78,18 +78,29 @@ API-key-only EAS sessions cannot link those App Groups; a developer-portal login
 may be needed once. Do not queue another paid build until its profile includes
 `group.group.com.spicestrong.app`.
 
-Current release recovery (1.0.11): Android build 61 is finished and its preserved
-production edit contains eight light-theme screenshots. Google still rejects
-commit while the Health apps declaration is not recognized; the declarations
-were submitted through Play Console. Do not upload another AAB to retry this.
-Use `bundle exec fastlane android commit_pending` after the policy blocker clears.
+Release status (1.0.11): Apple build 99 is submitted and In Review. Its thirty
+light-theme screenshots are processed, and automatic release after approval is
+configured. The IPA contains both HealthKit privacy purpose strings.
 
-iOS build 98 was rejected during ingestion for a missing HealthKit write-purpose
-string. Build 99 includes both privacy descriptions, verified in its IPA, and
-has uploaded successfully through EAS. App Store Connect must process it before
-review submission can finish. Thirty light-theme Apple screenshots are uploaded
-and processed. Resume build 99 with `skip_upload:true skip_assets:true`; do not
-select build 98 or queue another paid build for processing delays.
+Android build 61 is saved as a completed production release named `1.0.11 (61)`
+with eight light-theme screenshots. The release summary currently says
+`RELEASE_LIFECYCLE_STATE_NOT_SENT_FOR_REVIEW`: finish with Send changes for review
+in Play Console Publishing overview. A successful edit commit alone does not
+prove that Google has placed the release in review.
+
+The generic Health apps API error was caused by an unanswered per-permission
+Health Connect declaration for READ_ACTIVE_CALORIES_BURNED. The categories-only
+form could look complete until build 61 was saved as a draft and opened for
+review. The user supplied the read-only Cal Tracker use explanation and submitted
+that declaration. The subsequent production commit succeeded without rebuilding
+or removing health features. For a future policy blocker, save the uploaded build
+as a draft, open Review release, and follow its declaration link to expose any
+new permission-specific questions. Do not change accurate category answers or
+rebuild repeatedly for this error.
+
+The next-update source includes optional sodium (mg), fiber (g), and sugar (g)
+inputs on a second swipe page across manual nutrition entry. These changes are
+not included in the submitted Apple build 99 or Android build 61.
 
 For a hosted release, commit/push the configuration, then use GitHub Actions →
 Mobile production release → Run workflow. It runs manually, never on push.
