@@ -1,6 +1,6 @@
 import { supabase } from '@/services/supabase';
 import { BrandName } from '@/components/BrandName';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Audio } from 'expo-av';
 import Constants from 'expo-constants';
@@ -209,6 +209,10 @@ const REVIEW_COUNT_KEY = 'spicestrong_cook_complete_count';
 const NOTIFICATIONS_AVAILABLE = Constants.appOwnership !== 'expo';
 
 export default function CookingModeScreen() {
+  const { theme } = useAppTheme();
+  const correctionColors = theme === 'performance'
+    ? { panel: '#FFFFFF', text: '#172334', secondary: '#596474', field: '#F3F5F8', border: '#CDD4DE', accent: '#1664D9', selected: '#E8F0FD' }
+    : { panel: '#201A16', text: '#F8F1E8', secondary: '#CFBEB0', field: '#302720', border: '#665144', accent: '#9E3B22', selected: '#4A2B21' };
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -1049,9 +1053,6 @@ export default function CookingModeScreen() {
 
           {/* Step description */}
           <Text style={styles.stepDescription}>{step.description}</Text>
-          {isAdminUser ? (
-            <Text style={styles.adminFixHint}>Super admin: tap instructions, ingredients or image to correct</Text>
-          ) : null}
         </Pressable>
 
         {/* Ingredients for this step — opens modal */}
@@ -1118,63 +1119,63 @@ export default function CookingModeScreen() {
           onRequestClose={() => !adminFixSubmitting && setAdminFixVisible(false)}
         >
           <KeyboardAvoidingView
-            style={styles.ingredientModalBackdrop}
+            style={[styles.ingredientModalBackdrop, { backgroundColor: 'rgba(0,0,0,0.42)' }]}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
             <Pressable
               style={StyleSheet.absoluteFill}
               onPress={() => !adminFixSubmitting && setAdminFixVisible(false)}
             />
-            <View style={styles.adminFixContent}>
-              <View style={styles.ingredientModalHandle} />
-              <Text style={styles.adminFixTitle}>What’s wrong with this {adminFixMode === 'image' ? 'image' : adminFixMode === 'ingredients' ? 'ingredient list' : 'step'}?</Text>
-              <Text style={styles.adminFixSubtitle}>{step.title}</Text>
-              <View style={styles.adminFixModes}>
+            <View style={[styles.adminFixContent, { backgroundColor: correctionColors.panel, borderColor: correctionColors.border, maxHeight: '85%' }]}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={[styles.ingredientModalHandle, { backgroundColor: correctionColors.border }]} />
+              <Text style={[styles.adminFixTitle, { color: correctionColors.text }]}>What’s wrong with this {adminFixMode === 'image' ? 'image' : adminFixMode === 'ingredients' ? 'ingredient list' : 'step'}?</Text>
+              <Text style={[styles.adminFixSubtitle, { color: correctionColors.secondary }]}>{step.title}</Text>
+              <View style={[styles.adminFixModes, { flexWrap: 'wrap' }]}>
                 {(['instructions', 'ingredients', 'image', 'both'] as AdminRecipeFixMode[]).map((mode) => (
                   <TouchableOpacity
                     key={mode}
-                    style={[styles.adminFixModeButton, adminFixMode === mode && styles.adminFixModeButtonActive]}
+                    style={[styles.adminFixModeButton, { flexBasis: '45%', flexGrow: 1, minHeight: 44, backgroundColor: adminFixMode === mode ? correctionColors.selected : correctionColors.field, borderColor: adminFixMode === mode ? correctionColors.accent : correctionColors.border }]}
                     onPress={() => setAdminFixMode(mode)}
                     disabled={adminFixSubmitting}
                     activeOpacity={0.8}
                   >
-                    <Text style={[styles.adminFixModeText, adminFixMode === mode && styles.adminFixModeTextActive]}>
+                    <Text style={[styles.adminFixModeText, { color: correctionColors.text, fontSize: 13 }]}>
                       {mode === 'instructions' ? 'Instructions' : mode === 'ingredients' ? 'Ingredients' : mode === 'image' ? 'Image' : 'All'}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
               <TextInput
-                style={styles.adminFixInput}
+                style={[styles.adminFixInput, { color: correctionColors.text, backgroundColor: correctionColors.field, borderColor: correctionColors.border }]}
                 value={adminFixIssue}
                 onChangeText={setAdminFixIssue}
                 maxLength={3000}
                 placeholder="Describe what should change…"
-                placeholderTextColor={themeColor("rgba(255,255,255,0.35)")}
+                placeholderTextColor={correctionColors.secondary}
                 multiline
                 editable={!adminFixSubmitting}
               />
               <View style={styles.adminFixActions}>
                 <TouchableOpacity
-                  style={styles.adminFixCancel}
+                  style={[styles.adminFixCancel, { backgroundColor: correctionColors.field, borderColor: correctionColors.border }]}
                   onPress={() => setAdminFixVisible(false)}
                   disabled={adminFixSubmitting}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.adminFixCancelText}>Cancel</Text>
+                  <Text style={[styles.adminFixCancelText, { color: correctionColors.text }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.adminFixSubmit, (adminFixSubmitting || !adminFixIssue.trim()) && styles.adminFixSubmitDisabled]}
+                  style={[styles.adminFixSubmit, { backgroundColor: correctionColors.accent }, (adminFixSubmitting || !adminFixIssue.trim()) && styles.adminFixSubmitDisabled]}
                   onPress={submitAdminFix}
                   disabled={adminFixSubmitting || !adminFixIssue.trim()}
                   activeOpacity={0.85}
                 >
-                  <Text style={styles.adminFixSubmitText}>
+                  <Text style={[styles.adminFixSubmitText, { color: '#FFFFFF' }]}>
                     {adminFixSubmitting ? 'Fixing...' : 'Fix & upload'}
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </ScrollView></View>
           </KeyboardAvoidingView>
         </Modal>
 
