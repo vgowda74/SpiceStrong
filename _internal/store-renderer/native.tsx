@@ -9,7 +9,13 @@ export const LinearGradient=({colors,style,children,...p}:any)=><View {...p} sty
 export const router={push:()=>{},replace:()=>{},back:()=>{},canGoBack:()=>true};
 export const useRouter=()=>router;
 export const useLocalSearchParams=()=>({recipeId:'spicestrong-pepper-chicken',proteinId:'chicken',servings:'2'});
-export const useFocusEffect=()=>{};
+export const useFocusEffect=(callback:any)=>React.useEffect(callback,[callback]);
+export const CameraView=()=>null;
+export const useCameraPermissions=()=>[{granted:false},async()=>({granted:false})];
+export const SaveFormat={JPEG:'jpeg',PNG:'png'};
+export const manipulateAsync=async()=>({});
+export class File{};export class Directory{};export const Paths={document:''};
+export const MediaTypeOptions={Images:'Images'};
 export const useAuth=()=>({ready:true,session:null,introSeen:true,termsAccepted:true});
 export const Audio={Sound:class{async loadAsync(){} async unloadAsync(){}},setAudioModeAsync:async()=>{}};
 export const setNotificationHandler=()=>{};

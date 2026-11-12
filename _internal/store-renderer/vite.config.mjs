@@ -6,7 +6,9 @@ resolve:{alias:[{find:'@',replacement:root},{find:/^react-native$/,replacement:p
 plugins:[{name:'mobile-source-renderer',enforce:'pre',
 resolveId(id,importer){
 if(id.startsWith('\0service:'))return id;
+if(/\/(pantryService|fitnessProfileService|dietaryService)$/.test(id))return;
 if(id==='@react-native-async-storage/async-storage')return path.join(here,'storage.ts');
+if(id==='react-native-svg')return path.join(here,'svg.tsx');
 if(id.startsWith('@expo/vector-icons'))return path.join(here,'icons.tsx');
 if(id==='expo-router'||id==='expo-image'||id==='expo-linear-gradient'||id==='react-native-safe-area-context'||id==='react-native-view-shot'||id.startsWith('expo-')||/\/AuthProvider$/.test(id))return path.join(here,'native.tsx');
 if((id.includes('/services/')||id.startsWith('../../services/')||id.startsWith('../services/'))&&importer){const absolute=id.startsWith('@/')?path.join(root,id.slice(2)):path.resolve(path.dirname(importer),id);return '\0service:'+absolute;}
@@ -15,7 +17,13 @@ load(id){if(!id.startsWith('\0service:'))return;let file=id.slice(9);if(!path.ex
 let code='';for(const name of names){if(name==='supabase')code+=`export const supabase={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};`;
 else if(name==='fetchRecipeById'||name==='fetchRecipesByProtein')code+=`export const ${name}=async()=>{throw Error('Offline screenshot fixture')};`;
 else if(name==='getRecipeImageUrls')code+=`export const ${name}=async()=>({heroUrl:null,stepUrls:{}});`;
-else if(name==='isAdmin'||name==='isAdminDeviceId'||name==='needsRecipeNutrition')code+=`export const ${name}=()=>false;`;
+else if(name==='isAdmin')code+=`export const ${name}=async()=>false;`;
+else if(name==='isAdminDeviceId'||name==='needsRecipeNutrition')code+=`export const ${name}=()=>false;`;
+else if(name==='getMealPlanForDate')code+=`export const ${name}=async(date)=>[{id:'sample-lunch',date,slot:'lunch_dinner',recipeId:'spicestrong-pepper-chicken',recipeName:'SpiceStrong Pepper Chicken',proteinName:'Chicken',proteinEmoji:'🍗',servingCount:2,loggedServings:1,consumptionStatus:'consumed'}];`;
+else if(name==='SLOT_LABELS')code+=`export const ${name}={breakfast:'Breakfast',lunch_dinner:'Lunch / Dinner',snack_dessert:'Snack / Dessert',others:'Others'};`;
+else if(name==='isMealConsumed')code+=`export const ${name}=entry=>entry.consumptionStatus==='consumed';`;
+else if(name==='readHealthCalories')code+=`export const ${name}=async()=>({status:'ready',calories:380});`;
+else if(name==='healthProvider')code+=`export const ${name}='Health';`;
 else if(name==='getDietaryRestrictions')code+=`export const ${name}=async()=>[];`;
 else if(name==='getCuratedRecipeCount')code+=`export const ${name}=async()=>225;`;
 else code+=`export const ${name}=async()=>null;`;}
