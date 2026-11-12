@@ -122,24 +122,34 @@ export async function fixRecipeStepAsAdmin(
   if (!current) throw new Error('Step not found');
 
   // Read the canonical step before generation. Never overwrite unrelated steps from a stale local copy.
-  const { data: canonical, error: readError } = await supabase.from('recipes').select('steps, source, is_published').eq('id', recipe.id).single();
+  const { data: canonical, error: readError } = await supabase.from('recipes').select('name, ingredients, steps, source, is_published').eq('id', recipe.id).single();
   if (readError || !Array.isArray(canonical?.steps) || !canonical.steps[stepIndex]) {
     throw new Error('This recipe must be synced to Supabase before it can be corrected.');
   }
   if (canonical.source !== 'curated' && canonical.is_published !== true) throw new Error('This correction tool is only for shared public recipes.');
   const expectedStep = canonical.steps[stepIndex] as CookingStep;
-  const stepFields = ['title', 'description', 'tip', 'timerMinutes', 'ingredientsUsed', 'cookingMethod'] as const;
-  if (stepFields.some(key => (expectedStep[key] ?? '') !== (current[key] ?? ''))) {
-    throw new Error('This step differs from the server version. Reload the recipe before correcting it.');
+  if (String(expectedStep.title ?? '').trim() !== current.title.trim()) {
+    throw new Error('The step title or order changed on the server. Reopen this recipe before correcting it.');
   }
-  const fixedStep = { ...expectedStep, ...await fixStepWithClaude(recipe, stepIndex, issue.trim(), mode) };
+  // Cached built-in steps and serving-scaled text may differ. Generate from the latest
+  // canonical recipe, then let the SQL compare-and-save detect edits during generation.
+  if (!Array.isArray(canonical.ingredients?.['2-3 servings'])) {
+    throw new Error('The server recipe ingredient list could not be read.');
+  }
+  const latestRecipe: SavedRecipe = {
+    ...recipe,
+    name: typeof canonical.name === 'string' ? canonical.name : recipe.name,
+    ingredients: canonical.ingredients as SavedRecipe['ingredients'],
+    steps: canonical.steps as CookingStep[],
+  };
+  const fixedStep = { ...expectedStep, ...await fixStepWithClaude(latestRecipe, stepIndex, issue.trim(), mode) };
   const correctedStep = mode === 'image'
     ? { ...expectedStep, imagePrompt: (fixedStep as CookingStep & { imagePrompt?: string }).imagePrompt }
     : mode === 'ingredients' ? { ...expectedStep, ingredientsUsed: fixedStep.ingredientsUsed }
     : mode === 'instructions' ? { ...fixedStep, ingredientsUsed: expectedStep.ingredientsUsed }
     : fixedStep;
-  const steps = recipe.steps.map((step, index) => index === stepIndex ? correctedStep : step);
-  const updatedRecipe: SavedRecipe = { ...recipe, steps };
+  const steps = latestRecipe.steps.map((step, index) => index === stepIndex ? correctedStep : step);
+  const updatedRecipe: SavedRecipe = { ...latestRecipe, steps };
   let localImageUri: string | null = null;
   let publicImageUrl: string | null = null;
   if (mode === 'image' || mode === 'both') {
