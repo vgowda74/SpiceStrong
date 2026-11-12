@@ -70,6 +70,35 @@ export function recipeMicronutrients(recipe: SavedRecipe, portions: unknown = 1)
   return result;
 }
 
+export function loggedMealMicronutrients(
+  recipe: SavedRecipe | null | undefined,
+  portions: unknown,
+  override?: { micronutrients?: Micronutrients; source?: string; loggedServings?: number; perServing?: unknown; components?: string[] } | null,
+): Micronutrients {
+  // An explicitly saved set may be empty when someone cleared optional fields.
+  const recorded = sanitizeMicronutrients(override?.micronutrients);
+  if (override?.micronutrients != null && override.source !== 'recipe_servings') return recorded;
+  const count = servingCount(override?.loggedServings ?? portions);
+  if (override?.source !== 'recipe_servings' && override?.components?.length) {
+    const ingredients = override.components.map(component => ({
+      micronutrients: typeof component === 'string' ? ingredientMicronutrients(component) : {},
+    }));
+    return Object.fromEntries(aggregateMicronutrients(ingredients)
+      .filter(field => field.known === ingredients.length).map(field => [field.key, field.amount]));
+  }
+  const result = recipe ? recipeMicronutrients(recipe, count) : {};
+  if (override?.source === 'recipe_servings') {
+    // Older serving snapshots stored completion stats, including zero placeholders
+    // for unknown nutrients. Only positive snapshot values establish coverage.
+    const snapshot = sanitizeMicronutrients(override.perServing);
+    for (const { key } of MICRO_FIELDS) {
+      const amount = snapshot[key];
+      if (amount !== undefined && amount > 0) result[key] = amount * count;
+    }
+  }
+  return { ...result, ...recorded };
+}
+
 export function aggregateMicronutrients(entries: { micronutrients?: Micronutrients }[]) {
   return MICRO_FIELDS.map(field => {
     let amount = 0, known = 0;

@@ -1,6 +1,6 @@
 import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
-import { recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
+import { loggedMealMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
@@ -178,7 +178,7 @@ export default function EditMealNutritionScreen() {
           : [`${entry.recipeName} | ${Math.round(baseCalories)} cal | 1 serving`];
 
         if (mounted) {
-          const micronutrients = override ? sanitizeMicronutrients(override.micronutrients) : recipe ? recipeMicronutrients(recipe, entry.loggedServings) : {};
+          const micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, override);
           setExtras(extraNutritionFrom(micronutrients));
           setMeal({
             micronutrients,

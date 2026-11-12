@@ -1,6 +1,6 @@
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { LoggedMealCard } from '@/components/LoggedMealCard';
-import { aggregateMicronutrients, recipeMicronutrients, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
+import { aggregateMicronutrients, loggedMealMicronutrients, recipeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
@@ -1142,7 +1142,7 @@ export default function MealPlanScreen() {
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
               imageKind = o.imageKind === 'illustration' ? 'illustration' : undefined;
-              micronutrients = sanitizeMicronutrients(o.micronutrients);
+              micronutrients = loggedMealMicronutrients(null, entry.loggedServings, o);
               calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
               if (o.photoUri) imageUri = o.photoUri;
               photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
@@ -1184,7 +1184,7 @@ export default function MealPlanScreen() {
             const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
-              micronutrients = sanitizeMicronutrients(o.micronutrients);
+              micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
               calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
               if (o.photoUri) imageUri = o.photoUri;
               photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
@@ -1194,7 +1194,7 @@ export default function MealPlanScreen() {
         }
 
         const recipe = await getRecipeById(entry.recipeId);
-          if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
+        if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
         let imageUri = await resolveImage(entry.recipeId, recipe);
         let photoUris: string[] = imageUri ? [imageUri] : [];
         const builtinImage = recipe ? getRecipeCardImage(recipe.id) : null;
@@ -1208,7 +1208,7 @@ export default function MealPlanScreen() {
           const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
           if (overrideStr) {
             const o: MacroOverride = JSON.parse(overrideStr);
-              micronutrients = sanitizeMicronutrients(o.micronutrients);
+            micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
             calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
             if (o.loggedServings) entry.loggedServings = o.loggedServings;
             if (o.photoUri) imageUri = o.photoUri;
