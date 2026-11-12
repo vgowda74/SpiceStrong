@@ -97,17 +97,18 @@ const WARM_CREAM = '#FDF8F3';
 const TAB_INACTIVE = 'rgba(248,241,232,0.08)';
 const TAB_ACTIVE_BG = Premium.color.cream;
 
-type FilterTab = 'all' | 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'favourites' | 'lunch' | 'dinner' | 'snack' | 'dessert';
+type FilterTab = 'meal_prep' | 'all' | 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'favourites' | 'lunch' | 'dinner' | 'snack' | 'dessert';
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: 'all', label: 'All' },
+  { key: 'meal_prep', label: 'Meal Prep' },
   { key: 'breakfast', label: 'Breakfast' },
   { key: 'lunch_dinner', label: 'Lunch/Dinner' },
   { key: 'snack_dessert', label: 'Snack/Dessert' },
   { key: 'favourites', label: 'Favourites' },
 ];
 const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'all', label: 'All' }, { key: 'breakfast', label: 'Breakfast' },
+  { key: 'all', label: 'All' }, { key: 'meal_prep', label: 'Meal Prep' }, { key: 'breakfast', label: 'Breakfast' },
   { key: 'lunch', label: 'Lunch' }, { key: 'dinner', label: 'Dinner' },
   { key: 'snack', label: 'Snacks' }, { key: 'dessert', label: 'Dessert' }, { key: 'favourites', label: 'Favourites' },
 ];
@@ -747,6 +748,8 @@ export default function RecipeListScreen() {
     let filtered: SavedRecipe[];
     if (activeFilter === 'all') {
       filtered = recipes;
+    } else if (activeFilter === 'meal_prep') {
+      filtered = recipes.filter(recipe => !!recipe.mealPrep);
     } else if (activeFilter !== 'favourites') {
       filtered = recipes.filter((r) => {
         const mt: string = r.mealType ?? 'lunch_dinner';
@@ -997,6 +1000,9 @@ export default function RecipeListScreen() {
             {(isDiscovery ? DISCOVERY_TABS : FILTER_TABS).map((tab) => (
               <TouchableOpacity
                 key={tab.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activeFilter === tab.key }}
+                accessibilityLabel={tab.label === "Meal Prep" ? "Meal Prep recipes" : tab.label}
                 style={[styles.tabPill, activeFilter === tab.key && styles.tabPillActive]}
                 onPress={() => setActiveFilter(tab.key)}
                 activeOpacity={0.85}
