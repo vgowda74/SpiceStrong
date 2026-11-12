@@ -5,6 +5,16 @@
 The new cloud commands use EAS for signed builds and Fastlane for production
 submission. Existing local Android commands below are still available.
 
+Before a release, regenerate the current screenshots if the UI changed:
+`npm install --prefix _internal/store-renderer` then
+`node scripts/generate-store-screenshots.cjs` (Node 22 and installed Chrome).
+The renderer uses the actual app components, local built-in recipe fixtures,
+and native API stubs through React Native Web; these are code-rendered UI
+previews, not screenshots captured from devices. The manifest records hashes,
+device sizes and this provenance. Production lanes validate RGB PNG dimensions
+and hashes, then upload six screenshots each for two iPhone sizes, iPad and
+Android phone. Commit the generated assets when using GitHub Actions.
+
 1. Install Node 22, Ruby 3.3 with Bundler, then run `npm ci` and `bundle install`.
 2. Copy `fastlane/.env.example` to the ignored `fastlane/.env`. Set `EXPO_TOKEN`,
    `GOOGLE_PLAY_SERVICE_ACCOUNT`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_FILE`,
@@ -16,7 +26,11 @@ submission. Existing local Android commands below are still available.
    app API secrets must exist in the EAS production environment. Builds run
    noninteractively and fail if signing or app configuration requires setup.
 4. Give the Google service account production release access to SpiceStrong in
-   Play Console. Use an App Store Connect team API key with App Manager access
+   Play Console. Follow Expo's full app-permission set: View app information,
+   Edit and delete draft apps, Release to production, Release apps to testing
+   tracks, Manage testing tracks and edit tester lists, and Manage store
+   presence (required for screenshots). Admin and financial access are not needed.
+   Use an App Store Connect team API key with App Manager access
    to SpiceStrong. A SpiceChef Google key is usable only if separately granted
    SpiceStrong access; Apple keys also need access to this app/team.
 5. Complete both store listings, existing screenshots, privacy/age-rating and
@@ -52,6 +66,26 @@ the same build ID and skip_upload:true after processing completes. Do not run
 concurrent local releases. Update app.json's version for each new store version;
 EAS increments build numbers automatically.
 
+Android uploads preserve their Google edit ID in `output/google-production-edit.json`
+until commit succeeds. If a commit fails because store permissions need updating,
+fix them first, then run `bundle exec fastlane android commit_pending` to finish
+that transaction without uploading the AAB/screenshots again. Google edits expire;
+the pending file is local operational state and must be retained for retries.
+
+New iOS extensions need App Groups enabled and the existing shared group linked
+in Apple Developer → Identifiers before generating their provisioning profiles.
+API-key-only EAS sessions cannot link those App Groups; a developer-portal login
+may be needed once. Do not queue another paid build until its profile includes
+`group.group.com.spicestrong.app`.
+
+The initial production attempt built Android 1.0.11 (61), but Google rejected
+the final edit commit for missing caller permissions. Nothing from that attempt
+was submitted for review. iOS build 97 failed because the new ShareExtension
+profile lacked its App Group entitlement. The 1.0.11 Apple draft and all 18
+iPhone/iPad screenshots are uploaded and fully processed. Resolve those account
+configuration steps before retrying either store; preserve the working Android
+build ID instead of paying for another build.
+
 For a hosted release, commit/push the configuration, then use GitHub Actions →
 Mobile production release → Run workflow. It runs manually, never on push.
 Configure the production environment with these GitHub secrets:
@@ -60,9 +94,12 @@ Configure the production environment with these GitHub secrets:
 Select both/ios/android and enter the iOS release notes. The macOS runner builds
 via EAS and submits automatically. No local Mac is required for that workflow.
 
-Only source contents were reviewed during setup, per AGENTS.md. These lanes
-have not been executed, built, authenticated against stores, or submitted.
-Credential access and end-to-end release success remain unverified.
+Credential read access was verified for Apple, Google Play and Expo. The Android
+default EAS upload certificate now matches Play Console. Apple App Store signing
+profiles were refreshed for the main app, Widgets and ShareExtension. Actual
+release status is tracked separately; starting a build is not proof of store
+submission or approval. `node scripts/production-release-status.cjs` reads the
+current draft/screenshots and saved EAS build IDs without submitting anything.
 
 References: [EAS CLI](https://docs.expo.dev/eas/cli/),
 [EAS submission configuration](https://docs.expo.dev/eas/json/),

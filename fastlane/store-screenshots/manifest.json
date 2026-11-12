@@ -1,0 +1,222 @@
+{
+  "source": "Current SpiceStrong React Native components rendered with React Native Web",
+  "sample_data": true,
+  "files": [
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/01-protein-classic.png",
+      "device": "iphone",
+      "screen": "protein",
+      "theme": "classic",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "6840f2ad0fa2f978a6ed1a31a1b86a2c352299bf75f4c617df7ad2ee84fd8f37"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/02-protein-blue.png",
+      "device": "iphone",
+      "screen": "protein",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "7778cfe6030a926bcef5bc7b57f9b0cbe64d5cbbba3cc946e7af307b8ae08013"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/03-recipe-classic.png",
+      "device": "iphone",
+      "screen": "recipe",
+      "theme": "classic",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "77cc858ab16253d7f47b43f0d1e3f58f15917e6a1e2e22e3f9ea8abaed836ac1"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/04-recipe-blue.png",
+      "device": "iphone",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "03e46d8a41ac24354b1b8376b29929236d976cd7326f2fefe57b8b1227946d2a"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/05-cooking.png",
+      "device": "iphone",
+      "screen": "cook",
+      "theme": "classic",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "31ce370237e0d2614055027ad5dc33f3768301b4d18c6afe3b44e61954bd5b7a"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/06-appearance.png",
+      "device": "iphone",
+      "screen": "themes",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "dc8bd5ac06948f69f4b0b094719fd2a9fd9bffdb0aa2c3788914f19c62666780"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/01-protein-classic.png",
+      "device": "ipad",
+      "screen": "protein",
+      "theme": "classic",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "a7f9b7fe401f925626df30ee6860aa2f6327aaf21d1f7b9272dd812d7f07db2a"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/02-protein-blue.png",
+      "device": "ipad",
+      "screen": "protein",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "f29b38407e2b0a670a6cc7e40d0722da9bc20bdc3c0500362e0051964c5104cf"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/03-recipe-classic.png",
+      "device": "ipad",
+      "screen": "recipe",
+      "theme": "classic",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "2c20cb0e14e7831313f4c497d94aaee172b7ad8c2cc111db5d55d987c1a3ab97"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/04-recipe-blue.png",
+      "device": "ipad",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "730a7b8446e4046c953060f8a6a1611ce733b977e6b00c56f6f62957262ecf49"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/05-cooking.png",
+      "device": "ipad",
+      "screen": "cook",
+      "theme": "classic",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "3ec4637fbbfe24ee401fd3514417d69b3d0898fbf80ad94cf9f8542f3a2a43bf"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/06-appearance.png",
+      "device": "ipad",
+      "screen": "themes",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "12a4474cb3f6d57d38ca800ad9cdc7271666501f1094b956887608160ed83cb0"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/01-protein-classic.png",
+      "device": "android",
+      "screen": "protein",
+      "theme": "classic",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "d72d38fd40ded2196087db811cefdd9b00751e38069de25ff07c6edcd5f4920a"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/02-protein-blue.png",
+      "device": "android",
+      "screen": "protein",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "f7aa66aeb3cdcc26ec42aed415905ba0a9f217ba7195d2ceac741bc9fe20ee8b"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/03-recipe-classic.png",
+      "device": "android",
+      "screen": "recipe",
+      "theme": "classic",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "0003b5c0b067e5547694ac52114fe88a1c7364686c54d164df10c9d236ad90a0"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/04-recipe-blue.png",
+      "device": "android",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "fba4306aac7aa381eb0d1afbb4f408161142673979d09626abf358f1d07c30cb"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/05-cooking.png",
+      "device": "android",
+      "screen": "cook",
+      "theme": "classic",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "b6ea051d9d7221df18d8c07fee0f61df6c7d582da0cc25356956a64764c17bb7"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/06-appearance.png",
+      "device": "android",
+      "screen": "themes",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "a69ebef550dd54df220c03a0947a73cd4ed1875b075a8d6f0ef4127234ee1677"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/01-protein-classic.png",
+      "device": "iphone-medium",
+      "screen": "protein",
+      "theme": "classic",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "f7333e70daec77cbb2ab85b08c55d0ea5bcdf57135b1c87976c3b95c05e5b4ee"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/02-protein-blue.png",
+      "device": "iphone-medium",
+      "screen": "protein",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "90b6225cdec4bd2c902b5f2c991dac61509be0d99772f6eb68fe8826bfed1714"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/03-recipe-classic.png",
+      "device": "iphone-medium",
+      "screen": "recipe",
+      "theme": "classic",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "e3cdf97b3b308624cca7410ffc0c93074103e74e72464db8ae2ab3ebce499f7a"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/04-recipe-blue.png",
+      "device": "iphone-medium",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "a5ae7b0044d607e0d5d58858414034c93463b75c8e892836696982a952b8e93e"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/05-cooking.png",
+      "device": "iphone-medium",
+      "screen": "cook",
+      "theme": "classic",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "de93008fff48497d81bb6169c3c28d320cffd1a2a6daa6b57430efb3ee547507"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/06-appearance.png",
+      "device": "iphone-medium",
+      "screen": "themes",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "f92a0e46f142b830dbf8ac2ec81cb4445d3f96ecebd25f49c1aa1a37bf8153d8"
+    }
+  ]
+}

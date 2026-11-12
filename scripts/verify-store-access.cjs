@@ -28,6 +28,11 @@ async function apple() {
   const selected = apps.data[0];
   const builds = await request(`https://api.appstoreconnect.apple.com/v1/builds?filter[app]=${selected.id}&limit=5&sort=-uploadedDate`, { headers });
   console.log(`Apple: SpiceStrong accessible; app ID ${selected.id}; ${builds.data.length} recent builds readable.`);
+  if (process.argv.includes('--details')) {
+    const versions = await request(`https://api.appstoreconnect.apple.com/v1/apps/${selected.id}/appStoreVersions?filter[platform]=IOS&limit=5`, { headers });
+    console.log(JSON.stringify({ appleVersions: versions.data.map(v => ({ id: v.id, ...v.attributes })) }));
+    console.log(JSON.stringify({ recentBuilds: builds.data.map(b => ({ id: b.id, version: b.attributes.version, processingState: b.attributes.processingState })) }));
+  }
 }
 async function google() {
   const key = JSON.parse(fs.readFileSync(env.GOOGLE_PLAY_SERVICE_ACCOUNT, 'utf8'));
@@ -43,6 +48,7 @@ async function google() {
     headers: { Authorization: `Bearer ${auth.access_token}` },
   });
   console.log(`Google Play: SpiceStrong production track readable; ${(releases.releases || []).length} release summaries.`);
+  if (process.argv.includes('--details')) console.log(JSON.stringify({ googleReleases: releases.releases }));
 }
 async function expo() {
   const result = await request('https://api.expo.dev/graphql', {
@@ -52,7 +58,8 @@ async function expo() {
   if (result.errors || result.data?.app?.byId?.id !== app.extra.eas.projectId) throw new Error('Token cannot read the SpiceStrong project');
   console.log('Expo: token can access the SpiceStrong project.');
 }
-(async () => {
+module.exports = { jwt, request };
+if (require.main === module) (async () => {
   for (const [name, check] of [['Apple', apple], ['Google Play', google], ['Expo', expo]]) {
     try { await check(); } catch (error) { console.error(`${name}: verification failed (${error.message}).`); process.exitCode = 1; }
   }

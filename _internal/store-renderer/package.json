@@ -1,0 +1,5 @@
+{
+  "name": "spicestrong-store-renderer",
+  "private": true,
+  "devDependencies": { "vite": "8.2.2", "playwright": "1.64.1" }
+}

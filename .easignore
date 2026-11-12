@@ -27,3 +27,7 @@ fastlane/
 google-service-account.json
 *-service-account.json
 service-account*.json
+_internal/
+output/
+.eas-archive-inspect/
+.expo-tmp/

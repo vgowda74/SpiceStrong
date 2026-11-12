@@ -1,0 +1,14 @@
+import React from 'react';import {createRoot} from 'react-dom/client';
+import Theme from '../../app/screens/ThemeScreen';
+import Protein from '../../app/screens/ProteinSelectionScreen';
+import Overview from '../../app/screens/RecipeOverviewScreen';
+import Cook from '../../app/screens/CookingModeScreen';
+import {AppThemeProvider} from '../../src/theme/AppTheme';
+import './style.css';
+import iconFont from '../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf?url';
+const iconStyle=document.createElement('style');iconStyle.textContent=`@font-face{font-family:Ionicons;src:url('${iconFont}')}`;document.head.append(iconStyle);
+const query=new URLSearchParams(location.search),screen=query.get('screen')||'protein',blue=query.get('theme')==='performance';
+document.documentElement.style.background=blue?'#fff':'#0D0B09';
+const screens:any={themes:<Theme/>,protein:<Protein/>,recipe:<Overview/>,cook:<Cook/>};
+createRoot(document.getElementById('root')!).render(<AppThemeProvider><div className={'status '+(blue?'blue':'')}><b>9:41</b><span>▮▮▮　◔　▰</span></div><div className="screen">{screens[screen]}</div><div className={'home '+(blue?'blue':'')}><i/></div></AppThemeProvider>);
+(window as any).previewReady=true;

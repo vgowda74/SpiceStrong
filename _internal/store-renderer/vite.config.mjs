@@ -1,0 +1,24 @@
+import path from 'node:path';import fs from 'node:fs';import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(here,'../..');
+const modules=path.join(root,'node_modules');
+export default {root:here,server:{host:'127.0.0.1',port:5193,strictPort:true,fs:{allow:[root]}},
+resolve:{alias:[{find:'@',replacement:root},{find:/^react-native$/,replacement:path.join(modules,'react-native-web')},{find:/^react-dom(.*)$/,replacement:path.join(modules,'react-dom$1')},{find:/^react(\/.*)?$/,replacement:path.join(root,'node_modules/react$1')}]},
+plugins:[{name:'mobile-source-renderer',enforce:'pre',
+resolveId(id,importer){
+if(id.startsWith('\0service:'))return id;
+if(id==='@react-native-async-storage/async-storage')return path.join(here,'storage.ts');
+if(id.startsWith('@expo/vector-icons'))return path.join(here,'icons.tsx');
+if(id==='expo-router'||id==='expo-image'||id==='expo-linear-gradient'||id==='react-native-safe-area-context'||id==='react-native-view-shot'||id.startsWith('expo-')||/\/AuthProvider$/.test(id))return path.join(here,'native.tsx');
+if((id.includes('/services/')||id.startsWith('../../services/')||id.startsWith('../services/'))&&importer){const absolute=id.startsWith('@/')?path.join(root,id.slice(2)):path.resolve(path.dirname(importer),id);return '\0service:'+absolute;}
+},
+load(id){if(!id.startsWith('\0service:'))return;let file=id.slice(9);if(!path.extname(file))file+='.ts';const source=fs.existsSync(file)?fs.readFileSync(file,'utf8'):'';const names=new Set([...source.matchAll(/export\s+(?:async\s+)?(?:function|const|class)\s+(\w+)/g)].map(m=>m[1]));
+let code='';for(const name of names){if(name==='supabase')code+=`export const supabase={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};`;
+else if(name==='fetchRecipeById'||name==='fetchRecipesByProtein')code+=`export const ${name}=async()=>{throw Error('Offline screenshot fixture')};`;
+else if(name==='getRecipeImageUrls')code+=`export const ${name}=async()=>({heroUrl:null,stepUrls:{}});`;
+else if(name==='isAdmin'||name==='isAdminDeviceId'||name==='needsRecipeNutrition')code+=`export const ${name}=()=>false;`;
+else if(name==='getDietaryRestrictions')code+=`export const ${name}=async()=>[];`;
+else if(name==='getCuratedRecipeCount')code+=`export const ${name}=async()=>225;`;
+else code+=`export const ${name}=async()=>null;`;}
+return code+'export default {};';},
+transform(code,id){if(!id.replaceAll('\\','/').startsWith(root.replaceAll('\\','/'))||id.includes('node_modules')||! /\.[tj]sx?$/.test(id))return;let imports='',n=0;code=code.replace(/require\(['"]([^'"]+\.(?:png|jpg|jpeg|webp|ttf|mp4))['"]\)/g,(_,asset)=>{const key='previewAsset'+n++;imports+=`import ${key} from '${asset}';\n`;return `{uri:${key}}`});return imports?{code:imports+code,map:null}:null;}
+}]};

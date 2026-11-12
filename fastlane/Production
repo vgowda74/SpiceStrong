@@ -1,6 +1,7 @@
 require "open3"
 require "open-uri"
 require "tmpdir"
+require "fileutils"
 
 # Keep cloud releases separate from the existing local Android Gradle lanes.
 def production_environment
@@ -24,6 +25,9 @@ def production_build(platform, existing_id = nil)
     JSON.parse(eas_command("build:view", existing_id, "--json"))
   end
   build = data.is_a?(Array) ? data.fetch(0) : data
+  app = JSON.parse(File.read(File.join(PROJECT_ROOT, "app.json"))).fetch("expo")
+  project = build["project"] || build.fetch("app")
+  UI.user_error!("Build belongs to a different EAS project.") unless project.fetch("id") == app.fetch("extra").fetch("eas").fetch("projectId")
   unless build["status"] == "FINISHED" && build["platform"].to_s.downcase == platform && build["buildProfile"] == "production"
     UI.user_error!("Expected a finished production #{platform} build.")
   end
@@ -39,14 +43,59 @@ def production_apple_key
   )
 end
 
+def prepare_release_screenshots
+  require "digest"
+  manifest_path = File.join(PROJECT_ROOT, "fastlane/store-screenshots/manifest.json")
+  UI.user_error!("Generate current store screenshots first.") unless File.file?(manifest_path)
+  entries = JSON.parse(File.read(manifest_path)).fetch("files")
+  %w[iphone iphone-medium ipad android].each do |device|
+    group = entries.select { |entry| entry.fetch("device") == device }
+    UI.user_error!("Missing #{device} screenshot set.") unless group.length.between?(3, 10)
+  end
+  entries.each do |entry|
+    source = File.expand_path(entry.fetch("file"), PROJECT_ROOT)
+    UI.user_error!("Invalid screenshot path.") unless source.start_with?(File.join(PROJECT_ROOT, "fastlane/store-screenshots") + File::SEPARATOR)
+    UI.user_error!("Screenshot changed since rendering.") unless File.file?(source) && Digest::SHA256.file(source).hexdigest == entry.fetch("sha256")
+    sizes = { "iphone" => [1290, 2796], "iphone-medium" => [1206, 2622], "ipad" => [2048, 2732], "android" => [1080, 2400] }
+    header = File.binread(source, 26)
+    UI.user_error!("Screenshot has an invalid size or transparency.") unless header.byteslice(0, 8) == "\x89PNG\r\n\x1A\n".b && header.byteslice(16, 8).unpack("NN") == sizes.fetch(entry.fetch("device")) && header.getbyte(25) == 2
+    destination = if entry.fetch("device") == "android"
+      File.join(PROJECT_ROOT, "fastlane/android-metadata/en-US/images/phoneScreenshots", File.basename(source))
+    else
+      File.join(PROJECT_ROOT, "fastlane/apple-screenshots/en-US", entry.fetch("device") + "-" + File.basename(source))
+    end
+    FileUtils.mkdir_p(File.dirname(destination))
+    FileUtils.cp(source, destination)
+  end
+end
+
 platform :android do
   desc "Build with EAS and submit a new AAB to production; optional build_id resumes"
   lane :production do |options|
     production_environment
+    prepare_release_screenshots
     key = release_file("GOOGLE_PLAY_SERVICE_ACCOUNT")
     credentials = JSON.parse(File.read(key))
     UI.user_error!("Use a Google Play service-account JSON key.") unless credentials["type"] == "service_account" && credentials["private_key"] && credentials["client_email"]
     build = production_build("android", options[:build_id])
+    # Preserve the transaction ID if Google accepts uploads but rejects commit.
+    # A permission fix can then be followed by commit_pending without re-uploading.
+    require "supply/client"
+    pending_path = File.join(PROJECT_ROOT, "output/google-production-edit.json")
+    FileUtils.mkdir_p(File.dirname(pending_path))
+    build_id = build.fetch("id")
+    Supply::Client.prepend(Module.new do
+      define_method(:begin_edit) do |package_name: nil|
+        result = super(package_name: package_name)
+        File.write(pending_path, JSON.pretty_generate({ package_name: package_name, edit_id: current_edit.id, build_id: build_id, version_code: Supply.config[:version_code], track: "production" }))
+        result
+      end
+      define_method(:commit_current_edit!) do
+        result = super()
+        File.delete(pending_path) if File.file?(pending_path)
+        result
+      end
+    end)
     Dir.mktmpdir("spicestrong-release") do |directory|
       aab = File.join(directory, "app.aab")
       URI.open(build.fetch("artifacts").fetch("buildUrl")) do |source|
@@ -57,16 +106,58 @@ platform :android do
         track: "production", release_status: "completed",
         changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false,
         skip_upload_metadata: true, skip_upload_images: true,
-        skip_upload_screenshots: true, skip_upload_changelogs: true
+        metadata_path: File.join(PROJECT_ROOT, "fastlane/android-metadata"),
+        skip_upload_screenshots: false, skip_upload_changelogs: false,
+        version_code: build.fetch("appBuildVersion").to_i
       )
     end
+  end
+
+  desc "Commit a preserved production edit after fixing Google permissions; no duplicate uploads"
+  lane :commit_pending do
+    production_environment
+    require "supply"
+    require "supply/options"
+    require "supply/client"
+    pending_path = File.join(PROJECT_ROOT, "output/google-production-edit.json")
+    UI.user_error!("No preserved production edit is available.") unless File.file?(pending_path)
+    pending = JSON.parse(File.read(pending_path))
+    UI.user_error!("Unexpected pending app or track.") unless pending.fetch("package_name") == "com.spicestrong.app" && pending.fetch("track") == "production"
+    Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, {
+      package_name: pending.fetch("package_name"), json_key: release_file("GOOGLE_PLAY_SERVICE_ACCOUNT"),
+      changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false
+    })
+    client = Supply::Client.make_from_config
+    client.current_package_name = pending.fetch("package_name")
+    client.current_edit = client.client.get_edit(pending.fetch("package_name"), pending.fetch("edit_id"))
+    client.validate_current_edit!
+    client.commit_current_edit!
+    File.delete(pending_path)
+    UI.success("Production edit committed and sent for review.")
   end
 end
 
 platform :ios do
+  desc "Upload reviewed iPhone/iPad screenshot sets and release notes without submitting"
+  lane :store_assets do
+    production_environment
+    prepare_release_screenshots
+    upload_to_app_store(
+      api_key: production_apple_key, app_identifier: "com.spicestrong.app",
+      app_version: JSON.parse(File.read(File.join(PROJECT_ROOT, "app.json"))).fetch("expo").fetch("version"),
+      skip_binary_upload: true, skip_screenshots: false, skip_metadata: false,
+      screenshots_path: File.join(PROJECT_ROOT, "fastlane/apple-screenshots"), overwrite_screenshots: true,
+      metadata_path: File.join(PROJECT_ROOT, "fastlane/metadata"),
+      release_notes: { "en-US" => required_release_env("IOS_RELEASE_NOTES") },
+      submit_for_review: false, automatic_release: true, force: true,
+      run_precheck_before_submit: false
+    )
+  end
+
   desc "Build, upload, submit for Apple review and release after approval"
   lane :production do |options|
     production_environment
+    prepare_release_screenshots
     key = production_apple_key
     notes = required_release_env("IOS_RELEASE_NOTES")
     build = production_build("ios", options[:build_id])
@@ -77,7 +168,8 @@ platform :ios do
     upload_to_app_store(
       api_key: key, app_identifier: "com.spicestrong.app",
       app_version: version, build_number: number,
-      skip_binary_upload: true, skip_screenshots: true, skip_metadata: false,
+      skip_binary_upload: true, skip_screenshots: options[:skip_assets].to_s == "true", skip_metadata: false,
+      screenshots_path: File.join(PROJECT_ROOT, "fastlane/apple-screenshots"), overwrite_screenshots: true,
       metadata_path: File.join(PROJECT_ROOT, "fastlane/metadata"),
       release_notes: { "en-US" => notes },
       submit_for_review: true, automatic_release: true, force: true,
