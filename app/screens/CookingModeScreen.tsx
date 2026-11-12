@@ -1,3 +1,4 @@
+import { supabase } from '@/services/supabase';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,6 +39,7 @@ import { getRecipeStepImage, getRecipeCardImage } from '../../src/data/recipeIma
 import { getIngredientImage } from '../../src/data/ingredientImages';
 import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
 import { getRecipeImageUrls } from '../../services/recipeService';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { isAdmin } from '../../services/adminService';
 import { fixRecipeStepAsAdmin, type AdminRecipeFixMode } from '../../services/adminRecipeFixService';
 import { trackEvent } from '../../services/analyticsService';
@@ -221,6 +223,7 @@ export default function CookingModeScreen() {
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [ingredientsModalVisible, setIngredientsModalVisible] = useState(false);
+  const auth = useAuth();
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [adminFixVisible, setAdminFixVisible] = useState(false);
   const [adminFixIssue, setAdminFixIssue] = useState('');
@@ -340,8 +343,14 @@ export default function CookingModeScreen() {
   }, [recipeId]);
 
   useEffect(() => {
-    isAdmin().then(setIsAdminUser).catch(() => setIsAdminUser(false));
-  }, []);
+    let active = true;
+    setIsAdminUser(false);
+    setAdminFixVisible(false);
+    Promise.all([isAdmin(), supabase.from('recipes').select('source, is_published').eq('id', recipeId ?? '').maybeSingle()])
+      .then(([admin, result]) => { if (active) setIsAdminUser(admin && !result.error && (result.data?.source === 'curated' || result.data?.is_published === true)); })
+      .catch(() => { if (active) setIsAdminUser(false); });
+    return () => { active = false; };
+  }, [auth.session?.user.id, recipeId]);
 
   useEffect(() => {
     if (!recipeId || !done) return;
@@ -607,11 +616,11 @@ export default function CookingModeScreen() {
     });
   };
 
-  const openAdminFix = () => {
+  const openAdminFix = (mode: AdminRecipeFixMode = 'both') => {
     if (!isAdminUser || !recipe || !step) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setAdminFixIssue('');
-    setAdminFixMode('both');
+    setAdminFixMode(mode);
     setAdminFixVisible(true);
   };
 
@@ -1031,7 +1040,8 @@ export default function CookingModeScreen() {
       >
         {/* Step label & title */}
         <Pressable
-          onLongPress={isAdminUser ? openAdminFix : undefined}
+          onPress={isAdminUser ? () => openAdminFix('instructions') : undefined}
+          onLongPress={isAdminUser ? () => openAdminFix('instructions') : undefined}
           delayLongPress={450}
         >
           <Text style={styles.stepLabel}>STEP {stepNum} of {totalSteps}</Text>
@@ -1040,7 +1050,7 @@ export default function CookingModeScreen() {
           {/* Step description */}
           <Text style={styles.stepDescription}>{step.description}</Text>
           {isAdminUser ? (
-            <Text style={styles.adminFixHint}>Admin: long press step or image to correct</Text>
+            <Text style={styles.adminFixHint}>Super admin: tap instructions, ingredients or image to correct</Text>
           ) : null}
         </Pressable>
 
@@ -1048,8 +1058,10 @@ export default function CookingModeScreen() {
         {stepIngredients.length > 0 && (
           <TouchableOpacity
             style={styles.ingredientsToggle}
+            onLongPress={isAdminUser ? () => { setIngredientsModalVisible(false); openAdminFix('ingredients'); } : undefined}
+            delayLongPress={450}
             activeOpacity={0.7}
-            onPress={() => setIngredientsModalVisible(true)}
+            onPress={() => isAdminUser ? openAdminFix('ingredients') : setIngredientsModalVisible(true)}
           >
             <Text style={styles.ingredientsToggleIcon}>🧺</Text>
             <Text style={styles.ingredientsToggleText}>Ingredients for this step</Text>
@@ -1115,10 +1127,10 @@ export default function CookingModeScreen() {
             />
             <View style={styles.adminFixContent}>
               <View style={styles.ingredientModalHandle} />
-              <Text style={styles.adminFixTitle}>Correct step {stepNum}</Text>
+              <Text style={styles.adminFixTitle}>What’s wrong with this {adminFixMode === 'image' ? 'image' : adminFixMode === 'ingredients' ? 'ingredient list' : 'step'}?</Text>
               <Text style={styles.adminFixSubtitle}>{step.title}</Text>
               <View style={styles.adminFixModes}>
-                {(['instructions', 'image', 'both'] as AdminRecipeFixMode[]).map((mode) => (
+                {(['instructions', 'ingredients', 'image', 'both'] as AdminRecipeFixMode[]).map((mode) => (
                   <TouchableOpacity
                     key={mode}
                     style={[styles.adminFixModeButton, adminFixMode === mode && styles.adminFixModeButtonActive]}
@@ -1127,7 +1139,7 @@ export default function CookingModeScreen() {
                     activeOpacity={0.8}
                   >
                     <Text style={[styles.adminFixModeText, adminFixMode === mode && styles.adminFixModeTextActive]}>
-                      {mode === 'instructions' ? 'Instructions' : mode === 'image' ? 'Image' : 'Both'}
+                      {mode === 'instructions' ? 'Instructions' : mode === 'ingredients' ? 'Ingredients' : mode === 'image' ? 'Image' : 'All'}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -1136,7 +1148,8 @@ export default function CookingModeScreen() {
                 style={styles.adminFixInput}
                 value={adminFixIssue}
                 onChangeText={setAdminFixIssue}
-                placeholder="What is incorrect on this step?"
+                maxLength={3000}
+                placeholder="Describe what should change…"
                 placeholderTextColor={themeColor("rgba(255,255,255,0.35)")}
                 multiline
                 editable={!adminFixSubmitting}
@@ -1170,7 +1183,8 @@ export default function CookingModeScreen() {
             AI recipes: AI-generated → Supabase Storage → emoji */}
         <Pressable
           style={styles.imageAreaWrapper}
-          onLongPress={isAdminUser ? openAdminFix : undefined}
+          onPress={isAdminUser ? () => openAdminFix('image') : undefined}
+          onLongPress={isAdminUser ? () => openAdminFix('image') : undefined}
           delayLongPress={450}
         >
           {recipe.id.startsWith('spicestrong-') ? (

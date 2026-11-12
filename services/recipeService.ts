@@ -38,8 +38,8 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import { invokeAnthropicMessages } from './anthropicService';
 
 // ─── Cache Constants ───
-const CACHE_KEY_PREFIX = 'spicestrong_recipe_cache_';
-const CACHE_META_PREFIX = 'spicestrong_recipe_cache_meta_';
+const CACHE_KEY_PREFIX = 'spicestrong_recipe_cache_v2_';
+const CACHE_META_PREFIX = 'spicestrong_recipe_cache_meta_v2_';
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const PENDING_SYNC_KEY = 'spicestrong_pending_sync';
 const IMAGE_CACHE_KEY_PREFIX = 'spicestrong_recipe_img_urls_';
@@ -441,7 +441,6 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           if (!isAvailable) return null;
 
           const deviceId = await getDeviceId();
-          const admin = await isAdmin();
           let query = supabase
             .from('recipes')
             .select('*, recipe_images(*)')
@@ -449,11 +448,8 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
             .order('created_at', { ascending: true }).order('id', { ascending: true });
           if (!discoverAll) query = query.eq('protein_id', proteinId);
 
-          if (!admin) {
-            // Regular devices fetch public recipes plus their own private AI/user recipes.
-            // Some older curated rows were published before `source` was consistently backfilled.
-            query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
-          }
+          // Admin correction access does not expose other users' private recipes.
+          query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
 
           // Read every page so discovery is not truncated by Supabase's row cap.
           const data: SupabaseRecipeRow[] = [];
@@ -781,18 +777,14 @@ export async function refreshRecipeCache(): Promise<void> {
     if (!isAvailable) return;
 
     const deviceId = await getDeviceId();
-    const admin = await isAdmin();
     let query = supabase
       .from('recipes')
       .select('*, recipe_images(*)')
       .eq('is_active', true)
       .order('created_at', { ascending: true });
 
-    if (!admin) {
-      // Regular devices fetch public recipes plus their own private AI/user recipes.
-      // Some older curated rows were published before `source` was consistently backfilled.
-      query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
-    }
+    // Show shared recipes and this device's own private recipes, including for the admin.
+    query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
 
     const { data, error } = await query;
 
@@ -1065,11 +1057,13 @@ async function adminRecipePatch(recipeId: string, payload: Record<string, unknow
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('Supabase is not configured');
 
   const deviceId = await getAdminDeviceId();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Sign in with the super-admin account.');
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/spicestrong_admin_update_recipe`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      Authorization: `Bearer ${session.access_token}`,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
     },
@@ -1083,7 +1077,7 @@ async function adminRecipePatch(recipeId: string, payload: Record<string, unknow
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     if (res.status === 404 || body.includes('spicestrong_admin_update_recipe')) {
-      throw new Error('Admin database function is missing. Run supabase/admin-device-policies.sql in Supabase SQL Editor.');
+      throw new Error('Admin database function is missing. Apply supabase/super-admin-corrections.sql in Supabase SQL Editor.');
     }
     throw new Error(body || `Supabase admin update failed (${res.status})`);
   }
@@ -1123,11 +1117,13 @@ async function adminUpsertRecipeImage(
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('Supabase is not configured');
 
   const deviceId = await getAdminDeviceId();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Sign in with the super-admin account.');
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/spicestrong_admin_upsert_recipe_image`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      Authorization: `Bearer ${session.access_token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -1142,7 +1138,7 @@ async function adminUpsertRecipeImage(
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     if (res.status === 404 || body.includes('spicestrong_admin_upsert_recipe_image')) {
-      throw new Error('Admin image database function is missing. Run supabase/admin-device-policies.sql in Supabase SQL Editor.');
+      throw new Error('Admin image database function is missing. Apply supabase/super-admin-corrections.sql in Supabase SQL Editor.');
     }
     throw new Error(body || `Supabase admin image update failed (${res.status})`);
   }
