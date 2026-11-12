@@ -11,6 +11,14 @@ export interface RecipeImageSet {
 }
 
 const RECIPE_IMAGES: Record<string, RecipeImageSet> = {
+  'spicestrong-meal-prep-lemon-chicken': {
+    card: require('../../assets/images/recipes/meal-prep/chicken-five-containers.png'),
+    steps: { 5: require('../../assets/images/recipes/meal-prep/chicken-five-containers.png') },
+  },
+  'spicestrong-meal-prep-overnight-oats': {
+    card: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'),
+    steps: { 3: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'), 6: require('../../assets/images/recipes/meal-prep/oats-five-jars.png') },
+  },
   'spicestrong-pepper-chicken': {
     card: require('../../assets/images/recipes/spicestrong-pepper-chicken/card.jpg'),
     steps: {

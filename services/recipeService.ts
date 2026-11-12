@@ -225,6 +225,7 @@ function mapSupabaseRowToRecipe(row: SupabaseRecipeRow): SavedRecipe & Partial<B
     mealType,
     ingredients: normalizeIngredients(row.ingredients),
     servingBasis: (row.ingredients as any)?._servingBasis,
+    mealPrep: (row.ingredients as any)?._mealPrep,
     nutritionCalculation: (row.ingredients as any)?._nutritionCalculation,
     manualNutritionPerServing: (row.ingredients as any)?._manualNutritionPerServing,
     steps: normalizeSteps(row.steps),
@@ -429,9 +430,9 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
     immediate = [...builtIn, ...localOnly].filter(notDeleted);
   }
 
-  if (discoverAll) {
+  {
     const ids = new Set(immediate.map(recipe => recipe.id));
-    immediate = [...immediate, ...builtIn.filter(recipe => !ids.has(recipe.id))].filter(notDeleted);
+    immediate = [...immediate, ...builtIn.filter(recipe => (discoverAll || !!recipe.mealPrep) && !ids.has(recipe.id))].filter(notDeleted);
   }
   immediate = filterRecipesForPreference(immediate, dietPreference);
   // 2. Always revalidate in background (true stale-while-revalidate)
@@ -499,7 +500,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           } catch { freshDeletedIds = new Set(); }
 
           const mergedIds = new Set([...patchedSupabase, ...localOnlyAI].map(recipe => recipe.id));
-          const missingBuiltIns = discoverAll ? builtIn.filter(recipe => !mergedIds.has(recipe.id)) : [];
+          const missingBuiltIns = builtIn.filter(recipe => (discoverAll || !!recipe.mealPrep) && !mergedIds.has(recipe.id));
           const merged = [...patchedSupabase, ...localOnlyAI, ...missingBuiltIns].filter(r => !freshDeletedIds.has(r.id));
 
           // Update cache
@@ -655,7 +656,7 @@ async function syncRecipeToSupabase(
   if (!overrideDuplicate) {
     try {
       fingerprint = await generateRecipeFingerprint({
-        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
+        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _mealPrep: recipe.mealPrep, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
         steps: recipe.steps,
       });
     } catch (err) {
@@ -674,7 +675,7 @@ async function syncRecipeToSupabase(
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _mealPrep: recipe.mealPrep, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
     steps: recipe.steps,
     source: clientSafeSource,
     is_active: true,
@@ -1178,7 +1179,7 @@ export async function adminPublishRecipe(recipe: SavedRecipe): Promise<void> {
     description: recipe.description ?? null,
     chef_tip: recipe.chefTip || null,
     meal_type: recipe.mealType ?? null,
-    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
+    ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _mealPrep: recipe.mealPrep, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
     steps: recipe.steps,
     ai_nutrition: recipe.aiNutrition ?? null,
   };

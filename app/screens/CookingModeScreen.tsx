@@ -217,7 +217,6 @@ export default function CookingModeScreen() {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { recipeId, quantityTier: tierParam, servings: servingsParam } = useLocalSearchParams<{ recipeId: string; quantityTier?: string; servings?: string }>();
-  const selectedServings = servingsFromParams(servingsParam, tierParam);
 
   // AI-generated step images (loaded from AsyncStorage)
   const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
@@ -225,6 +224,7 @@ export default function CookingModeScreen() {
   // Supabase step images (keyed by step index -> local cached URI)
   const [supabaseStepImages, setSupabaseStepImages] = useState<Record<string, string>>({});
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const selectedServings = recipe?.mealPrep ? 5 : servingsFromParams(servingsParam, tierParam);
   const [currentStep, setCurrentStep] = useState(0);
   const [ingredientsModalVisible, setIngredientsModalVisible] = useState(false);
   const auth = useAuth();
@@ -762,7 +762,7 @@ export default function CookingModeScreen() {
               </View>
               <Text style={styles.nutritionBoxArrow}>{showNutritionDetails ? '▲' : '▼'}</Text>
             </View>
-            <Text style={styles.nutritionBoxHint}>Per serving · Prepared {servingLabel(selectedServings)} • {showNutritionDetails ? 'tap to collapse' : 'tap for full nutrition'}</Text>
+            <Text style={styles.nutritionBoxHint}>{recipe.mealPrep ? "Per container (estimate)" : "Per serving"} · Prepared {servingLabel(selectedServings)} • {showNutritionDetails ? 'tap to collapse' : 'tap for full nutrition'}</Text>
 
             {showNutritionDetails && (
               <View style={styles.nutritionDetailsGrid}>
@@ -1200,7 +1200,7 @@ export default function CookingModeScreen() {
               <Image
                 source={getRecipeStepImage(recipe.id, currentStep)!}
                 style={styles.stepImage}
-                contentFit="cover" transition={200}
+                contentFit={recipe.mealPrep ? "contain" : "cover"} transition={200}
               />
             ) : (
               <View style={styles.imageAreaCompact}>

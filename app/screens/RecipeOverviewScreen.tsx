@@ -73,12 +73,13 @@ export default function RecipeOverviewScreen() {
   }>();
 
   const recipeId = params.recipeId ?? '';
-  const [servings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
+  const [requestedServings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,7 +158,7 @@ export default function RecipeOverviewScreen() {
           <View style={styles.heroWrap}>
             <LinearGradient colors={themeColor([gradient[0], gradient[1]])} style={styles.heroGradient}>
               {cardImage ? (
-                <Image source={cardImage} style={styles.heroImage} contentFit="cover" transition={200} />
+                <Image source={cardImage} style={styles.heroImage} contentFit={recipe.mealPrep ? "contain" : "cover"} transition={200} />
               ) : (
                 <Text style={styles.heroEmoji}>{recipe.proteinEmoji}</Text>
               )}
@@ -205,7 +206,7 @@ export default function RecipeOverviewScreen() {
             <RecipeNutritionRecovery recipe={recipe} onUpdated={setRecipe} />
             {hasNutrition && (
               <View style={styles.macroCard}>
-                <Text style={styles.macroCardTitle}>Per Serving</Text>
+                <Text style={styles.macroCardTitle}>{recipe.mealPrep ? "Per Container · Estimate" : "Per Serving"}</Text>
                 <View style={styles.macroCardRow}>
                   <View style={styles.macroCardItem}>
                     <Text style={styles.macroCardValue}>{stats.calories}</Text>
@@ -238,7 +239,12 @@ export default function RecipeOverviewScreen() {
             ) : null}
 
             {/* Serving choices and optional preparation checklist */}
-            <ServingSelector value={servings} onChange={setServings} label="Serving Size" />
+            {recipe.mealPrep ? <View style={styles.ingredientSection}>
+              <Text style={styles.sectionTitle}>Meal Prep · 5 fixed portions</Text>
+              <Text style={styles.description}>All ingredients and steps make five equal {recipe.mealPrep.coldServing ? 'breakfast jars' : 'containers'}. No serving adjustment is needed.</Text>
+              <Text style={styles.description}>{recipe.mealPrep.storage}</Text>
+              <Text style={styles.description}>{recipe.mealPrep.reheating}</Text>
+            </View> : <ServingSelector value={servings} onChange={setServings} label="Serving Size" />}
             {ingredients.length > 0 && (
               <View style={styles.ingredientSection}>
                 <Text style={styles.sectionTitle}>Ingredients · {gatheredCount}/{ingredients.length} ready</Text>

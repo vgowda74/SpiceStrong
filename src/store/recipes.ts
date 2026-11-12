@@ -65,6 +65,14 @@ export interface CookingStep {
 
 export type ManualNutrition = { calories: number; proteinG: number; carbsG: number; fatG: number; sodiumMg?: number; fiberG?: number; sugarG?: number };
 export interface SavedRecipe {
+  /** A fixed batch divided into five containers; tracker logging remains per portion. */
+  mealPrep?: {
+    portions: 5;
+    coldServing: boolean;
+    storage: string;
+    reheating: string;
+    nutritionEstimate: { calories: number; proteinG: number; carbsG: number; fatG: number };
+  };
   /** User-entered nutrition for ONE serving; authoritative over estimates. */
   manualNutritionPerServing?: ManualNutrition;
   nutritionCalculation?: { key: string; status: 'ready' | 'unavailable'; updatedAt: number; message?: string };
@@ -302,7 +310,11 @@ export async function getRecipeById(recipeId: string): Promise<SavedRecipe | nul
  * @param tier     Exact number prepared (legacy tier strings remain readable).
  */
 export function getCompletionStats(recipe: SavedRecipe, servings: QuantityTier | number = 1) {
-  const stats = getStoredCompletionStats(recipe, servings);
+  const stats = getStoredCompletionStats(recipe, recipe.mealPrep ? 5 : servings);
+  if (recipe.mealPrep && !recipe.manualNutritionPerServing && !recipe.pipelineCalories) {
+    const estimate = recipe.mealPrep.nutritionEstimate;
+    return { ...stats, ...estimate, batchCalories: estimate.calories * 5, batchProteinG: estimate.proteinG * 5 };
+  }
   if (recipe.manualNutritionPerServing) {
     const manual = recipe.manualNutritionPerServing;
     return { ...stats, ...manual, fiberG: manual.fiberG ?? 0, sugarG: manual.sugarG ?? 0, sodiumMg: manual.sodiumMg ?? 0, cholesterolMg: 0, saturatedFatG: 0, ironMg: 0, calciumMg: 0, batchCalories: manual.calories * stats.servings, batchProteinG: manual.proteinG * stats.servings };

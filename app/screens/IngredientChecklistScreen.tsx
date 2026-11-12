@@ -192,7 +192,8 @@ export default function IngredientChecklistScreen() {
 
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
   const [loading, setLoading] = useState(true);
-  const [servings, setServings] = useState(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
+  const [requestedServings, setServings] = useState(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
+  const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [checked, setChecked] = useState<Record<string, boolean>>({});
 
   // Global shopping list state — value is recipe name for grouping
@@ -477,7 +478,7 @@ export default function IngredientChecklistScreen() {
       {/* Controls section — full width */}
       <View style={styles.controlsSection}>
         {/* Serving selector */}
-        <ServingSelector value={servings} onChange={count => { setServings(count); setChecked({}); }} label="Serving Size" />
+        {recipe.mealPrep ? <Text style={styles.progressText}>Meal Prep · Ingredients for 5 fixed portions</Text> : <ServingSelector value={servings} onChange={count => { setServings(count); setChecked({}); }} label="Serving Size" />}
 
         {/* Progress */}
         <View style={styles.progressRow}>

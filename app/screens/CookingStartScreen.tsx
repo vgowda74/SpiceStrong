@@ -78,7 +78,8 @@ export default function CookingStartScreen() {
   const handleStart = () => {
     const query: Record<string, string> = { recipeId: r.id };
     if (quantityTier) query.quantityTier = quantityTier;
-    if (params.servings) query.servings = String(params.servings);
+    if (recipe?.mealPrep) query.servings = "5";
+    else if (params.servings) query.servings = String(params.servings);
     router.replace({ pathname: '/screens/IngredientChecklistScreen', params: query });
   };
 

@@ -1,0 +1,18 @@
+{
+  "tool": "built-in image_gen",
+  "assets": [
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-five-containers.png",
+      "prompt": "Photorealistic editorial food photograph for a cooking app. EXACTLY FIVE identical rectangular open meal-prep containers on a pale stone kitchen counter, three fully visible across the back and two centered in front. Each holds equal portions of sliced cooked lemon-paprika chicken breast, brown rice, roasted broccoli and red bell pepper. Show exactly five containers, no extra dishes or lids, no people or text. Landscape 3:2 framing with generous margin so every container is completely visible and easily counted. Natural daylight, realistic appetizing food texture, sharp focus. The purpose is to teach dividing one batch into five equal meal portions."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-five-jars.png",
+      "prompt": "Use case: photorealistic-natural. Asset type: SpiceStrong breakfast meal-prep recipe photo. A realistic elevated slightly overhead food photograph of EXACTLY FIVE identical open clear glass breakfast jars, each separately visible and countable, arranged three across the back and two centered in front, on a clean pale stone kitchen counter. Each jar contains the SAME equal portion of thick overnight rolled oats mixed with plain Greek yogurt, milk and visible tiny chia seeds, with blueberries and chopped strawberries on top. Every jar is filled to the same level with some headroom. No other jars or bowls or loose food dishes; no lids obscuring the oats. Bright natural morning daylight, appetizing editorial food photography, high detail, no overly perfect plastic textures. Landscape 3:2 framing, generous safe margins, all five jars completely visible and sharp. No text, numbers, people, logos or watermark. Clearly show five breakfast portions."
+    }
+  ],
+  "storage_guidance_sources": [
+    "https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely",
+    "https://ask.fsis.usda.gov/article/How-do-I-reheat-leftovers-safely"
+  ],
+  "nutrition": "Rounded estimates per portion; not laboratory-verified. Micronutrients are not supplied."
+}

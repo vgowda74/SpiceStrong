@@ -700,6 +700,7 @@ export default function RecipeListScreen() {
 
     return (
       <RecipeCard
+        imageFit={item.mealPrep ? "contain" : "cover"}
         name={item.name}
         description={description}
         time={timeMinutes != null ? `${timeMinutes} min` : '—'}
@@ -872,7 +873,7 @@ export default function RecipeListScreen() {
     if (filterMealPrep.length > 0) {
       filtered = filtered.filter(r => {
         const tags = (r.storageTags || []).map((t: string) => t.toLowerCase());
-        return filterMealPrep.every(m => tags.some(t => t.includes(m.toLowerCase())));
+        return filterMealPrep.every(m => m === "Meal Prep recipes" ? !!r.mealPrep : tags.some(t => t.includes(m.toLowerCase())));
       });
     }
 

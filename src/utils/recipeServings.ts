@@ -49,6 +49,7 @@ export function scaleIngredientQuantity(quantity: string, factor: number): strin
   return `${match[1]}${formatAmount(first * factor)}${second === undefined ? '' : `–${formatAmount(second * factor)}`}${match[5]}`;
 }
 export function recipeIngredients(recipe: SavedRecipe, servings: number) {
+  if (recipe.mealPrep) servings = 5;
   const small = recipe.ingredients['2-3 servings']?.filter(item => item.name.trim()) ?? [];
   const source = small.length ? small : recipe.ingredients['4-6 servings']?.filter(item => item.name.trim()) ?? [];
   const basis = ingredientBasis(recipe) * (small.length ? 1 : 2);
@@ -62,6 +63,7 @@ export function scaleRecipeInstruction(text: string, factor: number): string {
   return normalized.replace(new RegExp(`(^|[^\\w./])(${numberPattern}(?:\\s*[-–—]\\s*${numberPattern})?\\s*(?:${units}))\\b`, 'gi'), (_, prefix: string, quantity: string) => prefix + scaleIngredientQuantity(quantity, factor));
 }
 export function recipeSteps(recipe: SavedRecipe, servings: number) {
+  if (recipe.mealPrep) servings = 5;
   const factor = servings / ingredientBasis(recipe);
   return recipe.steps.map(step => ({ ...step, description: scaleRecipeInstruction(step.description, factor), ingredientsUsed: step.ingredientsUsed ? scaleRecipeInstruction(step.ingredientsUsed, factor) : step.ingredientsUsed }));
 }

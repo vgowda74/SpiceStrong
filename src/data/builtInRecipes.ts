@@ -1,3 +1,4 @@
+import { MEAL_PREP_RECIPES } from './mealPrepRecipes';
 /**
  * Built-in Hero recipes for SpiceStrong.
  * Add new curated recipes here with full ingredient data for both serving tiers.
@@ -34,6 +35,7 @@ export interface BuiltInRecipe extends SavedRecipe {
 
 /** All built-in recipes. */
 export const BUILTIN_RECIPES: BuiltInRecipe[] = [
+  ...MEAL_PREP_RECIPES,
   {
     id: 'spicestrong-pepper-chicken',
     name: 'SpiceStrong Pepper Chicken',

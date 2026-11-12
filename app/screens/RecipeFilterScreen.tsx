@@ -129,6 +129,7 @@ const CALORIE_RANGES = [
 
 // Must match classification pipeline storage_tags values
 const MEAL_PREP_OPTIONS = [
+  'Meal Prep recipes',
   'Freezer friendly', 'Fridge 3-5 days', 'Make ahead',
   'Meal prep ready', 'Kid friendly', 'Office lunch',
 ];
