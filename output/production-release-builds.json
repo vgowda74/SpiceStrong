@@ -11,7 +11,8 @@
     "status": "FINISHED",
     "appVersion": "1.0.11",
     "appBuildVersion": "99",
-    "submissionStatus": "UPLOADED_WAITING_APPLE_PROCESSING",
-    "easSubmissionId": "98c3b809-b63c-4761-8952-7a876af6dc09"
+    "submissionStatus": "WAITING_FOR_REVIEW",
+    "easSubmissionId": "98c3b809-b63c-4761-8952-7a876af6dc09",
+    "appleBuildId": "b26f20b6-ff1f-4213-b99e-2ccee8c8822f"
   }
 }
