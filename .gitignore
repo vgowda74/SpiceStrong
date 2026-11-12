@@ -23,3 +23,15 @@ ios.jsbundle
 ios-assets/
 
 .tmp-release-check/
+
+# Android release credentials and Fastlane output
+*.jks
+*.keystore
+!android/app/debug.keystore
+credentials.json
+fastlane/.env
+fastlane/.env.production
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
+*.aab

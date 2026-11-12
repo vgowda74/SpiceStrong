@@ -1,0 +1,78 @@
+require "json"
+require "dotenv"
+
+default_platform(:android)
+
+PROJECT_ROOT = File.expand_path("..", __dir__)
+
+def required_release_env(name)
+  value = ENV[name]
+  UI.user_error!("Set #{name} before running this lane.") if value.to_s.strip.empty?
+  value
+end
+
+def release_file(name)
+  path = File.expand_path(required_release_env(name), PROJECT_ROOT)
+  UI.user_error!("#{name} must point to an existing file.") unless File.file?(path)
+  path
+end
+
+platform :android do
+  before_all do
+    # Shell environment takes precedence over local environment files.
+    Dotenv.load(File.join(PROJECT_ROOT, ".env.production"), File.join(PROJECT_ROOT, ".env"))
+    profile = JSON.parse(File.read(File.join(PROJECT_ROOT, "eas.json")))
+    profile.fetch("build").fetch("production").fetch("env").each do |key, value|
+      ENV[key] ||= value
+    end
+    ENV["EXPO_PUBLIC_ENABLE_ADMIN_TOOLS"] = "false"
+    ENV["NODE_ENV"] = "production"
+  end
+
+  desc "Build a signed production AAB; requires ANDROID_VERSION_CODE"
+  lane :build do
+    code = required_release_env("ANDROID_VERSION_CODE")
+    UI.user_error!("ANDROID_VERSION_CODE must be a positive integer.") unless code.match?(/\A[1-9]\d*\z/) && code.to_i <= 2_100_000_000
+    keystore = release_file("ANDROID_KEYSTORE_PATH")
+    store_password = required_release_env("ANDROID_KEYSTORE_PASSWORD")
+    key_alias = required_release_env("ANDROID_KEY_ALIAS")
+    key_password = required_release_env("ANDROID_KEY_PASSWORD")
+    app = JSON.parse(File.read(File.join(PROJECT_ROOT, "app.json")))
+
+    gradle(
+      task: "bundle",
+      build_type: "Release",
+      project_dir: File.join(PROJECT_ROOT, "android"),
+      gradle_path: Gem.win_platform? ? "gradlew.bat" : "gradlew",
+      print_command: false,
+      print_command_output: false,
+      properties: {
+        "android.injected.version.code" => code,
+        "android.injected.version.name" => app.fetch("expo").fetch("version"),
+        "android.injected.signing.store.file" => keystore,
+        "android.injected.signing.store.password" => store_password,
+        "android.injected.signing.key.alias" => key_alias,
+        "android.injected.signing.key.password" => key_password
+      }
+    )
+  end
+
+  desc "Build and upload a signed AAB to Google Play production"
+  lane :release do
+    json_key = release_file("GOOGLE_PLAY_SERVICE_ACCOUNT")
+    build
+    aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
+    UI.user_error!("Gradle did not produce an AAB.") unless aab && File.file?(aab)
+    upload_to_play_store(
+      package_name: "com.spicestrong.app",
+      json_key: json_key,
+      aab: aab,
+      track: "production",
+      release_status: "completed",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+  end
+end

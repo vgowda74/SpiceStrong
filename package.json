@@ -20,7 +20,9 @@
     "secrets:sync": "node scripts/sync-supabase-secrets.js",
     "android:build": "eas build --platform android --wait",
     "android:submit": "eas submit --platform android --latest",
-    "android:release": "node scripts/android-release.js"
+    "android:release": "node scripts/android-release.js",
+    "android:fastlane:build": "bundle exec fastlane android build",
+    "android:fastlane:release": "bundle exec fastlane android release"
   },
   "dependencies": {
     "@expo/ngrok": "^4.0.0",
