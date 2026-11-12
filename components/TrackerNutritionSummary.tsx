@@ -21,6 +21,7 @@ const MACROS = [
 ] as const;
 
 const safeAmount = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+const PAGES = ['Calories and macros', 'Fiber, sugar and sodium'];
 
 function NutritionRing({ consumed, target, size, color, track, icon }: {
   consumed: number;
@@ -71,7 +72,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
       if (next !== width) { setWidth(next); pager.current?.scrollTo({ x: page * next, animated: false }); }
     }}>
       <ScrollView ref={pager} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(2, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
+        onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(PAGES.length - 1, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
       <View style={{ width: width || undefined, gap: 12 }}>
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
         {(['left', 'consumed', 'burned'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'burned' ? 'Calories burned' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => { setMode(option); if (option !== 'burned') setMacroMode(option); }}
@@ -79,16 +80,22 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <Text style={{ color: mode === option ? '#FFFFFF' : palette.ink, fontWeight: '700', fontSize: 14 }}>{option === 'left' ? 'Left' : option === 'consumed' ? 'Consumed' : 'Burned'}</Text>
         </TouchableOpacity>)}
       </View>
-      {mode === 'burned' ? <View style={[styles.calorieCard, cardStyle]}>
-        <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
-      </View> : <View style={[styles.calorieCard, cardStyle]} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
-        <View style={styles.calorieCopy}>
-          <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
-          <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {displayLabel(calories, calorieGoal)}</Text>
-          <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()} kcal`}</Text>
-        </View>
-        <NutritionRing consumed={calories} target={calorieGoal} size={96} color={palette.ink} track={palette.track} icon="flame" />
-      </View>}
+      <View style={[styles.calorieCard, cardStyle]}>
+        {mode === 'burned' ? (
+          <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
+        ) : (
+          <View style={styles.calorieGroup} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
+            <View style={styles.calorieCopy}>
+              <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
+              <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {displayLabel(calories, calorieGoal)}</Text>
+              <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()} kcal`}</Text>
+            </View>
+            <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 54 : 72} color={palette.ink} track={palette.track} icon="flame" />
+          </View>
+        )}
+        <TrackerWaterLog key={date + '-water'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
+          card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} waterColor={light ? '#287CB9' : '#86BBED'} />
+      </View>
       <View style={styles.macros}>
         {MACROS.map(macro => {
           const consumed = safeAmount(totals[macro.key]);
@@ -115,17 +122,10 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           </View>)}
           <Text style={{ color: palette.secondary, fontSize: 12, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
-        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
-          <TrackerWaterLog key={date} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track} accent={light ? '#1664D9' : '#8F3A1F'} />
-          <View style={[styles.nutrientRow, { borderColor: palette.border, marginTop: 8 }]}>
-            <Ionicons name="flame-outline" size={28} color={palette.secondary} />
-            <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
-          </View>
-        </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-        {['Calories and macros', 'Fiber, sugar and sodium', 'Water and calories burnt'].map((label, index) => <TouchableOpacity key={label}
-          accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of 3`} accessibilityState={{ selected: page === index }}
+        {PAGES.map((label, index) => <TouchableOpacity key={label}
+          accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of ${PAGES.length}`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: page === index ? palette.ink : palette.border }} />
@@ -141,8 +141,9 @@ const styles = StyleSheet.create({
   nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6 },
-  calorieCard: { borderWidth: 1, borderRadius: 24, padding: 18, minHeight: 132, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  calorieCopy: { flex: 1 },
+  calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 16, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  calorieGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  calorieCopy: { flex: 1, minWidth: 0 },
   calorieNumber: { fontSize: 38, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   calorieLabel: { fontSize: 16, fontWeight: '500', marginTop: 3 },
   goalCaption: { fontSize: 12, marginTop: 10, fontVariant: ['tabular-nums'] },

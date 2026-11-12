@@ -1,18 +1,51 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { useTrackerDay } from '@/services/subscriptionService';
 
 const ML_PER_US_FL_OZ = 29.5735295625;
+const DEFAULT_GOAL_ML = 2000;
+const GOAL_KEY = 'spicestrong_water_goal_ml';
+const CUP_PATH = 'M5 4 H35 L31 37 Q30.6 40 27 40 H13 Q9.4 40 9 37 Z';
+const EDIT_MODES = { add: 'Add water', total: 'Edit total', goal: 'Daily goal' } as const;
+type EditMode = keyof typeof EDIT_MODES;
+type Unit = 'mL' | 'fl oz';
 
-/** Mounted by date so a pending write always belongs to the day being edited. */
-export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
+function inUnit(ml: number, unit: Unit) {
+  return unit === 'mL' ? ml : ml / ML_PER_US_FL_OZ;
+}
+
+function amountText(ml: number, unit: Unit) {
+  return inUnit(ml, unit).toLocaleString(undefined, { maximumFractionDigits: unit === 'mL' ? 0 : 1 });
+}
+
+function WaterCup({ progress, color, track }: { progress: number; color: string; track: string }) {
+  const level = 36 * Math.min(1, Math.max(0, progress));
+  return (
+    <Svg width={40} height={44} viewBox="0 0 40 44" accessible={false}>
+      <Defs><ClipPath id="cup"><Path d={CUP_PATH} /></ClipPath></Defs>
+      <Path d={CUP_PATH} fill={track} />
+      <Rect x={4} y={40 - level} width={32} height={level} fill={color} clipPath="url(#cup)" />
+      <Path d={CUP_PATH} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** Keyed by the tracker's selected date so each entry stays with the day being edited. */
+export function TrackerWaterLog({ date, ink, secondary, track, accent, card, border, waterColor }: {
   date: string; ink: string; secondary: string; track: string; accent: string;
+  card: string; border: string; waterColor: string;
 }) {
   const [total, setTotal] = useState(0);
+  const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
+  const [unit, setUnit] = useState<Unit>('mL');
+  const [mode, setMode] = useState<EditMode>('add');
   const [amount, setAmount] = useState('250');
-  const [unit, setUnit] = useState<'mL' | 'fl oz'>('mL');
+  const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -25,27 +58,61 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
     mounted.current = true;
     let active = true;
     setLoadFailed(false);
-    AsyncStorage.getItem(storageKey).then(raw => {
-      const value = raw === null ? 0 : Number(raw);
+    AsyncStorage.multiGet([storageKey, GOAL_KEY]).then(([[, storedTotal], [, storedGoal]]) => {
+      const value = Number(storedTotal ?? 0);
       if (!Number.isFinite(value) || value < 0) throw new Error('Invalid water log');
-      if (active) { setTotal(value); setReady(true); }
+      const target = Number(storedGoal);
+      if (active) {
+        setTotal(value);
+        setGoal(Number.isFinite(target) && target > 0 ? target : DEFAULT_GOAL_ML);
+        setReady(true);
+      }
     }).catch(() => { if (active) setLoadFailed(true); });
     return () => { active = false; mounted.current = false; };
   }, [storageKey, attempt]);
 
-  const logWater = async (ml: number) => {
+  const selectMode = (next: EditMode) => {
+    setMode(next);
+    if (next === 'add') setAmount(unit === 'mL' ? '250' : '8');
+    else setAmount(String(Number(inUnit(next === 'goal' ? goal : total, unit).toFixed(2))));
+  };
+  const selectUnit = (next: Unit) => {
+    if (unit === next) return;
+    if (amount.trim() && Number.isFinite(Number(amount))) {
+      const ml = unit === 'mL' ? Number(amount) : Number(amount) * ML_PER_US_FL_OZ;
+      setAmount(String(Number(inUnit(ml, next).toFixed(2))));
+    }
+    setUnit(next);
+  };
+  const close = () => {
+    if (locked.current) return;
+    Keyboard.dismiss();
+    setVisible(false);
+  };
+  const save = async (quantity: string) => {
     if (!ready || locked.current) return;
-    if (!Number.isFinite(ml) || ml <= 0 || ml > 10000) {
-      Alert.alert('Enter an amount', `Enter a positive amount up to ${unit === 'mL' ? '10,000 mL' : '338 fl oz'}.`);
+    const ml = Number(quantity) * (unit === 'mL' ? 1 : ML_PER_US_FL_OZ);
+    const next = Math.round((mode === 'add' ? total + ml : ml) * 100) / 100;
+    if (!quantity.trim() || !Number.isFinite(next) || ml < 0 ||
+        (mode === 'goal' && next === 0) || (mode === 'add' && (next <= total || ml > 10000))) {
+      const message = mode === 'add' ? `Enter a positive amount up to ${unit === 'mL' ? '10,000 mL' : '338 fl oz'}.`
+        : mode === 'goal' ? 'Enter a goal greater than zero.' : 'Enter zero or a positive total.';
+      Alert.alert('Check water amount', message);
       return;
     }
     locked.current = true;
     setSaving(true);
-    const next = Math.round((total + ml) * 100) / 100;
     try {
-      await useTrackerDay(date);
-      await AsyncStorage.setItem(storageKey, String(next));
-      if (mounted.current) setTotal(next);
+      if (mode === 'goal') {
+        await AsyncStorage.setItem(GOAL_KEY, String(next));
+        if (mounted.current) setGoal(next);
+      } else {
+        await useTrackerDay(date);
+        await AsyncStorage.setItem(storageKey, String(next));
+        if (mounted.current) setTotal(next);
+      }
+      Keyboard.dismiss();
+      if (mounted.current && mode !== 'add') selectMode('add');
     } catch (error) {
       if (mounted.current) Alert.alert('Could not save water', error instanceof Error ? error.message : 'Please try again.');
     } finally {
@@ -53,50 +120,115 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent }: {
       if (mounted.current) setSaving(false);
     }
   };
-  const disabled = !ready || saving;
-  const quickAmount = unit === 'mL' ? 250 : 8;
-  const toMl = (value: number) => unit === 'mL' ? value : value * ML_PER_US_FL_OZ;
-  const selectUnit = (next: 'mL' | 'fl oz') => {
-    if (next === unit) return;
-    const value = Number(amount);
-    if (amount.trim() && Number.isFinite(value)) {
-      setAmount(String(Number((next === 'mL' ? value * ML_PER_US_FL_OZ : value / ML_PER_US_FL_OZ).toFixed(2))));
-    }
-    setUnit(next);
-  };
-  return <View style={{ gap: 14 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Ionicons name="water" size={30} color="#739CD9" />
-      <Text style={{ color: ink, fontSize: 22, fontWeight: '700' }}>Water consumed</Text>
-    </View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-      <Text style={{ flexGrow: 1, color: ink, fontSize: 32, fontWeight: '700' }} accessibilityLiveRegion="polite">{ready ? `${Number((unit === 'mL' ? total : total / ML_PER_US_FL_OZ).toFixed(unit === 'mL' ? 0 : 1)).toLocaleString()} ${unit}` : '—'}</Text>
-      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Water units">
-        {(['mL', 'fl oz'] as const).map(option => <TouchableOpacity key={option} disabled={saving} accessibilityRole="radio" accessibilityState={{ checked: unit === option }} accessibilityLabel={option === 'mL' ? 'Milliliters' : 'US fluid ounces'} onPress={() => selectUnit(option)}
-          style={{ minWidth: 48, minHeight: 44, borderRadius: 10, backgroundColor: unit === option ? accent : track, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
-          <Text style={{ color: unit === option ? '#FFFFFF' : ink, fontWeight: '700' }}>{option}</Text>
-        </TouchableOpacity>)}
-      </View>
-    </View>
-    {loadFailed ? <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Text style={{ color: accent }}>Could not load water. Tap to retry.</Text>
-    </TouchableOpacity> : <>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <TouchableOpacity disabled={disabled} accessibilityRole="button" accessibilityLabel={`Log ${quickAmount} ${unit === 'mL' ? 'milliliters' : 'US fluid ounces'} of water`}
-          onPress={() => void logWater(toMl(quickAmount))} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: track, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}>
-          <Text style={{ color: ink, fontWeight: '700' }}>+ {quickAmount} {unit}</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <TextInput accessibilityLabel={`Water amount in ${unit === 'mL' ? 'milliliters' : 'US fluid ounces'}`} value={amount} onChangeText={text => { const normalized = text.replace(',', '.'); if (/^\d*(\.\d{0,2})?$/.test(normalized)) setAmount(normalized); }} keyboardType="decimal-pad" maxLength={8}
-          editable={!disabled} placeholder={unit} placeholderTextColor={secondary}
-          style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, backgroundColor: track, color: ink, paddingHorizontal: 14, fontSize: 18 }} />
-        <Text style={{ color: secondary, alignSelf: 'center' }}>{unit}</Text>
-        <TouchableOpacity disabled={disabled} accessibilityRole="button" accessibilityLabel={`Log water in ${unit}`} onPress={() => void logWater(toMl(Number(amount)))}
-          style={{ backgroundColor: accent, minHeight: 48, paddingHorizontal: 18, borderRadius: 12, justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{saving ? 'Saving…' : 'Log water'}</Text>
-        </TouchableOpacity>
-      </View>
-    </>}
-  </View>;
+
+  const quickAmount = unit === 'mL' ? '250' : '8';
+  const progressText = ready ? `${amountText(total, unit)} / ${amountText(goal, unit)} ${unit}` : '—';
+  const fieldLabel = mode === 'add' ? 'Amount to add' : mode === 'total' ? 'Total for this day' : 'Daily water goal';
+
+  return (
+    <>
+      <TouchableOpacity style={[styles.indicator, { borderLeftColor: border }]} accessibilityRole="button"
+        accessibilityLabel={ready ? `Water, ${amountText(total, unit)} of ${amountText(goal, unit)} ${unit}` : 'Water'}
+        accessibilityHint="Opens the water log" onPress={() => { selectMode('add'); setVisible(true); }}>
+        <WaterCup progress={ready ? total / goal : 0} color={waterColor} track={track} />
+        <Text style={[styles.indicatorLabel, { color: ink }]}>Water</Text>
+        <Text style={[styles.indicatorAmount, { color: secondary }]}>{progressText}</Text>
+      </TouchableOpacity>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+        <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+          <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: card }]}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+              <View style={styles.heading}>
+                <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>Water log</Text>
+                <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={close} style={styles.done}>
+                  <Text style={[styles.actionText, { color: ink }]}>Done</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.progress}>
+                <WaterCup progress={ready ? total / goal : 0} color={waterColor} track={track} />
+                <View style={styles.progressCopy}>
+                  <Text style={{ color: secondary }}>{date}</Text>
+                  <Text accessibilityLiveRegion="polite" style={[styles.total, { color: ink }]}>{progressText}</Text>
+                </View>
+              </View>
+              {loadFailed ? (
+                <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.control}>
+                  <Text style={{ color: ink }}>Could not load water. Tap to retry.</Text>
+                </TouchableOpacity>
+              ) : !ready ? <Text style={{ color: secondary }}>Loading water log…</Text> : (
+                <>
+                  <View accessibilityRole="radiogroup" accessibilityLabel="Water action" style={[styles.segment, { backgroundColor: track }]}>
+                    {(Object.keys(EDIT_MODES) as EditMode[]).map(option => (
+                      <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }}
+                        disabled={saving} onPress={() => selectMode(option)} style={[styles.option, mode === option && { backgroundColor: card }]}>
+                        <Text style={[styles.optionText, { color: ink }]}>{EDIT_MODES[option]}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <View style={styles.fieldHeader}>
+                    <Text style={[styles.fieldLabel, { color: ink }]}>{fieldLabel}</Text>
+                    <View accessibilityRole="radiogroup" accessibilityLabel="Water units" style={styles.units}>
+                      {(['mL', 'fl oz'] as const).map(option => (
+                        <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: unit === option }}
+                          accessibilityLabel={option === 'mL' ? 'Milliliters' : 'US fluid ounces'} disabled={saving} onPress={() => selectUnit(option)}
+                          style={[styles.unit, { backgroundColor: unit === option ? accent : track }]}>
+                          <Text style={{ color: unit === option ? '#FFFFFF' : ink, fontWeight: '600' }}>{option}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                  <TextInput accessibilityLabel={`${fieldLabel} in ${unit}`} value={amount} onChangeText={text => {
+                    const normalized = text.replace(',', '.');
+                    if (/^\d*(\.\d{0,2})?$/.test(normalized)) setAmount(normalized);
+                  }} editable={!saving} selectTextOnFocus keyboardType="decimal-pad" maxLength={8}
+                    style={[styles.input, { color: ink, backgroundColor: track }]} />
+                  <View style={styles.actions}>
+                    {mode === 'add' && (
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Quick add ${quickAmount} ${unit} of water`}
+                        disabled={saving} onPress={() => void save(quickAmount)} style={[styles.control, { backgroundColor: track }]}>
+                        <Text style={[styles.actionText, { color: ink }]}>+ {quickAmount} {unit}</Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={() => void save(amount)}
+                      style={[styles.control, { flex: 1, backgroundColor: accent }]}>
+                      <Text style={[styles.actionText, { color: '#FFFFFF' }]}>
+                        {saving ? 'Saving…' : mode === 'add' ? 'Log water' : mode === 'goal' ? 'Save goal' : 'Save total'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </>
+  );
 }
+
+const styles = StyleSheet.create({
+  indicator: { width: '28%', minWidth: 72, maxWidth: 112, minHeight: 80, borderLeftWidth: 1, paddingLeft: 10, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  indicatorLabel: { fontSize: 14, fontWeight: '600' },
+  indicatorAmount: { fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'center', alignItems: 'center', padding: 18 },
+  dialog: { width: '100%', maxWidth: 420, maxHeight: '90%', borderRadius: 24, overflow: 'hidden' },
+  content: { padding: 20, gap: 12 },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { fontSize: 24, fontWeight: '700', flexShrink: 1 },
+  done: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  progressCopy: { flex: 1, gap: 3 },
+  total: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  segment: { flexDirection: 'row', borderRadius: 14, padding: 3 },
+  option: { flex: 1, borderRadius: 11, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  optionText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  fieldHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  fieldLabel: { flex: 1, fontSize: 15, fontWeight: '600' },
+  units: { flexDirection: 'row', gap: 4 },
+  unit: { minWidth: 46, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, fontSize: 18 },
+  actions: { flexDirection: 'row', gap: 8 },
+  control: { minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+});
