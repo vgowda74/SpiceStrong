@@ -280,7 +280,7 @@ export default function RecipeListScreen() {
     setFilterCookingMethod(str(params.f_cookingMethod));
     setFilterCuisine(str(params.f_cuisine));
     setFilterCalorieRange(str(params.f_calorieRange));
-    setFilterMealPrep(arr(params.f_mealPrep));
+    setFilterMealPrep(arr(params.f_mealPrep).filter(tag => !["Meal Prep recipes", "Meal prep ready"].includes(tag)));
     console.log('[SpiceStrong] Filters applied:', {
       fitnessGoal: str(params.f_fitnessGoal),
       difficulty: str(params.f_difficulty),

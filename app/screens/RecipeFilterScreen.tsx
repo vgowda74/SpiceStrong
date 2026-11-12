@@ -129,9 +129,8 @@ const CALORIE_RANGES = [
 
 // Must match classification pipeline storage_tags values
 const MEAL_PREP_OPTIONS = [
-  'Meal Prep recipes',
   'Freezer friendly', 'Fridge 3-5 days', 'Make ahead',
-  'Meal prep ready', 'Kid friendly', 'Office lunch',
+  'Kid friendly', 'Office lunch',
 ];
 
 // ── Helper: parse incoming filter params ──
@@ -190,7 +189,7 @@ export default function RecipeFilterScreen() {
   const [cookingMethod, setCookingMethod] = useState<string | null>(params.cookingMethod || null);
   const [cuisine, setCuisine] = useState<string | null>(params.cuisine || null);
   const [calorieRange, setCalorieRange] = useState<string | null>(params.calorieRange || null);
-  const [mealPrep, setMealPrep] = useState<string[]>(parseArray(params.mealPrep));
+  const [mealPrep, setMealPrep] = useState<string[]>(parseArray(params.mealPrep).filter(tag => MEAL_PREP_OPTIONS.includes(tag)));
 
   // ── Active filter count ──
   const activeFilterCount = useMemo(() => {
@@ -447,7 +446,7 @@ export default function RecipeFilterScreen() {
       </View>
 
       {/* Meal Prep */}
-      <SectionHeader icon="🍽️" title="MEAL PREP & LIFESTYLE" />
+      <SectionHeader icon="🍽️" title="STORAGE & LIFESTYLE" />
       <View style={styles.checkboxGrid}>
         {MEAL_PREP_OPTIONS.map(m => (
           <Checkbox
