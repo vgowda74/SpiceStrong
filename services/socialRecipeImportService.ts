@@ -102,7 +102,24 @@ export async function importSocialRecipe(input: ImportInput): Promise<SocialReci
   }
   const sourceServings = input.servings ?? Number(raw.base_serves);
   if (!Number.isFinite(sourceServings) || sourceServings <= 0 || sourceServings > 100) {
-    throw new Error('The source does not specify servings. Use a recipe link that includes the original serving count.');
+    // Keep the extracted dish reviewable without inventing a denominator for nutrition.
+    const certification: SocialRecipeDraft['certification'] = {
+      status: 'unverified',
+      issues: ['The source does not state how many servings it makes. Per-serving nutrition and SpiceStrong approval cannot be verified.'],
+      checkedAt: Date.now(),
+    };
+    const warnings = ['Original serving count is missing. No serving count or per-serving nutrition has been assumed.'];
+    const recipe: SavedRecipe = {
+      id: `social-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: raw.title.trim(), proteinId: 'unverified', proteinName: 'Not verified', proteinEmoji: '🍽️',
+      description: typeof raw.description === 'string' ? raw.description : 'Recipe extracted; original serving count was not provided.',
+      // Serving tiers cannot be constructed safely until the original yield is known.
+      ingredients: { '2-3 servings': [], '4-6 servings': [] },
+      steps: [], chefTip: '', createdAt: Date.now(), mealType: input.mealType, source: 'user', status: 'pending_review',
+      sourceUrl: url, sourceLabel: typeof result.source?.label === 'string' ? result.source.label : 'Social media import',
+      sourceImageUrl: sourceImage(raw.image_url), certification, importWarnings: warnings,
+    };
+    return { recipe, certification, warnings };
   }
   if (raw.ingredients.some((i: any) => !i || typeof i.name !== 'string' || !i.name.trim() || i.quantity_missing
     || !Number.isFinite(Number(i.amount)) || Number(i.amount) <= 0)) {
