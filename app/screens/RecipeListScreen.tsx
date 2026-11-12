@@ -100,15 +100,15 @@ const TAB_ACTIVE_BG = Premium.color.cream;
 type FilterTab = 'meal_prep' | 'all' | 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'favourites' | 'lunch' | 'dinner' | 'snack' | 'dessert';
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'meal_prep', label: 'Meal Prep' },
   { key: 'all', label: 'All' },
+  { key: 'meal_prep', label: 'Meal Prep' },
   { key: 'breakfast', label: 'Breakfast' },
   { key: 'lunch_dinner', label: 'Lunch/Dinner' },
   { key: 'snack_dessert', label: 'Snack/Dessert' },
   { key: 'favourites', label: 'Favourites' },
 ];
 const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'meal_prep', label: 'Meal Prep' }, { key: 'all', label: 'All' }, { key: 'breakfast', label: 'Breakfast' },
+  { key: 'all', label: 'All' }, { key: 'meal_prep', label: 'Meal Prep' }, { key: 'breakfast', label: 'Breakfast' },
   { key: 'lunch', label: 'Lunch' }, { key: 'dinner', label: 'Dinner' },
   { key: 'snack', label: 'Snacks' }, { key: 'dessert', label: 'Dessert' }, { key: 'favourites', label: 'Favourites' },
 ];
