@@ -132,7 +132,9 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
         accessibilityHint="Opens the water log" onPress={() => { selectMode('add'); setVisible(true); }}>
         <WaterCup progress={ready ? total / goal : 0} color={waterColor} track={track} />
         <Text style={[styles.indicatorLabel, { color: ink }]}>Water</Text>
-        <Text style={[styles.indicatorAmount, { color: secondary }]}>{progressText}</Text>
+        <Text style={[styles.indicatorAmount, { color: secondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+          {progressText}
+        </Text>
       </TouchableOpacity>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -208,9 +210,9 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
 }
 
 const styles = StyleSheet.create({
-  indicator: { width: '28%', minWidth: 72, maxWidth: 112, minHeight: 80, borderLeftWidth: 1, paddingLeft: 10, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  indicator: { width: '32%', minWidth: 104, maxWidth: 136, minHeight: 80, borderLeftWidth: 1, paddingLeft: 8, justifyContent: 'center', alignItems: 'center', gap: 3 },
   indicatorLabel: { fontSize: 14, fontWeight: '600' },
-  indicatorAmount: { fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  indicatorAmount: { alignSelf: 'stretch', fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'center', alignItems: 'center', padding: 18 },
   dialog: { width: '100%', maxWidth: 420, maxHeight: '90%', borderRadius: 24, overflow: 'hidden' },
   content: { padding: 20, gap: 12 },
