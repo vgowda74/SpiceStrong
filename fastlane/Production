@@ -50,7 +50,12 @@ def prepare_release_screenshots
   entries = JSON.parse(File.read(manifest_path)).fetch("files")
   %w[iphone iphone-medium ipad android].each do |device|
     group = entries.select { |entry| entry.fetch("device") == device }
-    UI.user_error!("Missing #{device} screenshot set.") unless group.length.between?(3, 10)
+    expected = device == "android" ? 8 : 10
+    UI.user_error!("Expected #{expected} #{device} screenshots.") unless group.length == expected
+  end
+  UI.user_error!("Store screenshots must use the selected light theme.") unless entries.all? { |entry| entry["theme"] == "performance" }
+  ["fastlane/apple-screenshots/en-US", "fastlane/android-metadata/en-US/images/phoneScreenshots"].each do |relative|
+    Dir.glob(File.join(PROJECT_ROOT, relative, "*.png")).each { |file| File.delete(file) }
   end
   entries.each do |entry|
     source = File.expand_path(entry.fetch("file"), PROJECT_ROOT)
@@ -111,6 +116,30 @@ platform :android do
         version_code: build.fetch("appBuildVersion").to_i
       )
     end
+  end
+
+  desc "Replace screenshots in the preserved Google edit without uploading the bundle again"
+  lane :pending_assets do
+    production_environment
+    prepare_release_screenshots
+    require "supply"
+    require "supply/options"
+    require "supply/client"
+    pending_path = File.join(PROJECT_ROOT, "output/google-production-edit.json")
+    pending = JSON.parse(File.read(pending_path))
+    UI.user_error!("Unexpected pending app or track.") unless pending.fetch("package_name") == "com.spicestrong.app" && pending.fetch("track") == "production"
+    Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, { package_name: pending.fetch("package_name"), json_key: release_file("GOOGLE_PLAY_SERVICE_ACCOUNT") })
+    client = Supply::Client.make_from_config
+    client.current_package_name = pending.fetch("package_name")
+    client.current_edit = client.client.get_edit(pending.fetch("package_name"), pending.fetch("edit_id"))
+    client.clear_screenshots(image_type: "phoneScreenshots", language: "en-US")
+    Dir.glob(File.join(PROJECT_ROOT, "fastlane/android-metadata/en-US/images/phoneScreenshots/*.png")).sort.each do |file|
+      client.upload_image(image_path: file, image_type: "phoneScreenshots", language: "en-US")
+    end
+    pending["screenshot_theme"] = "performance"
+    pending["screenshot_count"] = 8
+    File.write(pending_path, JSON.pretty_generate(pending))
+    UI.success("Eight light-theme screenshots staged in the existing production edit.")
   end
 
   desc "Commit a preserved production edit after fixing Google permissions; no duplicate uploads"

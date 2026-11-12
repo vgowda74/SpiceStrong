@@ -8,7 +8,7 @@ export const Image=Object.assign(({source,style,contentFit,...p}:any)=><RNImage 
 export const LinearGradient=({colors,style,children,...p}:any)=><View {...p} style={[style,{backgroundImage:`linear-gradient(180deg,${colors.join(',')})`}]}>{children}</View>;
 export const router={push:()=>{},replace:()=>{},back:()=>{},canGoBack:()=>true};
 export const useRouter=()=>router;
-export const useLocalSearchParams=()=>({recipeId:'spicestrong-pepper-chicken',proteinId:'chicken',servings:'2'});
+export const useLocalSearchParams=()=>({recipeId:'spicestrong-pepper-chicken',proteinId:new URLSearchParams(location.search).get('screen')==='recipes'?'all':'chicken',proteinName:new URLSearchParams(location.search).get('screen')==='recipes'?'Discover Recipes':'Chicken',proteinEmoji:'🍽️',servings:'2'});
 export const useFocusEffect=(callback:any)=>React.useEffect(callback,[callback]);
 export const CameraView=()=>null;
 export const useCameraPermissions=()=>[{granted:false},async()=>({granted:false})];

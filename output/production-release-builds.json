@@ -4,13 +4,14 @@
     "status": "FINISHED",
     "appVersion": "1.0.11",
     "appBuildVersion": "61",
-    "submissionStatus": "COMMIT_REJECTED_MISSING_PERMISSIONS"
+    "submissionStatus": "WAITING_HEALTH_DECLARATION"
   },
   "ios": {
-    "id": "4f7c904c-e698-4cd1-a40d-d69cfba724fc",
-    "status": "ERRORED",
+    "id": "966be250-e20d-4b37-9425-9151e15b9ab0",
+    "status": "FINISHED",
     "appVersion": "1.0.11",
-    "appBuildVersion": "97",
-    "blocker": "ShareExtension App Group missing from provisioning profile"
+    "appBuildVersion": "99",
+    "submissionStatus": "UPLOADED_WAITING_APPLE_PROCESSING",
+    "easSubmissionId": "98c3b809-b63c-4761-8952-7a876af6dc09"
   }
 }

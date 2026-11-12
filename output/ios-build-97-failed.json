@@ -1,0 +1,7 @@
+{
+  "id": "4f7c904c-e698-4cd1-a40d-d69cfba724fc",
+  "status": "ERRORED",
+  "appVersion": "1.0.11",
+  "appBuildVersion": "97",
+  "blocker": "ShareExtension App Group missing from provisioning profile"
+}

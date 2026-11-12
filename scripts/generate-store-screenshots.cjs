@@ -23,6 +23,11 @@ page.on('pageerror',error=>errors.push(error.message));
 await page.goto(`http://127.0.0.1:5193/?screen=${screen}&theme=${theme}`);
 await page.waitForFunction(()=>window.previewReady===true,{timeout:30000});
 await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(1600);
+if(screen==='fitness'){
+  for(let step=0;step<7;step++)await page.getByText('Continue',{exact:true}).last().click();
+  await page.getByText('Calculate My Targets',{exact:true}).click();
+  await page.getByText('Save & Done',{exact:true}).waitFor();
+}
 // React Native Web does not implement native Text.adjustsFontSizeToFit.
 await page.evaluate(()=>{for(const el of document.querySelectorAll('div')){if(el.textContent?.startsWith("What's Your ")&&el.children.length===1&&el.scrollWidth>el.clientWidth){let size=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&size>20){size-=0.5;el.style.fontSize=size+'px';}}}});
 if(errors.length)throw Error(name+': '+errors.join('; '));

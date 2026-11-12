@@ -6,7 +6,8 @@ resolve:{alias:[{find:'@',replacement:root},{find:/^react-native$/,replacement:p
 plugins:[{name:'mobile-source-renderer',enforce:'pre',
 resolveId(id,importer){
 if(id.startsWith('\0service:'))return id;
-if(/\/(pantryService|fitnessProfileService|dietaryService)$/.test(id))return;
+if(/\/(pantryService|fitnessProfileService|dietaryService)(?:\.ts)?$/.test(id))return;
+if(importer&&importer.replaceAll('\\','/').includes('/services/')&&id.startsWith('./'))return '\0service:'+path.resolve(path.dirname(importer),id);
 if(id==='@react-native-async-storage/async-storage')return path.join(here,'storage.ts');
 if(id==='react-native-svg')return path.join(here,'svg.tsx');
 if(id.startsWith('@expo/vector-icons'))return path.join(here,'icons.tsx');
@@ -14,9 +15,10 @@ if(id==='expo-router'||id==='expo-image'||id==='expo-linear-gradient'||id==='rea
 if((id.includes('/services/')||id.startsWith('../../services/')||id.startsWith('../services/'))&&importer){const absolute=id.startsWith('@/')?path.join(root,id.slice(2)):path.resolve(path.dirname(importer),id);return '\0service:'+absolute;}
 },
 load(id){if(!id.startsWith('\0service:'))return;let file=id.slice(9);if(!path.extname(file))file+='.ts';const source=fs.existsSync(file)?fs.readFileSync(file,'utf8'):'';const names=new Set([...source.matchAll(/export\s+(?:async\s+)?(?:function|const|class)\s+(\w+)/g)].map(m=>m[1]));
-let code='';for(const name of names){if(name==='supabase')code+=`export const supabase={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};`;
-else if(name==='fetchRecipeById'||name==='fetchRecipesByProtein')code+=`export const ${name}=async()=>{throw Error('Offline screenshot fixture')};`;
-else if(name==='getRecipeImageUrls')code+=`export const ${name}=async()=>({heroUrl:null,stepUrls:{}});`;
+let code=`import imageUrls from '${path.join(here,'recipe-image-map.json').replaceAll('\\','/')}';import {BUILTIN_RECIPES} from '${path.join(root,'src/data/builtInRecipes.ts').replaceAll('\\','/')}';`;for(const name of names){if(name==='supabase')code+=`export const supabase={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};`;
+else if(name==='fetchRecipeById')code+=`export const ${name}=async()=>{throw Error('Offline screenshot fixture')};`;
+else if(name==='fetchRecipesByProtein')code+=`export const ${name}=async(proteinId)=>({recipes:BUILTIN_RECIPES.filter(r=>imageUrls[r.id]&&(proteinId==='all'||r.proteinId===proteinId)),refresh:Promise.resolve(null)});`;
+else if(name==='getRecipeImageUrls'||name==='getCachedRecipeImageUrls')code+=`export const ${name}=async(id)=>({heroUrl:imageUrls[id]||null,stepUrls:{}});`;
 else if(name==='isAdmin')code+=`export const ${name}=async()=>false;`;
 else if(name==='isAdminDeviceId'||name==='needsRecipeNutrition')code+=`export const ${name}=()=>false;`;
 else if(name==='getMealPlanForDate')code+=`export const ${name}=async(date)=>[{id:'sample-lunch',date,slot:'lunch_dinner',recipeId:'spicestrong-pepper-chicken',recipeName:'SpiceStrong Pepper Chicken',proteinName:'Chicken',proteinEmoji:'🍗',servingCount:2,loggedServings:1,consumptionStatus:'consumed'}];`;

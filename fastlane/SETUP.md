@@ -12,8 +12,8 @@ The renderer uses the actual app components, local built-in recipe fixtures,
 and native API stubs through React Native Web; these are code-rendered UI
 previews, not screenshots captured from devices. The manifest records hashes,
 device sizes and this provenance. Production lanes validate RGB PNG dimensions
-and hashes, then upload six screenshots each for two iPhone sizes, iPad and
-Android phone. Commit the generated assets when using GitHub Actions.
+and hashes, then upload ten light-theme screenshots each for two iPhone sizes
+and iPad, plus eight for Android phone. Commit the generated assets when using GitHub Actions.
 
 1. Install Node 22, Ruby 3.3 with Bundler, then run `npm ci` and `bundle install`.
 2. Copy `fastlane/.env.example` to the ignored `fastlane/.env`. Set `EXPO_TOKEN`,
@@ -78,13 +78,18 @@ API-key-only EAS sessions cannot link those App Groups; a developer-portal login
 may be needed once. Do not queue another paid build until its profile includes
 `group.group.com.spicestrong.app`.
 
-The initial production attempt built Android 1.0.11 (61), but Google rejected
-the final edit commit for missing caller permissions. Nothing from that attempt
-was submitted for review. iOS build 97 failed because the new ShareExtension
-profile lacked its App Group entitlement. The 1.0.11 Apple draft and all 18
-iPhone/iPad screenshots are uploaded and fully processed. Resolve those account
-configuration steps before retrying either store; preserve the working Android
-build ID instead of paying for another build.
+Current release recovery (1.0.11): Android build 61 is finished and its preserved
+production edit contains eight light-theme screenshots. Google still rejects
+commit while the Health apps declaration is not recognized; the declarations
+were submitted through Play Console. Do not upload another AAB to retry this.
+Use `bundle exec fastlane android commit_pending` after the policy blocker clears.
+
+iOS build 98 was rejected during ingestion for a missing HealthKit write-purpose
+string. Build 99 includes both privacy descriptions, verified in its IPA, and
+has uploaded successfully through EAS. App Store Connect must process it before
+review submission can finish. Thirty light-theme Apple screenshots are uploaded
+and processed. Resume build 99 with `skip_upload:true skip_assets:true`; do not
+select build 98 or queue another paid build for processing delays.
 
 For a hosted release, commit/push the configuration, then use GitHub Actions →
 Mobile production release → Run workflow. It runs manually, never on push.
