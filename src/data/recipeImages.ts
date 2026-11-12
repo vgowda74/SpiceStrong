@@ -13,11 +13,28 @@ export interface RecipeImageSet {
 const RECIPE_IMAGES: Record<string, RecipeImageSet> = {
   'spicestrong-meal-prep-lemon-chicken': {
     card: require('../../assets/images/recipes/meal-prep/chicken-five-containers.png'),
-    steps: { 5: require('../../assets/images/recipes/meal-prep/chicken-five-containers.png') },
+    steps: {
+      0: require('../../assets/images/recipes/meal-prep/chicken-step-01-setup.png'),
+      1: require('../../assets/images/recipes/meal-prep/chicken-step-02-rice.png'),
+      2: require('../../assets/images/recipes/meal-prep/chicken-step-03-season.png'),
+      3: require('../../assets/images/recipes/meal-prep/chicken-step-04-vegetables.png'),
+      4: require('../../assets/images/recipes/meal-prep/chicken-step-05-roast.png'),
+      5: require('../../assets/images/recipes/meal-prep/chicken-five-containers.png'),
+      6: require('../../assets/images/recipes/meal-prep/chicken-step-07-store.png'),
+      7: require('../../assets/images/recipes/meal-prep/chicken-step-08-reheat.png'),
+    },
   },
   'spicestrong-meal-prep-overnight-oats': {
     card: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'),
-    steps: { 3: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'), 6: require('../../assets/images/recipes/meal-prep/oats-five-jars.png') },
+    steps: {
+      0: require('../../assets/images/recipes/meal-prep/oats-step-01-setup.png'),
+      1: require('../../assets/images/recipes/meal-prep/oats-step-02-base.png'),
+      2: require('../../assets/images/recipes/meal-prep/oats-step-03-hydrate.png'),
+      3: require('../../assets/images/recipes/meal-prep/oats-step-04-portion.png'),
+      4: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'),
+      5: require('../../assets/images/recipes/meal-prep/oats-step-06-store.png'),
+      6: require('../../assets/images/recipes/meal-prep/oats-five-jars.png'),
+    },
   },
   'spicestrong-pepper-chicken': {
     card: require('../../assets/images/recipes/spicestrong-pepper-chicken/card.jpg'),

@@ -1,0 +1,53 @@
+{
+  "tool": "built-in image_gen",
+  "assets": [
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-01-setup.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Overhead preparation photograph: exactly FIVE empty rectangular meal-prep containers grouped neatly at the back; at front separate raw chicken breast on a dedicated board, dry brown rice, broccoli florets, red peppers, lemon, paprika, garlic, olive oil, two empty baking trays. Clear clean mise en place for a five-portion batch. Raw chicken kept away from clean containers and vegetables."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-02-rice.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Close food-instruction photograph of brown rice gently simmering in a saucepan on a stovetop, a glass lid slightly lifted with steam visible. Clean pale stone kitchen, exactly five empty rectangular meal containers in soft focus on a distant counter. No chicken in the pot. Clearly illustrates cooking the entire rice batch."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-03-season.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Food-instruction photograph of raw chicken breast cutlets spread on one baking tray and evenly coated with lemon, paprika, minced garlic, oregano and olive oil. A mixing bowl of the same reddish marinade and a food-safe brush beside the tray. Dedicated raw poultry work area. No cooked chicken, no cooked rice, no cutting near ready-to-eat food."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-04-vegetables.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Overhead food-instruction photograph of one baking tray filled with a single evenly spread layer of raw broccoli florets and diced red bell pepper lightly coated with olive oil, with a spoon beside it. No chicken on this vegetable tray. Pale stone kitchen counter, natural daylight. Clearly illustrates the vegetable preparation stage."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-05-roast.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. A clean home oven viewed through its open door showing TWO separate baking trays on different racks: one tray of cooked golden lemon-paprika chicken cutlets, the other of roasted broccoli and red peppers. Oven is switched off for checking; a food thermometer rests safely on the counter outside. No plastic containers in oven. Clearly illustrates roasting chicken and vegetables together."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-07-store.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Exactly FIVE shallow rectangular meal containers filled with equal portions of cooked sliced chicken, brown rice, broccoli and peppers, all fitted with clear lids. Three on one refrigerator shelf and two on the shelf below. Clean cold refrigerator interior, all five completely visible. No other meal containers, no labels or text. Illustrates prompt refrigerated storage."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/chicken-step-08-reheat.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Food tutorial photograph showing ONE open rectangular meal-prep bowl of cooked sliced chicken, brown rice, broccoli and red peppers in the foreground on a clean kitchen counter, a food thermometer probe inserted into the chicken with its screen turned away and no legible digits. Microwave in background, four matching lidded meal containers neatly grouped farther away, exactly FIVE containers total. No raw food. Clearly shows checking ONE reheated portion."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-step-01-setup.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Clean breakfast mise en place photograph showing exactly FIVE empty clear glass jars of identical size grouped at the back, each fully visible and countable. Foreground has small bowls of rolled oats, chia seeds, plain Greek yogurt, milk in a jug, fresh blueberries and chopped strawberries, honey and vanilla. Pale stone kitchen counter, realistic preparation before filling the jars. No extra jars."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-step-02-base.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Close overhead cooking tutorial photograph of a large clean mixing bowl holding smooth white Greek yogurt mixed with milk, honey, vanilla and a light dusting of cinnamon, being stirred by a stainless whisk resting in the bowl. No oats or chia mixed in yet. Exactly five empty glass breakfast jars grouped at the back, fully visible. No fruit in the mixing bowl. Clearly illustrates the creamy base stage."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-step-03-hydrate.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Close overhead cooking tutorial photograph of a large mixing bowl containing thick Greek yogurt and milk with rolled oats and tiny black chia seeds evenly stirred throughout. A spoon rests in the bowl; a small bowl of remaining oats and a little ramekin of chia nearby. Exactly five empty glass jars grouped at the back. No berries added yet. Clearly illustrates thoroughly mixing and hydrating oats and chia, no dry clumps."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-step-04-portion.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Exactly FIVE identical open clear glass breakfast jars arranged three behind and two in front on pale stone. Each is filled to the SAME level with thick white Greek yogurt overnight oats and visible chia seeds, with headroom below rim. NO berries or other toppings yet. Mixing bowl with a little remaining oats mixture and a spoon at the edge, no additional jars. All five jars completely visible and easy to count, illustrates equal portioning before fruit is added."
+    },
+    {
+      "path": "assets/images/recipes/meal-prep/oats-step-06-store.png",
+      "prompt": "Photorealistic editorial cooking tutorial photo for SpiceStrong. Landscape 3:2, all main objects fully visible with safe margins, clean pale stone kitchen, soft natural daylight, realistic food, no text, no logos or watermark. Exactly FIVE identical closed clear glass breakfast jars filled with overnight oats, Greek yogurt, chia seeds and a small berry topping, each with a plain fitted lid. Three on one refrigerator shelf and two on the shelf below, all fully visible and countable. Clean refrigerator interior, soft refrigerator light, no other jars or prepared meals, no labels or text. Clearly illustrates keeping completed overnight oats jars cold overnight."
+    }
+  ]
+}
