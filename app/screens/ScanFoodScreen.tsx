@@ -36,16 +36,20 @@ import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { INGREDIENT_EDIT_IN, INGREDIENT_EDIT_OUT } from './EditIngredientScreen';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { PORTIONS, ScanPortionPicker, type ScanPortion } from '@/components/ScanPortionPicker';
+import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 
 const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 
-const SLOT_META: Record<MealSlot, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+const SLOT_META: Record<Exclude<MealSlot, 'others'>, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
   breakfast: { label: 'Breakfast', icon: 'sunny-outline' },
   lunch_dinner: { label: 'Lunch/Dinner', icon: 'restaurant-outline' },
   snack_dessert: { label: 'Snack/Dessert', icon: 'sparkles-outline' },
 };
 
 interface FoodPhotoAnalysis {
+  basis: 'meal' | 'label';
+  portion: ScanPortion;
   micronutrients?: Micronutrients;
   name: string;
   description: string;
@@ -116,7 +120,7 @@ function getFoodAnalysisErrorMessage(err: any): string {
   return message || 'Try another photo or use gallery.';
 }
 
-async function analyzeFoodPhotosDirect(photos: { base64: string }[], mealName = 'meal'): Promise<FoodPhotoAnalysis> {
+async function analyzeFoodPhotosDirect(photos: { base64: string }[], portion: ScanPortion, labelPhoto: boolean): Promise<FoodPhotoAnalysis> {
   const imageBlocks = photos.slice(0, 3).map((photo) => ({
     type: 'image',
     source: {
@@ -133,6 +137,7 @@ async function analyzeFoodPhotosDirect(photos: { base64: string }[], mealName = 
 
 Return ONLY this JSON:
 {
+  "basis": "meal" | "label",
   "name": "short appetizing food title",
   "description": "one short useful meal description",
   "calories": 0,
@@ -151,7 +156,8 @@ Return ONLY this JSON:
   "isRestaurantPortion": true | false
 }
 
-Micronutrients: optionally estimate fiberG, sugarG, saturatedFatG, cholesterolMg, sodiumMg, ironMg, calciumMg for the ENTIRE pictured meal. Omit fields that cannot be reasonably estimated; never use zero for unknown values.
+Estimate the full pictured meal once, counting repeated views of the same food only once. For a photo of a nutrition facts label, use exactly one printed serving for every value and component. Never multiply by servings per container. Read total sugars, not added sugars. When only per-100-g data is shown, convert to the printed serving weight; if no serving weight or calorie value is legible, return {"error":"Retake the label with the serving size and calories visible."}. Give exact label values for both calorie bounds. The app applies the eaten fraction afterward.
+Micronutrients: include available fiberG, sugarG, saturatedFatG, cholesterolMg, sodiumMg, ironMg, calciumMg on that same basis. Omit unknown fields.
 
 Ingredient rules:
 - Break visible foods into separate simple ingredients whenever possible.
@@ -162,24 +168,35 @@ Ingredient rules:
       role: 'user',
       content: [
         ...imageBlocks,
-        { type: 'text', text: `Analyze this food scan: "${mealName}".` },
+        { type: 'text', text: labelPhoto ? 'Read the pictured nutrition facts for one labeled serving.' : 'Read a nutrition label if present, or estimate the full pictured meal.' },
       ],
     }],
   });
   const parsed = extractFirstJson(data.content?.[0]?.text || '');
-  const calories = Math.round(Number(parsed.calories) || 0);
+  if (parsed.error || !['meal', 'label'].includes(parsed.basis) || (labelPhoto && parsed.basis !== 'label') ||
+      ['calories', 'proteinG', 'carbsG', 'fatG'].some(key => typeof parsed[key] !== 'number' || !Number.isFinite(parsed[key]) || parsed[key] < 0)) {
+    throw new Error(labelPhoto || parsed.basis === 'label' ? 'Retake the label with the serving size and nutrition values visible.' : 'Could not read the nutrition. Try a clearer photo.');
+  }
+  const scale = (n: number) => Math.round(n * portion * 100) / 100;
+  const calories = Math.round(parsed.calories * portion);
+  const micronutrients = sanitizeMicronutrients(parsed.micronutrients);
   return {
+    basis: parsed.basis, portion,
     name: String(parsed.name || ''),
     description: String(parsed.description || ''),
     calories,
-    caloriesMin: Math.round(Number(parsed.caloriesMin) || Math.round(calories * 0.8)),
-    caloriesMax: Math.round(Number(parsed.caloriesMax) || Math.round(calories * 1.2)),
-    proteinG: Math.round(Number(parsed.proteinG) || 0),
-    carbsG: Math.round(Number(parsed.carbsG) || 0),
-    fatG: Math.round(Number(parsed.fatG) || 0),
-    micronutrients: sanitizeMicronutrients(parsed.micronutrients),
+    caloriesMin: Math.round((parsed.caloriesMin ?? parsed.calories) * portion),
+    caloriesMax: Math.round((parsed.caloriesMax ?? parsed.calories) * portion),
+    proteinG: scale(parsed.proteinG), carbsG: scale(parsed.carbsG), fatG: scale(parsed.fatG),
+    micronutrients: Object.fromEntries(Object.entries(micronutrients).map(([key, value]) => [key, scale(value)])),
     confidence: parsed.confidence ?? 'medium',
-    components: Array.isArray(parsed.components) ? parsed.components : [],
+    components: Array.isArray(parsed.components) ? parsed.components.filter((row: unknown) => typeof row === 'string')
+      .map((row: string) => row.split('|').map((part, index) => {
+        if (!index) return part.trim();
+        const scaled = scaleIngredientQuantity(part.trim(), portion);
+        // The ingredient editor stores calories as whole kcal.
+        return scaled.replace(/(\d+\.\d+)(?=\s*(?:k?cal)\b)/i, value => String(Math.round(Number(value))));
+      }).join(' | ')) : [],
     isRestaurantPortion: !!parsed.isRestaurantPortion,
   };
 }
@@ -243,6 +260,15 @@ export default function ScanFoodScreen() {
   const captureLock = useRef(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<{ uri: string; label: boolean } | null>(null);
+  const [portion, setPortion] = useState<ScanPortion | null>(null);
+  const scanLock = useRef(false);
+  const saveLock = useRef(false);
+  const screenActive = useRef(true);
+  useEffect(() => {
+    screenActive.current = true;
+    return () => { screenActive.current = false; };
+  }, []);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const closeCamera = () => {
     cameraSession.current += 1;
@@ -304,31 +330,37 @@ export default function ScanFoodScreen() {
     }).catch(() => {});
   }, []));
 
-  const applyPhoto = async (uri: string) => {
-    const compressed = await manipulateAsync(
-      uri,
-      [{ resize: { width: 768 } }],
-      { compress: 0.38, format: SaveFormat.JPEG, base64: true },
-    );
-    let base64 = compressed.base64 ?? '';
-    if (base64.includes(',')) base64 = base64.split(',')[1];
-    if (!base64 || base64.length < 100) return;
-
-    const nextPhotos = [...photos, { uri: `${uri}?t=${Date.now()}`, base64 }];
-    setPhotos(nextPhotos);
+  const choosePortion = (uri: string, label: boolean) => {
+    if (!screenActive.current) return;
+    setPortion(analysis?.portion ?? null);
+    setPendingPhoto({ uri, label });
+  };
+  const applyPhoto = async () => {
+    if (!pendingPhoto || !portion || scanLock.current) return;
+    scanLock.current = true;
     setScanning(true);
     try {
       await requireFeatureAccess('scan');
-      const result = await analyzeFoodPhotosDirect(nextPhotos, analysis?.name || 'meal');
+      const { uri, label } = pendingPhoto;
+      const compressed = await manipulateAsync(uri, [{ resize: { width: 1024 } }],
+        { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+      const base64 = compressed.base64?.split(',').pop();
+      if (!base64) throw new Error('Could not read that image. Choose another photo.');
+      const nextPhotos = [...photos, { uri, base64 }];
+      const result = await analyzeFoodPhotosDirect(nextPhotos, portion, label);
       await recordUsage('scan');
+      if (!screenActive.current) return;
+      setPhotos(nextPhotos);
+      setPendingPhoto(null);
       setAnalysis(result);
       setExtras(extraNutritionFrom(result.micronutrients));
       setEditMode(false);
       trackEvent('scan_food', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others', confidence: result.confidence } });
     } catch (err: any) {
-      Alert.alert('Analysis failed', getFoodAnalysisErrorMessage(err));
+      if (screenActive.current) Alert.alert('Analysis failed', getFoodAnalysisErrorMessage(err));
     } finally {
-      setScanning(false);
+      scanLock.current = false;
+      if (screenActive.current) setScanning(false);
     }
   };
 
@@ -383,7 +415,7 @@ export default function ScanFoodScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync(options);
     if (result.canceled || !result.assets?.[0]) return;
-    await applyPhoto(result.assets[0].uri);
+    choosePortion(result.assets[0].uri, false);
   };
 
   const openCamera = async (mode: 'food' | 'label') => {
@@ -417,7 +449,7 @@ export default function ScanFoodScreen() {
       if (photo?.uri && session === cameraSession.current) {
         processingPhoto = true;
         closeCamera();
-        await applyPhoto(photo.uri);
+        choosePortion(photo.uri, cameraMode === 'label');
       }
     } catch {
       if (processingPhoto || session === cameraSession.current) Alert.alert('Photo failed', processingPhoto ? 'Could not process this photo. Please try again.' : 'Could not take the photo. Please try again.');
@@ -428,10 +460,11 @@ export default function ScanFoodScreen() {
   };
 
   const saveMeal = async () => {
-    if (!analysis) return;
+    if (!analysis || pendingPhoto || scanLock.current || saveLock.current) return;
     let extra;
     try { extra = readExtraNutrition(extras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     Keyboard.dismiss();
+    saveLock.current = true;
     setSaving(true);
     try {
       const entryId = `quick_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -440,7 +473,7 @@ export default function ScanFoodScreen() {
         name: analysis.name.trim() || 'Detected Food',
         proteinName: 'Custom',
         proteinEmoji: 'SS',
-        consumptionStatus: 'planned', mealType: slot,
+        consumptionStatus: 'planned', mealType: slot ?? 'others',
       });
       if (!result.success) {
         Alert.alert('Could not add meal', result.error ?? 'Please try again.');
@@ -456,6 +489,7 @@ export default function ScanFoodScreen() {
           fatG: analysis.fatG,
           micronutrients: { ...analysis.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...extra },
           description: analysis.description,
+          portion: analysis.portion, portionBasis: analysis.basis,
           components: analysis.components,
           photoUri: photoUris[0] ?? '',
           photoUris,
@@ -471,6 +505,7 @@ export default function ScanFoodScreen() {
     } catch (err: any) {
       Alert.alert('Save failed', err?.message ?? 'Could not save this meal.');
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   };
@@ -493,15 +528,15 @@ export default function ScanFoodScreen() {
           <Text style={styles.heroTitle}>Capture your meal</Text>
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
           <View style={styles.actionGrid}>
-            <TouchableOpacity style={[styles.actionCard, styles.actionPrimary]} onPress={() => openCamera('food')} activeOpacity={0.86}>
+            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={[styles.actionCard, styles.actionPrimary]} onPress={() => openCamera('food')} activeOpacity={0.86}>
               <Ionicons name="camera-outline" size={26} color={scanButtonForeground} />
               <Text style={[styles.actionPrimaryText, { color: scanButtonForeground }]}>Scan Food</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionCard} onPress={pickPhoto} activeOpacity={0.82}>
+            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={styles.actionCard} onPress={pickPhoto} activeOpacity={0.82}>
               <Ionicons name="images-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Gallery</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionCard} onPress={() => openCamera('label')} activeOpacity={0.82}>
+            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={styles.actionCard} onPress={() => openCamera('label')} activeOpacity={0.82}>
               <Ionicons name="reader-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Food Label</Text>
             </TouchableOpacity>
@@ -509,7 +544,7 @@ export default function ScanFoodScreen() {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotRow}>
-          {(Object.keys(SLOT_META) as MealSlot[]).map((item) => {
+          {(Object.keys(SLOT_META) as (keyof typeof SLOT_META)[]).map((item) => {
             const active = slot === item;
             return (
               <TouchableOpacity key={item} style={[styles.slotPill, active && styles.slotPillActive]} onPress={() => setSlot((prev) => prev === item ? null : item)} activeOpacity={0.82}>
@@ -537,7 +572,9 @@ export default function ScanFoodScreen() {
         {analysis && (
           <View style={styles.resultCard}>
             <View style={styles.resultTopRow}>
-              <Text style={styles.resultTime}>Just scanned</Text>
+              <Text style={styles.resultTime}>{analysis.portion === 1
+                ? (analysis.basis === 'label' ? 'One labeled serving' : 'Full pictured meal')
+                : `${PORTIONS.find(option => option.value === analysis.portion)?.text} of ${analysis.basis === 'label' ? 'one labeled serving' : 'the pictured meal'}`}</Text>
             </View>
             <TextInput
               style={styles.resultTitle}
@@ -653,7 +690,10 @@ export default function ScanFoodScreen() {
         </View>
       )}
 
-      {labelCameraOpen && <Modal visible animationType="slide" onRequestClose={closeCamera}>
+      {(labelCameraOpen || pendingPhoto) && <Modal visible animationType="fade" transparent
+        onRequestClose={() => { if (scanLock.current) return; if (pendingPhoto) setPendingPhoto(null); else closeCamera(); }}>
+        {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label} multiple={photos.length > 0}
+          portion={portion} onSelect={setPortion} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
           <CameraView ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
           <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
@@ -695,7 +735,7 @@ export default function ScanFoodScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </View>)}
       </Modal>}
     </PremiumScreen>
   );

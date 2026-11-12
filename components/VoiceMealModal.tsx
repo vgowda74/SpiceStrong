@@ -1,4 +1,5 @@
 import { VoiceMealItemEditor } from './VoiceMealItemEditor';
+import { MealVoiceButton } from './MealVoiceButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +28,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const [stopping, setStopping] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [liveVoice, setLiveVoice] = useState(false);
   const [error, setError] = useState('');
   const native = useRef<SpeechModule | null>(null);
   const sessionBase = useRef('');
@@ -35,7 +37,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const requestId = useRef(0);
   const lock = useRef(false);
   const saved = useRef(false);
-  const voiceBusy = starting || recording || stopping;
+  const voiceBusy = starting || recording || stopping || liveVoice;
   const busy = estimating || saving;
   const totals = voiceMealTotals(items);
 
@@ -98,12 +100,12 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       if (active.current) { setStarting(false); setRecording(false); setStopping(false); setError('Could not start dictation. Please type your meal or try again.'); }
     }
   };
-  const estimate = async () => {
-    if (lock.current || voiceBusy || !transcript.trim()) return;
+  const estimate = async (note: string) => {
+    if (lock.current || !note.trim()) return;
     lock.current = true; setEstimating(true); setError(''); setItems([]); setEditingItemId(null);
     const operation = ++requestId.current;
     try {
-      const result = await estimateVoiceMeal(transcript);
+      const result = await estimateVoiceMeal(note);
       if (active.current && operation === requestId.current) setItems(result);
     } catch (err) { if (active.current && operation === requestId.current) setError(err instanceof Error ? err.message : 'Could not estimate your meal. Please try again.'); }
     finally { if (active.current && operation === requestId.current) { lock.current = false; setEstimating(false); } }
@@ -133,17 +135,20 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 28, gap: 16 }}>
         <Text style={{ color: color.secondary, lineHeight: 22 }}>What did you eat? Include amounts, drinks, and sauces. For example: “Two eggs, one slice of toast, and coffee with a little milk.”</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={recording ? 'Stop dictation' : 'Describe your meal with your voice'} disabled={busy || starting || stopping} onPress={() => { void dictate(); }}
+        {visible && <MealVoiceButton disabled={busy || starting || recording || stopping} onBusy={setLiveVoice}
+          onNote={note => { setTranscript(note); void estimate(note); }} />}
+        <Text style={{ color: color.secondary, fontSize: 12 }}>OpenAI listens and may ask one portion question before you review the estimate.</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={recording ? 'Stop dictation' : 'Use device dictation'} disabled={busy || starting || stopping || liveVoice} onPress={() => { void dictate(); }}
           style={[button, { flexDirection: 'row', gap: 10, backgroundColor: recording ? '#A51D24' : color.primary, opacity: busy ? 0.5 : 1 }]}>
           {starting || stopping ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name={recording ? 'stop-circle-outline' : 'mic-outline'} size={24} color="#FFFFFF" />}
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{starting ? 'Starting microphone…' : stopping ? 'Finishing…' : recording ? 'Stop Recording' : transcript ? 'Add More by Voice' : 'Tap to Describe Your Meal'}</Text>
+          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{starting ? 'Starting microphone…' : stopping ? 'Finishing…' : recording ? 'Stop Recording' : 'Use device dictation'}</Text>
         </TouchableOpacity>
         {recording && <Text accessibilityLiveRegion="polite" style={{ color: color.primary }}>Listening… Pause when finished, or tap Stop Recording.</Text>}
         <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !voiceBusy}
           placeholder="Your words appear here. You can also type your meal." placeholderTextColor={color.secondary} textAlignVertical="top"
           style={{ minHeight: 130, borderWidth: 1, borderColor: color.border, borderRadius: 16, padding: 14, backgroundColor: color.card, color: color.ink, fontSize: 16, lineHeight: 24 }} />
         <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Dictation uses your device’s speech service. When you tap Estimate, the text is sent to our AI service. Audio isn’t saved by SpiceStrong.</Text>
-        <TouchableOpacity accessibilityRole="button" disabled={busy || voiceBusy || !transcript.trim()} onPress={() => { void estimate(); }} style={[button, { backgroundColor: color.primary, opacity: busy || voiceBusy || !transcript.trim() ? 0.5 : 1 }]}>
+        <TouchableOpacity accessibilityRole="button" disabled={busy || voiceBusy || !transcript.trim()} onPress={() => { void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || voiceBusy || !transcript.trim() ? 0.5 : 1 }]}>
           {estimating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{items.length ? 'Re-estimate Meal' : 'Estimate Calories'}</Text>}
         </TouchableOpacity>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', lineHeight: 22 }}>{error}</Text>}
@@ -172,7 +177,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {slots.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: slot === option.value }} disabled={saving} onPress={() => setSlot(option.value)} style={[button, { backgroundColor: slot === option.value ? color.primary : color.card }]}><Text style={{ color: slot === option.value ? '#FFFFFF' : color.ink, fontWeight: '700' }}>{option.label}</Text></TouchableOpacity>)}
           </View>
-          <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={() => { void save(); }} style={[button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Save Meal · ~{totals.calories} kcal</Text>}</TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" disabled={saving || voiceBusy} onPress={() => { void save(); }} style={[button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Save Meal · ~{totals.calories} kcal</Text>}</TouchableOpacity>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>

@@ -73,6 +73,13 @@
       "react-native-health-connect",
       "expo-notifications",
       [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "SpiceStrong uses the camera when you choose to scan food labels, barcodes, menus, receipts, or fridge ingredients.",
+          "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals, portions, or recipe ideas by voice."
+        }
+      ],
+      [
         "expo-speech-recognition",
         {
           "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals or recipe ideas by voice.",

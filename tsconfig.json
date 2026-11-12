@@ -3,6 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
+      "event-target-shim/index": [
+        "./node_modules/react-native-webrtc/node_modules/event-target-shim/index"
+      ],
       "@/*": [
         "./*"
       ]
