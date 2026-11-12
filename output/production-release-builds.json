@@ -1,0 +1,16 @@
+{
+  "android": {
+    "id": "59430e09-9735-49cf-9721-f10bfa44f98c",
+    "status": "FINISHED",
+    "appVersion": "1.0.11",
+    "appBuildVersion": "61",
+    "submissionStatus": "COMMIT_REJECTED_MISSING_PERMISSIONS"
+  },
+  "ios": {
+    "id": "4f7c904c-e698-4cd1-a40d-d69cfba724fc",
+    "status": "ERRORED",
+    "appVersion": "1.0.11",
+    "appBuildVersion": "97",
+    "blocker": "ShareExtension App Group missing from provisioning profile"
+  }
+}
