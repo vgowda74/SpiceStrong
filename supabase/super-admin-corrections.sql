@@ -82,7 +82,7 @@ BEGIN
       AND p_image_url LIKE 'https://%/storage/v1/object/public/recipe-images/' || name
   ) THEN RAISE EXCEPTION 'Upload the replacement image to the correction folder first.'; END IF;
 
-  UPDATE public.recipes SET steps = jsonb_set(old_steps, ARRAY[p_step_index::text], p_corrected_step), updated_at = now()
+  UPDATE public.recipes SET steps = jsonb_set(old_steps, ARRAY[p_step_index::text], p_corrected_step)
     WHERE id = p_recipe_id;
   IF p_image_url IS NOT NULL THEN
     DELETE FROM public.recipe_images WHERE recipe_id = p_recipe_id AND image_type = 'step' AND step_index = p_step_index;
@@ -214,8 +214,7 @@ BEGIN
     meal_type = CASE WHEN p_payload ? 'meal_type' THEN patch.meal_type ELSE recipe.meal_type END,
     ingredients = CASE WHEN p_payload ? 'ingredients' THEN patch.ingredients ELSE recipe.ingredients END,
     steps = CASE WHEN p_payload ? 'steps' THEN patch.steps ELSE recipe.steps END,
-    ai_nutrition = CASE WHEN p_payload ? 'ai_nutrition' THEN patch.ai_nutrition ELSE recipe.ai_nutrition END,
-    updated_at = now()
+    ai_nutrition = CASE WHEN p_payload ? 'ai_nutrition' THEN patch.ai_nutrition ELSE recipe.ai_nutrition END
   FROM patch
   WHERE recipe.id = p_recipe_id
   RETURNING recipe.*;
