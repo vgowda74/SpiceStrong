@@ -1,0 +1,104 @@
+require "open3"
+require "open-uri"
+require "tmpdir"
+
+# Keep cloud releases separate from the existing local Android Gradle lanes.
+def production_environment
+  Dotenv.load(File.join(PROJECT_ROOT, "fastlane/.env"), File.join(PROJECT_ROOT, ".env.production"))
+  required_release_env("EXPO_TOKEN")
+  ENV.delete("DEBUG")
+end
+
+def eas_command(*arguments)
+  executable = Gem.win_platform? ? "npx.cmd" : "npx"
+  output, status = Open3.capture2(executable, "--yes", "eas-cli@27.7.2", *arguments, chdir: PROJECT_ROOT)
+  UI.user_error!("EAS command failed; see its diagnostic output above.") unless status.success?
+  output
+end
+
+def production_build(platform, existing_id = nil)
+  # A saved ID resumes the same artifact after a processing/submission failure.
+  data = if existing_id.to_s.empty?
+    JSON.parse(eas_command("build", "--platform", platform, "--profile", "production", "--wait", "--non-interactive", "--json"))
+  else
+    JSON.parse(eas_command("build:view", existing_id, "--json"))
+  end
+  build = data.is_a?(Array) ? data.fetch(0) : data
+  unless build["status"] == "FINISHED" && build["platform"].to_s.downcase == platform && build["buildProfile"] == "production"
+    UI.user_error!("Expected a finished production #{platform} build.")
+  end
+  UI.important("Release build ID: #{build.fetch('id')}. Resume with build_id:#{build.fetch('id')} if needed.")
+  build
+end
+
+def production_apple_key
+  app_store_connect_api_key(
+    key_id: required_release_env("ASC_KEY_ID"),
+    issuer_id: required_release_env("ASC_ISSUER_ID"),
+    key_filepath: release_file("ASC_KEY_FILE"), in_house: false
+  )
+end
+
+platform :android do
+  desc "Build with EAS and submit a new AAB to production; optional build_id resumes"
+  lane :production do |options|
+    production_environment
+    key = release_file("GOOGLE_PLAY_SERVICE_ACCOUNT")
+    credentials = JSON.parse(File.read(key))
+    UI.user_error!("Use a Google Play service-account JSON key.") unless credentials["type"] == "service_account" && credentials["private_key"] && credentials["client_email"]
+    build = production_build("android", options[:build_id])
+    Dir.mktmpdir("spicestrong-release") do |directory|
+      aab = File.join(directory, "app.aab")
+      URI.open(build.fetch("artifacts").fetch("buildUrl")) do |source|
+        File.open(aab, "wb") { |target| IO.copy_stream(source, target) }
+      end
+      upload_to_play_store(
+        package_name: "com.spicestrong.app", json_key: key, aab: aab,
+        track: "production", release_status: "completed",
+        changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false,
+        skip_upload_metadata: true, skip_upload_images: true,
+        skip_upload_screenshots: true, skip_upload_changelogs: true
+      )
+    end
+  end
+end
+
+platform :ios do
+  desc "Build, upload, submit for Apple review and release after approval"
+  lane :production do |options|
+    production_environment
+    key = production_apple_key
+    notes = required_release_env("IOS_RELEASE_NOTES")
+    build = production_build("ios", options[:build_id])
+    version = build.fetch("appVersion")
+    number = build.fetch("appBuildVersion")
+    eas_command("submit", "--platform", "ios", "--profile", "production-fastlane", "--id", build.fetch("id"), "--wait", "--non-interactive") unless options[:skip_upload].to_s == "true"
+    # Select exactly this EAS build; never implicitly submit the latest TestFlight build.
+    upload_to_app_store(
+      api_key: key, app_identifier: "com.spicestrong.app",
+      app_version: version, build_number: number,
+      skip_binary_upload: true, skip_screenshots: true, skip_metadata: false,
+      metadata_path: File.join(PROJECT_ROOT, "fastlane/metadata"),
+      release_notes: { "en-US" => notes },
+      submit_for_review: true, automatic_release: true, force: true,
+      precheck_include_in_app_purchases: false,
+      version_check_wait_retry_limit: 12
+    )
+  end
+end
+
+desc "Release iOS then Android; stops on the first failure (stores are independent)"
+lane :release_all do
+  production_environment
+  # Fail on missing local inputs before starting either paid cloud build.
+  release_file("GOOGLE_PLAY_SERVICE_ACCOUNT")
+  release_file("ASC_KEY_FILE")
+  required_release_env("ASC_KEY_ID")
+  required_release_env("ASC_ISSUER_ID")
+  required_release_env("IOS_RELEASE_NOTES")
+  %w[ios android].each do |platform|
+    executable = Gem.win_platform? ? "bundle.bat" : "bundle"
+    success = system(executable, "exec", "fastlane", platform, "production", chdir: PROJECT_ROOT)
+    UI.user_error!("#{platform} release failed. Resume that platform using its saved build ID.") unless success
+  end
+end

@@ -40,6 +40,9 @@
     },
     "production": {
       "autoIncrement": true,
+      "environment": "production",
+      "distribution": "store",
+      "android": { "buildType": "app-bundle" },
       "credentialsSource": "remote",
       "resourceClass": "large",
       "channel": "production",
@@ -52,6 +55,14 @@
     }
   },
   "submit": {
+    "production-fastlane": {
+      "extends": "production",
+      "ios": {
+        "ascApiKeyPath": "$ASC_KEY_FILE",
+        "ascApiKeyIssuerId": "$ASC_ISSUER_ID",
+        "ascApiKeyId": "$ASC_KEY_ID"
+      }
+    },
     "production": {
       "ios": {
         "ascAppId": "6760333811"

@@ -11,6 +11,8 @@ def required_release_env(name)
   value
 end
 
+import "Production"
+
 def release_file(name)
   path = File.expand_path(required_release_env(name), PROJECT_ROOT)
   UI.user_error!("#{name} must point to an existing file.") unless File.file?(path)

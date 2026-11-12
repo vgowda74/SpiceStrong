@@ -19,3 +19,11 @@ ios/build/
 android/build/
 
 .tmp-release-check/
+fastlane/
+.env.production
+*.p8
+*.jks
+*.keystore
+google-service-account.json
+*-service-account.json
+service-account*.json

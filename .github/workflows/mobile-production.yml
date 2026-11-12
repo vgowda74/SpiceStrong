@@ -1,0 +1,77 @@
+name: Mobile production release
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [both, ios, android]
+        default: both
+        required: true
+      release_notes:
+        description: English iOS release notes
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: mobile-production
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    environment: production
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      IOS_RELEASE_NOTES: ${{ inputs.release_notes }}
+      FASTLANE_SKIP_UPDATE_CHECK: 'true'
+      FASTLANE_DISABLE_COLORS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: npm ci
+      - run: bundle install
+      - name: Prepare store credentials outside checkout
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          APPLE_KEY: ${{ secrets.ASC_KEY_CONTENT_BASE64 }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, base64
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          play = root / 'play-submit.json'
+          apple = root / 'AuthKey.p8'
+          play.write_text(os.environ['PLAY_JSON'])
+          apple.write_bytes(base64.b64decode(os.environ['APPLE_KEY']))
+          play.chmod(0o600)
+          apple.chmod(0o600)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write(f'GOOGLE_PLAY_SERVICE_ACCOUNT={play}\nASC_KEY_FILE={apple}\n')
+          PY
+      - name: Release both stores
+        if: inputs.platform == 'both'
+        run: npm run release:production
+      - name: Release iOS
+        if: inputs.platform == 'ios'
+        run: npm run ios:production
+      - name: Release Android
+        if: inputs.platform == 'android'
+        run: npm run android:production
+      - name: Remove temporary credentials
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          for name in ['play-submit.json', 'AuthKey.p8']:
+              (pathlib.Path(os.environ['RUNNER_TEMP']) / name).unlink(missing_ok=True)
+          PY
