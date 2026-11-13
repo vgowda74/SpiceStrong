@@ -24,6 +24,7 @@ import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { HomeButton } from '@/components/HomeButton';
 import { FeatureTile } from '@/components/FeatureTile';
+import { BrandName } from '@/components/BrandName';
 
 /** Custom images for proteins (replaces emoji). */
 const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
@@ -181,7 +182,7 @@ export default function ProteinSelectionScreen() {
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
             <ProfileMenu />
-            <View style={{ flex: 1 }} />
+            <BrandName numberOfLines={1} style={styles.headerBrand} />
             <HomeButton />
           </View>
           <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
@@ -307,6 +308,13 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
     textAlign: 'center',
     marginBottom: 18,
+  },
+  headerBrand: {
+    flex: 1,
+    fontSize: 30,
+    fontWeight: '800',
+    textAlign: 'center',
+    fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }),
   },
   headingLine2: {
     color: ORANGE,
