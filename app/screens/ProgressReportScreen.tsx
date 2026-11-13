@@ -67,6 +67,13 @@ interface ProgressPhoto {
   label: string;
 }
 
+async function readProgressPhotos(): Promise<ProgressPhoto[]> {
+  const raw = await AsyncStorage.getItem(PROGRESS_PHOTOS_KEY);
+  const photos = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(photos)) throw new Error('Invalid progress photo history.');
+  return photos.filter(photo => typeof photo?.uri === 'string' && typeof photo.date === 'string');
+}
+
 interface MacroDiff {
   calories: number;
   proteinG: number;
@@ -368,6 +375,9 @@ export default function ProgressReportScreen() {
   const [loading, setLoading] = useState(true);
   const [aiSummary, setAiSummary] = useState('');
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
+  const photoInProgress = useRef(false);
+  const photoScreenActive = useRef(false);
+  const [addingPhoto, setAddingPhoto] = useState(false);
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
   const [sharingReport, setSharingReport] = useState(false);
 
@@ -412,8 +422,7 @@ export default function ProgressReportScreen() {
 
     // Load progress photos
     try {
-      const raw = await AsyncStorage.getItem(PROGRESS_PHOTOS_KEY);
-      if (raw) setPhotos(JSON.parse(raw));
+      setPhotos(await readProgressPhotos());
     } catch {}
 
     // AI summary
@@ -438,7 +447,9 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
   }, [period]);
 
   useFocusEffect(useCallback(() => {
+    photoScreenActive.current = true;
     loadData().catch(() => { setLoading(false); Alert.alert('Could not load progress', 'Check your connection and try again.'); });
+    return () => { photoScreenActive.current = false; };
   }, [loadData]));
 
   async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null, byDay: Map<string, MealPlanEntry[]>): Promise<PeriodStats> {
@@ -523,39 +534,81 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     };
   }
 
-  const takeProgressPhoto = async () => {
-    // Check if user already took a photo this week
-    const now = new Date();
+  function hasPhotoThisWeek(items: ProgressPhoto[], now: Date) {
     const weekStart = new Date(now);
-    weekStart.setDate(now.getDate() - now.getDay()); // Start of current week (Sunday)
-    const weekStartStr = formatDate(weekStart);
-
-    const thisWeekPhoto = photos.find((p) => p.date >= weekStartStr);
+    weekStart.setDate(now.getDate() - now.getDay());
+    const firstDay = formatDate(weekStart);
+    const today = formatDate(now);
+    const thisWeekPhoto = items.find(photo => photo.date >= firstDay && photo.date <= today);
     if (thisWeekPhoto) {
-      Alert.alert('One Photo Per Week', `You already took a progress photo this week (${thisWeekPhoto.date}). Come back next week!`);
-      return;
+      Alert.alert('One Photo Per Week', `You already added a progress photo this week (${thisWeekPhoto.date}).`);
     }
+    return !!thisWeekPhoto;
+  }
 
-    const owner = await accountId();
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.5,
-    });
-    if (!result.canceled && result.assets?.[0]) {
-      const today = formatDate(new Date());
-      try { await assertAccount(owner); } catch { removeTemporaryPhoto(result.assets[0].uri); return; }
-      const newPhoto: ProgressPhoto = { uri: keepBodyPhoto(result.assets[0].uri), date: today, label: `Week of ${today}` };
-
-      // Keep photos from last 6 months only
+  const addProgressPhoto = async (source: 'camera' | 'library') => {
+    if (photoInProgress.current) return;
+    photoInProgress.current = true;
+    setAddingPhoto(true);
+    let temporaryUri: string | undefined;
+    let unsavedUri: string | undefined;
+    let failureMessage = 'Please sign in again to add a progress photo.';
+    try {
+      const owner = await accountId();
+      if (!photoScreenActive.current) return;
+      failureMessage = 'Could not open your photos. Please try again.';
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: false, quality: 0.5 };
+      if (source === 'camera') {
+        failureMessage = 'Could not open the camera. Try again or choose a photo from your library.';
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!photoScreenActive.current) return;
+        if (!permission.granted) {
+          Alert.alert('Camera access needed', 'Allow camera access in Settings to take a progress photo. You can also choose one from your library.');
+          return;
+        }
+      }
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      temporaryUri = result.assets[0].uri;
+      if (!photoScreenActive.current) return;
+      failureMessage = 'Could not save the photo on this device. Check your available storage and try again.';
+      const existing = await readProgressPhotos();
+      await assertAccount(owner);
+      if (!photoScreenActive.current) return;
+      const now = new Date();
+      if (hasPhotoThisWeek(existing, now)) return;
+      const today = formatDate(now);
+      unsavedUri = keepBodyPhoto(temporaryUri);
+      temporaryUri = undefined;
+      const newPhoto: ProgressPhoto = { uri: unsavedUri, date: today, label: `Week of ${today}` };
       const sixMonthsAgo = new Date(now);
       sixMonthsAgo.setMonth(now.getMonth() - 6);
       const sixMonthsAgoStr = formatDate(sixMonthsAgo);
-
-      const updated = [...photos, newPhoto].filter((p) => p.date >= sixMonthsAgoStr);
-      setPhotos(updated);
+      const updated = [...existing.filter(photo => photo.date >= sixMonthsAgoStr), newPhoto];
       await AsyncStorage.setItem(PROGRESS_PHOTOS_KEY, JSON.stringify(updated));
+      unsavedUri = undefined;
+      if (photoScreenActive.current) setPhotos(updated);
+    } catch {
+      if (photoScreenActive.current) Alert.alert('Could not add progress photo', failureMessage);
+    } finally {
+      try {
+        if (temporaryUri) removeTemporaryPhoto(temporaryUri);
+        if (unsavedUri) removeTemporaryPhoto(unsavedUri);
+      } catch { /* The local cache file may already have been cleared. */ }
+      photoInProgress.current = false;
+      setAddingPhoto(false);
     }
+  };
+
+  const chooseProgressPhoto = () => {
+    if (photoInProgress.current || hasPhotoThisWeek(photos, new Date())) return;
+    Alert.alert('Add progress photo', 'Choose a photo or take a new one.', [
+      { text: 'Take Photo', onPress: () => void addProgressPhoto('camera') },
+      { text: 'Choose from Library', onPress: () => void addProgressPhoto('library') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   // Helper for trend arrow
@@ -791,8 +844,8 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           <View style={styles.photoCard}>
             <View style={styles.photoHeader}>
               <Text style={styles.cardTitle}>Progress Photos</Text>
-              <TouchableOpacity style={styles.photoAddBtn} onPress={takeProgressPhoto} activeOpacity={0.75}>
-                <Text style={styles.photoAddText}>📸 Add</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add progress photo" disabled={addingPhoto} style={styles.photoAddBtn} onPress={chooseProgressPhoto} activeOpacity={0.75}>
+                <Text style={styles.photoAddText}>{addingPhoto ? 'Adding…' : '📸 Add'}</Text>
               </TouchableOpacity>
             </View>
             {photos.length >= 2 ? (
