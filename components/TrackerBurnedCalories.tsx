@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { AppState, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { readHealthCalories, healthProvider, type HealthCalories } from '@/services/healthCaloriesService';
 
@@ -22,9 +22,11 @@ export function TrackerBurnedCalories({ date, ink, secondary }: { date: string; 
     return () => { active = false; listener.remove(); clearInterval(timer); };
   }, [date]));
   const message = !result ? 'Loading…' : result.status === 'ready' ? (result.saved ? 'Active energy · saved to your account' : `Active energy · ${healthProvider}`) : result.status === 'disconnected' ? `Connect ${healthProvider}` : result.status === 'no_data' ? 'No accessible data · check sync and permissions' : result.status === 'permission' ? 'Allow active calorie access' : result.status === 'unavailable' ? 'Requires a compatible device and new app build' : 'Unable to read data · try again';
-  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Calories burned. ${message}. Manage health connection`} onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
+  const source = Platform.OS === 'ios' ? 'Apple Health · HealthKit' : healthProvider;
+  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Calories burned. ${source}. ${message}. Manage health connection`} onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
     <View style={{ flex: 1, gap: 5 }}>
       <Text style={{ color: ink, fontSize: 20, fontWeight: '700' }}>Calories burned</Text>
+      <Text style={{ color: secondary, fontSize: 12 }}>{source}</Text>
       <Text style={{ color: secondary, fontSize: 12 }}>{message}</Text>
     </View>
     <Text style={{ color: ink, fontSize: 26, fontWeight: '700' }}>{result?.status === 'ready' ? `${Math.round(result.calories)} kcal` : '—'}</Text>

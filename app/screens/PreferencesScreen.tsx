@@ -53,7 +53,12 @@ export default function PreferencesScreen() {
           <Ionicons name="color-palette-outline" size={24} color={accent} /><Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>Appearance</Text><Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54, borderTopWidth: 1, borderTopColor: light ? '#D7E0EC' : '#392B23' }}>
-          <Ionicons name="heart-outline" size={24} color={accent} /><Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}</Text><Ionicons name="chevron-forward" size={20} color={ink} />
+          <Ionicons name="heart-outline" size={24} color={accent} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health · HealthKit' : 'Health Connect'}</Text>
+            <Text style={{ color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>Read active calories burned in Cal Tracker</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
       </View>
       <View style={{ padding: 18, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>

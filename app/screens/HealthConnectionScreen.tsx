@@ -31,6 +31,8 @@ export default function HealthConnectionScreen() {
     <ScrollView contentContainerStyle={{ padding: 22, gap: 22 }}>
       <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ color: ink, fontSize: 20 }}>← Back</Text></TouchableOpacity>
       <Text style={{ color: ink, fontSize: 28, fontWeight: '800' }}>{healthProvider}</Text>
+      {Platform.OS === 'ios' && <Text style={{ color: ink, fontSize: 18, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
+      {Platform.OS === 'ios' && <Text style={{ color: ink, fontSize: 16, lineHeight: 24 }}>SpiceStrong uses Apple HealthKit to read your Active Energy (active calories burned) from Apple Health and show the daily total in Cal Tracker → Calories burned. This connection is optional and requests read access only. SpiceStrong does not write data to Apple Health or read other health data.</Text>}
       <Text style={{ color: ink, fontSize: 16, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
       <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Connecting saves the daily active-calorie totals you view to your SpiceStrong account so you can see them after signing in again. Your food targets stay separate.</Text>
       <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontWeight: '800', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
