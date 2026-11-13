@@ -1,1 +1,7 @@
-Refreshed look and feel with additional appearance options, plus usability improvements and fixes.
+Discover SpiceStrong's features from a new home screen, with refreshed light and dark app tours.
+
+Find nearby restaurants by distance and jump straight to their top food choices. Import recipes with guided tutorials, and scan labels or receipts directly from the camera.
+
+Voice meal images now show the prepared food, and recipe imagery uses clearer cooking context.
+
+Apple Health integration is clearly identified, with explanations of optional, read-only Active Energy access.

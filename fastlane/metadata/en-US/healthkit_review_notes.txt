@@ -1,0 +1,14 @@
+Guideline 2.5.1 - HealthKit identification
+
+This update clearly identifies our Apple HealthKit functionality in the app.
+
+After signing in and completing onboarding, open:
+Home > My Profile > App Preferences > Apple Health · HealthKit.
+
+The connection screen explains that SpiceStrong optionally reads Active Energy (active calories burned) from Apple Health and displays daily totals in Cal Tracker. Tap Connect Apple Health to request read access. SpiceStrong does not write Apple Health records or request other HealthKit data types.
+
+Alternate route: Home > Cal Tracker > Burned. The Apple Health · HealthKit source label is visible here, and tapping the card opens the connection settings.
+
+The HealthKit identification is visible before permission is granted. No wearable data is required to locate the explanation.
+
+This submission includes updated app UI rather than relying on the previously rejected build. No physical-device recording is attached to these notes.

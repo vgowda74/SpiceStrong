@@ -46,7 +46,7 @@ export default function HomeHubScreen() {
       contentContainerStyle={[styles.grid, { width: contentWidth }]} showsVerticalScrollIndicator={false}>
       {HOME_FEATURES.map((feature, index) => <FeatureTile key={feature.id} title={feature.title} image={feature.image}
         accent={TILE_ACCENTS[index]} preview={feature.id === 'scan-label'}
-        screenImage={feature.id === 'tracker' ? require('@/fastlane/store-screenshots/iphone/en-US/06-meal-tracker.png') : undefined}
+        screenImage={feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined}
         width={tileWidth} height={tileHeight} onPress={() => {
           if (feature.route) router.push(feature.route);
           else setProfileOpen(true);
