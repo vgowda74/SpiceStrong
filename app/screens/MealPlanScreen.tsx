@@ -329,6 +329,7 @@ const PLAYFAIR = Platform.select({
 
 const CARD_W = Dimensions.get('window').width - 36;
 const SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch_dinner', 'snack_dessert', 'others'];
+const SECTION_ORDER: MealSlot[] = ['others', 'breakfast', 'lunch_dinner', 'snack_dessert'];
 const SLOT_META: Record<MealSlot, { icon: keyof typeof Ionicons.glyphMap; accent: string; hint: string }> = {
   breakfast: { icon: 'sunny-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Start strong' },
   lunch_dinner: { icon: 'restaurant-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Fuel the day' },
@@ -1624,7 +1625,7 @@ ${cookTimeInstruction}
             );
           })()}
 
-          {SLOT_ORDER.map((slot) => {
+          {SECTION_ORDER.map((slot) => {
             const slotEntries = grouped[slot];
             const slotMeta = SLOT_META[slot];
             return (

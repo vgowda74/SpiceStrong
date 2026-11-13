@@ -1,14 +1,13 @@
 import { VoiceMealItemEditor } from './VoiceMealItemEditor';
 import { MealVoiceButton } from './MealVoiceButton';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { type MealSlot } from '@/services/mealPlanService';
 import { estimateVoiceMeal, saveVoiceMeal, voiceMealTotals, type VoiceMealItem } from '@/services/voiceMealService';
 
-type SpeechModule = typeof import('expo-speech-recognition').ExpoSpeechRecognitionModule;
 const slots: { value: MealSlot; label: string }[] = [
   { value: 'breakfast', label: 'Breakfast' }, { value: 'lunch_dinner', label: 'Lunch / Dinner' },
   { value: 'snack_dessert', label: 'Snack / Dessert' }, { value: 'others', label: 'Other' },
@@ -23,21 +22,14 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const [slot, setSlot] = useState<MealSlot>('others');
   const [items, setItems] = useState<VoiceMealItem[]>([]);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [stopping, setStopping] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [liveVoice, setLiveVoice] = useState(false);
   const [error, setError] = useState('');
-  const native = useRef<SpeechModule | null>(null);
-  const sessionBase = useRef('');
-  const listening = useRef(false);
   const active = useRef(false);
   const requestId = useRef(0);
   const lock = useRef(false);
   const saved = useRef(false);
-  const voiceBusy = starting || recording || stopping || liveVoice;
   const busy = estimating || saving;
   const totals = voiceMealTotals(items);
 
@@ -45,61 +37,13 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
     active.current = visible;
     if (!visible) return;
     setTranscript(''); setItems([]); setEditingItemId(null); setSlot('others'); setError(''); saved.current = false; lock.current = false;
-    setRecording(false); setStarting(false); setStopping(false); setEstimating(false); setSaving(false);
-    try { native.current = require('expo-speech-recognition').ExpoSpeechRecognitionModule; } catch { native.current = null; }
-    const module = native.current;
-    const listeners = module ? [
-      module.addListener('start', () => { if (active.current && listening.current) { setStarting(false); setRecording(true); } }),
-      module.addListener('result', event => {
-        if (!active.current || !listening.current) return;
-        const text = event.results[0]?.transcript;
-        if (text) { setTranscript([sessionBase.current, text].filter(Boolean).join(' ').slice(0, 2500)); setItems([]); }
-      }),
-      module.addListener('end', () => { listening.current = false; if (active.current) { setRecording(false); setStarting(false); setStopping(false); } }),
-      module.addListener('error', event => {
-        listening.current = false;
-        if (!active.current) return;
-        setRecording(false); setStarting(false); setStopping(false);
-        if (event.error !== 'aborted') setError(event.error === 'no-speech' || event.error === 'speech-timeout' ? 'No speech detected. Tap the microphone to try again, or type below.' : 'Dictation stopped. Your text is still here; you can keep typing or try again.');
-      }),
-    ] : [];
-    const background = AppState.addEventListener('change', state => {
-      if (state === 'background' && listening.current) {
-        listening.current = false; try { module?.abort(); } catch {} setRecording(false); setStarting(false); setStopping(false);
-      }
-    });
+    setLiveVoice(false); setEstimating(false); setSaving(false);
     return () => {
-      active.current = false; requestId.current += 1; listening.current = false;
-      try { module?.abort(); } catch {} listeners.forEach(listener => listener.remove()); background.remove();
+      active.current = false;
+      requestId.current += 1;
     };
   }, [visible]);
 
-  const dictate = async () => {
-    if (busy || starting || stopping) return;
-    if (recording) {
-      setStopping(true); setRecording(false);
-      try { native.current?.stop(); } catch { listening.current = false; setStopping(false); setError('Dictation stopped. You can edit your meal below.'); }
-      return;
-    }
-    const module = native.current;
-    if (!module || !module.isRecognitionAvailable()) { setError('Dictation is unavailable on this device. You can type your meal below.'); return; }
-    setStarting(true); setError('');
-    const operation = ++requestId.current;
-    try {
-      const permission = await module.requestPermissionsAsync();
-      if (!active.current || operation !== requestId.current) return;
-      if (!permission.granted) {
-        setStarting(false);
-        Alert.alert('Microphone and speech access needed', 'Allow access in Settings to dictate your meal, or type it instead.', [{ text: 'Type Instead', style: 'cancel' }, { text: 'Settings', onPress: () => { void Linking.openSettings(); } }]);
-        return;
-      }
-      sessionBase.current = transcript.trim(); listening.current = true;
-      module.start({ lang: 'en-US', interimResults: true, continuous: false, maxAlternatives: 1, addsPunctuation: true, contextualStrings: ['paneer', 'chapati', 'roti', 'dal', 'tofu', 'biryani'], recordingOptions: { persist: false } });
-    } catch {
-      listening.current = false;
-      if (active.current) { setStarting(false); setRecording(false); setStopping(false); setError('Could not start dictation. Please type your meal or try again.'); }
-    }
-  };
   const estimate = async (note: string) => {
     if (lock.current || !note.trim()) return;
     lock.current = true; setEstimating(true); setError(''); setItems([]); setEditingItemId(null);
@@ -135,20 +79,13 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 28, gap: 16 }}>
         <Text style={{ color: color.secondary, lineHeight: 22 }}>What did you eat? Include amounts, drinks, and sauces. For example: “Two eggs, one slice of toast, and coffee with a little milk.”</Text>
-        {visible && <MealVoiceButton disabled={busy || starting || recording || stopping} onBusy={setLiveVoice}
+        {visible && <MealVoiceButton disabled={busy} onBusy={setLiveVoice}
           onNote={note => { setTranscript(note); void estimate(note); }} />}
-        <Text style={{ color: color.secondary, fontSize: 12 }}>OpenAI listens and may ask one portion question before you review the estimate.</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={recording ? 'Stop dictation' : 'Use device dictation'} disabled={busy || starting || stopping || liveVoice} onPress={() => { void dictate(); }}
-          style={[button, { flexDirection: 'row', gap: 10, backgroundColor: recording ? '#A51D24' : color.primary, opacity: busy ? 0.5 : 1 }]}>
-          {starting || stopping ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name={recording ? 'stop-circle-outline' : 'mic-outline'} size={24} color="#FFFFFF" />}
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{starting ? 'Starting microphone…' : stopping ? 'Finishing…' : recording ? 'Stop Recording' : 'Use device dictation'}</Text>
-        </TouchableOpacity>
-        {recording && <Text accessibilityLiveRegion="polite" style={{ color: color.primary }}>Listening… Pause when finished, or tap Stop Recording.</Text>}
-        <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !voiceBusy}
+        <Text style={{ color: color.secondary, fontSize: 12 }}>SpiceStrong listens and may ask about your portion before you review the estimate.</Text>
+        <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !liveVoice}
           placeholder="Your words appear here. You can also type your meal." placeholderTextColor={color.secondary} textAlignVertical="top"
           style={{ minHeight: 130, borderWidth: 1, borderColor: color.border, borderRadius: 16, padding: 14, backgroundColor: color.card, color: color.ink, fontSize: 16, lineHeight: 24 }} />
-        <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Dictation uses your device’s speech service. When you tap Estimate, the text is sent to our AI service. Audio isn’t saved by SpiceStrong.</Text>
-        <TouchableOpacity accessibilityRole="button" disabled={busy || voiceBusy || !transcript.trim()} onPress={() => { void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || voiceBusy || !transcript.trim() ? 0.5 : 1 }]}>
+        <TouchableOpacity accessibilityRole="button" disabled={busy || liveVoice || !transcript.trim()} onPress={() => { void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || liveVoice || !transcript.trim() ? 0.5 : 1 }]}>
           {estimating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{items.length ? 'Re-estimate Meal' : 'Estimate Calories'}</Text>}
         </TouchableOpacity>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', lineHeight: 22 }}>{error}</Text>}
@@ -177,7 +114,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {slots.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: slot === option.value }} disabled={saving} onPress={() => setSlot(option.value)} style={[button, { backgroundColor: slot === option.value ? color.primary : color.card }]}><Text style={{ color: slot === option.value ? '#FFFFFF' : color.ink, fontWeight: '700' }}>{option.label}</Text></TouchableOpacity>)}
           </View>
-          <TouchableOpacity accessibilityRole="button" disabled={saving || voiceBusy} onPress={() => { void save(); }} style={[button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Save Meal · ~{totals.calories} kcal</Text>}</TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" disabled={saving || liveVoice} onPress={() => { void save(); }} style={[button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Save Meal · ~{totals.calories} kcal</Text>}</TouchableOpacity>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
