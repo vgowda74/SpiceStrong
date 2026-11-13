@@ -81,6 +81,7 @@ export default function RecipeOverviewScreen() {
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
   const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
+  const [heroIsAI, setHeroIsAI] = useState(false);
 
   useEffect(() => {
     logScreenView('RecipeOverviewScreen');
@@ -102,6 +103,8 @@ export default function RecipeOverviewScreen() {
       }
     }).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
 
+    setHeroIsAI(false);
+    setHeroImageUri(null);
     // Load hero image from Supabase → AI → built-in fallback chain
     (async () => {
       // Try Supabase hero image (expo-image caches automatically)
@@ -113,7 +116,7 @@ export default function RecipeOverviewScreen() {
       // Try AI-generated dish image
       try {
         const aiImgs = await loadRecipeImages(recipeId);
-        if (aiImgs?.dishImage) { setHeroImageUri(aiImgs.dishImage); return; }
+        if (aiImgs?.dishImage) { setHeroIsAI(true); setHeroImageUri(aiImgs.dishImage); return; }
       } catch { /* continue */ }
     })();
   }, [recipeId, params.quantityTier, params.servings]);
@@ -163,6 +166,7 @@ export default function RecipeOverviewScreen() {
                 <Text style={styles.heroEmoji}>{recipe.proteinEmoji}</Text>
               )}
             </LinearGradient>
+            {heroIsAI && <Text style={{ position: 'absolute', bottom: 8, right: 10, color: '#FFFFFF', backgroundColor: '#000000AA', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, fontSize: 10 }}>AI image</Text>}
           </View>
 
           {/* Recipe info */}

@@ -395,7 +395,7 @@ Return this exact JSON structure (no markdown, no preamble):
       "tip": "Specific technique tip for this step",
       "timerSeconds": 300,
       "ingredientsUsed": "comma-separated ingredient names used in this step",
-      "imagePrompt": "Short literal description of ONLY what is physically visible at this exact moment — e.g. 'spinach leaves in a pot of boiling water'. Do NOT mention the recipe name or ingredients from other steps. Max 15 words."
+      "imagePrompt": "Short literal description of ONLY what is physically visible at this exact moment — e.g. 'spinach leaves in a pot of boiling water'. Include previously added ingredients still present, in their current cooked state; exclude future additions. Max 15 words."
     }
   ]
 }
@@ -1002,7 +1002,7 @@ CRITICAL RULES:
 7. chefTip must mention protein per serving and calories
 8. Each step MUST have "ingredientsUsed" listing ONLY ingredients used in THAT step (not other steps)
 9. Every ingredient must appear in exactly one step's ingredientsUsed
-10. Each step MUST have "imagePrompt": a short (max 15 words) literal description of what is physically visible at that cooking moment — no recipe name, no ingredients from other steps
+10. Each step MUST have "imagePrompt": a short (max 15 words) literal description of what is physically visible at that cooking moment — include accumulated food state, exclude future additions
 
 Return the FIXED recipe as the same JSON format. If already compliant, return as-is.
 Return ONLY the JSON, no explanation.`,
