@@ -53,7 +53,7 @@ interface MenuSection {
   items: MenuItem[];
 }
 
-export function ProfileMenu() {
+export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: number; buttonSize?: number }) {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -156,12 +156,14 @@ export function ProfileMenu() {
       {/* Hamburger menu button (top-left) */}
       <TouchableOpacity
         style={styles.iconBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Open menu"
         onPress={openMenu}
         activeOpacity={0.75}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <View style={styles.hamburger}>
-          <Ionicons name="menu" size={28} color={themeColor("#FFFFFF")} />
+        <View style={[styles.hamburger, { width: buttonSize, height: buttonSize }]}>
+          <Ionicons name="menu" size={iconSize} color={themeColor("#FFFFFF")} style={{ transform: [{ scaleY: iconSize > 28 ? 1.15 : 1 }] }} />
         </View>
       </TouchableOpacity>
 
