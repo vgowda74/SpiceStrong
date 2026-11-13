@@ -242,17 +242,19 @@ let trackerQueue: Promise<unknown> = Promise.resolve();
 /** Five lifetime calendar dates with logged meals/water, not five entries.
  * Previously logged dates remain editable and readable; deleting logs cannot reset usage.
  */
-export async function useTrackerDay(date: string): Promise<void> {
+export async function useTrackerDay(date: string, premiumCheck?: Promise<boolean>): Promise<void> {
   const action = trackerQueue.then(async () => {
-    if (await isPremium()) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid tracking date');
     const raw = await AsyncStorage.getItem(TRACKER_DAYS_KEY);
-    let days: string[];
+    let days: string[] = [];
     if (raw) {
       const stored = JSON.parse(raw);
       if (!Array.isArray(stored) || stored.some(day => typeof day !== 'string')) throw new Error('Could not read Cal Tracker allowance');
       days = stored;
-    } else {
+      if (days.includes(date)) return;
+    }
+    if (await (premiumCheck ?? isPremium())) return;
+    if (!raw) {
       // Preserve existing logged dates when introducing the allowance.
       const keys = (await AsyncStorage.getAllKeys()).filter(key => /^spicestrong_mealplan_\d{4}-\d{2}-\d{2}$/.test(key) || /^spicestrong_water_ml_\d{4}-\d{2}-\d{2}$/.test(key));
       const values = await AsyncStorage.multiGet(keys);

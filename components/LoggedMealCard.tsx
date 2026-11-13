@@ -4,7 +4,8 @@ import { Image, type ImageSource } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 
-export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated, consumed, onToggleConsumed }: {
+export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated, consumed, onToggleConsumed, onCopy, copied }: {
+  onCopy: () => void; copied: boolean;
   illustrated?: boolean; consumed: boolean; onToggleConsumed: () => void;
   name: string; image?: ImageSource | number; emoji: string; calories: number; proteinG: number; carbsG: number; fatG: number;
   portion: string; generating: boolean; pending: boolean; onOpen: () => void; onEdit: () => void; onRemove: () => void;
@@ -18,10 +19,15 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
     <View style={styles.photo}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={onOpen} disabled={generating} activeOpacity={0.85} style={StyleSheet.absoluteFill}>
       {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[styles.fallback, { backgroundColor: light ? '#EEF1F5' : '#352C25' }]}><Text style={{ fontSize: 42 }}>{emoji || '🍽️'}</Text></View>}
-      {illustrated && image && <Text style={{ position: 'absolute', bottom: 8, left: 6, right: 6, textAlign: 'center', color: '#FFFFFF', backgroundColor: '#172334CC', borderRadius: 6, paddingVertical: 4, fontSize: 10 }}>AI illustration</Text>}
+      {illustrated && image && <Text style={{ position: 'absolute', bottom: 56, left: 6, right: 6, textAlign: 'center', color: '#FFFFFF', backgroundColor: '#172334CC', borderRadius: 6, paddingVertical: 4, fontSize: 10 }}>AI illustration</Text>}
     </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit nutrition for ${name}`} onPress={onEdit} style={[styles.edit, { backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit nutrition for ${name}`} onPress={onEdit} style={[styles.photoAction, { top: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
         <Ionicons name="create-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Edit</Text>
+      </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Copy ${name}`} onPress={onCopy}
+        style={[styles.photoAction, { bottom: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
+        <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color="#FFF" />
+        <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{copied ? 'Copied' : 'Copy'}</Text>
       </TouchableOpacity>
     </View>
     <View style={styles.details}>
@@ -64,6 +70,6 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
-  edit: { position: 'absolute', top: 8, left: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 12, flexDirection: 'row', gap: 5, alignItems: 'center' },
+  photoAction: { position: 'absolute', left: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 12, flexDirection: 'row', gap: 5, alignItems: 'center' },
   status: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center' },
 });

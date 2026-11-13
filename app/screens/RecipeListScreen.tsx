@@ -1,5 +1,6 @@
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { ServingSelector } from '@/components/ServingSelector';
+import { isPremium } from '@/services/subscriptionService';
 import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { getRecipes as getLocalNutritionRecipes } from '@/src/store/recipes';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,7 +9,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Animated,
   Dimensions,
   FlatList,
   Modal,
@@ -199,7 +199,14 @@ export default function RecipeListScreen() {
   const [mpSelectedSlot, setMpSelectedSlot] = useState<MealSlot | null>(null);
   const [mpAdding, setMpAdding] = useState(false);
   const mpAddLock = useRef(false);
-  const mpSlideAnim = useRef(new Animated.Value(300)).current;
+  const premiumCheck = useRef<Promise<boolean> | undefined>(undefined);
+  const [addedMessage, setAddedMessage] = useState('');
+  const [mpSaveError, setMpSaveError] = useState('');
+  useEffect(() => {
+    if (!addedMessage) return;
+    const timer = setTimeout(() => setAddedMessage(''), 3500);
+    return () => clearTimeout(timer);
+  }, [addedMessage]);
 
   const mpToday = (() => {
     const d = new Date();
@@ -221,43 +228,34 @@ export default function RecipeListScreen() {
   }, [mpCalMonth]);
 
   const openMealPlan = (recipe: SavedRecipe) => {
+    if (mpAddLock.current) return;
+    premiumCheck.current = isPremium().catch(() => false);
+    setAddedMessage('');
+    setMpSaveError('');
     setMpServings(1);
     setMealPlanRecipe(recipe);
     setMpSelectedSlot((recipe.mealType as MealSlot) ?? null);
     setMealPlanOpen(true);
-    Animated.spring(mpSlideAnim, { toValue: 0, useNativeDriver: true, tension: 65, friction: 11 }).start();
   };
 
-  const closeMealPlan = () => {
-    if (mpAdding) return;
-    Animated.timing(mpSlideAnim, { toValue: 300, duration: 220, useNativeDriver: true }).start(() => {
-      setMealPlanOpen(false);
-      setMealPlanRecipe(null);
-    });
-  };
+  const closeMealPlan = () => { if (!mpAddLock.current) setMealPlanOpen(false); };
 
   const handleAddToMealPlan = async () => {
     if (!mealPlanRecipe || !mpSelectedSlot || mpAddLock.current) return;
     mpAddLock.current = true;
     setMpAdding(true);
+    setMpSaveError('');
+    setMealPlanOpen(false);
     try {
-    const result = await addToMealPlan(mpSelectedDate, mpSelectedSlot, {
-      id: mealPlanRecipe.id,
-      name: mealPlanRecipe.name,
-      proteinName: mealPlanRecipe.proteinName,
-      proteinEmoji: mealPlanRecipe.proteinEmoji,
-      mealType: mealPlanRecipe.mealType,
-      loggedServings: mpServings,
-    });
-    setMpAdding(false);
-    if (result.success) {
-      closeMealPlan();
-      Alert.alert('Added!', `${mealPlanRecipe.name} added to your meal plan.`);
-    } else {
-      Alert.alert('Could not add meal', result.error ?? 'Could not add to meal plan.');
-    }
-    } catch {
-      Alert.alert('Could not save meal', 'Your meal was not saved. Please try again.');
+      const result = await addToMealPlan(mpSelectedDate, mpSelectedSlot, {
+        id: mealPlanRecipe.id, name: mealPlanRecipe.name, proteinName: mealPlanRecipe.proteinName,
+        proteinEmoji: mealPlanRecipe.proteinEmoji, mealType: mealPlanRecipe.mealType, loggedServings: mpServings,
+      }, { sourceRecipe: mealPlanRecipe, premiumCheck: premiumCheck.current });
+      if (!result.success) throw new Error(result.error ?? 'Could not save this meal. Please try again.');
+      setAddedMessage(`Added to ${SLOT_LABELS[mpSelectedSlot]} · ${mpSelectedDate}`);
+    } catch (error) {
+      setMpSaveError(error instanceof Error ? error.message : 'Could not save this meal. Please try again.');
+      setMealPlanOpen(true);
     } finally { mpAddLock.current = false; setMpAdding(false); }
   };
 
@@ -1101,16 +1099,19 @@ export default function RecipeListScreen() {
           reviews: [],
         }}
       />
+      {(mpAdding || !!addedMessage) && <View pointerEvents="none" style={{ position: 'absolute', bottom: 40, alignSelf: 'center', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#203529' }}>
+        <Text accessibilityLiveRegion="polite" style={{ color: '#FFFFFF', fontWeight: '700' }}>{mpAdding ? 'Adding to Cal Tracker…' : addedMessage}</Text>
+      </View>}
       {/* Meal Plan Modal */}
-      <Modal visible={mealPlanOpen} transparent animationType="none" onRequestClose={closeMealPlan} statusBarTranslucent>
+      <Modal visible={mealPlanOpen} transparent animationType="fade" onRequestClose={closeMealPlan} statusBarTranslucent>
         <Pressable style={styles.mpBackdrop} onPress={closeMealPlan}>
-          <Animated.View style={[styles.mpSheet, { transform: [{ translateY: mpSlideAnim }] }]}>
+          <View style={styles.mpSheet}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close recipe calendar" onPress={event => { event.stopPropagation(); closeMealPlan(); }}
               style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: theme === 'performance' ? '#EEF2F7' : '#352C25', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="close" size={24} color={theme === 'performance' ? '#172334' : '#F8F1E8'} />
             </TouchableOpacity>
             <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.85 }} keyboardShouldPersistTaps="handled">
-            <Pressable onPress={() => {}}>
+            <Pressable onPress={() => {}} pointerEvents={mpAdding ? 'none' : 'auto'}>
               <View style={styles.mpHandle} />
               <Text style={[styles.mpTitle, { paddingHorizontal: 36 }]}>
                 {mealPlanRecipe ? `Add "${mealPlanRecipe.name.replace(/^High-Protein\s+/i, '')}"` : 'Add to Meal Plan'}
@@ -1213,6 +1214,7 @@ export default function RecipeListScreen() {
               })}
 
               {/* Confirm */}
+              {!!mpSaveError && <Text accessibilityRole="alert" style={{ color: theme === 'performance' ? '#A51D24' : '#FF9D9D', marginVertical: 8 }}>{mpSaveError}</Text>}
               <TouchableOpacity
                 style={[styles.mpConfirmBtn, (!mpSelectedSlot || mpAdding) && styles.mpConfirmBtnDisabled]}
                 onPress={handleAddToMealPlan}
@@ -1223,7 +1225,7 @@ export default function RecipeListScreen() {
               </TouchableOpacity>
             </Pressable>
             </ScrollView>
-          </Animated.View>
+          </View>
         </Pressable>
       </Modal>
     </View>
