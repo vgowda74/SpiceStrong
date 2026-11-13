@@ -59,7 +59,7 @@ interface FoodOrderItem {
   fatG: number;
 }
 
-function RestaurantResultCard({ restaurant, index, onSelect }: { restaurant: NearbyRestaurant; index: number; onSelect: () => void }) {
+function RestaurantResultCard({ restaurant, index, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; onSelect: () => void; onTopFive: () => void }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
@@ -120,6 +120,10 @@ function RestaurantResultCard({ restaurant, index, onSelect }: { restaurant: Nea
         <Ionicons name="book-outline" size={16} color="#58351F" />
         <Text style={restaurantCardStyles.menuText}>{restaurant.menuUrl ? 'Menu' : 'Find Menu'}</Text>
       </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Find top five food choices at ${restaurant.name}`}
+        onPress={onTopFive} activeOpacity={0.8} style={restaurantCardStyles.menu}>
+        <Text style={restaurantCardStyles.menuText}>Top 5</Text>
+      </TouchableOpacity>
       </View>
     </View>
   </View>;
@@ -133,10 +137,10 @@ const restaurantCardStyles = StyleSheet.create({
   footer: { paddingHorizontal: 14, paddingBottom: 12, gap: 6 },
   addressButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   address: { flex: 1, color: '#58351F', fontSize: 13, lineHeight: 20, textDecorationLine: 'underline' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: '#DDC7B2' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: '#DDC7B2' },
   menuText: { color: '#58351F', fontSize: 14, fontWeight: '800' },
-  directions: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#8F3A1F', borderWidth: 1, borderColor: '#8F3A1F' },
+  directions: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: '#8F3A1F', borderWidth: 1, borderColor: '#8F3A1F' },
   directionsText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 });
 
@@ -329,8 +333,16 @@ export default function FoodOrderScreen() {
     }
   };
 
-  const findBestDishes = async () => {
-    if (!canSearch || analyzing) return;
+  const findBestDishes = async (selectedRestaurant?: NearbyRestaurant) => {
+    const searchName = selectedRestaurant?.name ?? restaurantName;
+    const searchInfo = selectedRestaurant?.menuUrl ?? restaurantInfo;
+    const searchNearby = !selectedRestaurant && findingRestaurants;
+    if ((!selectedRestaurant && !canSearch) || locationLoading || analyzing) return;
+    if (selectedRestaurant) {
+      setRestaurantName(searchName);
+      setRestaurantInfo(searchInfo);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
     Keyboard.dismiss();
     setAnalyzing(true);
     setResults(null);
@@ -344,7 +356,7 @@ export default function FoodOrderScreen() {
     setExpandedId(null);
 
     try {
-      if (findingRestaurants) {
+      if (searchNearby) {
         if (!coordinates) throw new Error('Use your current location first.');
         const restaurants = await findNearbyRestaurants(coordinates.latitude, coordinates.longitude, searchRadius);
         if (!restaurants.length) {
@@ -361,7 +373,7 @@ export default function FoodOrderScreen() {
         getDietaryRestrictions().catch(() => ({ dietaryTags: [], allergenTags: [] })),
       ]);
       const dietPreference = await getDietPreference();
-      const restaurantIsVegetarianOnly = looksVegetarianOnlyRestaurant(restaurantName);
+      const restaurantIsVegetarianOnly = looksVegetarianOnlyRestaurant(searchName);
       const macros = profile ? calculateMacroTargets(profile) : null;
       const goalDesc = profile
         ? `User fitness goal: ${profile.goal.replace(/_/g, ' ')}. Daily targets: ~${macros?.calories ?? 2000} cal, ~${macros?.proteinG ?? 150}g protein.`
@@ -379,12 +391,12 @@ export default function FoodOrderScreen() {
           ? 'The user selected Non-vegetarian as their default dietary choice. Vegetarian and non-vegetarian dishes are allowed, but do not invent non-vegetarian items at vegetarian-only restaurants.'
           : 'The user has not selected a default vegetarian/non-vegetarian dietary choice. Do not assume a preference.';
       const restaurantDietContext = restaurantIsVegetarianOnly
-        ? `${restaurantName.trim()} appears to be a vegetarian-only restaurant. Recommend vegetarian dishes only. Do not recommend chicken, meat, fish, eggs, prawns, shrimp, or seafood.`
+        ? `${searchName.trim()} appears to be a vegetarian-only restaurant. Recommend vegetarian dishes only. Do not recommend chicken, meat, fish, eggs, prawns, shrimp, or seafood.`
         : 'First verify the restaurant/menu context. If the restaurant is vegetarian-only or the attached menu only shows vegetarian dishes, recommend vegetarian dishes only.';
       const resolvedLocationContext = locationSearchContext;
-      const fetchedMenuDetails = await fetchMenuDetailsFromUrls(restaurantInfo);
-      const extraRestaurantInfo = restaurantInfo.trim()
-        ? `Additional restaurant info from user: ${restaurantInfo.trim()}${fetchedMenuDetails ? `\n\nFetched website/menu page text:\n${fetchedMenuDetails}` : ''}`
+      const fetchedMenuDetails = await fetchMenuDetailsFromUrls(searchInfo);
+      const extraRestaurantInfo = searchInfo.trim()
+        ? `Additional restaurant info from user: ${searchInfo.trim()}${fetchedMenuDetails ? `\n\nFetched website/menu page text:\n${fetchedMenuDetails}` : ''}`
         : 'No website, menu link, or extra restaurant info was provided.';
 
       const data = await invokeAnthropicMessages({
@@ -443,9 +455,9 @@ Rank by best protein-to-calorie ratio for their goal. Use real menu nutrition da
           content: [
             {
               type: 'text' as const,
-              text: `Restaurant: ${restaurantName.trim()}
+              text: `Restaurant: ${searchName.trim()}
 Location context: ${resolvedLocationContext}
-${restaurantInfo.trim() ? `Website/menu/details: ${restaurantInfo.trim()}` : 'Website/menu/details: not provided'}
+${searchInfo.trim() ? `Website/menu/details: ${searchInfo.trim()}` : 'Website/menu/details: not provided'}
 ${fetchedMenuDetails ? `Fetched website/menu page text:\n${fetchedMenuDetails}` : 'Fetched website/menu page text: not available'}
 ${goalDesc}
 Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu text is provided, prioritize it over map certainty. If you cannot identify real menu items, ask for a clearer menu link through the JSON status/message.`,
@@ -527,10 +539,10 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
       setIssue(null);
       setResults(items);
-      trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: restaurantName.trim() } });
+      trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: searchName.trim() } });
       generateHeroImages(items);
     } catch (err: any) {
-      setIssue({ type: 'uncertain_match', title: findingRestaurants ? 'Could not find nearby restaurants' : 'Could not prepare dish recommendations',
+      setIssue({ type: 'uncertain_match', title: searchNearby ? 'Could not find nearby restaurants' : 'Could not prepare dish recommendations',
         message: err?.message ?? 'Check your location or restaurant name and try again.' });
     } finally {
       setAnalyzing(false);
@@ -677,7 +689,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
           <TouchableOpacity
             style={[styles.searchBtn, (!canSearch || analyzing) && styles.searchBtnDisabled]}
-            onPress={findBestDishes}
+            onPress={() => { void findBestDishes(); }}
             disabled={!canSearch || analyzing}
             activeOpacity={0.86}
           >
@@ -736,6 +748,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             <Text style={styles.heroText}>Showing {Math.min(restaurantLimit, nearbyRestaurants.length)} of {nearbyRestaurants.length} restaurants. Preferred picks first, then distance. Choose one to check its high-protein dishes.</Text>
             {nearbyRestaurants.slice(0, restaurantLimit).map((restaurant, index) => (
               <RestaurantResultCard key={restaurant.id} restaurant={restaurant} index={index}
+                onTopFive={() => { void findBestDishes(restaurant); }}
                 onSelect={() => { setRestaurantName(restaurant.name); setRestaurantInfo(restaurant.menuUrl); setNearbyRestaurants(null); setMenuSources([]); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} />
             ))}
             {nearbyRestaurants.length > restaurantLimit && <TouchableOpacity accessibilityRole="button" onPress={() => setRestaurantLimit(limit => limit + 5)} style={styles.searchBtn}>
