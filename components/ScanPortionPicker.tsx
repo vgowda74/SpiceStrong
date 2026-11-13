@@ -9,8 +9,8 @@ export const PORTIONS = [
 ] as const;
 export type ScanPortion = typeof PORTIONS[number]['value'];
 
-export function ScanPortionPicker({ uri, labelPhoto, multiple, portion, onSelect, onApply, onCancel, busy }: {
-  uri: string; labelPhoto: boolean; multiple: boolean; portion: ScanPortion | null; busy: boolean;
+export function ScanPortionPicker({ uri, labelPhoto, portion, onSelect, onApply, onCancel, busy }: {
+  uri: string; labelPhoto: boolean; portion: ScanPortion | null; busy: boolean;
   onSelect: (value: ScanPortion) => void; onApply: () => void; onCancel: () => void;
 }) {
   const light = useAppTheme().theme === 'performance';
@@ -21,7 +21,6 @@ export function ScanPortionPicker({ uri, labelPhoto, multiple, portion, onSelect
       <Image source={{ uri }} contentFit="cover" style={{ width: 64, height: 64, borderRadius: 12 }} />
       <Text accessibilityRole="header" style={{ color: ink, fontWeight: '700', fontSize: 23 }}>How much did you eat?</Text>
       <Text style={{ color: ink, fontSize: 15 }}>{labelPhoto ? 'Choose a fraction of one serving on the label.'
-        : multiple ? 'Choose a fraction of the whole meal shown across your photos. For a nutrition label, full means one labeled serving.'
         : 'Full means the whole meal pictured, or one labeled serving for a nutrition label.'}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Portion eaten" style={{ flexDirection: 'row', gap: 6 }}>
         {PORTIONS.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityLabel={option.label}

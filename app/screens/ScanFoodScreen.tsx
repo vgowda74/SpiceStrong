@@ -120,16 +120,7 @@ function getFoodAnalysisErrorMessage(err: any): string {
   return message || 'Try another photo or use gallery.';
 }
 
-async function analyzeFoodPhotosDirect(photos: { base64: string }[], portion: ScanPortion, labelPhoto: boolean): Promise<FoodPhotoAnalysis> {
-  const imageBlocks = photos.slice(0, 3).map((photo) => ({
-    type: 'image',
-    source: {
-      type: 'base64',
-      media_type: detectMediaType(photo.base64),
-      data: photo.base64,
-    },
-  }));
-
+async function analyzeFoodPhoto(base64: string, portion: ScanPortion, labelPhoto: boolean): Promise<FoodPhotoAnalysis> {
   const data = await invokeAnthropicMessages({
     model: 'claude-sonnet-4-6',
     max_tokens: 1200,
@@ -156,7 +147,7 @@ Return ONLY this JSON:
   "isRestaurantPortion": true | false
 }
 
-Estimate the full pictured meal once, counting repeated views of the same food only once. For a photo of a nutrition facts label, use exactly one printed serving for every value and component. Never multiply by servings per container. Read total sugars, not added sugars. When only per-100-g data is shown, convert to the printed serving weight; if no serving weight or calorie value is legible, return {"error":"Retake the label with the serving size and calories visible."}. Give exact label values for both calorie bounds. The app applies the eaten fraction afterward.
+Estimate the full meal in this photo. For a photo of a nutrition facts label, use exactly one printed serving for every value and component. Never multiply by servings per container. Read total sugars, not added sugars. When only per-100-g data is shown, convert to the printed serving weight; if no serving weight or calorie value is legible, return {"error":"Retake the label with the serving size and calories visible."}. Give exact label values for both calorie bounds. The app applies the eaten fraction afterward.
 Micronutrients: include available fiberG, sugarG, saturatedFatG, cholesterolMg, sodiumMg, ironMg, calciumMg on that same basis. Omit unknown fields.
 
 Ingredient rules:
@@ -167,7 +158,7 @@ Ingredient rules:
     messages: [{
       role: 'user',
       content: [
-        ...imageBlocks,
+        { type: 'image', source: { type: 'base64', media_type: detectMediaType(base64), data: base64 } },
         { type: 'text', text: labelPhoto ? 'Read the pictured nutrition facts for one labeled serving.' : 'Read a nutrition label if present, or estimate the full pictured meal.' },
       ],
     }],
@@ -201,28 +192,18 @@ Ingredient rules:
   };
 }
 
-async function persistMealPhotoUris(photos: { uri: string; base64: string }[], prefix: string): Promise<string[]> {
-  const dir = new Directory(Paths.document, 'meal_photos');
+function persistMealPhoto(uri: string, entryId: string): string {
+  const sourceUri = uri.split('?')[0];
+  if (sourceUri.includes('/meal_photos/')) return sourceUri;
   try {
+    const dir = new Directory(Paths.document, 'meal_photos');
     if (!dir.exists) dir.create();
-  } catch {}
-
-  const saved: string[] = [];
-  for (let i = 0; i < photos.length; i++) {
-    let uri = photos[i].uri.split('?')[0];
-    if (uri.includes('/meal_photos/')) {
-      saved.push(uri);
-      continue;
-    }
-    try {
-      const dest = new File(dir, `${prefix}_${Date.now()}_${i}.jpg`);
-      if (dest.exists) dest.delete();
-      new File(uri).move(dest);
-      uri = dest.uri;
-    } catch {}
-    saved.push(uri);
+    const dest = new File(dir, `${entryId}.jpg`);
+    new File(sourceUri).copy(dest);
+    return dest.uri;
+  } catch {
+    return sourceUri;
   }
-  return saved;
 }
 
 export default function ScanFoodScreen() {
@@ -247,9 +228,8 @@ export default function ScanFoodScreen() {
   const cameraRef = useRef<CameraView>(null);
 
   const [slot, setSlot] = useState<MealSlot | null>(null);
-  const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [extras, setExtras] = useState<ExtraNutritionFields>({});
-  const [analysis, setAnalysis] = useState<FoodPhotoAnalysis | null>(null);
+  const [analysis, setAnalysis] = useState<(FoodPhotoAnalysis & { photoUri: string }) | null>(null);
   useEffect(() => setExtras(extraNutritionFrom(analysis?.micronutrients)), [analysis?.micronutrients]);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -331,8 +311,10 @@ export default function ScanFoodScreen() {
   }, []));
 
   const choosePortion = (uri: string, label: boolean) => {
-    if (!screenActive.current) return;
-    setPortion(analysis?.portion ?? null);
+    if (!screenActive.current || scanLock.current || saveLock.current) return;
+    setAnalysis(null);
+    setEditMode(false);
+    setPortion(null);
     setPendingPhoto({ uri, label });
   };
   const applyPhoto = async () => {
@@ -346,15 +328,12 @@ export default function ScanFoodScreen() {
         { compress: 0.7, format: SaveFormat.JPEG, base64: true });
       const base64 = compressed.base64?.split(',').pop();
       if (!base64) throw new Error('Could not read that image. Choose another photo.');
-      const nextPhotos = [...photos, { uri, base64 }];
-      const result = await analyzeFoodPhotosDirect(nextPhotos, portion, label);
+      const result = await analyzeFoodPhoto(base64, portion, label);
       await recordUsage('scan');
       if (!screenActive.current) return;
-      setPhotos(nextPhotos);
       setPendingPhoto(null);
-      setAnalysis(result);
+      setAnalysis({ ...result, photoUri: uri });
       setExtras(extraNutritionFrom(result.micronutrients));
-      setEditMode(false);
       trackEvent('scan_food', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others', confidence: result.confidence } });
     } catch (err: any) {
       if (screenActive.current) Alert.alert('Analysis failed', getFoodAnalysisErrorMessage(err));
@@ -480,8 +459,8 @@ export default function ScanFoodScreen() {
         return;
       }
 
-      const photoUris = await persistMealPhotoUris(photos, `quick_${Date.now()}`);
       if (result.entryId) {
+        const photoUri = persistMealPhoto(analysis.photoUri, entryId);
         await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${result.entryId}`, JSON.stringify({
           calories: analysis.calories,
           proteinG: analysis.proteinG,
@@ -491,8 +470,8 @@ export default function ScanFoodScreen() {
           description: analysis.description,
           portion: analysis.portion, portionBasis: analysis.basis,
           components: analysis.components,
-          photoUri: photoUris[0] ?? '',
-          photoUris,
+          photoUri,
+          photoUris: [photoUri],
         }));
       }
       scheduleNutritionWidgetRefresh();
@@ -528,15 +507,15 @@ export default function ScanFoodScreen() {
           <Text style={styles.heroTitle}>Capture your meal</Text>
           <Text style={styles.heroText}>Scan food, choose from gallery, or frame a nutrition label.</Text>
           <View style={styles.actionGrid}>
-            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={[styles.actionCard, styles.actionPrimary]} onPress={() => openCamera('food')} activeOpacity={0.86}>
+            <TouchableOpacity disabled={saving || scanning} style={[styles.actionCard, styles.actionPrimary]} onPress={() => openCamera('food')} activeOpacity={0.86}>
               <Ionicons name="camera-outline" size={26} color={scanButtonForeground} />
               <Text style={[styles.actionPrimaryText, { color: scanButtonForeground }]}>Scan Food</Text>
             </TouchableOpacity>
-            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={styles.actionCard} onPress={pickPhoto} activeOpacity={0.82}>
+            <TouchableOpacity disabled={saving || scanning} style={styles.actionCard} onPress={pickPhoto} activeOpacity={0.82}>
               <Ionicons name="images-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Gallery</Text>
             </TouchableOpacity>
-            <TouchableOpacity disabled={photos.length >= 3 || saving || scanning} style={styles.actionCard} onPress={() => openCamera('label')} activeOpacity={0.82}>
+            <TouchableOpacity disabled={saving || scanning} style={styles.actionCard} onPress={() => openCamera('label')} activeOpacity={0.82}>
               <Ionicons name="reader-outline" size={25} color={themeColor("#F8F1E8")} />
               <Text style={styles.actionText}>Food Label</Text>
             </TouchableOpacity>
@@ -555,12 +534,8 @@ export default function ScanFoodScreen() {
           })}
         </ScrollView>
 
-        {photos.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
-            {photos.map((photo, index) => (
-              <Image key={`${photo.uri}_${index}`} source={{ uri: photo.uri }} style={styles.photoThumb} contentFit="cover" />
-            ))}
-          </ScrollView>
+        {analysis && (
+          <Image source={{ uri: analysis.photoUri }} style={styles.photoThumb} contentFit="cover" />
         )}
 
         {scanning && (
@@ -692,7 +667,7 @@ export default function ScanFoodScreen() {
 
       {(labelCameraOpen || pendingPhoto) && <Modal visible animationType="fade" transparent
         onRequestClose={() => { if (scanLock.current) return; if (pendingPhoto) setPendingPhoto(null); else closeCamera(); }}>
-        {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label} multiple={photos.length > 0}
+        {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
           portion={portion} onSelect={setPortion} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
           <CameraView ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
@@ -849,8 +824,7 @@ const styles = StyleSheet.create({
   slotPillActive: { backgroundColor: 'rgba(143,58,31,0.50)', borderColor: 'rgba(232,168,124,0.55)' },
   slotText: { color: 'rgba(248,241,232,0.62)', fontSize: 12, fontWeight: '900' },
   slotTextActive: { color: '#FFFFFF' },
-  photoStrip: { gap: 10, paddingBottom: 14 },
-  photoThumb: { width: 64, height: 64, borderRadius: 18, backgroundColor: 'rgba(248,241,232,0.08)' },
+  photoThumb: { width: 64, height: 64, borderRadius: 18, marginBottom: 14, backgroundColor: 'rgba(248,241,232,0.08)' },
   loadingCard: {
     minHeight: 150,
     borderRadius: 20,
