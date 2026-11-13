@@ -682,13 +682,13 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
           <View>
             <Text style={styles.fieldLabel}>Search radius</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Restaurant search radius" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Restaurant search radius" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               {([10, 20, 30] as const).map(radius => <TouchableOpacity key={radius} accessibilityRole="radio"
                 accessibilityState={{ checked: searchRadius === radius, disabled: analyzing }} disabled={analyzing}
                 onPress={() => { setSearchRadius(radius); setNearbyRestaurants(null); setResults(null); setMenuSources([]); setIssue(null); }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: themeColor(searchRadius === radius ? ORANGE : BORDER), backgroundColor: themeColor(searchRadius === radius ? 'rgba(143,58,31,0.16)' : 'rgba(248,241,232,0.04)'), opacity: analyzing ? 0.5 : 1 }}>
+                style={{ flexDirection: 'row', flex: 1, alignItems: 'center', gap: 5, minHeight: 44, opacity: analyzing ? 0.5 : 1 }}>
                 <Ionicons name={searchRadius === radius ? 'radio-button-on' : 'radio-button-off'} size={18} color={themeColor(searchRadius === radius ? ORANGE : '#E8A87C')} />
-                <Text style={{ color: themeColor('#FFFFFF'), fontSize: 13, fontWeight: '700' }}>{radius} miles</Text>
+                <Text style={{ color: themeColor('#FFFFFF'), flexShrink: 1, fontSize: 13, fontWeight: '700' }}>{radius} miles</Text>
               </TouchableOpacity>)}
             </View>
           </View>
