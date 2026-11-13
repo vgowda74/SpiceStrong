@@ -345,7 +345,6 @@ export default function FoodOrderScreen() {
     setExpandedId(null);
 
     try {
-      await requireFeatureAccess('scan');
       if (findingRestaurants) {
         if (!coordinates) throw new Error('Use your current location first.');
         const restaurants = await findNearbyRestaurants(coordinates.latitude, coordinates.longitude, searchRadius);
@@ -358,6 +357,7 @@ export default function FoodOrderScreen() {
         trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { mode: 'nearby_restaurants', count: restaurants.length, radius: searchRadius } });
         return;
       }
+      await requireFeatureAccess('scan');
       const [profile, dietary] = await Promise.all([
         getFitnessProfile().catch(() => null),
         getDietaryRestrictions().catch(() => ({ dietaryTags: [], allergenTags: [] })),
