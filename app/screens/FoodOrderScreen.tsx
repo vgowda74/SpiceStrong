@@ -736,13 +736,13 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
           <View style={styles.resultsSection}>
             <Text style={styles.resultsTitle}>Restaurants near you</Text>
             <Text style={styles.resultsSubtitle}>Within {searchRadius} miles of {locationDisplay} · Straight-line radius</Text>
-            <Text style={styles.heroText}>Nearest restaurants first. Choose one to check its high-protein dishes.</Text>
+            <Text style={styles.heroText}>Showing {Math.min(restaurantLimit, nearbyRestaurants.length)} of {nearbyRestaurants.length} restaurants, nearest first. Choose one to check its high-protein dishes.</Text>
             {nearbyRestaurants.slice(0, restaurantLimit).map((restaurant, index) => (
               <RestaurantResultCard key={restaurant.id} restaurant={restaurant} index={index}
                 onSelect={() => { setRestaurantName(restaurant.name); setRestaurantInfo(restaurant.menuUrl); setNearbyRestaurants(null); setMenuSources([]); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} />
             ))}
             {nearbyRestaurants.length > restaurantLimit && <TouchableOpacity accessibilityRole="button" onPress={() => setRestaurantLimit(limit => limit + 5)} style={styles.searchBtn}>
-              <Text style={styles.searchBtnText}>Show more restaurants</Text>
+              <Text style={styles.searchBtnText}>Show more restaurants ({nearbyRestaurants.length - restaurantLimit} remaining)</Text>
             </TouchableOpacity>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL('https://www.geoapify.com/').catch(() => {}); }}><Text style={styles.heroText}>Powered by Geoapify</Text></TouchableOpacity>
