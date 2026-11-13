@@ -5,18 +5,18 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 // Keep the chili red independent of the app's accent palette.
 export const BRAND_SPICE_RED = '#A51D24';
 
-export function BrandName({ style, theme: themeOverride }: { style?: StyleProp<TextStyle>; theme?: 'classic' | 'performance' }) {
+export function BrandName({ style, theme: themeOverride, numberOfLines }: { style?: StyleProp<TextStyle>; theme?: 'classic' | 'performance'; numberOfLines?: number }) {
   const { theme } = useAppTheme();
   return (
-    <Text style={style}>
+    <Text style={style} numberOfLines={numberOfLines} adjustsFontSizeToFit={numberOfLines === 1} minimumFontScale={0.8}>
       <Text style={{ color: BRAND_SPICE_RED }}>Spice</Text>
       <Text style={{ color: (themeOverride ?? theme) === 'performance' ? '#747D88' : '#C0C6CE' }}>Strong</Text>
     </Text>
   );
 }
 
-export function BrandLockup({ fontSize = 24, style, theme }: { fontSize?: number; style?: StyleProp<ViewStyle>; theme?: 'classic' | 'performance' }) {
-  const logoSize = Math.round(fontSize * 1.65);
+export function BrandLockup({ fontSize = 24, logoSize: customLogoSize, style, theme }: { fontSize?: number; logoSize?: number; style?: StyleProp<ViewStyle>; theme?: 'classic' | 'performance' }) {
+  const logoSize = customLogoSize ?? Math.round(fontSize * 1.65);
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: Math.max(4, fontSize * 0.2), flexShrink: 1 }, style]}>
       {/* The source has ~14% white padding. Zoom into its rounded dark tile,
@@ -29,7 +29,7 @@ export function BrandLockup({ fontSize = 24, style, theme }: { fontSize?: number
           accessible={false}
         />
       </View>
-      <BrandName theme={theme} style={{ fontSize, fontWeight: '800', flexShrink: 1 }} />
+      <BrandName theme={theme} numberOfLines={1} style={{ fontSize, fontWeight: '800', flexShrink: 1 }} />
     </View>
   );
 }

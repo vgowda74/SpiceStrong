@@ -181,9 +181,10 @@ export default function ProteinSelectionScreen() {
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
             <ProfileMenu />
-            <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
+            <View style={{ flex: 1 }} />
             <HomeButton />
           </View>
+          <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
             <FeatureTile title="Discover Recipes" image={require('@/assets/images/home-hub/recipes.png')} width={actionWidth} height={136}
               onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })} />
@@ -299,12 +300,13 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   headingLine1: {
-    fontSize: 32,
-    lineHeight: 38,
+    fontSize: 36,
+    lineHeight: 44,
     fontWeight: '800',
     color: Premium.color.cream,
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
-    flex: 1,
+    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
+    textAlign: 'center',
+    marginBottom: 18,
   },
   headingLine2: {
     color: ORANGE,

@@ -19,7 +19,7 @@ export default function FeatureWelcome() {
   const isPreview = preview === 'true';
   const [step, setStep] = useState(0); const [busy, setBusy] = useState(false); const scroll = useRef<ScrollView>(null);
   const { height } = useWindowDimensions();
-  const light = theme === 'performance'; const ink = light ? '#332015' : '#F8F1E8'; const accent = '#A94724';
+  const light = theme === 'performance'; const ink = light ? '#172334' : '#F8F1E8'; const accent = light ? '#1664D9' : '#A94724';
   if (!auth.ready) return null;
   if (auth.introSeen && !isPreview) return <Redirect href="/auth" />;
   const feature = FEATURES[step];
@@ -35,13 +35,13 @@ export default function FeatureWelcome() {
     catch { Alert.alert('Could not continue', 'Please try again.'); }
     finally { setBusy(false); }
   };
-  return <View style={{ flex: 1, backgroundColor: light ? '#FFF9F2' : '#0D0B09', paddingTop: insets.top }}>
+  return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
     <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void finish()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 24, gap: 22 }}>
-      <View style={[styles.hero, { height: Math.max(240, Math.min(380, height * 0.4)) }]}>
+      <View style={[styles.hero, { height: Math.max(240, Math.min(380, height * 0.4)), borderWidth: 1, borderColor: light ? '#DCE4EF' : '#58402C' }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
-        <LinearGradient colors={['transparent', 'rgba(37,19,9,0.08)', 'rgba(37,19,9,0.82)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
-        <View style={styles.heroLabelWrap}><Text style={styles.heroLabel}>{feature.label}</Text></View>
+        <LinearGradient colors={light ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.72)'] : ['transparent', 'rgba(37,19,9,0.08)', 'rgba(37,19,9,0.82)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
+        <View style={[styles.heroLabelWrap, { backgroundColor: light ? 'rgba(234,242,255,0.96)' : 'rgba(83,35,15,0.85)' }]}><Text style={[styles.heroLabel, { color: light ? '#1255BC' : '#FFFFFF' }]}>{feature.label}</Text></View>
       </View>
       <Text accessibilityRole="header" style={[styles.headline, { color: ink }]}>{feature.title}</Text>
       <Text style={{ color: ink, opacity: 0.8, fontSize: 17, lineHeight: 27 }}>{feature.body}</Text>
