@@ -12,11 +12,14 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
  * - AI health summary personalized to fitness goals
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
+  BackHandler,
   Dimensions,
+  Linking,
   Modal,
   Platform,
   ScrollView,
@@ -31,7 +34,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { normalizeDietType, type DietType } from '../../src/utils/dietPreference';
 import { getSavedMacroTargets } from '../../services/fitnessProfileService';
@@ -133,12 +136,13 @@ export default function ScanLabelScreen() {
   const barcodeOpenRef = useRef(false);
   const [paywallVisible, setPaywallVisible] = useState(false);
   const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [cameraPermission, requestCameraPermission, getCameraPermission] = useCameraPermissions();
   const labelCamRef = useRef<CameraView>(null);
-  const [labelCamOpen, setLabelCamOpen] = useState(false);
+  const [labelCamOpen, setLabelCamOpen] = useState(true);
   const [labelCamReady, setLabelCamReady] = useState(false);
   const [labelCamCapturing, setLabelCamCapturing] = useState(false);
   const [labelGalleryOpen, setLabelGalleryOpen] = useState(false);
+  const [labelCameraError, setLabelCameraError] = useState<string | null>(null);
   const labelPhotoBusy = useRef(false);
   const initialCameraRequested = useRef(false);
   const [labelData, setLabelData] = useState<LabelData | null>(null);
@@ -176,14 +180,15 @@ export default function ScanLabelScreen() {
         base64: false,
       };
       if (useCamera) {
+        setLabelCameraError(null);
         const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
         if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
         setLabelCamReady(false);
         setLabelCamOpen(true);
         return;
       }
-      // Present the system photo picker over the camera modal. Keeping the modal
-      // mounted avoids a dismissal race and a flash of the old landing screen.
+      // Present the system photo picker over this camera screen. Cancelling
+      // returns here without mounting a separate upload/intro page.
       setLabelGalleryOpen(true);
       setLabelCamReady(false);
       const result = await ImagePicker.launchImageLibraryAsync(opts);
@@ -204,11 +209,40 @@ export default function ScanLabelScreen() {
     }
   };
 
-  const closeLabelCamera = () => {
+  const closeLabelCamera = useCallback(() => {
     if (labelPhotoBusy.current) return;
-    setLabelCamReady(false);
-    setLabelCamOpen(false);
+    // Keep the camera view in place until navigation removes this route.
     router.dismissTo('/screens/HomeHubScreen');
+  }, [router]);
+
+  useFocusEffect(useCallback(() => {
+    if (!labelCamOpen) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeLabelCamera();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeLabelCamera, labelCamOpen]));
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void getCameraPermission().catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [getCameraPermission]);
+
+  const restartLabelScan = () => {
+    setImageUri(null);
+    setLabelData(null);
+    setHealthScore(null);
+    setError(null);
+    setAiSummary('');
+    setDietaryViolations([]);
+    setDailyPct(null);
+    setLabelCameraError(null);
+    setLabelCamReady(false);
+    setLabelCamOpen(true);
+    void pickImage(true);
   };
 
   useEffect(() => {
@@ -244,7 +278,7 @@ export default function ScanLabelScreen() {
 
   const analyzeLabelImage = async (uri: string) => {
     const access = await checkLimit('scan');
-    if (!access.allowed) { setPaywallCheck(access); setPaywallVisible(true); return; }
+    if (!access.allowed) { setLabelCamReady(false); setLabelCamOpen(true); setPaywallCheck(access); setPaywallVisible(true); return; }
     let extractedLabel = false;
     setLabelData(null);
     setHealthScore(null);
@@ -808,6 +842,58 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
     return { label: 'Ultra-Processed', color: themeColor(RED), emoji: '🏭' };
   }
 
+  // The camera is the scanner screen, not a modal over a landing page.
+  if (labelCamOpen) return (
+    <View style={styles.labelCamWrap}>
+      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)}
+        onMountError={() => { setLabelCamReady(false); setLabelCameraError('The camera could not start. Try again or choose Photos.'); }} />}
+      <View style={styles.labelCamOverlay}>
+        <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner and go home" disabled={labelCamCapturing || labelGalleryOpen} style={styles.labelCamFloatBtn} onPress={closeLabelCamera} activeOpacity={0.82}>
+            <Ionicons name="close" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={styles.labelCamBadge}>
+            <Text style={{ fontSize: 16 }}>🔍</Text>
+            <Text style={styles.labelCamBadgeTxt}>Nutrition Label</Text>
+          </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose an existing label photo" disabled={labelCamCapturing || labelGalleryOpen}
+            onPress={() => { void pickImage(false); }} style={styles.labelCamGalleryBtn}>
+            <Ionicons name="images-outline" size={21} color="#FFFFFF" />
+            <Text style={styles.labelCamGalleryText}>Photos</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.labelCamFrameWrap}>
+          <View style={styles.labelCamFrame}>
+            <View style={[styles.labelCorner, { top: 16, left: 16, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 }]} />
+            <View style={[styles.labelCorner, { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 }]} />
+            <View style={[styles.labelCorner, { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 }]} />
+            <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 14 }]} />
+          </View>
+        </View>
+        <View style={[styles.labelCamCaptureWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+          <Text style={styles.labelCamTitle}>Keep the full label in view</Text>
+          <Text style={styles.labelCamSub}>Include Nutrition Facts, Ingredients and “Contains”. Hold steady and avoid glare.</Text>
+          {!cameraPermission?.granted && <TouchableOpacity accessibilityRole="button" onPress={() => {
+            if (cameraPermission?.canAskAgain === false) void Linking.openSettings().catch(() => Alert.alert('Open Settings', 'Allow camera access for SpiceStrong in your device settings.'));
+            else void pickImage(true);
+          }}><Text style={{ color: '#FFFFFF', fontSize: 13, padding: 12 }}>{cameraPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow Camera Access'}</Text></TouchableOpacity>}
+          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCameraError(null); }}><Text style={{ color: '#FFFFFF', fontSize: 12, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Take label photo"
+            style={[styles.labelCamCapBtn, (!labelCamReady || labelCamCapturing || labelGalleryOpen) && styles.labelCamCapBtnDisabled]}
+            onPress={captureLabel}
+            disabled={!labelCamReady || labelCamCapturing || labelGalleryOpen}
+            activeOpacity={0.82}
+          >
+            <View style={styles.labelCamCapInner} />
+          </TouchableOpacity>
+        </View>
+      </View>
+      <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); isPremium().then(setPremium).catch(() => setPremium(false)); }} />
+    </View>
+  );
+
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
@@ -820,30 +906,6 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-
-        {/* Camera/Barcode buttons */}
-        {!imageUri && !scanning && !labelData && (
-          <View style={styles.uploadSection}>
-            <Text style={styles.uploadEmoji}>🔍</Text>
-            <Text style={styles.uploadTitle}>Check Any Product</Text>
-            <Text style={styles.uploadSub}>Photograph the full label — the Nutrition Facts panel and the ingredients list together</Text>
-            <View style={styles.btnRow}>
-              <TouchableOpacity style={styles.cameraBtn} onPress={() => pickImage(true)} activeOpacity={0.8}>
-                <Text style={styles.cameraBtnText}>📷 Take Photo</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.galleryBtn} onPress={() => pickImage(false)} activeOpacity={0.8}>
-                <Text style={styles.galleryBtnText}>🖼️ Upload Photo</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.tipsCard}>
-              <Text style={styles.tipsTitle}>📸 For an accurate report, include:</Text>
-              <Text style={styles.tipLine}>✓  The full Nutrition Facts panel</Text>
-              <Text style={styles.tipLine}>✓  The complete Ingredients list &amp; “Contains…” line</Text>
-              <Text style={styles.tipLine}>✓  Good lighting, label filling the frame, no glare</Text>
-              <Text style={styles.tipNote}>The ingredients list is how we detect additives, allergens, and whether it’s Veg / Vegan.</Text>
-            </View>
-          </View>
-        )}
 
         {/* Barcode Scanner Modal */}
         <Modal visible={barcodeOpen} animationType="slide" onRequestClose={() => setBarcodeOpen(false)}>
@@ -870,51 +932,6 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
           </View>
         </Modal>
 
-        {/* Label Camera Modal */}
-        <Modal visible={labelCamOpen} animationType="slide" onRequestClose={closeLabelCamera}>
-          <View style={styles.labelCamWrap}>
-            {labelCamOpen && !labelGalleryOpen && <CameraView ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)} />}
-            <View style={styles.labelCamOverlay}>
-              <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner and go home" disabled={labelCamCapturing || labelGalleryOpen} style={styles.labelCamFloatBtn} onPress={closeLabelCamera} activeOpacity={0.82}>
-                  <Ionicons name="close" size={24} color="#FFFFFF" />
-                </TouchableOpacity>
-                <View style={styles.labelCamBadge}>
-                  <Text style={{ fontSize: 16 }}>🔍</Text>
-                  <Text style={styles.labelCamBadgeTxt}>Nutrition Label</Text>
-                </View>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose an existing label photo" disabled={labelCamCapturing || labelGalleryOpen}
-                  onPress={() => { void pickImage(false); }} style={styles.labelCamGalleryBtn}>
-                  <Ionicons name="images-outline" size={21} color="#FFFFFF" />
-                  <Text style={styles.labelCamGalleryText}>Photos</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.labelCamFrameWrap}>
-                <View style={styles.labelCamFrame}>
-                  <View style={[styles.labelCorner, { top: 16, left: 16, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 }]} />
-                  <View style={[styles.labelCorner, { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 }]} />
-                  <View style={[styles.labelCorner, { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 }]} />
-                  <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 14 }]} />
-                </View>
-              </View>
-              <View style={[styles.labelCamCaptureWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-                <Text style={styles.labelCamTitle}>Keep the full label in view</Text>
-                <Text style={styles.labelCamSub}>Include Nutrition Facts, Ingredients and “Contains”. Hold steady and avoid glare.</Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Take label photo"
-                  style={[styles.labelCamCapBtn, (!labelCamReady || labelCamCapturing || labelGalleryOpen) && styles.labelCamCapBtnDisabled]}
-                  onPress={captureLabel}
-                  disabled={!labelCamReady || labelCamCapturing || labelGalleryOpen}
-                  activeOpacity={0.82}
-                >
-                  <View style={styles.labelCamCapInner} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
         {/* Scanning */}
         {scanning && (
           <View style={styles.scanningWrap}>
@@ -936,7 +953,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                 <Text style={styles.retryBtnText}>Retry This Photo</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.retryBtn} onPress={() => { setImageUri(null); setError(null); }}>
+            <TouchableOpacity style={styles.retryBtn} onPress={restartLabelScan}>
               <Text style={styles.retryBtnText}>Try Again</Text>
             </TouchableOpacity>
           </View>
@@ -1143,7 +1160,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             ) : null}
 
             {/* Scan another */}
-            <TouchableOpacity style={styles.scanAnotherBtn} onPress={() => { setImageUri(null); setLabelData(null); setHealthScore(null); setError(null); setAiSummary(''); setDietaryViolations([]); setDailyPct(null); }} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.scanAnotherBtn} onPress={restartLabelScan} activeOpacity={0.8}>
               <Text style={styles.scanAnotherText}>Scan Another Label</Text>
             </TouchableOpacity>
           </>
@@ -1177,22 +1194,6 @@ const styles = StyleSheet.create({
   back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
-
-  // Upload
-  uploadSection: { alignItems: 'center', paddingTop: 40, gap: 10 },
-  uploadEmoji: { fontSize: 64 },
-  uploadTitle: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  uploadSub: { fontSize: 14, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 22 },
-  btnRow: { flexDirection: 'row', gap: 12, marginTop: 20 },
-  cameraBtn: { flex: 1, backgroundColor: ORANGE, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
-  cameraBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  galleryBtn: { flex: 1, backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
-  galleryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  hintText: { fontSize: 12, color: 'rgba(255,255,255,0.40)', textAlign: 'center', marginTop: 16, lineHeight: 18, paddingHorizontal: 10 },
-  tipsCard: { marginTop: 22, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)', padding: 16 },
-  tipsTitle: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.80)', marginBottom: 10 },
-  tipLine: { fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 22 },
-  tipNote: { fontSize: 12, color: ORANGE, marginTop: 10, lineHeight: 18, fontWeight: '600' },
 
   // Barcode scanner
   barcodeContainer: { flex: 1, backgroundColor: '#000' },
@@ -1302,7 +1303,7 @@ const styles = StyleSheet.create({
   scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
   scanAnotherText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
-  // Label Camera Modal
+  // Direct label camera screen
   labelCamWrap: { flex: 1, backgroundColor: '#000000' },
   labelCamFull: { flex: 1 },
   labelCamOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingHorizontal: 10 },
