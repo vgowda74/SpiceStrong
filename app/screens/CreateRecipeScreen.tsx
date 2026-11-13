@@ -1,6 +1,8 @@
 import { BrandCopy } from '@/components/BrandName';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -9,6 +11,11 @@ import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/Recip
 export default function CreateRecipeScreen() {
   const router = useRouter();
   const color = useRecipeCreationTheme();
+  const visuals = [
+    { image: require('@/assets/images/recipes/pepper-chicken/final.jpg'), tint: '#582711', glow: '#FFD5A1', gradient: ['rgba(49, 20, 9, 0.95)', 'rgba(83, 35, 12, 0.86)', 'rgba(83, 35, 12, 0.48)'] as const },
+    { image: require('@/assets/images/recipes/Healthy Paneer Masala/hero.jpg'), tint: '#233E32', glow: '#C7F1CD', gradient: ['rgba(12, 37, 28, 0.95)', 'rgba(24, 64, 45, 0.86)', 'rgba(24, 64, 45, 0.48)'] as const },
+    { image: require('@/assets/images/recipes/meal-prep/chicken-five-containers.png'), tint: '#343457', glow: '#DDD5FF', gradient: ['rgba(28, 23, 52, 0.95)', 'rgba(57, 42, 86, 0.86)', 'rgba(57, 42, 86, 0.48)'] as const },
+  ];
   const options = [
     { title: 'Add a Recipe', icon: 'create-outline' as const, eyebrow: 'YOUR OWN RECIPE', description: 'Enter your ingredients and cooking steps in the recipe editor.', onPress: () => router.push({ pathname: '/screens/AddRecipeScreen', params: { proteinId: '', proteinName: '', proteinEmoji: '', fromMenu: 'true' } }) },
     { title: 'Spice Builder', icon: 'sparkles-outline' as const, eyebrow: 'CREATE WITH AI', description: 'Choose your protein, cuisine, and goals. Let Spice Builder create your recipe.', onPress: () => router.push('/screens/AIRecipeBuilderScreen') },
@@ -18,25 +25,35 @@ export default function CreateRecipeScreen() {
     <RecipeCreationHeader title="Create a Recipe" />
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={[styles.subtitle, { color: color.secondary }]}>Three ways to bring something new to your kitchen.</Text>
-      {options.map(option => <TouchableOpacity key={option.title} accessibilityRole="button" onPress={option.onPress} activeOpacity={0.8} style={[styles.card, { backgroundColor: color.card, borderColor: color.border }]}>
-        <View style={styles.topRow}>
-          <View style={[styles.icon, { borderColor: color.border }]}>
-            <Ionicons name={option.icon} size={26} color={color.primary} />
-          </View>
-          <Text style={[styles.cardTitle, { color: color.text }]}>{option.title}</Text>
+      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, pressed && styles.cardPressed]}>
+        <View pointerEvents="none" style={styles.background}>
+          <Image source={visuals[index].image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+          <LinearGradient colors={visuals[index].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFillObject} />
+          <View style={styles.highlight} />
+          <View style={styles.bottomEdge} />
         </View>
-        <Text style={[styles.eyebrow, { color: color.primary }]}>{option.eyebrow}</Text>
-        <BrandCopy style={[styles.description, { color: color.secondary }]}>{option.description}</BrandCopy>
-      </TouchableOpacity>)}
+        <View style={styles.topRow}>
+          <View style={styles.icon}>
+            <Ionicons name={option.icon} size={26} color={visuals[index].glow} />
+          </View>
+          <Text style={[styles.cardTitle, { color: '#FFFFFF' }]}>{option.title}</Text>
+        </View>
+        <Text style={[styles.eyebrow, { color: visuals[index].glow }]}>{option.eyebrow}</Text>
+        <BrandCopy style={[styles.description, { color: '#F5F1ED' }]}>{option.description}</BrandCopy>
+      </Pressable>)}
     </ScrollView>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingBottom: 30, gap: 16 },
   subtitle: { fontSize: 15, lineHeight: 23, marginBottom: 6 },
-  card: { borderWidth: 1, borderRadius: 22, padding: 20 },
+  card: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 22, padding: 20, shadowColor: '#000000', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 7 },
+  cardPressed: { transform: [{ translateY: 3 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
+  background: { ...StyleSheet.absoluteFillObject, borderRadius: 21, overflow: 'hidden' },
+  highlight: { position: 'absolute', top: 0, left: 12, right: 12, height: 1, backgroundColor: 'rgba(255,255,255,0.4)' },
+  bottomEdge: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 5, backgroundColor: 'rgba(0,0,0,0.24)' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
-  icon: { borderWidth: 1, width: 48, height: 48, flexShrink: 0, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  icon: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.12)', width: 48, height: 48, flexShrink: 0, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800', marginBottom: 7 },
   cardTitle: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   description: { fontSize: 14, lineHeight: 22 },
