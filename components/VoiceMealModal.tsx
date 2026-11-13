@@ -110,7 +110,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
           <Text style={{ color: color.ink, fontSize: 24, fontWeight: '800' }}>Total: ~{totals.calories} kcal</Text>
           <Text accessibilityLiveRegion="polite" style={{ color: color.secondary }}>Protein {totals.proteinG}g · Carbs {totals.carbsG}g · Fat {totals.fatG}g</Text>
           <Text style={{ color: color.secondary, fontSize: 13 }}>Save to {date}</Text>
-          <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Saving also creates an AI illustration from the foods listed above. It is not a photo of your actual meal.</Text>
+          <Text style={{ color: color.secondary, fontSize: 12, lineHeight: 18 }}>Saving creates an AI illustration of the finished food or drink. Nutrition includes the ingredients you described. The image is not a photo of your actual meal.</Text>
           {saving && <Text style={{ color: color.secondary, fontSize: 12 }}>Creating meal image and saving…</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {slots.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: slot === option.value }} disabled={saving} onPress={() => setSlot(option.value)} style={[button, { backgroundColor: slot === option.value ? color.primary : color.card }]}><Text style={{ color: slot === option.value ? '#FFFFFF' : color.ink, fontWeight: '700' }}>{option.label}</Text></TouchableOpacity>)}

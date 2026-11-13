@@ -22,7 +22,8 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
     }
     let micronutrients;
     try { micronutrients = readExtraNutrition(extras); } catch (error) { setError((error as Error).message); return; }
-    onSave({ ...item, micronutrients, name: draft.name.trim(), portion: draft.portion.trim(), assumption: '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
+    const sameFood = draft.name.trim() === item.name && draft.portion.trim() === item.portion;
+    onSave({ ...item, imageDescription: sameFood ? item.imageDescription : undefined, micronutrients, name: draft.name.trim(), portion: draft.portion.trim(), assumption: '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
   };
   return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
