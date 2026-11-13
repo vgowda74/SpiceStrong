@@ -188,7 +188,7 @@ export default function ProteinSelectionScreen() {
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
             <FeatureTile title="Discover Recipes" image={require('@/assets/images/home-hub/recipes.png')} width={actionWidth} height={136}
               onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })} />
-            <FeatureTile title="Create a Recipe" image={require('@/assets/images/home-hub/pantry.png')} width={actionWidth} height={136}
+            <FeatureTile title="Create a Recipe" image={require('@/assets/images/home-hub/pantry.png')} width={actionWidth} height={136} tone="plum"
               onPress={() => router.push('/screens/CreateRecipeScreen')} />
           </View>
         </View>
