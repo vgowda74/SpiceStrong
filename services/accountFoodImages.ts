@@ -13,12 +13,12 @@ async function foodImage(owner: string, uri: string, saving: boolean): Promise<s
   else if (uri.startsWith(signedPrefix)) path = decodeURIComponent(uri.slice(signedPrefix.length).split('?')[0]);
   else if (saving && /^(file|content):\/\//.test(uri)) {
     const file = new File(uri.split('?')[0]);
-    const bytes = await file.arrayBuffer();
-    const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes);
+    const photoBuffer = await file.arrayBuffer();
+    const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, new Uint8Array(photoBuffer));
     const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     const ext = file.extension.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
     path = owner + '/' + hash + '.' + ext;
-    const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
+    const { error } = await supabase.storage.from(bucket).upload(path, photoBuffer, {
       contentType: file.type || 'image/jpeg', upsert: false,
     });
     if (error && !/duplicate|already exists/i.test(error.message)) throw error;
