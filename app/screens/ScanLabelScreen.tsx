@@ -133,6 +133,7 @@ export default function ScanLabelScreen() {
   const [labelCamOpen, setLabelCamOpen] = useState(false);
   const [labelCamReady, setLabelCamReady] = useState(false);
   const [labelCamCapturing, setLabelCamCapturing] = useState(false);
+  const initialCameraRequested = useRef(false);
   const [labelData, setLabelData] = useState<LabelData | null>(null);
   const [healthScore, setHealthScore] = useState<HealthScore | null>(null);
   const [dietaryViolations, setDietaryViolations] = useState<string[]>([]);
@@ -174,7 +175,16 @@ export default function ScanLabelScreen() {
     let result: ImagePicker.ImagePickerResult;
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
-    result = await ImagePicker.launchImageLibraryAsync(opts);
+    const returnToCamera = labelCamOpen;
+    setLabelCamOpen(false);
+    try {
+      result = await ImagePicker.launchImageLibraryAsync(opts);
+    } catch {
+      if (returnToCamera) { setLabelCamReady(false); setLabelCamOpen(true); }
+      Alert.alert('Could not open photos', 'Please try again.');
+      return;
+    }
+    if (result.canceled && returnToCamera) { setLabelCamReady(false); setLabelCamOpen(true); }
     if (!result.canceled && result.assets?.[0]) {
       setImageUri(result.assets[0].uri);
       setLabelData(null);
@@ -184,6 +194,14 @@ export default function ScanLabelScreen() {
       analyzeLabelImage(result.assets[0].uri);
     }
   };
+
+  useEffect(() => {
+    if (initialCameraRequested.current) return;
+    initialCameraRequested.current = true;
+    void pickImage(true).catch(() => Alert.alert('Could not open scanner', 'Try Take Photo or Upload Photo.'));
+    // Open once per visit, not after a result or permission-state update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const captureLabel = async () => {
     if (!labelCamRef.current || !labelCamReady || labelCamCapturing) return;
@@ -854,12 +872,19 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                   <View style={[styles.labelCorner, { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 }]} />
                   <View style={[styles.labelCorner, { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 }]} />
                   <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 14 }]} />
-                  <Text style={styles.labelCamTitle}>Cover the full label</Text>
-                  <Text style={styles.labelCamSub}>Fit the Nutrition Facts panel AND the Ingredients list inside this frame</Text>
                 </View>
               </View>
               <View style={[styles.labelCamCaptureWrap, { paddingBottom: insets.bottom + 24 }]}>
+                <Text style={styles.labelCamTitle}>Keep the full label in view</Text>
+                <Text style={styles.labelCamSub}>Include Nutrition Facts, Ingredients and the “Contains” line. Hold steady in good light and avoid glare.</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 16 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Upload an existing label photo"
+                  disabled={labelCamCapturing} onPress={() => { void pickImage(false); }} style={styles.labelCamBadge}>
+                  <Text style={styles.labelCamBadgeTxt}>Upload Photo</Text>
+                </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Take label photo"
                   style={[styles.labelCamCapBtn, (!labelCamReady || labelCamCapturing) && styles.labelCamCapBtnDisabled]}
                   onPress={captureLabel}
                   disabled={!labelCamReady || labelCamCapturing}
@@ -867,6 +892,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                 >
                   <View style={styles.labelCamCapInner} />
                 </TouchableOpacity>
+                </View>
               </View>
             </View>
           </View>
@@ -1267,10 +1293,10 @@ const styles = StyleSheet.create({
   labelCamFloatBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
   labelCamBadge: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(13,11,9,0.62)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.14)' },
   labelCamBadgeTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
-  labelCamFrameWrap: { flex: 1, justifyContent: 'center' },
+  labelCamFrameWrap: { flex: 1, justifyContent: 'center', paddingVertical: 12 },
   labelCamFrame: {
     width: '100%',
-    minHeight: '62%',
+    flex: 1,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.28)',
@@ -1301,7 +1327,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
   },
-  labelCamCaptureWrap: { alignItems: 'center' },
+  labelCamCaptureWrap: { alignItems: 'center', paddingTop: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderRadius: 20 },
   labelCamCapBtn: {
     width: 82,
     height: 82,
