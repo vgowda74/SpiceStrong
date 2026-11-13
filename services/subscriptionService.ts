@@ -79,6 +79,9 @@ const FREE_LABEL: Record<Feature, string> = {
 // ── Premium Status ──
 
 export async function isPremium(): Promise<boolean> {
+  // Metro development sessions unlock features without creating a paid entitlement.
+  // Release bundles (including TestFlight) have __DEV__ === false.
+  if (__DEV__) return true;
   // Admin devices always get premium
   try {
     const deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
@@ -196,6 +199,10 @@ export interface LimitCheck {
  * Check if the user can use a feature. Call BEFORE the action.
  */
 export async function checkLimit(feature: Feature): Promise<LimitCheck> {
+  if (__DEV__) return {
+    allowed: true, used: 0, limit: Infinity, remaining: Infinity, premium: true,
+    featureLabel: FEATURE_LABELS[feature], freeLabel: 'Unlimited in development',
+  };
   const premium = await isPremium();
   const limits = premium ? PREMIUM_LIMITS : FREE_LIMITS;
   const limit = limits[feature];
@@ -216,6 +223,7 @@ export async function checkLimit(feature: Feature): Promise<LimitCheck> {
  * Record that the user used a feature. Call AFTER successful action.
  */
 export async function recordUsage(feature: Feature): Promise<number> {
+  if (__DEV__) return 0;
   const premium = await isPremium();
   return incrementUsage(feature, premium);
 }
@@ -240,6 +248,7 @@ export async function requireFeatureAccess(feature: Feature): Promise<void> {
 
 export async function useTrackerDay(date: string, premiumCheck?: Promise<boolean>): Promise<void> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid tracking date');
+  if (__DEV__) return;
   if (await (premiumCheck ?? isPremium())) return;
   const { error } = await supabase.rpc('reserve_tracker_day', { tracker_date: date });
   if (error) throw new Error(error.message);
