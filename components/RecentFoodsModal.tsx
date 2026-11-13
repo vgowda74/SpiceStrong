@@ -1,0 +1,99 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { useAppTheme } from '@/src/theme/AppTheme';
+import { addRecentTrackerMeal, getRecentTrackerRows, readTrackerEntry, SLOT_LABELS, type MealSlot } from '@/services/mealPlanService';
+import { createMealCardLoader, fallbackMealSnapshot, mealCardDetails, type EnrichedEntry } from '@/services/trackerMealCards';
+import { LoggedMealCard } from './LoggedMealCard';
+
+export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
+  slot: MealSlot; date: string; dateLabel: string; onClose: () => void; onAdded: () => void;
+}) {
+  const owner = useAuth().session?.user.id;
+  const light = useAppTheme().theme === 'performance';
+  const insets = useSafeAreaInsets();
+  const ink = light ? '#172334' : '#F8F1E8';
+  const secondary = light ? '#46566B' : '#D8C8B8';
+  const accent = light ? '#1664D9' : '#E8A87C';
+  const [foods, setFoods] = useState<EnrichedEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addError, setAddError] = useState('');
+  const addingRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    setFoods([]);
+    setLoading(true);
+    setLoadError('');
+    const load = async () => {
+      if (!owner) throw new Error('Sign in to see your recent foods.');
+      const rows = await getRecentTrackerRows(owner);
+      const enrich = createMealCardLoader();
+      // Show the newest cards first while older photos and recipes resolve.
+      for (let i = 0; active && i < rows.length; i += 8) {
+        const batch = await Promise.all(rows.slice(i, i + 8).map(async row => enrich(await readTrackerEntry(owner, row))));
+        if (active) setFoods(previous => [...previous, ...batch]);
+      }
+    };
+    void load().catch(error => {
+      if (active) setLoadError(error instanceof Error ? error.message : 'Could not load your recent foods.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [owner, attempt]);
+
+  const add = async (entry: EnrichedEntry) => {
+    if (!owner || addingRef.current) return;
+    addingRef.current = true;
+    setAdding(entry.id);
+    setAddError('');
+    try {
+      const result = await addRecentTrackerMeal(owner, date, slot, entry, fallbackMealSnapshot(entry));
+      if (!result.success) throw new Error(result.error || 'Could not add this food.');
+      onAdded();
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'Could not add this food. Please try again.');
+      setAdding(null);
+      addingRef.current = false;
+    }
+  };
+
+  return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!addingRef.current) onClose(); }}>
+    <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }]}>
+      <View style={styles.header}>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>Recent foods</Text>
+          <Text style={{ color: secondary }}>{SLOT_LABELS[slot]} · {dateLabel}</Text>
+        </View>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close recent foods" onPress={onClose} disabled={!!adding} style={styles.close}>
+          <Ionicons name="close" size={24} color={ink} />
+        </TouchableOpacity>
+      </View>
+      {!!addError && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', paddingHorizontal: 16 }}>{addError}</Text>}
+      <FlatList data={foods} keyExtractor={entry => entry.id}
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}
+        renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)}
+          onAdd={() => void add(item)} adding={adding === item.id} disabled={!!adding} />}
+        ListEmptyComponent={!loading && !loadError ? <Text style={{ color: secondary }}>No foods logged in Cal Tracker in the last 30 days.</Text> : null}
+        ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>
+          <Text accessibilityRole="alert" style={{ color: secondary }}>{loadError}</Text>
+          <TouchableOpacity accessibilityRole="button" disabled={!!adding} onPress={() => setAttempt(value => value + 1)} style={styles.retry}>
+            <Text style={{ color: accent, fontWeight: '700' }}>Retry</Text>
+          </TouchableOpacity>
+        </View> : null} />
+    </View>
+  </Modal>;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { flex: 1, gap: 4 },
+  title: { fontSize: 24, fontWeight: '800' },
+  close: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
+});

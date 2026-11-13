@@ -1,7 +1,9 @@
 import { accountId, assertAccount } from '@/services/accountData';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
+import { RecentFoodsModal } from '@/components/RecentFoodsModal';
+import { createMealCardLoader, mealCardDetails, fallbackMealSnapshot, type MacroOverride, type EnrichedEntry } from '@/services/trackerMealCards';
 import { LoggedMealCard } from '@/components/LoggedMealCard';
-import { aggregateMicronutrients, loggedMealMicronutrients, recipeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
+import { aggregateMicronutrients, recipeMicronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
@@ -50,15 +52,14 @@ import {
   isMealConsumed,
   setMealConsumption,
   getMealPlanForDate,
+  trackerDateKey,
   removeFromMealPlan,
   SLOT_LABELS,
   type MealPlanEntry,
   type MealSlot,
 } from '../../services/mealPlanService';
-import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
-import { getRecipeImageUrls, saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
-import { loadRecipeImages } from '../../services/imageGenerationService';
-import { getRecipeCardImage } from '../../src/data/recipeImages';
+import { getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
+import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import { getFitnessProfile, calculateMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
@@ -66,20 +67,6 @@ import { ProcessingRing } from '../../components/ProcessingRing';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-
-interface MacroOverride {
-  imageKind?: 'illustration';
-  micronutrients?: Micronutrients;
-  loggedServings?: number;
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  description?: string;
-  components?: string[];
-  photoUri: string;       // first photo (hero)
-  photoUris?: string[];   // all photos (for collage display)
-}
 
 function detectMediaType(base64: string): string {
   if (base64.startsWith('/9j/')) return 'image/jpeg';
@@ -349,47 +336,13 @@ function getFirstDayOfWeek(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-interface EnrichedEntry extends MealPlanEntry {
-  imageKind?: 'illustration';
-  micronutrients?: Micronutrients;
-  recipe: SavedRecipe | null;
-  imageUri: string | null;
-  photoUris?: string[];
-  builtinImage: any | null; // require() source for built-in recipes
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  isQuickAdd?: boolean; // true for manually added meals (no recipe)
-}
-
 function dateFromString(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
-function stringFromDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function formatDisplayDate(dateStr: string): string {
   const d = dateFromString(dateStr);
   return `${DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`;
-}
-
-async function resolveImage(recipeId: string, recipe: SavedRecipe | null): Promise<string | null> {
-  try {
-    const ai = await loadRecipeImages(recipeId);
-    if (ai?.dishImage) return ai.dishImage;
-  } catch {}
-  try {
-    const urls = await getRecipeImageUrls(recipeId);
-    if (urls.heroUrl) return urls.heroUrl;
-  } catch {}
-  if (recipe) {
-    const builtin = getRecipeCardImage(recipe.id);
-    if (builtin) return null; // built-in returns require() — handle below
-  }
-  return null;
 }
 
 export default function MealPlanScreen() {
@@ -423,12 +376,13 @@ export default function MealPlanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const today = stringFromDate(new Date());
+  const today = trackerDateKey(new Date());
   const [currentDate, setCurrentDate] = useState(today);
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
   const togglingMeals = useRef(new Set<string>());
+  const [recentTarget, setRecentTarget] = useState<{ slot: MealSlot; date: string } | null>(null);
   const [copiedMeal, setCopiedMeal] = useState<CopiedMeal | null>(null);
   const [pastingSlot, setPastingSlot] = useState<MealSlot | null>(null);
   const pendingCopy = useRef<Promise<CopiedMeal> | null>(null);
@@ -1093,100 +1047,7 @@ export default function MealPlanScreen() {
     try {
       const entries = await getMealPlanForDate(date);
 
-      // Enrich each entry with full recipe details + images + nutrition
-      const enrichedEntries = await Promise.all(
-        entries.map(async (entry): Promise<EnrichedEntry> => {
-        let micronutrients: Micronutrients = {};
-        const isQuickAdd = entry.recipeId.startsWith('quick_');
-        const isAutoplan = entry.recipeId.startsWith('autoplan_');
-
-        // Quick-add meals — no recipe, macros from override only
-        if (isQuickAdd) {
-          let imageKind: 'illustration' | undefined;
-          let imageUri: string | null = null;
-          let photoUris: string[] = [];
-          let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
-          try {
-            const overrideStr = entry.nutritionSnapshot;
-            if (overrideStr) {
-              const o: MacroOverride = JSON.parse(overrideStr);
-              imageKind = o.imageKind === 'illustration' ? 'illustration' : undefined;
-              micronutrients = loggedMealMicronutrients(null, entry.loggedServings, o);
-              calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
-              if (o.photoUri) imageUri = o.photoUri;
-              photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
-            }
-          } catch {}
-          return { ...entry, imageKind, micronutrients, recipe: null, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG, isQuickAdd: true };
-        }
-
-        // Autoplan placeholders — target macros stored in aiNutrition on local recipe
-        if (isAutoplan) {
-          const recipe = await getRecipeById(entry.recipeId);
-          if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
-          let imageUri = await resolveImage(entry.recipeId, recipe);
-          let photoUris: string[] = imageUri ? [imageUri] : [];
-          let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
-          if (recipe) {
-            // If recipe has been fully generated (status=ready), use getCompletionStats
-            if (recipe.status === 'ready' && (recipe.aiNutrition || (recipe as any).nutrition)) {
-              const stats = getCompletionStats(recipe, '2-3 servings');
-              calories = stats.calories;
-              proteinG = stats.proteinG;
-              carbsG = stats.carbsG;
-              fatG = stats.fatG;
-            } else if (recipe.aiNutrition) {
-              const stats = getCompletionStats(recipe);
-              calories = stats.calories; proteinG = stats.proteinG; carbsG = stats.carbsG; fatG = stats.fatG;
-            }
-          }
-          // Parse from description as last fallback (e.g. "~500 cal, ~38g protein")
-          if (calories === 0) {
-            const desc = entry.recipeName + ' ' + (recipe?.description ?? '');
-            const calMatch = desc.match(/~?(\d+)\s*cal/i);
-            const proMatch = desc.match(/~?(\d+)g?\s*protein/i);
-            if (calMatch) calories = parseInt(calMatch[1], 10);
-            if (proMatch) proteinG = parseInt(proMatch[1], 10);
-          }
-          // Override with user correction if available
-          try {
-            const overrideStr = entry.nutritionSnapshot;
-            if (overrideStr) {
-              const o: MacroOverride = JSON.parse(overrideStr);
-              micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
-              calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
-              if (o.photoUri) imageUri = o.photoUri;
-              photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
-            }
-          } catch {}
-          return { ...entry, micronutrients, recipe, imageUri, photoUris, builtinImage: null, calories, proteinG, carbsG, fatG };
-        }
-
-        const recipe = await getRecipeById(entry.recipeId);
-        if (recipe) micronutrients = recipeMicronutrients(recipe, entry.loggedServings);
-        let imageUri = await resolveImage(entry.recipeId, recipe);
-        let photoUris: string[] = imageUri ? [imageUri] : [];
-        const builtinImage = recipe ? getRecipeCardImage(recipe.id) : null;
-        let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
-        if (recipe) {
-          const stats = getCompletionStats(recipe);
-          calories = stats.calories; proteinG = stats.proteinG; carbsG = stats.carbsG; fatG = stats.fatG;
-        }
-        // Apply saved macro override + hero image if user corrected via photo
-        try {
-          const overrideStr = entry.nutritionSnapshot;
-          if (overrideStr) {
-            const o: MacroOverride = JSON.parse(overrideStr);
-            micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
-            calories = o.calories; proteinG = o.proteinG; carbsG = o.carbsG; fatG = o.fatG;
-            if (o.loggedServings) entry.loggedServings = o.loggedServings;
-            if (o.photoUri) imageUri = o.photoUri;
-            photoUris = o.photoUris ?? (o.photoUri ? [o.photoUri] : []);
-          }
-        } catch {}
-        return { ...entry, micronutrients, recipe, imageUri, photoUris, builtinImage, calories, proteinG, carbsG, fatG };
-        })
-      );
+      const enrichedEntries = await Promise.all(entries.map(createMealCardLoader()));
 
       if (loadId !== activeLoadRef.current) return;
       setEnriched(enrichedEntries);
@@ -1200,11 +1061,7 @@ export default function MealPlanScreen() {
   }, []);
 
   const copyMeal = async (entry: EnrichedEntry) => {
-    const snapshot = entry.recipe?.status === 'building' ? undefined : JSON.stringify({
-      calories: entry.calories, proteinG: entry.proteinG, carbsG: entry.carbsG, fatG: entry.fatG,
-      micronutrients: entry.micronutrients, loggedServings: entry.loggedServings,
-      photoUri: entry.imageUri ?? '', photoUris: entry.photoUris, imageKind: entry.imageKind,
-    });
+    const snapshot = fallbackMealSnapshot(entry);
     const copy = (pendingCopy.current ?? Promise.resolve()).catch(() => {}).then(() => copyTrackerMeal(entry, snapshot));
     pendingCopy.current = copy;
     try {
@@ -1257,12 +1114,12 @@ export default function MealPlanScreen() {
   const goToPrev = () => {
     const d = dateFromString(currentDate);
     d.setDate(d.getDate() - 1);
-    setCurrentDate(stringFromDate(d));
+    setCurrentDate(trackerDateKey(d));
   };
   const goToNext = () => {
     const d = dateFromString(currentDate);
     d.setDate(d.getDate() + 1);
-    setCurrentDate(stringFromDate(d));
+    setCurrentDate(trackerDateKey(d));
   };
 
   // Background AI recipe generation for autoplan placeholders
@@ -1639,11 +1496,15 @@ ${cookTimeInstruction}
                     <View style={[styles.slotIconBadge, { backgroundColor: themeColor('rgba(232,168,124,0.10)'), borderColor: themeColor('rgba(232,168,124,0.30)') }]}>
                       <Ionicons name={slotMeta.icon} size={17} color={themeColor(slotMeta.accent)} />
                     </View>
-                    <View>
+                    <View style={{ flexShrink: 1 }}>
                       <Text style={styles.slotTitle}>{SLOT_LABELS[slot]}</Text>
                       <Text style={styles.slotHint}>{slotMeta.hint}</Text>
                     </View>
                   </View>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add a recent food to ${SLOT_LABELS[slot]}`}
+                    onPress={() => setRecentTarget({ slot, date: currentDate })} style={styles.recentFoodButton}>
+                    <Ionicons name="add-circle-outline" size={26} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
+                  </TouchableOpacity>
                   <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel={copiedMeal ? `Paste ${copiedMeal.recipe.name} into ${SLOT_LABELS[slot]}` : `Paste into ${SLOT_LABELS[slot]}`}
                     disabled={!copiedMeal || pastingSlot !== null} onPress={() => void pasteMeal(slot)}
@@ -1706,14 +1567,7 @@ ${cookTimeInstruction}
                             togglingMeals.current.delete(entry.id);
                           }
                         }}
-                        name={entry.recipeName}
-                        illustrated={entry.imageKind === 'illustration'}
-                        image={entry.imageUri ? { uri: entry.imageUri } : entry.builtinImage ?? undefined}
-                        emoji={entry.proteinEmoji}
-                        calories={entry.calories} proteinG={entry.proteinG} carbsG={entry.carbsG} fatG={entry.fatG}
-                        portion={entry.isQuickAdd ? 'Meal entry' : entry.servingCount && !entry.loggedServings
-                          ? 'Preparing ' + entry.servingCount + ' servings · nutrition per serving'
-                          : '' + (entry.loggedServings ?? 1) + ' serving' + ((entry.loggedServings ?? 1) === 1 ? '' : 's')}
+                        {...mealCardDetails(entry)}
                         pending={isAutoplanPlaceholder} generating={isGenerating}
                         onOpen={handleCardTap}
                         onRemove={() => handleRemove(entry)}
@@ -1774,6 +1628,13 @@ ${cookTimeInstruction}
           </View>
         </View>
       </Modal>
+
+      {recentTarget && <RecentFoodsModal slot={recentTarget.slot} date={recentTarget.date}
+        dateLabel={formatDisplayDate(recentTarget.date)} onClose={() => setRecentTarget(null)}
+        onAdded={() => {
+          setRecentTarget(null);
+          if (visibleDate.current === recentTarget.date) void loadEntries(recentTarget.date);
+        }} />}
 
       {/* Voice meal entry */}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
@@ -3060,6 +2921,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  recentFoodButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   pasteButton: { minHeight: 44, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
   slotIconBadge: {
     width: 38,

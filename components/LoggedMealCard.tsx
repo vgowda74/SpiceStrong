@@ -1,15 +1,24 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Image, type ImageSource } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 
-export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated, consumed, onToggleConsumed, onCopy }: {
-  onCopy: () => void;
-  illustrated?: boolean; consumed: boolean; onToggleConsumed: () => void;
-  name: string; image?: ImageSource | number; emoji: string; calories: number; proteinG: number; carbsG: number; fatG: number;
-  portion: string; generating: boolean; pending: boolean; onOpen: () => void; onEdit: () => void; onRemove: () => void;
-}) {
+type CardDetails = {
+  illustrated?: boolean;
+  name: string; image?: ImageProps['source']; emoji: string; calories: number; proteinG: number; carbsG: number; fatG: number;
+  portion: string;
+};
+type TrackerActions = {
+  generating: boolean; pending: boolean; consumed: boolean; onToggleConsumed: () => void;
+  onOpen: () => void; onEdit: () => void; onRemove: () => void; onCopy: () => void;
+};
+type RecentFoodAction = { onAdd: () => void; adding: boolean; disabled: boolean };
+
+export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFoodAction)) {
+  const { name, image, emoji, illustrated, calories, proteinG, carbsG, fatG, portion } = props;
+  const tracker = 'onOpen' in props ? props : null;
+  const recent = 'onAdd' in props ? props : null;
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#19191D' : '#F8F1E8';
@@ -17,27 +26,27 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
   const accent = light ? '#1664D9' : '#E8A87C';
   return <View style={[styles.card, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }]}>
     <View style={styles.photo}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={onOpen} disabled={generating} activeOpacity={0.85} style={StyleSheet.absoluteFill}>
       {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[styles.fallback, { backgroundColor: light ? '#EEF1F5' : '#352C25' }]}><Text style={{ fontSize: 42 }}>{emoji || '🍽️'}</Text></View>}
       {illustrated && image && <Text style={{ position: 'absolute', bottom: 56, left: 6, right: 6, textAlign: 'center', color: '#FFFFFF', backgroundColor: '#172334CC', borderRadius: 6, paddingVertical: 4, fontSize: 10 }}>AI illustration</Text>}
-    </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit nutrition for ${name}`} onPress={onEdit} style={[styles.photoAction, { top: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
-        <Ionicons name="create-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Edit</Text>
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Copy ${name}`} onPress={onCopy}
-        style={[styles.photoAction, { bottom: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
-        <Ionicons name="copy-outline" size={18} color="#FFF" />
-        <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>Copy</Text>
-      </TouchableOpacity>
+      {tracker && <>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={tracker.onOpen} disabled={tracker.generating} style={StyleSheet.absoluteFill} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit nutrition for ${name}`} onPress={tracker.onEdit} style={[styles.photoAction, { top: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
+          <Ionicons name="create-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Edit</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Copy ${name}`} onPress={tracker.onCopy}
+          style={[styles.photoAction, { bottom: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
+          <Ionicons name="copy-outline" size={18} color="#FFF" />
+          <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>Copy</Text>
+        </TouchableOpacity>
+      </>}
     </View>
     <View style={styles.details}>
       <View style={styles.heading}>
-        <TouchableOpacity accessibilityRole="button" onPress={onOpen} disabled={generating} style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: ink }]} numberOfLines={2}>{name}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${name}`} onPress={onRemove} style={styles.iconButton}>
+        <Text accessibilityRole={tracker ? 'button' : undefined} onPress={tracker && !tracker.generating ? tracker.onOpen : undefined}
+          style={[styles.title, { color: ink, flex: 1 }]} numberOfLines={2}>{name}</Text>
+        {tracker && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${name}`} onPress={tracker.onRemove} style={styles.iconButton}>
           <Ionicons name="close" size={18} color={secondary} />
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View>
       <Text style={{ color: secondary, fontSize: 12, lineHeight: 17 }}>{portion}</Text>
       <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>{Math.round(calories).toLocaleString()} <Text style={{ color: secondary, fontSize: 12, fontWeight: '500' }}>kcal</Text></Text>
@@ -50,11 +59,18 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
           style={{ color: macro.color, backgroundColor: macro.background, fontSize: 14, fontWeight: '800', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${name}: ${consumed ? 'Consumed. Mark planned' : 'Planned. Mark consumed'}`} accessibilityState={{ selected: consumed }} onPress={onToggleConsumed} style={[styles.status, { backgroundColor: consumed ? '#256B43' : light ? '#1664D9' : '#9E3B22' }]}>
-          <Ionicons name={consumed ? 'checkmark-circle' : 'ellipse-outline'} size={16} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{consumed ? 'Consumed' : 'Planned'}</Text>
-        </TouchableOpacity>
-        {generating ? <ActivityIndicator color={accent} size="small" accessibilityLabel="Generating recipe" /> : pending ? <Text style={{ color: secondary, fontSize: 11, flex: 1 }}>Tap to generate</Text> : null}
+        {recent && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${name}`} disabled={recent.disabled}
+          onPress={recent.onAdd} style={[styles.status, { backgroundColor: light ? '#1664D9' : '#9E3B22', opacity: recent.disabled && !recent.adding ? 0.5 : 1 }]}>
+          {recent.adding ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="add" size={18} color="#FFFFFF" />}
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{recent.adding ? 'Adding…' : 'Add'}</Text>
+        </TouchableOpacity>}
+        {tracker && <>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${name}: ${tracker.consumed ? 'Consumed. Mark planned' : 'Planned. Mark consumed'}`} accessibilityState={{ selected: tracker.consumed }} onPress={tracker.onToggleConsumed} style={[styles.status, { backgroundColor: tracker.consumed ? '#256B43' : light ? '#1664D9' : '#9E3B22' }]}>
+            <Ionicons name={tracker.consumed ? 'checkmark-circle' : 'ellipse-outline'} size={16} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{tracker.consumed ? 'Consumed' : 'Planned'}</Text>
+          </TouchableOpacity>
+          {tracker.generating ? <ActivityIndicator color={accent} size="small" accessibilityLabel="Generating recipe" /> : tracker.pending ? <Text style={{ color: secondary, fontSize: 11, flex: 1 }}>Tap to generate</Text> : null}
+        </>}
       </View>
     </View>
   </View>;
