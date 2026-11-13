@@ -12,6 +12,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import { Image } from 'expo-image';
@@ -21,6 +22,8 @@ import { ProfileMenu } from '../../components/ProfileMenu';
 import { Premium } from '../../src/theme/premium';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
+import { HomeButton } from '@/components/HomeButton';
+import { FeatureTile } from '@/components/FeatureTile';
 
 /** Custom images for proteins (replaces emoji). */
 const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
@@ -118,6 +121,9 @@ export default function ProteinSelectionScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = width < 350 || fontScale > 1.25;
+  const actionWidth = stackActions ? width - 48 : (width - 62) / 2;
   useEffect(() => { logScreenView('ProteinSelectionScreen'); }, []);
   useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { maybeShowRatingPrompt(router).catch(() => {}); }, 8000);
@@ -176,11 +182,14 @@ export default function ProteinSelectionScreen() {
           <View style={styles.headerTopRow}>
             <ProfileMenu />
             <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
+            <HomeButton />
           </View>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })}
-            style={{ backgroundColor: themeColor(ORANGE), borderRadius: 16, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>🍽️ Discover Recipes ✨</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
+            <FeatureTile title="Discover Recipes" image={require('@/assets/images/home-hub/recipes.png')} width={actionWidth} height={136}
+              onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })} />
+            <FeatureTile title="Create a Recipe" image={require('@/assets/images/home-hub/pantry.png')} width={actionWidth} height={136}
+              onPress={() => router.push('/screens/CreateRecipeScreen')} />
+          </View>
         </View>
 
         {/* BODY */}

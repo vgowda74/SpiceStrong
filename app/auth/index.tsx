@@ -6,5 +6,5 @@ export default function AuthEntry() {
   if (!ready) return null;
   if (!introSeen) return <Redirect href="/auth/welcome" />;
   if (!termsAccepted) return <Redirect href="/auth/terms" />;
-  return <Redirect href={session ? '/screens/ProteinSelectionScreen' : '/auth/sign-in'} />;
+  return <Redirect href={session ? '/screens/HomeHubScreen' : '/auth/sign-in'} />;
 }

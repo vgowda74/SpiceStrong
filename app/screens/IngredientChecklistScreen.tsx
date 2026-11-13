@@ -503,7 +503,7 @@ export default function IngredientChecklistScreen() {
         </TouchableOpacity>
 
         {/* Fixed home button */}
-        <TouchableOpacity style={styles.homeBtn} onPress={() => router.dismissTo('/screens/ProteinSelectionScreen')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.75}>
+        <TouchableOpacity style={styles.homeBtn} onPress={() => router.dismissTo('/screens/HomeHubScreen')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.75}>
           <Text style={{ fontSize: 22, color: themeColor('#FFFFFF') }}>🏠</Text>
         </TouchableOpacity>
 

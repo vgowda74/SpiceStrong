@@ -256,6 +256,11 @@ export default function FitnessProfileScreen() {
           keyboardDismissMode="on-drag"
         >
 
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/BodyScanScreen')}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: themeColor('rgba(248,241,232,0.2)'), marginBottom: 18 }}>
+            <Text style={{ color: themeColor('#FFFFFF'), fontSize: 16, fontWeight: '700' }}>AI Body Scan</Text>
+            <Text style={{ color: themeColor(ORANGE), fontSize: 20 }}>→</Text>
+          </TouchableOpacity>
           {/* STEP 1: Goal */}
           {step === 'goal' && (
             <>
@@ -387,7 +392,7 @@ export default function FitnessProfileScreen() {
           {step === 'body_fat' && (
             <>
               <Text style={styles.stepTitle}>What's your body fat %?</Text>
-              <Text style={styles.stepHint}>Optional — improves macro accuracy. Use AI Body Scan from the menu for a photo-based estimate.</Text>
+              <Text style={styles.stepHint}>Optional — use your own measurement or explore a photo-based AI estimate.</Text>
               <TextInput style={styles.bigInput} value={bodyFat} onChangeText={setBodyFat} keyboardType="numeric" returnKeyType="done" placeholder="20" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={4} />
               <Text style={styles.inputUnit}>% body fat</Text>
               <View style={styles.measureCard}>

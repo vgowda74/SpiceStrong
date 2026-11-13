@@ -112,7 +112,7 @@ export default function Index() {
     try {
       await setDietPreference(preference);
       setSelectedPreference(preference);
-      if (disclaimerAccepted) router.replace('/screens/ProteinSelectionScreen');
+      if (disclaimerAccepted) router.replace('/screens/HomeHubScreen');
       else setShowDisclaimer(true);
     } catch {
       Alert.alert('Could not save your choice', 'Please select your diet preference again.');
@@ -132,7 +132,7 @@ export default function Index() {
       await AsyncStorage.removeItem(LEGACY_DISCLAIMER_KEY);
       setDisclaimerAccepted(true);
       setShowDisclaimer(false);
-      router.replace('/screens/ProteinSelectionScreen');
+      router.replace('/screens/HomeHubScreen');
     } catch {
       Alert.alert('Could not continue', 'Please try again.');
     } finally {
@@ -141,7 +141,7 @@ export default function Index() {
     }
   };
 
-  if (auth.ready) return <Redirect href="/screens/ProteinSelectionScreen" />;
+  if (auth.ready) return <Redirect href="/screens/HomeHubScreen" />;
   if (checkingPreferences) return <View style={styles.container} />;
 
   return (
@@ -165,12 +165,11 @@ export default function Index() {
           {/* Story card */}
           <View style={styles.storyCard}>
             <Text style={styles.storyHeadline}>
-              Diet is{' '}
-              <Text style={styles.storyHighlight}>80%</Text>
-              {' '}of your health.
+              Your fitness starts{' '}
+              <Text style={styles.storyHighlight}>in the kitchen.</Text>
             </Text>
             <Text style={styles.storyBody}>
-              You can train hard every day — but what you eat shapes your body, energy, and recovery far more than any workout. <BrandName /> makes it easy to eat right, every single day.
+              Everyday food choices and regular movement work together to support your fitness goals. <BrandName /> makes it easy to eat right, every single day.
             </Text>
           </View>
 

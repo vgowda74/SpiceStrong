@@ -171,7 +171,7 @@ export default function DietaryRestrictionsScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dietary Preferences</Text>
+        <Text style={styles.headerTitle}>Dietary Choices</Text>
         {totalSelected > 0 ? (
           <TouchableOpacity onPress={handleClear}>
             <Text style={styles.clearBtn}>Clear all</Text>
@@ -240,7 +240,7 @@ export default function DietaryRestrictionsScreen() {
               <ActivityIndicator color={themeColor("#fff")} />
             ) : (
               <Text style={styles.saveBtnText}>
-                Save{totalSelected > 0 ? ` (${totalSelected} selected)` : ' Preferences'}
+                Save{totalSelected > 0 ? ` (${totalSelected} selected)` : ' Choices'}
               </Text>
             )}
           </LinearGradient>

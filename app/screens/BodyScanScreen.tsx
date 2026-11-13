@@ -529,7 +529,7 @@ Return ONLY this JSON:
   );
 
 
-  if (!hasPhotoConsent) return <BodyScanConsent onAccept={() => { photoConsent.current = true; setHasPhotoConsent(true); }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/ProteinSelectionScreen'); }} />;
+  if (!hasPhotoConsent) return <BodyScanConsent onAccept={() => { photoConsent.current = true; setHasPhotoConsent(true); }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />;
 
   return <PremiumScreen>
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />

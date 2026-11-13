@@ -140,7 +140,7 @@ export default function FeedbackScreen() {
       [
         {
           text: 'Got it!',
-          onPress: () => router.dismissTo('/screens/ProteinSelectionScreen'),
+          onPress: () => router.dismissTo('/screens/HomeHubScreen'),
         },
       ]
     );

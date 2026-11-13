@@ -76,7 +76,7 @@ export default function SocialRecipeImportScreen() {
     setSaving(true);
     try {
       const preference = await getDietPreference();
-      if (filterRecipesForPreference([draft.recipe], preference).length === 0) throw new Error('This recipe conflicts with your diet preference. Change your Dietary Preferences before saving it.');
+      if (filterRecipesForPreference([draft.recipe], preference).length === 0) throw new Error('This recipe conflicts with your diet preference. Change your Dietary Choices before saving it.');
       await saveAIRecipe(draft.recipe);
       if (!active.current) return;
       router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: draft.recipe.id, quantityTier: '2-3 servings' } });

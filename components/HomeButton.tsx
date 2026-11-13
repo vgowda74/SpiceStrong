@@ -9,7 +9,9 @@ export function HomeButton() {
   return (
     <TouchableOpacity
       style={styles.btn}
-      onPress={() => router.dismissTo('/screens/ProteinSelectionScreen')}
+      accessibilityRole="button"
+      accessibilityLabel="Go to SpiceStrong home"
+      onPress={() => router.dismissTo('/screens/HomeHubScreen')}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       activeOpacity={0.75}
     >

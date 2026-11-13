@@ -122,8 +122,8 @@ export function ProfileMenu() {
         { icon: 'body-outline', label: 'Fitness Goals', onPress: handleFitnessProfile },
         { icon: 'scan-outline', label: 'AI Body Scan', onPress: handleBodyScan },
         { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
-        { icon: 'leaf-outline', label: 'Dietary Preferences', onPress: handleDietary },
-        { icon: 'settings-outline', label: 'Preferences', onPress: () => closeMenu(() => router.push('/screens/PreferencesScreen')) },
+        { icon: 'leaf-outline', label: 'Dietary Choices', onPress: handleDietary },
+        { icon: 'settings-outline', label: 'App Preferences', onPress: () => closeMenu(() => router.push('/screens/PreferencesScreen')) },
       ],
     },
     {

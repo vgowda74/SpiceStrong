@@ -45,7 +45,7 @@ export default function PreferencesScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ padding: 10 }}><Ionicons name="arrow-back" size={26} color={ink} /></TouchableOpacity>
-      <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>Preferences</Text>
+      <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>App Preferences</Text>
     </View>
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
       <View style={{ padding: 6, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
@@ -58,6 +58,12 @@ export default function PreferencesScreen() {
             <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health · HealthKit' : 'Health Connect'}</Text>
             <Text style={{ color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>Read active calories burned in Cal Tracker</Text>
           </View>
+          <Ionicons name="chevron-forward" size={20} color={ink} />
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/auth/welcome', params: { preview: 'true' } })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54, borderTopWidth: 1, borderTopColor: light ? '#D7E0EC' : '#392B23' }}>
+          <Ionicons name="compass-outline" size={24} color={accent} />
+          <Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>View app tour</Text>
           <Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
       </View>
