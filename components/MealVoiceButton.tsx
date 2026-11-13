@@ -6,10 +6,11 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { takeMealNote, type VoicePhase } from '@/services/mealVoiceSession';
 
 const phaseLabels: Record<VoicePhase, string> = {
-  connecting: 'Connecting…', listening: 'Recording your meal…', thinking: 'Processing your note…',
+  starting: 'Starting dictation… · Stop', listening: 'Recording · Stop', finishing: 'Finishing dictation…',
 };
 
-export function MealVoiceButton({ disabled, onNote, onBusy, finishRef }: {
+export function MealVoiceButton({ disabled, transcript, onTranscript, onNote, onBusy, finishRef }: {
+  transcript: string; onTranscript: (text: string) => void;
   disabled: boolean; onNote: (note: string, estimate: boolean) => void;
   finishRef: React.MutableRefObject<((estimate: boolean) => void) | null>; onBusy: (busy: boolean) => void;
 }) {
@@ -43,22 +44,28 @@ export function MealVoiceButton({ disabled, onNote, onBusy, finishRef }: {
       if (!endInput.signal.aborted) endInput.abort();
     };
     current.current = session;
-    setPhase('connecting'); setMessage(''); onBusy(true);
+    setPhase('starting'); setMessage(''); onBusy(true);
     try {
-      const note = await takeMealNote(session.signal, endInput.signal, next => {
+      const note = await takeMealNote(transcript, session.signal, endInput.signal, next => {
         if (current.current === session) setPhase(next);
+      }, text => {
+        if (current.current === session) onTranscript(text);
       });
-      if (current.current === session) { stop(); onNote(note, estimate); }
+      if (current.current === session) {
+        stop();
+        if (note) onNote(note, estimate);
+        else if (estimate) setMessage('Describe your meal before estimating calories.');
+      }
     } catch (error) {
       if (current.current === session) { stop(); setMessage(error instanceof Error ? error.message : 'Could not start voice.'); }
     }
   };
-  const label = phase === 'thinking' ? phaseLabels.thinking : phase ? `${phaseLabels[phase]} · Stop` : 'Describe meal by voice';
-  const buttonColor = phase && phase !== 'thinking' ? '#A51D24' : theme === 'performance' ? '#1664D9' : '#8F3A1F';
+  const label = phase ? phaseLabels[phase] : 'Describe meal by voice';
+  const buttonColor = phase && phase !== 'finishing' ? '#A51D24' : theme === 'performance' ? '#1664D9' : '#8F3A1F';
   return <View style={{ gap: 5 }}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
-      accessibilityHint={phase ? 'Ends this voice session immediately.' : undefined}
-      disabled={!phase && disabled} onPress={start}
+      accessibilityHint={phase ? 'Stops dictation.' : 'Starts dictating your meal description.'}
+      disabled={phase === 'finishing' || (!phase && disabled)} onPress={start}
       style={{ flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
         backgroundColor: buttonColor, opacity: disabled && !phase ? 0.5 : 1 }}>
       <Ionicons name={phase ? 'stop' : 'mic-outline'} size={22} color="#FFF" />

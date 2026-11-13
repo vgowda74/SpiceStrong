@@ -80,7 +80,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 28, gap: 16 }}>
         <Text style={{ color: color.secondary, lineHeight: 22 }}>What did you eat? Include amounts, drinks, and sauces. For example: “Two eggs, one slice of toast, and coffee with a little milk.”</Text>
-        {visible && <MealVoiceButton disabled={busy} finishRef={finishVoice} onBusy={value => { setLiveVoice(value); if (value) { setItems([]); setError(''); } }}
+        {visible && <MealVoiceButton disabled={busy} transcript={transcript} onTranscript={setTranscript} finishRef={finishVoice} onBusy={value => { setLiveVoice(value); if (value) { setItems([]); setError(''); } }}
           onNote={(note, estimateNow) => { setTranscript(note); if (estimateNow) void estimate(note); }} />}
         <Text style={{ color: color.secondary, fontSize: 12 }}>Tap again to stop and review your words, or tap Estimate Calories when you finish speaking.</Text>
         <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !liveVoice}
