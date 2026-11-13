@@ -4,8 +4,8 @@ import { Image, type ImageSource } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 
-export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated, consumed, onToggleConsumed, onCopy, copied }: {
-  onCopy: () => void; copied: boolean;
+export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG, fatG, portion, generating, pending, onOpen, onEdit, onRemove, illustrated, consumed, onToggleConsumed, onCopy }: {
+  onCopy: () => void;
   illustrated?: boolean; consumed: boolean; onToggleConsumed: () => void;
   name: string; image?: ImageSource | number; emoji: string; calories: number; proteinG: number; carbsG: number; fatG: number;
   portion: string; generating: boolean; pending: boolean; onOpen: () => void; onEdit: () => void; onRemove: () => void;
@@ -26,8 +26,8 @@ export function LoggedMealCard({ name, image, emoji, calories, proteinG, carbsG,
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Copy ${name}`} onPress={onCopy}
         style={[styles.photoAction, { bottom: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
-        <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color="#FFF" />
-        <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{copied ? 'Copied' : 'Copy'}</Text>
+        <Ionicons name="copy-outline" size={18} color="#FFF" />
+        <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>Copy</Text>
       </TouchableOpacity>
     </View>
     <View style={styles.details}>

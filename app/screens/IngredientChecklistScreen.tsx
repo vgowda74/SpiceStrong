@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+import { accountPreferences } from '@/services/accountData';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,7 +24,6 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { getIngredientImage } from '../../src/data/ingredientImages';
 import {
@@ -211,14 +212,14 @@ export default function IngredientChecklistScreen() {
 
   // Load global shopping list from AsyncStorage
   useEffect(() => {
-    AsyncStorage.getItem(GLOBAL_CART_KEY).then((stored) => {
+    accountPreferences.getItem(GLOBAL_CART_KEY).then((stored) => {
       if (stored) setCartItems(JSON.parse(stored));
-    });
+    }).catch(() => {});
   }, []);
 
   // Save global shopping list to AsyncStorage
   const saveCart = useCallback((items: Record<string, string>) => {
-    AsyncStorage.setItem(GLOBAL_CART_KEY, JSON.stringify(items));
+    void accountPreferences.setItem(GLOBAL_CART_KEY, JSON.stringify(items)).catch(() => Alert.alert('Could not save the shopping list', 'Check your connection and try again.'));
   }, []);
 
   const toggleCartItem = (key: string) => {
@@ -256,7 +257,7 @@ export default function IngredientChecklistScreen() {
 
   const clearCart = () => {
     setCartItems({});
-    AsyncStorage.removeItem(GLOBAL_CART_KEY);
+    void accountPreferences.removeItem(GLOBAL_CART_KEY).catch(() => Alert.alert('Could not clear the shopping list', 'Check your connection and try again.'));
     closeCartSheet();
   };
 

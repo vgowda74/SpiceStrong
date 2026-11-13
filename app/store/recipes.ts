@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountId, listRecords, saveRecords, deleteRecord } from '../../services/accountData';
 
 export interface SavedRecipe {
   id: string;
@@ -12,33 +12,14 @@ export interface SavedRecipe {
   createdAt: number;
 }
 
-const KEY = 'spicestrong_recipes';
-
 export async function getRecipes(): Promise<SavedRecipe[]> {
-  try {
-    const data = await AsyncStorage.getItem(KEY);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
+  return (await listRecords<SavedRecipe>(await accountId(), 'recipe')).map(row => row.value);
 }
 
 export async function saveRecipe(recipe: SavedRecipe): Promise<void> {
-  try {
-    const existing = await getRecipes();
-    const updated = [...existing, recipe];
-    await AsyncStorage.setItem(KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to save recipe', e);
-  }
+  await saveRecords(await accountId(), [{ kind: 'recipe', id: recipe.id, value: recipe }]);
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
-  try {
-    const existing = await getRecipes();
-    const updated = existing.filter(r => r.id !== id);
-    await AsyncStorage.setItem(KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to delete recipe', e);
-  }
+  await deleteRecord(await accountId(), 'recipe', id);
 }

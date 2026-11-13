@@ -1,3 +1,5 @@
+import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
+import { accountId, assertAccount } from '@/services/accountData';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -29,7 +31,7 @@ import ViewShot from 'react-native-view-shot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { getMealPlanForDate, isMealConsumed } from '../../services/mealPlanService';
+import { getMealsForRange, isMealConsumed, type MealPlanEntry } from '../../services/mealPlanService';
 import { getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory, type FitnessProfile, type BodyStatsEntry, type MacroTargets } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
@@ -44,7 +46,6 @@ const RED = '#EF4444';
 const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
-const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 
 type Period = 'weekly' | 'monthly';
 
@@ -265,7 +266,7 @@ function ProgressReportShareSlide({
           <View style={slideStyles.photoPanel}>
             {latestPhoto ? (
               <>
-                <Image source={{ uri: latestPhoto.uri }} style={slideStyles.progressPhoto} contentFit="cover" />
+                <Image cachePolicy="none" source={{ uri: latestPhoto.uri }} style={slideStyles.progressPhoto} contentFit="cover" />
                 <Text style={slideStyles.photoDate}>{latestPhoto.date}</Text>
               </>
             ) : (
@@ -394,8 +395,14 @@ export default function ProgressReportScreen() {
       previousDates.push(formatDate(d));
     }
 
-    const currentS = await calculatePeriodStats(currentDates, prof);
-    const previousS = await calculatePeriodStats(previousDates, prof);
+    const rows = await getMealsForRange(previousDates[previousDates.length - 1], currentDates[0]);
+    const byDay = new Map<string, MealPlanEntry[]>();
+    for (const row of rows) {
+      const day = byDay.get(row.date);
+      if (day) day.push(row); else byDay.set(row.date, [row]);
+    }
+    const currentS = await calculatePeriodStats(currentDates, prof, byDay);
+    const previousS = await calculatePeriodStats(previousDates, prof, byDay);
     setCurrentStats(currentS);
     setPreviousStats(previousS);
 
@@ -430,9 +437,11 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     setLoading(false);
   }, [period]);
 
-  useFocusEffect(useCallback(() => { loadData(); }, [loadData]));
+  useFocusEffect(useCallback(() => {
+    loadData().catch(() => { setLoading(false); Alert.alert('Could not load progress', 'Check your connection and try again.'); });
+  }, [loadData]));
 
-  async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null): Promise<PeriodStats> {
+  async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null, byDay: Map<string, MealPlanEntry[]>): Promise<PeriodStats> {
     let totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0;
     let daysTracked = 0;
     let proteinGoalHits = 0;
@@ -441,13 +450,13 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     const targets = getFallbackTargets(prof);
 
     for (const date of dates) {
-      const entries = await getMealPlanForDate(date);
+      const entries = byDay.get(date) ?? [];
 
       let dayCal = 0, dayPro = 0, dayCarb = 0, dayFat = 0;
       for (const entry of entries.filter(isMealConsumed)) {
         // Check for macro override first
         try {
-          const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+          const overrideStr = entry.nutritionSnapshot;
           if (overrideStr) {
             const o = JSON.parse(overrideStr);
             dayCal += o.calories || 0;
@@ -527,6 +536,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       return;
     }
 
+    const owner = await accountId();
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       allowsEditing: false,
@@ -534,7 +544,8 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     });
     if (!result.canceled && result.assets?.[0]) {
       const today = formatDate(new Date());
-      const newPhoto: ProgressPhoto = { uri: result.assets[0].uri, date: today, label: `Week of ${today}` };
+      try { await assertAccount(owner); } catch { removeTemporaryPhoto(result.assets[0].uri); return; }
+      const newPhoto: ProgressPhoto = { uri: keepBodyPhoto(result.assets[0].uri), date: today, label: `Week of ${today}` };
 
       // Keep photos from last 6 months only
       const sixMonthsAgo = new Date(now);
@@ -787,18 +798,18 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
             {photos.length >= 2 ? (
               <View style={styles.photoCompare}>
                 <View style={styles.photoCol}>
-                  <Image source={{ uri: photos[photos.length - 2].uri }} style={styles.photoImg} contentFit="cover" />
+                  <Image cachePolicy="none" source={{ uri: photos[photos.length - 2].uri }} style={styles.photoImg} contentFit="cover" />
                   <Text style={styles.photoDate}>{photos[photos.length - 2].date}</Text>
                 </View>
                 <Text style={styles.photoVs}>→</Text>
                 <View style={styles.photoCol}>
-                  <Image source={{ uri: photos[photos.length - 1].uri }} style={styles.photoImg} contentFit="cover" />
+                  <Image cachePolicy="none" source={{ uri: photos[photos.length - 1].uri }} style={styles.photoImg} contentFit="cover" />
                   <Text style={styles.photoDate}>{photos[photos.length - 1].date}</Text>
                 </View>
               </View>
             ) : photos.length === 1 ? (
               <View style={styles.photoSingle}>
-                <Image source={{ uri: photos[0].uri }} style={styles.photoImg} contentFit="cover" />
+                <Image cachePolicy="none" source={{ uri: photos[0].uri }} style={styles.photoImg} contentFit="cover" />
                 <Text style={styles.photoHint}>Take another photo next {period === 'weekly' ? 'week' : 'month'} to compare</Text>
               </View>
             ) : (

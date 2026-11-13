@@ -1,3 +1,4 @@
+import { accountId, assertAccount } from './accountData';
 /**
  * recipeReviewService.ts — Claude-powered recipe validation engine.
  *
@@ -513,9 +514,11 @@ export async function verifyRecipeImages(recipe: SavedRecipe): Promise<{
  * Phase 4: Status update + notification
  */
 export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> {
+  const owner = await accountId();
   try {
     // Step 1: Mark as pending review
     recipe.status = 'pending_review' as any;
+    await assertAccount(owner);
     await saveAIRecipe(recipe);
     updateRecipeStatus(recipe.id, 'ready').catch(() => {}); // Use 'ready' for DB constraint
     console.log(`[SpiceStrong] Recipe submitted for review: ${recipe.name}`);
@@ -582,6 +585,7 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
 
       // Step 6: Mark as ready
       recipe.status = 'ready';
+      await assertAccount(owner);
       await saveAIRecipe(recipe);
       await updateRecipeStatus(recipe.id, 'ready');
 
@@ -601,6 +605,7 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
     } else {
       // Rejected
       recipe.status = 'ready' as any; // Use 'ready' for DB, reviewResult.approved=false signals rejection
+      await assertAccount(owner);
       await saveAIRecipe(recipe);
       await updateRecipeStatus(recipe.id, 'ready');
 
@@ -623,6 +628,7 @@ export async function submitRecipeForReview(recipe: SavedRecipe): Promise<void> 
     // Don't leave recipe stuck
     try {
       recipe.status = 'ready';
+      await assertAccount(owner);
       await saveAIRecipe(recipe);
       await updateRecipeStatus(recipe.id, 'ready');
     } catch { /* best effort */ }

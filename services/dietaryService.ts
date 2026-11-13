@@ -1,12 +1,4 @@
-/**
- * dietaryService.ts — SpiceStrong
- * Persists user dietary restrictions to Supabase (keyed by device ID).
- * Falls back to AsyncStorage when Supabase is unavailable.
- */
-
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from './supabase';
-import { getDeviceId } from './adminService';
+import { accountPreferences } from './accountData';
 
 const LOCAL_KEY = 'spicestrong_dietary_restrictions';
 
@@ -24,57 +16,12 @@ function normalizeRestrictions(value: unknown): DietaryRestrictions {
 }
 
 export async function getDietaryRestrictions(): Promise<DietaryRestrictions> {
-  try {
-    const deviceId = await getDeviceId();
-    const { data, error } = await supabase
-      .from('user_dietary_restrictions')
-      .select('dietary_tags, allergen_tags')
-      .eq('device_id', deviceId)
-      .maybeSingle();
-
-    if (!error && data) {
-      const result = normalizeRestrictions({
-        dietaryTags: data.dietary_tags,
-        allergenTags: data.allergen_tags,
-      });
-      // Keep local cache in sync
-      await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(result));
-      return result;
-    }
-  } catch {
-    // Fall through to local cache
-  }
-
-  // Fallback: local AsyncStorage
-  try {
-    const stored = await AsyncStorage.getItem(LOCAL_KEY);
-    if (stored) {
-      let data;
-      try { data = JSON.parse(stored); } catch { console.warn('[SpiceStrong] Corrupted dietary restrictions data, using fallback'); return { dietaryTags: [], allergenTags: [] }; }
-      return normalizeRestrictions(data);
-    }
-  } catch {}
-
-  return { dietaryTags: [], allergenTags: [] };
+  const raw = await accountPreferences.getItem(LOCAL_KEY);
+  return normalizeRestrictions(raw ? JSON.parse(raw) : null);
 }
 
 export async function saveDietaryRestrictions(restrictions: DietaryRestrictions): Promise<void> {
-  // Always save locally first for instant reads
-  await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(restrictions));
-
-  try {
-    const deviceId = await getDeviceId();
-    await supabase
-      .from('user_dietary_restrictions')
-      .upsert({
-        device_id: deviceId,
-        dietary_tags: restrictions.dietaryTags,
-        allergen_tags: restrictions.allergenTags,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'device_id' });
-  } catch {
-    // Local save already done; Supabase sync will happen on next load
-  }
+  await accountPreferences.setItem(LOCAL_KEY, JSON.stringify(restrictions));
 }
 
 /**

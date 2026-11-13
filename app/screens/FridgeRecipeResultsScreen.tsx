@@ -23,7 +23,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
 import {
   matchRecipes,
   type MatchedRecipe,
@@ -64,7 +64,7 @@ export default function FridgeRecipeResultsScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem('spicestrong_fridge_scan');
+        const raw = await accountPreferences.getItem('spicestrong_fridge_scan');
         if (!raw) { setLoading(false); return; }
         const ingredients: ScannedIngredient[] = JSON.parse(raw);
         const matched = await matchRecipes(ingredients);

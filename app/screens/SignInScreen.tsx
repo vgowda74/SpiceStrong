@@ -34,6 +34,6 @@ export default function SignInScreen() {
     </>
     {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FFB4AB', lineHeight: 22 }}>{error}</Text>}
     <View style={{ flex: 1 }} />
-    <Text style={{ color: ink, opacity: 0.7, fontSize: 13, lineHeight: 20 }}>Your meal logs and preferences currently stay on this device. Signing in does not enable cloud backup.</Text>
+    <Text style={{ color: ink, opacity: 0.7, fontSize: 13, lineHeight: 20 }}>Sign in to restore your saved recipes, Cal Tracker entries, and fitness profile.</Text>
   </ScrollView>;
 }

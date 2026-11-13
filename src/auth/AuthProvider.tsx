@@ -1,4 +1,7 @@
+import { clearBodyPhotos } from '@/services/bodyPhotoFiles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert } from 'react-native';
+import { offerDeviceImport } from '@/services/importDeviceData';
 import type { Session } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/services/supabase';
@@ -24,6 +27,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true; let sessionChanged = false;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => {
       sessionChanged = true;
+      if (_event === 'SIGNED_OUT' || (_event === 'INITIAL_SESSION' && !value)) {
+        void import('@/components/MealReminderPreferences').then(m => m.restoreMealReminders()).catch(() => {});
+        void clearBodyPhotos().catch(() => {});
+        void import('@/services/nutritionWidgetService').then(m => m.clearNutritionWidget()).catch(() => {});
+      }
       if (active) setSession(value);
     });
     void Promise.all([
@@ -34,9 +42,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]).finally(() => { if (active) setReady(true); });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+  const userId = session?.user.id;
+  const [prepared, setPrepared] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!userId) { setPrepared(null); return; }
+    const prepare = async () => {
+      try { await offerDeviceImport(userId, session?.user.email ?? 'your signed-in account'); }
+      catch { if (active) Alert.alert('Device import incomplete', 'Your original records are still on this device. SpiceStrong will retry the import the next time you open the app.'); }
+      if (active) {
+        setPrepared(userId);
+        void import('@/components/MealReminderPreferences').then(m => m.restoreMealReminders(userId)).catch(() => {});
+        void import('@/services/nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
+      }
+    };
+    void prepare();
+    return () => { active = false; };
+  }, [userId]);
   const finishIntro = async () => { await AsyncStorage.setItem(INTRO_KEY, '1'); setIntroSeen(true); };
   const acceptTerms = async () => { await AsyncStorage.setItem(TERMS_KEY, TERMS_VERSION); setTermsAccepted(true); };
-  return <AuthContext.Provider value={{ ready, session, introSeen, termsAccepted, finishIntro, acceptTerms }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, finishIntro, acceptTerms }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const value = useContext(AuthContext);

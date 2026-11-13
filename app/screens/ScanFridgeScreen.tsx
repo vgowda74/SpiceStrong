@@ -26,7 +26,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
 import {
   identifyIngredients,
   scanReceiptOrList,
@@ -295,7 +295,7 @@ export default function ScanFridgeScreen() {
         quantity: i.quantity,
         state: i.state,
       })));
-      await AsyncStorage.setItem('spicestrong_fridge_scan', JSON.stringify(allIngredients));
+      await accountPreferences.setItem('spicestrong_fridge_scan', JSON.stringify(allIngredients));
       router.push('/screens/FridgeRecipeResultsScreen');
     }
   };

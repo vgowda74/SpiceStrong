@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
 import { groceryNameKey, appendUniqueGroceries } from '../src/utils/groceryItems';
 
 // One snapshot makes cross-list transfers a single storage write. Old keys are
@@ -53,13 +53,13 @@ function parseList<T>(raw: string | null): T[] {
   return value;
 }
 async function readInventory(): Promise<Inventory> {
-  const raw = await AsyncStorage.getItem(INVENTORY_KEY);
+  const raw = await accountPreferences.getItem(INVENTORY_KEY);
   if (raw) {
     const value = JSON.parse(raw) as Inventory;
     if (!Array.isArray(value.pantry) || !Array.isArray(value.grocery)) throw new Error('Saved inventory could not be read.');
     return value;
   }
-  const [pantry, grocery] = await Promise.all([AsyncStorage.getItem(PANTRY_KEY), AsyncStorage.getItem(GROCERY_LIST_KEY)]);
+  const [pantry, grocery] = await Promise.all([accountPreferences.getItem(PANTRY_KEY), accountPreferences.getItem(GROCERY_LIST_KEY)]);
   return { pantry: uniquePantry(parseList<PantryItem>(pantry)), grocery: mergeGroceries(parseList<GroceryItem>(grocery)) };
 }
 let writes: Promise<void> = Promise.resolve();
@@ -67,7 +67,7 @@ function change<T>(update: (state: Inventory) => T): Promise<T> {
   const task = writes.then(async () => {
     const state = await readInventory();
     const result = update(state);
-    await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(state));
+    await accountPreferences.setItem(INVENTORY_KEY, JSON.stringify(state));
     return result;
   });
   writes = task.then(() => undefined, () => undefined);

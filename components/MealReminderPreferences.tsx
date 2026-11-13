@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountId, accountPreferences, assertAccount } from '@/services/accountData';
 import * as Notifications from 'expo-notifications';
 import { useAppTheme } from '@/src/theme/AppTheme';
 
@@ -16,6 +16,34 @@ const defaults: Reminders = {
   Snacks: { enabled: false, hour: '15', minute: '30' },
 };
 
+let scheduleQueue: Promise<void> = Promise.resolve();
+export function restoreMealReminders(owner?: string): Promise<void> {
+  const apply = async () => {
+    let reminders = defaults;
+    if (owner) {
+      await assertAccount(owner);
+      const raw = await accountPreferences.getItem(KEY);
+      const permission = await Notifications.getPermissionsAsync();
+      if (raw && (permission.granted || permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)) {
+        reminders = { ...defaults, ...JSON.parse(raw) };
+      }
+      await assertAccount(owner);
+    }
+    for (const meal of MEALS) {
+      const identifier = `spicestrong-meal-reminder-${meal.toLowerCase()}`;
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+      const item = reminders[meal];
+      if (item.enabled) await Notifications.scheduleNotificationAsync({
+        identifier,
+        content: { title: `${meal} reminder`, body: `Time for ${meal.toLowerCase()}. Remember to log what you eat in SpiceStrong.`, sound: 'default', data: { source: 'meal_reminder', meal } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Number(item.hour), minute: Number(item.minute) },
+      });
+    }
+  };
+  scheduleQueue = scheduleQueue.catch(() => {}).then(apply);
+  return scheduleQueue;
+}
+
 export function MealReminderPreferences() {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -26,7 +54,7 @@ export function MealReminderPreferences() {
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(KEY).then(raw => {
+    accountPreferences.getItem(KEY).then(raw => {
       const saved = raw ? JSON.parse(raw) : null;
       if (active) { setReminders({ ...defaults, ...saved }); setReady(true); }
     }).catch(() => { Alert.alert('Could not load reminders', 'Reopen Preferences to try again.'); });
@@ -49,17 +77,8 @@ export function MealReminderPreferences() {
           Alert.alert('Allow notifications first', 'Use Allow Notifications above, then save your reminders.'); return;
         }
       }
-      for (const meal of MEALS) {
-        const identifier = `spicestrong-meal-reminder-${meal.toLowerCase()}`;
-        await Notifications.cancelScheduledNotificationAsync(identifier);
-        const item = reminders[meal];
-        if (item.enabled) await Notifications.scheduleNotificationAsync({
-          identifier,
-          content: { title: `${meal} reminder`, body: `Time for ${meal.toLowerCase()}. Remember to log what you eat in SpiceStrong.`, sound: 'default', data: { source: 'meal_reminder', meal } },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Number(item.hour), minute: Number(item.minute) },
-        });
-      }
-      await AsyncStorage.setItem(KEY, JSON.stringify(reminders));
+      await accountPreferences.setItem(KEY, JSON.stringify(reminders));
+      await restoreMealReminders(await accountId());
       Alert.alert('Reminders saved', 'Your enabled meal reminders repeat daily at the selected local times.');
     } catch { Alert.alert('Could not save all reminders', 'Please tap Save Reminders again to finish applying your settings.'); }
     finally { setSaving(false); }

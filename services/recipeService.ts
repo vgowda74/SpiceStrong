@@ -1,3 +1,4 @@
+import { accountId, accountPreferences, deleteRecord } from './accountData';
 /**
  * recipeService.ts — SpiceStrong
  * Central service for fetching recipes from Supabase with AsyncStorage caching.
@@ -7,7 +8,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { nutritionBasis } from '../src/utils/recipeServings';
-import { Platform } from 'react-native';
 import { PROTEINS } from '../src/theme';
 import { supabase } from './supabase';
 import {
@@ -19,6 +19,7 @@ import {
   QUANTITY_TIERS,
   saveRecipe as localSaveRecipe,
   getRecipes as getLocalRecipes,
+  getPersonalRecipe,
 } from '../src/store/recipes';
 import {
   type BuiltInRecipe,
@@ -38,12 +39,11 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import { invokeAnthropicMessages } from './anthropicService';
 
 // ─── Cache Constants ───
-const CACHE_KEY_PREFIX = 'spicestrong_recipe_cache_v2_';
+const CACHE_KEY_PREFIX = 'spicestrong_public_recipe_cache_v3_';
 const CACHE_META_PREFIX = 'spicestrong_recipe_cache_meta_v2_';
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const PENDING_SYNC_KEY = 'spicestrong_pending_sync';
 const IMAGE_CACHE_KEY_PREFIX = 'spicestrong_recipe_img_urls_';
-const DEVICE_ID_KEY = 'spicestrong_device_id';
 const DELETED_RECIPES_KEY = 'spicestrong_deleted_recipes';
 const ADMIN_DELETED_BLOCKLIST_REPAIR_KEY = 'spicestrong_admin_deleted_blocklist_repair_v1';
 
@@ -121,19 +121,6 @@ export async function getCuratedRecipeCount(): Promise<number> {
   } catch {}
 
   return Math.max(BUILTIN_RECIPES.length, 300);
-}
-
-async function getDeviceId(): Promise<string> {
-  try {
-    let id = await AsyncStorage.getItem(DEVICE_ID_KEY);
-    if (!id) {
-      id = `${Platform.OS}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      await AsyncStorage.setItem(DEVICE_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return `fallback_${Date.now()}`;
-  }
 }
 
 // ─── Row-to-Model Mapping ───
@@ -279,12 +266,12 @@ async function clearRecipeCaches(): Promise<void> {
 async function repairAdminDeletedRecipeBlocklist(): Promise<void> {
   try {
     if (!(await isAdmin())) return;
-    const repaired = await AsyncStorage.getItem(ADMIN_DELETED_BLOCKLIST_REPAIR_KEY);
+    const repaired = await accountPreferences.getItem(ADMIN_DELETED_BLOCKLIST_REPAIR_KEY);
     if (repaired === 'true') return;
 
-    await AsyncStorage.removeItem(DELETED_RECIPES_KEY);
+    await accountPreferences.removeItem(DELETED_RECIPES_KEY);
     await clearRecipeCaches();
-    await AsyncStorage.setItem(ADMIN_DELETED_BLOCKLIST_REPAIR_KEY, 'true');
+    await accountPreferences.setItem(ADMIN_DELETED_BLOCKLIST_REPAIR_KEY, 'true');
     console.log('[SpiceStrong] Admin deleted recipe blocklist repaired');
   } catch {
     // Best-effort repair for admin-only local state.
@@ -393,7 +380,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
   // 0. Load persistent deleted blocklist
   let deletedIds: Set<string>;
   try {
-    const blockData = await AsyncStorage.getItem(DELETED_RECIPES_KEY);
+    const blockData = await accountPreferences.getItem(DELETED_RECIPES_KEY);
     let blockList: string[];
     try { blockList = blockData ? JSON.parse(blockData) : []; } catch { console.warn('[SpiceStrong] Corrupted deleted recipes blocklist, using fallback'); blockList = []; }
     deletedIds = new Set(blockList);
@@ -427,7 +414,8 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
     // No cache — use built-in + local
     const builtInIds = new Set(builtIn.map((r) => r.id));
     const localOnly = localForProtein.filter((r) => !builtInIds.has(r.id));
-    immediate = [...builtIn, ...localOnly].filter(notDeleted);
+    const personal = new Map(localForProtein.map(recipe => [recipe.id, recipe]));
+    immediate = [...builtIn.map(recipe => personal.get(recipe.id) ?? recipe), ...localOnly].filter(notDeleted);
   }
 
   {
@@ -441,7 +429,6 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           const isAvailable = await checkRecipeTableAvailable();
           if (!isAvailable) return null;
 
-          const deviceId = await getDeviceId();
           let query = supabase
             .from('recipes')
             .select('*, recipe_images(*)')
@@ -450,7 +437,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           if (!discoverAll) query = query.eq('protein_id', proteinId);
 
           // Admin correction access does not expose other users' private recipes.
-          query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
+          query = query.or('source.eq.curated,is_published.eq.true');
 
           // Read every page so discovery is not truncated by Supabase's row cap.
           const data: SupabaseRecipeRow[] = [];
@@ -493,7 +480,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           // Re-read blocklist (may have changed since load started)
           let freshDeletedIds: Set<string>;
           try {
-            const bd = await AsyncStorage.getItem(DELETED_RECIPES_KEY);
+            const bd = await accountPreferences.getItem(DELETED_RECIPES_KEY);
             let bdList: string[];
             try { bdList = bd ? JSON.parse(bd) : []; } catch { console.warn('[SpiceStrong] Corrupted deleted recipes blocklist, using fallback'); bdList = []; }
             freshDeletedIds = new Set(bdList);
@@ -504,7 +491,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           const merged = [...patchedSupabase, ...localOnlyAI, ...missingBuiltIns].filter(r => !freshDeletedIds.has(r.id));
 
           // Update cache
-          await setCachedRecipes(proteinId, merged);
+          await setCachedRecipes(proteinId, supabaseRecipes);
           return merged;
         } catch {
           return null;
@@ -521,14 +508,10 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
 export async function fetchRecipeById(recipeId: string): Promise<SavedRecipe | null> {
   const dietPreference = await getDietPreference();
 
-  // 1. Check built-in first (always available offline)
+  const personal = await getPersonalRecipe(recipeId);
+  if (personal) return filterRecipesForPreference([personal], dietPreference)[0] ?? null;
   const builtIn = getBuiltInRecipeById(recipeId);
   if (builtIn) return filterRecipesForPreference([builtIn], dietPreference)[0] ?? null;
-
-  // 2. Check local AsyncStorage
-  const localRecipes = await getLocalRecipes();
-  const local = localRecipes.find((r) => r.id === recipeId);
-  if (local) return filterRecipesForPreference([local], dietPreference)[0] ?? null;
 
   // 3. Check all caches
   try {
@@ -549,6 +532,7 @@ export async function fetchRecipeById(recipeId: string): Promise<SavedRecipe | n
         .from('recipes')
         .select('*, recipe_images(*)')
         .eq('id', recipeId)
+        .or('source.eq.curated,is_published.eq.true')
         .single();
 
       if (!error && data) {
@@ -564,21 +548,9 @@ export async function fetchRecipeById(recipeId: string): Promise<SavedRecipe | n
   return null;
 }
 
-/**
- * Save an AI-generated recipe to AsyncStorage ONLY (local, private).
- * Recipes stay local until the user explicitly publishes them.
- * 
- * ⚠️  IMPORTANT: AI recipes do NOT auto-sync to Supabase.
- *     They are private to this device until the user clicks "Publish".
- *
- * @param recipe - The recipe to save
- * @returns Promise<void> — always succeeds (local storage is reliable)
- */
+/** Save to the signed-in user's private library. Publishing is a separate action. */
 export async function saveAIRecipe(recipe: SavedRecipe): Promise<void> {
-  // Save locally only — immediate, offline-safe, private to this device
-  // User must explicitly "publish" to share with the community
   await localSaveRecipe(recipe);
-  console.log(`[SpiceStrong] AI recipe saved locally (private): ${recipe.id}`);
 }
 
 /**
@@ -593,7 +565,6 @@ export interface RecipeSyncResult {
 
 /**
  * Publish a locally-created AI recipe to Supabase (make it community-visible).
- * This is the ONLY way AI recipes should be synced to Supabase.
  * 
  * @param recipe - The AI recipe to publish
  * @returns RecipeSyncResult with success/duplicate status
@@ -712,12 +683,12 @@ async function syncRecipeToSupabase(
  */
 async function addToPendingSync(recipeId: string): Promise<void> {
   try {
-    const data = await AsyncStorage.getItem(PENDING_SYNC_KEY);
+    const data = await accountPreferences.getItem(PENDING_SYNC_KEY);
     let pending: string[];
     try { pending = data ? JSON.parse(data) : []; } catch { console.warn('[SpiceStrong] Corrupted pending sync data, resetting'); pending = []; }
     if (!pending.includes(recipeId)) {
       pending.push(recipeId);
-      await AsyncStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pending));
+      await accountPreferences.setItem(PENDING_SYNC_KEY, JSON.stringify(pending));
     }
   } catch { /* non-critical */ }
 }
@@ -728,10 +699,10 @@ async function addToPendingSync(recipeId: string): Promise<void> {
  */
 export async function syncPendingAIRecipes(): Promise<void> {
   try {
-    const data = await AsyncStorage.getItem(PENDING_SYNC_KEY);
+    const data = await accountPreferences.getItem(PENDING_SYNC_KEY);
     if (!data) return;
     let pending: string[];
-    try { pending = JSON.parse(data); } catch { console.warn('[SpiceStrong] Corrupted pending sync data, clearing'); await AsyncStorage.removeItem(PENDING_SYNC_KEY); return; }
+    try { pending = JSON.parse(data); } catch { console.warn('[SpiceStrong] Corrupted pending sync data, clearing'); await accountPreferences.removeItem(PENDING_SYNC_KEY); return; }
     if (pending.length === 0) return;
 
     const isAvailable = await checkRecipeTableAvailable();
@@ -757,7 +728,7 @@ export async function syncPendingAIRecipes(): Promise<void> {
     // Remove synced recipes from pending list
     if (synced.length > 0) {
       const remaining = pending.filter((id) => !synced.includes(id));
-      await AsyncStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(remaining));
+      await accountPreferences.setItem(PENDING_SYNC_KEY, JSON.stringify(remaining));
       console.log(`[SpiceStrong] Synced ${synced.length} pending recipes`);
     }
   } catch (e) {
@@ -777,15 +748,14 @@ export async function refreshRecipeCache(): Promise<void> {
     const isAvailable = await checkRecipeTableAvailable();
     if (!isAvailable) return;
 
-    const deviceId = await getDeviceId();
     let query = supabase
       .from('recipes')
       .select('*, recipe_images(*)')
       .eq('is_active', true)
       .order('created_at', { ascending: true });
 
-    // Show shared recipes and this device's own private recipes, including for the admin.
-    query = query.or(`source.eq.curated,is_published.eq.true,device_id.eq.${deviceId}`);
+    // Only community-visible recipes belong in this shared device cache.
+    query = query.or('source.eq.curated,is_published.eq.true');
 
     const { data, error } = await query;
 
@@ -806,12 +776,7 @@ export async function refreshRecipeCache(): Promise<void> {
 
     // Write per-protein caches
     for (const [proteinId, recipes] of Object.entries(byProtein)) {
-      // Merge with local-only AI recipes
-      const localRecipes = await getLocalRecipes();
-      const localForProtein = localRecipes.filter((r) => r.proteinId === proteinId);
-      const supabaseIds = new Set(recipes.map((r) => r.id));
-      const localOnly = localForProtein.filter((r) => !supabaseIds.has(r.id));
-      await setCachedRecipes(proteinId, [...recipes, ...localOnly]);
+      await setCachedRecipes(proteinId, recipes);
     }
 
     console.log(`[SpiceStrong] Recipe cache refreshed: ${data.length} recipes across ${Object.keys(byProtein).length} proteins`);
@@ -969,7 +934,7 @@ export async function uploadStepImage(
 
 /**
  * Fully delete an AI recipe from all layers:
- *   1. Local AsyncStorage (spicestrong_recipes)
+ *   1. The private account recipe and its food-image references
  *   2. Per-protein recipe cache (spicestrong_recipe_cache_[proteinId])
  *   3. Image URL cache (spicestrong_recipe_img_urls_[recipeId])
  *   4. Supabase database (set is_active = false)
@@ -983,21 +948,16 @@ export async function deleteAIRecipe(
   addToDeletedBlocklist = true,
 ): Promise<boolean> {
   try {
-    // 1. Remove from local AsyncStorage
-    const data = await AsyncStorage.getItem('spicestrong_recipes');
-    if (data) {
-      let all: Array<{ id: string }>;
-      try { all = JSON.parse(data); } catch { console.warn('[SpiceStrong] Corrupted local recipes data during delete, skipping local cleanup'); all = []; }
-      const updated = all.filter((r) => r.id !== recipeId);
-      await AsyncStorage.setItem('spicestrong_recipes', JSON.stringify(updated));
-    }
+    const owner = await accountId();
+    await deleteRecord(owner, 'recipe', recipeId);
+    await deleteRecord(owner, 'recipe_images', recipeId);
 
     // Also remove from pending sync so a deleted local-only recipe cannot be uploaded later.
-    const pendingData = await AsyncStorage.getItem(PENDING_SYNC_KEY);
+    const pendingData = await accountPreferences.getItem(PENDING_SYNC_KEY);
     if (pendingData) {
       let pending: string[];
       try { pending = JSON.parse(pendingData); } catch { pending = []; }
-      await AsyncStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pending.filter((id) => id !== recipeId)));
+      await accountPreferences.setItem(PENDING_SYNC_KEY, JSON.stringify(pending.filter((id) => id !== recipeId)));
     }
 
     // 2. Remove from per-protein recipe cache
@@ -1019,7 +979,7 @@ export async function deleteAIRecipe(
           const { error, count } = await supabase
             .from('recipes')
             .update({ is_active: false })
-            .eq('id', recipeId);
+            .eq('id', recipeId).eq('device_id', await getAdminDeviceId());
           if (error) {
             console.warn(`[SpiceStrong] Supabase deactivation failed (RLS?):`, error.message);
           } else {
@@ -1034,12 +994,12 @@ export async function deleteAIRecipe(
     // 5. Track deleted user/AI IDs in a persistent blocklist so local refresh cannot bring them back.
     if (addToDeletedBlocklist) {
       try {
-        const existing = await AsyncStorage.getItem(DELETED_RECIPES_KEY);
+        const existing = await accountPreferences.getItem(DELETED_RECIPES_KEY);
         let blocked: string[];
         try { blocked = existing ? JSON.parse(existing) : []; } catch { console.warn('[SpiceStrong] Corrupted deleted recipes blocklist, resetting'); blocked = []; }
         if (!blocked.includes(recipeId)) {
           blocked.push(recipeId);
-          await AsyncStorage.setItem(DELETED_RECIPES_KEY, JSON.stringify(blocked));
+          await accountPreferences.setItem(DELETED_RECIPES_KEY, JSON.stringify(blocked));
         }
       } catch { /* best effort */ }
     }

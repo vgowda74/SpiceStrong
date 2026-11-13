@@ -21,7 +21,7 @@ export function TrackerBurnedCalories({ date, ink, secondary }: { date: string; 
     const timer = setInterval(() => { void refresh(); }, 60000);
     return () => { active = false; listener.remove(); clearInterval(timer); };
   }, [date]));
-  const message = !result ? 'Loading…' : result.status === 'ready' ? `Active energy · ${healthProvider}` : result.status === 'disconnected' ? `Connect ${healthProvider}` : result.status === 'no_data' ? 'No accessible data · check sync and permissions' : result.status === 'permission' ? 'Allow active calorie access' : result.status === 'unavailable' ? 'Requires a compatible device and new app build' : 'Unable to read data · try again';
+  const message = !result ? 'Loading…' : result.status === 'ready' ? (result.saved ? 'Active energy · saved to your account' : `Active energy · ${healthProvider}`) : result.status === 'disconnected' ? `Connect ${healthProvider}` : result.status === 'no_data' ? 'No accessible data · check sync and permissions' : result.status === 'permission' ? 'Allow active calorie access' : result.status === 'unavailable' ? 'Requires a compatible device and new app build' : 'Unable to read data · try again';
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Calories burned. ${message}. Manage health connection`} onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
     <View style={{ flex: 1, gap: 5 }}>
       <Text style={{ color: ink, fontSize: 20, fontWeight: '700' }}>Calories burned</Text>

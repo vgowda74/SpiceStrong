@@ -1,15 +1,18 @@
+import { accountId, assertAccount, readRecord, saveRecords } from './accountData';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 
-const KEY = 'spicestrong_health_calories_enabled';
+// An older connection granted read-only device access. Connecting again opts this account into syncing daily totals.
+const healthKey = async () => 'health_calories_sync:' + await accountId();
 type AppleHealth = { isAvailable(): Promise<boolean>; requestReadAccess(): Promise<boolean>; readActiveCalories(start: number, end: number): Promise<number | null> };
 const apple = Platform.OS === 'ios' ? requireOptionalNativeModule<AppleHealth>('HealthCalories') : null;
 export const healthProvider = Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect';
-export type HealthCalories = { status: 'ready'; calories: number } | { status: 'disconnected' | 'unavailable' | 'no_data' | 'permission' | 'error' };
-export const healthCaloriesEnabled = async () => (await AsyncStorage.getItem(KEY)) === 'true';
-export async function disconnectHealthCalories(): Promise<void> { await AsyncStorage.setItem(KEY, 'false'); }
+export type HealthCalories = { status: 'ready'; calories: number; saved?: boolean } | { status: 'disconnected' | 'unavailable' | 'no_data' | 'permission' | 'error' };
+export const healthCaloriesEnabled = async () => (await AsyncStorage.getItem(await healthKey())) === 'true';
+export async function disconnectHealthCalories(): Promise<void> { await AsyncStorage.setItem(await healthKey(), 'false'); }
 export async function connectHealthCalories(): Promise<void> {
+  const owner = await accountId();
   if (Platform.OS === 'ios') {
     if (!apple) throw new Error('Install the new development build to use Apple Health.');
     if (!await apple.isAvailable()) throw new Error('Apple Health is not available on this device.');
@@ -21,9 +24,10 @@ export async function connectHealthCalories(): Promise<void> {
     if (!granted.some(p => 'recordType' in p && p.recordType === 'ActiveCaloriesBurned' && p.accessType === 'read')) throw new Error('Allow read access to active calories burned in Health Connect.');
   } else throw new Error('Health connections are available on iPhone and Android.');
   // On iOS this tracks the user's request to connect, not proof of read permission.
-  await AsyncStorage.setItem(KEY, 'true');
+  await assertAccount(owner);
+  await AsyncStorage.setItem('health_calories_sync:' + owner, 'true');
 }
-export async function readHealthCalories(day: string): Promise<HealthCalories> {
+async function deviceCalories(day: string): Promise<HealthCalories> {
   try {
     if (!await healthCaloriesEnabled()) return { status: 'disconnected' };
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
@@ -46,5 +50,19 @@ export async function readHealthCalories(day: string): Promise<HealthCalories> {
       calories = result.dataOrigins?.length ? result.ACTIVE_CALORIES_TOTAL?.inKilocalories : null;
     } else return { status: 'unavailable' };
     return typeof calories === 'number' && Number.isFinite(calories) && calories >= 0 ? { status: 'ready', calories } : { status: 'no_data' };
+  } catch { return { status: 'error' }; }
+}
+
+export async function readHealthCalories(day: string): Promise<HealthCalories> {
+  try {
+    const owner = await accountId();
+    const device = await deviceCalories(day);
+    if (device.status === 'ready') {
+      const saved = await readRecord<number>(owner, 'active_energy', day);
+      if (saved !== device.calories) await saveRecords(owner, [{ kind: 'active_energy', id: day, day, value: device.calories }]);
+      return device;
+    }
+    const saved = await readRecord<number>(owner, 'active_energy', day);
+    return typeof saved === 'number' ? { status: 'ready', calories: saved, saved: true } : device;
   } catch { return { status: 'error' }; }
 }

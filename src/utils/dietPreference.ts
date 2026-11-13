@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
 import { PROTEINS, type ProteinCategory } from '../theme';
 import type { SavedRecipe } from '../store/recipes';
 
@@ -154,7 +154,7 @@ export function filterRecipesForPreference<T extends SavedRecipe>(
 
 export async function getDietPreference(): Promise<DietPreference | null> {
   try {
-    const value = await AsyncStorage.getItem(DIET_PREFERENCE_KEY);
+    const value = await accountPreferences.getItem(DIET_PREFERENCE_KEY);
     return value === 'veg' || value === 'nonveg' ? value : null;
   } catch {
     return null;
@@ -162,7 +162,7 @@ export async function getDietPreference(): Promise<DietPreference | null> {
 }
 
 export async function setDietPreference(preference: DietPreference): Promise<void> {
-  await AsyncStorage.setItem(DIET_PREFERENCE_KEY, preference);
+  await accountPreferences.setItem(DIET_PREFERENCE_KEY, preference);
 }
 
 export async function shouldHideNonVeg(): Promise<boolean> {

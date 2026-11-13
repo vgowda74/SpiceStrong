@@ -32,7 +32,7 @@ export default function HealthConnectionScreen() {
       <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ color: ink, fontSize: 20 }}>← Back</Text></TouchableOpacity>
       <Text style={{ color: ink, fontSize: 28, fontWeight: '800' }}>{healthProvider}</Text>
       <Text style={{ color: ink, fontSize: 16, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
-      <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Read-only access to active energy. We do not write health data, upload it to our servers, or add burned calories to your food targets.</Text>
+      <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Connecting saves the daily active-calorie totals you view to your SpiceStrong account so you can see them after signing in again. Your food targets stay separate.</Text>
       <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontWeight: '800', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
       {enabled && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));

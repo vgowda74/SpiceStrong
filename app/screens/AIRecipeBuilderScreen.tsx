@@ -14,10 +14,11 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { HomeButton } from '../../components/HomeButton';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences, assertAccount } from '@/services/accountData';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { QUANTITY_TIERS, getCompletionStats, type QuantityTier, type SavedRecipe, type MealType, saveRecipe as upsertRecipe } from '../../src/store/recipes';
 import { generateAllRecipeImages, saveRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
-import { saveAIRecipe, uploadRecipeHeroImage, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
+import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -580,6 +581,7 @@ function ChipRow({
 }
 
 export default function AIRecipeBuilderScreen() {
+  const owner = useAuth().session?.user.id;
   const { theme } = useAppTheme();
   const themeColor = useAppThemeColor();
   const styles = useBuilderStyles();
@@ -900,7 +902,7 @@ export default function AIRecipeBuilderScreen() {
     try {
       // Enforce global AI recipe limit
       try {
-        const countStr = await AsyncStorage.getItem(GLOBAL_AI_COUNT_KEY);
+        const countStr = await accountPreferences.getItem(GLOBAL_AI_COUNT_KEY);
         const totalCount = countStr ? parseInt(countStr, 10) : 0;
         if (totalCount >= MAX_TOTAL_AI_RECIPES) {
           Alert.alert('Recipe Limit Reached', `You've created ${MAX_TOTAL_AI_RECIPES} AI recipes. Upgrade to Premium for unlimited recipes!`);
@@ -1097,27 +1099,26 @@ Return ONLY the JSON, no explanation.`,
           ingredients: ingredientsForImages,
           steps: stepsForImages,
         });
+        await assertAccount(owner);
         await saveRecipeImages(saved.id, aiImages);
 
-        // Upload hero to Supabase
-        if (aiImages.dishImage) {
-          uploadRecipeHeroImage(saved.id, aiImages.dishImage).catch(() => {});
-        }
       } catch (imgErr) {
         console.warn('[SpiceStrong] Image generation failed (non-blocking):', imgErr);
         // Save with no images — don't use uploaded photo as hero
+        await assertAccount(owner);
         await saveRecipeImages(saved.id, { dishImage: null, ingredientImages: {}, stepImages: {} });
       }
 
       // Save locally
+      await assertAccount(owner);
       await saveAIRecipe(saved);
       updateRecipeStatus(saved.id, 'ready').catch(() => {});
 
       // Increment global count
       try {
-        const countStr = await AsyncStorage.getItem(GLOBAL_AI_COUNT_KEY);
+        const countStr = await accountPreferences.getItem(GLOBAL_AI_COUNT_KEY);
         const totalCount = countStr ? parseInt(countStr, 10) : 0;
-        await AsyncStorage.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
+        await accountPreferences.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
       } catch { /* non-critical */ }
       await recordUsage('ai_recipe');
 
@@ -1145,7 +1146,7 @@ Return ONLY the JSON, no explanation.`,
     }
     // Enforce global AI recipe limit (30 total across all proteins)
     try {
-      const countStr = await AsyncStorage.getItem(GLOBAL_AI_COUNT_KEY);
+      const countStr = await accountPreferences.getItem(GLOBAL_AI_COUNT_KEY);
       const totalCount = countStr ? parseInt(countStr, 10) : 0;
       if (totalCount >= MAX_TOTAL_AI_RECIPES) {
         Alert.alert(
@@ -1185,6 +1186,7 @@ Return ONLY the JSON, no explanation.`,
 
     try {
       // Save placeholder to AsyncStorage + Supabase (via recipeService)
+      await assertAccount(owner);
       await saveAIRecipe(placeholder);
     } catch (e) {
       console.error(e);
@@ -1252,14 +1254,15 @@ Return ONLY the JSON, no explanation.`,
       saved = await saveRecipeFromAI(result, placeholderId);
       saved.source = 'ai';
       saved.status = 'ready';
+      await assertAccount(owner);
       await saveAIRecipe(saved);
       updateRecipeStatus(saved.id, 'ready').catch(() => {});
 
       // Increment count
       try {
-        const countStr = await AsyncStorage.getItem(GLOBAL_AI_COUNT_KEY);
+        const countStr = await accountPreferences.getItem(GLOBAL_AI_COUNT_KEY);
         const totalCount = countStr ? parseInt(countStr, 10) : 0;
-        await AsyncStorage.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
+        await accountPreferences.setItem(GLOBAL_AI_COUNT_KEY, String(totalCount + 1));
       } catch { /* non-critical */ }
       await recordUsage('ai_recipe');
 
@@ -1281,8 +1284,8 @@ Return ONLY the JSON, no explanation.`,
           // Generate hero + step images in parallel
           const { generateAllRecipeImages: genImages, saveRecipeImages: saveImgs } = require('../../services/imageGenerationService');
           const imgResult = await genImages({ id: bgSavedId, name: bgName, ingredients: bgIngredients, steps: bgSteps });
+          await assertAccount(owner);
           await saveImgs(bgSavedId, imgResult);
-          if (imgResult.dishImage) uploadRecipeHeroImage(bgSavedId, imgResult.dishImage).catch(() => {});
           setGenStep('Images added to your recipe.');
           console.log(`[SpiceStrong] Background images done for: ${bgName}`);
         } catch (e) {
@@ -1298,6 +1301,7 @@ Return ONLY the JSON, no explanation.`,
         const toFix = saved ?? placeholder;
         toFix.status = 'ready';
         if (!saved) toFix.description = 'Recipe generation failed. Please delete and try again.';
+        await assertAccount(owner);
         await saveAIRecipe(toFix);
       } catch { /* best effort */ }
       setGenerating(false);
@@ -1468,9 +1472,10 @@ Return ONLY the JSON, no explanation.`,
                 setPublishing(true);
                 try {
                   importedRecipe.source = 'ai';
+                  await assertAccount(owner);
                   await saveAIRecipe(importedRecipe);
                   try { await classifyAndEnrichRecipe(importedRecipe); } catch { /* non-fatal */ }
-                  if (importImageUri) uploadRecipeHeroImage(importedRecipe.id, importImageUri).catch(() => {});
+                  if (importImageUri) await saveRecipeImages(importedRecipe.id, { dishImage: importImageUri, stepImages: {}, ingredientImages: {} });
                   updateRecipeStatus(importedRecipe.id, 'ready').catch(() => {});
                   Alert.alert('Saved!', `"${importedRecipe.name}" is saved to your recipe library.`, [
                     { text: 'View Recipe', onPress: () => router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: importedRecipe.id, quantityTier: '2-3 servings' } }) },

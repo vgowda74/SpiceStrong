@@ -1,3 +1,5 @@
+import { accountId, readRecord, saveRecords } from './accountData';
+import { recipeImageSet } from './accountFoodImages';
 /**
  * imageGenerationService.ts — SpiceStrong
  * Generates AI images for recipe dish hero using fal.ai flux/schnell.
@@ -9,7 +11,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { supabase } from './supabase';
 
-const AI_IMAGES_PREFIX = 'spicestrong_ai_images_';
 const IMAGE_DIR_NAME = 'ai_recipe_images';
 
 /** Delay helper for polling. */
@@ -548,12 +549,8 @@ export async function generateSingleStepImage(
  * Save generated image local URIs to AsyncStorage, keyed by recipeId.
  */
 export async function saveRecipeImages(recipeId: string, images: RecipeImageResults): Promise<void> {
-  try {
-    await AsyncStorage.setItem(`${AI_IMAGES_PREFIX}${recipeId}`, JSON.stringify(images));
-    console.log(`[SpiceStrong] Saved image mappings for recipe: ${recipeId}`);
-  } catch (e) {
-    console.error('[SpiceStrong] Failed to save recipe images:', e);
-  }
+  const owner = await accountId();
+  await saveRecords(owner, [{ kind: 'recipe_images', id: recipeId, value: await recipeImageSet(owner, images, true) }]);
 }
 
 /**
@@ -597,9 +594,9 @@ export async function generateVoiceMealImage(id: string, foods: string): Promise
  */
 export async function loadRecipeImages(recipeId: string): Promise<RecipeImageResults | null> {
   try {
-    const data = await AsyncStorage.getItem(`${AI_IMAGES_PREFIX}${recipeId}`);
-    if (!data) return null;
-    return JSON.parse(data) as RecipeImageResults;
+    const owner = await accountId();
+    const images = await readRecord<RecipeImageResults>(owner, 'recipe_images', recipeId);
+    return images ? recipeImageSet(owner, images, false) : null;
   } catch {
     return null;
   }

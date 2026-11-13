@@ -1,3 +1,4 @@
+import { saveMealNutrition } from '@/services/mealPlanService';
 import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { loggedMealMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
@@ -25,7 +26,6 @@ import { getMealPlanForDate } from '../../services/mealPlanService';
 import { getRecipeById } from '../../src/store/recipes';
 import { INGREDIENT_EDIT_IN, INGREDIENT_EDIT_OUT } from './EditIngredientScreen';
 
-const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 
 interface MacroOverride {
   micronutrients?: Micronutrients;
@@ -167,7 +167,7 @@ export default function EditMealNutritionScreen() {
         if (!entry) throw new Error('Meal not found.');
 
         const recipe = entry.recipeId.startsWith('quick_') ? null : await getRecipeById(entry.recipeId);
-        const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+        const overrideStr = entry.nutritionSnapshot;
         const override: MacroOverride | null = overrideStr ? JSON.parse(overrideStr) : null;
         const baseCalories = override?.calories ?? (recipe?.pipelineCalories ?? recipe?.aiNutrition?.calories ?? 0);
         const baseProtein = override?.proteinG ?? (recipe?.pipelineProteinG ?? recipe?.aiNutrition?.proteinG ?? 0);
@@ -245,7 +245,7 @@ export default function EditMealNutritionScreen() {
     try { micronutrients = readExtraNutrition(extras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     setSaving(true);
     try {
-      await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${entryId}`, JSON.stringify({
+      await saveMealNutrition(entryId, JSON.stringify({
         micronutrients: { ...meal.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...micronutrients },
         calories: meal.calories,
         proteinG: meal.proteinG,

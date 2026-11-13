@@ -1,6 +1,7 @@
+import { Alert } from 'react-native';
+import { accountPreferences } from '@/services/accountData';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -42,9 +43,9 @@ export default function CookingStartScreen() {
     if (!recipeId) return;
     getRecipeById(recipeId).then((r) => setRecipe(r ?? null));
     // Load global shopping list from AsyncStorage
-    AsyncStorage.getItem(GLOBAL_CART_KEY).then((stored) => {
+    accountPreferences.getItem(GLOBAL_CART_KEY).then((stored) => {
       if (stored) setCartItems(JSON.parse(stored));
-    });
+    }).catch(() => {});
   }, [recipeId]);
 
   useEffect(() => {
@@ -102,7 +103,7 @@ export default function CookingStartScreen() {
 
   const handleClearCart = () => {
     setCartItems({});
-    AsyncStorage.removeItem(GLOBAL_CART_KEY);
+    void accountPreferences.removeItem(GLOBAL_CART_KEY).catch(() => Alert.alert('Could not clear the shopping list', 'Check your connection and try again.'));
   };
 
   return (

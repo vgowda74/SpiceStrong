@@ -1,4 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
+import { useAuth } from '@/src/auth/AuthProvider';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -33,11 +34,21 @@ const ThemeContext = createContext({ theme: 'classic' as ThemeId, ready: false, 
 export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, updateTheme] = useState<ThemeId>('classic');
   const [ready, setReady] = useState(false);
+  const { session, ready: accountReady } = useAuth();
+  const owner = session?.user.id;
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then(saved => { if (saved === 'classic' || saved === 'performance') updateTheme(saved); }).catch(() => {}).finally(() => setReady(true));
-  }, []);
+    let active = true;
+    setReady(false);
+    if (!accountReady) return;
+    updateTheme('classic');
+    if (!owner) { setReady(true); return; }
+    accountPreferences.getItem(STORAGE_KEY).then(saved => {
+      if (active && (saved === 'classic' || saved === 'performance')) updateTheme(saved);
+    }).catch(() => {}).finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, [owner, accountReady]);
   const setTheme = async (next: ThemeId) => {
-    try { await AsyncStorage.setItem(STORAGE_KEY, next); updateTheme(next); }
+    try { await accountPreferences.setItem(STORAGE_KEY, next); updateTheme(next); }
     catch { Alert.alert('Could not save theme', 'Please try again.'); }
   };
   return <ThemeContext.Provider value={{ theme, ready, setTheme }}>{children}</ThemeContext.Provider>;

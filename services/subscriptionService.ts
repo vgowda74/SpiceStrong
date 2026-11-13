@@ -1,3 +1,4 @@
+import { supabase } from './supabase';
 /**
  * subscriptionService.ts — SpiceStrong
  *
@@ -237,35 +238,9 @@ export async function requireFeatureAccess(feature: Feature): Promise<void> {
   if (!check.allowed) throw new Error(`${check.featureLabel}: ${check.freeLabel}. Upgrade to Pro for unlimited access.`);
 }
 
-const TRACKER_DAYS_KEY = 'spicestrong_tracker_free_days';
-let trackerQueue: Promise<unknown> = Promise.resolve();
-/** Five lifetime calendar dates with logged meals/water, not five entries.
- * Previously logged dates remain editable and readable; deleting logs cannot reset usage.
- */
 export async function useTrackerDay(date: string, premiumCheck?: Promise<boolean>): Promise<void> {
-  const action = trackerQueue.then(async () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid tracking date');
-    const raw = await AsyncStorage.getItem(TRACKER_DAYS_KEY);
-    let days: string[] = [];
-    if (raw) {
-      const stored = JSON.parse(raw);
-      if (!Array.isArray(stored) || stored.some(day => typeof day !== 'string')) throw new Error('Could not read Cal Tracker allowance');
-      days = stored;
-      if (days.includes(date)) return;
-    }
-    if (await (premiumCheck ?? isPremium())) return;
-    if (!raw) {
-      // Preserve existing logged dates when introducing the allowance.
-      const keys = (await AsyncStorage.getAllKeys()).filter(key => /^spicestrong_mealplan_\d{4}-\d{2}-\d{2}$/.test(key) || /^spicestrong_water_ml_\d{4}-\d{2}-\d{2}$/.test(key));
-      const values = await AsyncStorage.multiGet(keys);
-      days = values.filter(([key, value]) => value && (key.startsWith('spicestrong_water_ml_') ? Number(value) > 0 : Array.isArray(JSON.parse(value)) && JSON.parse(value).length > 0)).map(([key]) => key.slice(-10));
-    }
-    if (!days.includes(date)) {
-      if (new Set(days).size >= 5) throw new Error('Your 5 free Cal Tracker days have been used. Upgrade to Pro for unlimited tracking days.');
-      days.push(date);
-    }
-    await AsyncStorage.setItem(TRACKER_DAYS_KEY, JSON.stringify([...new Set(days)]));
-  });
-  trackerQueue = action.catch(() => {});
-  return action;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid tracking date');
+  if (await (premiumCheck ?? isPremium())) return;
+  const { error } = await supabase.rpc('reserve_tracker_day', { tracker_date: date });
+  if (error) throw new Error(error.message);
 }

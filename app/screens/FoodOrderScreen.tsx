@@ -14,7 +14,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +34,6 @@ import { getDietPreference, hasNonVegText } from '../../src/utils/dietPreference
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 const ORANGE = '#8F3A1F';
 const BORDER = 'rgba(248,241,232,0.12)';
-const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 const MIN_SPICESTRONG_PROTEIN_DENSITY = 6.4;
 
 interface FoodOrderItem {
@@ -437,31 +435,28 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
   const saveItem = async (item: FoodOrderItem, slot: MealSlot) => {
     setSavingId(item.id);
     try {
+      const nutritionSnapshot = JSON.stringify({
+        calories: item.calories,
+        proteinG: item.proteinG,
+        carbsG: item.carbsG,
+        fatG: item.fatG,
+        description: item.description,
+        components: [],
+        photoUri: heroImages[item.id] ?? '',
+        imageKind: 'illustration',
+        photoUris: [],
+      });
       const result = await addToMealPlan(todayIso(), slot, {
         id: `quick_food_order_${Date.now()}_${Math.random().toString(36).slice(2)}`,
         name: item.name.trim() || 'Restaurant Dish',
         proteinName: 'Custom',
         proteinEmoji: '🍽️',
         consumptionStatus: 'planned', mealType: slot,
-      });
+      }, { nutritionSnapshot });
 
       if (!result.success) {
         Alert.alert('Could not add meal', result.error ?? 'Please try again.');
         return;
-      }
-
-      if (result.entryId) {
-        await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${result.entryId}`, JSON.stringify({
-          calories: item.calories,
-          proteinG: item.proteinG,
-          carbsG: item.carbsG,
-          fatG: item.fatG,
-          description: item.description,
-          components: [],
-          photoUri: heroImages[item.id] ?? '',
-          imageKind: 'illustration',
-          photoUris: [],
-        }));
       }
 
       setSavedIds((prev) => new Set([...prev, item.id]));

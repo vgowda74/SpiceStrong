@@ -3,13 +3,14 @@ import {
   Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountId, readRecord, saveRecords } from '@/services/accountData';
+import { supabase } from '@/services/supabase';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { useTrackerDay } from '@/services/subscriptionService';
 
 const ML_PER_US_FL_OZ = 29.5735295625;
 const DEFAULT_GOAL_ML = 2000;
-const GOAL_KEY = 'spicestrong_water_goal_ml';
+const GOAL_KEY = 'water_goal_ml';
 const CUP_PATH = 'M5 4 H35 L31 37 Q30.6 40 27 40 H13 Q9.4 40 9 37 Z';
 const EDIT_MODES = { add: 'Add water', total: 'Edit total', goal: 'Daily goal' } as const;
 type EditMode = keyof typeof EDIT_MODES;
@@ -52,13 +53,17 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
   const [attempt, setAttempt] = useState(0);
   const locked = useRef(false);
   const mounted = useRef(true);
-  const storageKey = `spicestrong_water_ml_${date}`;
+  const ownerRef = useRef('');
 
   useEffect(() => {
     mounted.current = true;
     let active = true;
     setLoadFailed(false);
-    AsyncStorage.multiGet([storageKey, GOAL_KEY]).then(([[, storedTotal], [, storedGoal]]) => {
+    setReady(false);
+    accountId().then(async owner => {
+      if (active) ownerRef.current = owner;
+      return Promise.all([readRecord<number>(owner, 'water', date), readRecord<number>(owner, 'profile', GOAL_KEY)]);
+    }).then(([storedTotal, storedGoal]) => {
       const value = Number(storedTotal ?? 0);
       if (!Number.isFinite(value) || value < 0) throw new Error('Invalid water log');
       const target = Number(storedGoal);
@@ -69,7 +74,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
       }
     }).catch(() => { if (active) setLoadFailed(true); });
     return () => { active = false; mounted.current = false; };
-  }, [storageKey, attempt]);
+  }, [date, attempt]);
 
   const selectMode = (next: EditMode) => {
     setMode(next);
@@ -104,12 +109,20 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
     setSaving(true);
     try {
       if (mode === 'goal') {
-        await AsyncStorage.setItem(GOAL_KEY, String(next));
+        await saveRecords(ownerRef.current, [{ kind: 'profile', id: GOAL_KEY, value: next }]);
         if (mounted.current) setGoal(next);
       } else {
         await useTrackerDay(date);
-        await AsyncStorage.setItem(storageKey, String(next));
-        if (mounted.current) setTotal(next);
+        let saved = next;
+        if (mode === 'add') {
+          if (await accountId() !== ownerRef.current) throw new Error('Your account changed.');
+          const { data, error } = await supabase.rpc('add_tracker_water', { tracker_date: date, amount_ml: Math.round(ml * 100) / 100 });
+          if (error) throw new Error(error.message);
+          saved = Number(data);
+        } else {
+          await saveRecords(ownerRef.current, [{ kind: 'water', id: date, day: date, value: next }]);
+        }
+        if (mounted.current) setTotal(saved);
       }
       Keyboard.dismiss();
       if (mounted.current && mode !== 'add') selectMode('add');

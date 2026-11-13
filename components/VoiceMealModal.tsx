@@ -24,6 +24,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const finishVoice = useRef<((estimate: boolean) => void) | null>(null);
   const [liveVoice, setLiveVoice] = useState(false);
   const [error, setError] = useState('');
   const active = useRef(false);
@@ -79,13 +80,13 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 28, gap: 16 }}>
         <Text style={{ color: color.secondary, lineHeight: 22 }}>What did you eat? Include amounts, drinks, and sauces. For example: “Two eggs, one slice of toast, and coffee with a little milk.”</Text>
-        {visible && <MealVoiceButton disabled={busy} onBusy={setLiveVoice}
-          onNote={note => { setTranscript(note); void estimate(note); }} />}
-        <Text style={{ color: color.secondary, fontSize: 12 }}>SpiceStrong listens and may ask about your portion before you review the estimate.</Text>
+        {visible && <MealVoiceButton disabled={busy} finishRef={finishVoice} onBusy={value => { setLiveVoice(value); if (value) { setItems([]); setError(''); } }}
+          onNote={(note, estimateNow) => { setTranscript(note); if (estimateNow) void estimate(note); }} />}
+        <Text style={{ color: color.secondary, fontSize: 12 }}>Tap again to stop and review your words, or tap Estimate Calories when you finish speaking.</Text>
         <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !liveVoice}
           placeholder="Your words appear here. You can also type your meal." placeholderTextColor={color.secondary} textAlignVertical="top"
           style={{ minHeight: 130, borderWidth: 1, borderColor: color.border, borderRadius: 16, padding: 14, backgroundColor: color.card, color: color.ink, fontSize: 16, lineHeight: 24 }} />
-        <TouchableOpacity accessibilityRole="button" disabled={busy || liveVoice || !transcript.trim()} onPress={() => { void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || liveVoice || !transcript.trim() ? 0.5 : 1 }]}>
+        <TouchableOpacity accessibilityRole="button" disabled={busy || (!liveVoice && !transcript.trim())} onPress={() => { if (finishVoice.current) finishVoice.current(true); else void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || (!liveVoice && !transcript.trim()) ? 0.5 : 1 }]}>
           {estimating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{items.length ? 'Re-estimate Meal' : 'Estimate Calories'}</Text>}
         </TouchableOpacity>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', lineHeight: 22 }}>{error}</Text>}

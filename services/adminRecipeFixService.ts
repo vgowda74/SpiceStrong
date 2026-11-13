@@ -179,7 +179,7 @@ export async function fixRecipeStepAsAdmin(
   // Database commit succeeded. A local cache failure must not report the shared correction as failed.
   try {
     await saveLocalRecipe(updatedRecipe);
-    await AsyncStorage.multiRemove([`spicestrong_recipe_cache_v2_${recipe.proteinId}`, `spicestrong_recipe_cache_meta_v2_${recipe.proteinId}`]);
+    await AsyncStorage.multiRemove([`spicestrong_public_recipe_cache_v3_${recipe.proteinId}`, `spicestrong_recipe_cache_meta_v2_${recipe.proteinId}`]);
     if (publicImageUrl) {
       await setCachedRecipeStepImageUrl(recipe.id, stepIndex, publicImageUrl);
       const existingImages = await loadRecipeImages(recipe.id);

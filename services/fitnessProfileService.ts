@@ -4,9 +4,8 @@
  * Uses Mifflin-St Jeor equation for BMR + activity multiplier for TDEE.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountId, listRecords, readRecord, saveRecords } from './accountData';
 
-const PROFILE_KEY = 'spicestrong_fitness_profile';
 
 // ═══════════════════════════════════════
 // TYPES
@@ -155,18 +154,8 @@ export function calculateMacroTargets(profile: FitnessProfile): MacroTargets {
 // ═══════════════════════════════════════
 
 export async function getFitnessProfile(): Promise<FitnessProfile | null> {
-  try {
-    const raw = await AsyncStorage.getItem(PROFILE_KEY);
-    if (!raw) return null;
-    let data;
-    try { data = JSON.parse(raw); } catch { console.warn('[SpiceStrong] Corrupted fitness profile data, using fallback'); return null; }
-    return data;
-  } catch {
-    return null;
-  }
+  return readRecord<FitnessProfile>(await accountId(), 'profile', 'fitness');
 }
-
-const BODY_STATS_HISTORY_KEY = 'spicestrong_body_stats_history';
 
 export interface BodyStatsEntry {
   date: string;
@@ -179,45 +168,20 @@ export interface BodyStatsEntry {
 }
 
 export async function saveFitnessProfile(profile: FitnessProfile): Promise<void> {
-  profile.updatedAt = Date.now();
-  await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  const owner = await accountId();
+  const now = new Date();
+  const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const { weightKg, bodyFatPercent, waistCm, neckCm, hipCm } = profile;
+  const measurements: BodyStatsEntry = { date: day, weightKg, bodyFatPercent, waistCm, neckCm, hipCm, timestamp: now.getTime() };
+  await saveRecords(owner, [
+    { kind: 'profile', id: 'fitness', value: { ...profile, updatedAt: now.getTime() } },
+    { kind: 'measurements', id: day, day, value: measurements },
+  ]);
   import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
-
-  // Save body stats to history for progress tracking
-  try {
-    const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
-    const entry: BodyStatsEntry = {
-      date: today,
-      weightKg: profile.weightKg,
-      bodyFatPercent: profile.bodyFatPercent,
-      waistCm: profile.waistCm,
-      neckCm: profile.neckCm,
-      hipCm: profile.hipCm,
-      timestamp: Date.now(),
-    };
-    const raw = await AsyncStorage.getItem(BODY_STATS_HISTORY_KEY);
-    let history: BodyStatsEntry[];
-    try { history = raw ? JSON.parse(raw) : []; } catch { console.warn('[SpiceStrong] Corrupted body stats history, starting fresh'); history = []; }
-    // Replace if same date exists, else append
-    const existingIdx = history.findIndex((h) => h.date === today);
-    if (existingIdx >= 0) history[existingIdx] = entry;
-    else history.push(entry);
-    // Keep last 365 entries
-    const trimmed = history.slice(-365);
-    await AsyncStorage.setItem(BODY_STATS_HISTORY_KEY, JSON.stringify(trimmed));
-  } catch {}
 }
 
 export async function getBodyStatsHistory(): Promise<BodyStatsEntry[]> {
-  try {
-    const raw = await AsyncStorage.getItem(BODY_STATS_HISTORY_KEY);
-    if (!raw) return [];
-    let data;
-    try { data = JSON.parse(raw); } catch { console.warn('[SpiceStrong] Corrupted body stats history data, using fallback'); return []; }
-    return data;
-  } catch {
-    return [];
-  }
+  return (await listRecords<BodyStatsEntry>(await accountId(), 'measurements')).map(row => row.value);
 }
 
 /**

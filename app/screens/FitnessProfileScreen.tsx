@@ -134,7 +134,7 @@ export default function FitnessProfileScreen() {
         if (existing.hipCm) setHip(String(useImperial ? Math.round((existing.hipCm / 2.54) * 10) / 10 : existing.hipCm));
         setActivityLevel(existing.activityLevel);
       }
-    })();
+    })().catch(() => Alert.alert('Could not load your fitness profile', 'Check your connection and reopen Fitness Goals.', [{ text: 'Close', onPress: () => router.back() }]));
   }, []);
 
 

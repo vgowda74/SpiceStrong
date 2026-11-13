@@ -1,7 +1,7 @@
+import { accountId, assertAccount } from './accountData';
 import { aggregateMicronutrients, ingredientNutritionText, sanitizeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { invokeAnthropicMessages } from './anthropicService';
-import { addToMealPlan, removeFromMealPlan, type MealSlot } from './mealPlanService';
+import { addToMealPlan, type MealSlot } from './mealPlanService';
 import { scheduleNutritionWidgetRefresh } from './nutritionWidgetService';
 import { generateVoiceMealImage } from './imageGenerationService';
 
@@ -58,20 +58,17 @@ export function voiceMealTotals(items: VoiceMealItem[]) {
 
 export async function saveVoiceMeal(date: string, slot: MealSlot, description: string, items: VoiceMealItem[]): Promise<void> {
   if (!items.length) throw new Error('Estimate your meal before saving.');
+  const owner = await accountId();
   const totals = voiceMealTotals(items);
   const recipeId = `quick_voice_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const photoUri = await generateVoiceMealImage(recipeId, items.map(item => `${item.portion} ${item.name}`).join('; '));
-  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.map(item => item.name).join(' · '), proteinName: 'Custom', proteinEmoji: '🍽️', consumptionStatus: 'planned', mealType: slot });
-  if (!result.success || !result.entryId) throw new Error(result.error || 'Could not save this meal.');
-  try {
-    await AsyncStorage.setItem(`spicestrong_macro_override_${result.entryId}`, JSON.stringify({
+  const nutritionSnapshot = JSON.stringify({
       ...totals, micronutrients: Object.fromEntries(aggregateMicronutrients(items).filter(field => field.known === items.length).map(field => [field.key, field.amount])), description, components: items.map(item => [`${item.name} | ${item.portion} | ~${item.calories} cal | ${item.proteinG}g protein | ${item.carbsG}g carbs | ${item.fatG}g fat`, ...ingredientNutritionText(item.micronutrients)].join(" | ")),
       voiceItems: items, source: 'voice_note', estimated: true, imageKind: photoUri ? 'illustration' : undefined,
       photoUri: photoUri ?? '', photoUris: photoUri ? [photoUri] : [],
-    }));
-  } catch (error) {
-    await removeFromMealPlan(result.entryId, date);
-    throw error;
-  }
+  });
+  await assertAccount(owner);
+  const result = await addToMealPlan(date, slot, { id: recipeId, name: items.map(item => item.name).join(' · '), proteinName: 'Custom', proteinEmoji: '🍽️', consumptionStatus: 'planned', mealType: slot }, { nutritionSnapshot });
+  if (!result.success || !result.entryId) throw new Error(result.error || 'Could not save this meal.');
   scheduleNutritionWidgetRefresh();
 }

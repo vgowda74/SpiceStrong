@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountPreferences } from '@/services/accountData';
 
 const RATINGS_KEY = 'spicestrong_ratings';
 const FAVOURITES_KEY = 'spicestrong_favourites';
@@ -8,8 +8,8 @@ const COOK_COUNT_KEY = 'spicestrong_cook_counts';
 export type RatingsMap = Record<string, number>;
 
 export async function getRatings(): Promise<RatingsMap> {
+  const data = await accountPreferences.getItem(RATINGS_KEY);
   try {
-    const data = await AsyncStorage.getItem(RATINGS_KEY);
     if (!data) return {};
     const parsed = JSON.parse(data);
     return typeof parsed === 'object' && parsed !== null ? parsed : {};
@@ -21,12 +21,12 @@ export async function getRatings(): Promise<RatingsMap> {
 export async function setRating(recipeId: string, stars: number): Promise<void> {
   const ratings = await getRatings();
   const next = { ...ratings, [recipeId]: Math.max(1, Math.min(5, stars)) };
-  await AsyncStorage.setItem(RATINGS_KEY, JSON.stringify(next));
+  await accountPreferences.setItem(RATINGS_KEY, JSON.stringify(next));
 }
 
 export async function getFavourites(): Promise<string[]> {
+  const data = await accountPreferences.getItem(FAVOURITES_KEY);
   try {
-    const data = await AsyncStorage.getItem(FAVOURITES_KEY);
     if (!data) return [];
     const parsed = JSON.parse(data);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
@@ -36,15 +36,15 @@ export async function getFavourites(): Promise<string[]> {
 }
 
 export async function setFavourites(recipeIds: string[]): Promise<void> {
-  await AsyncStorage.setItem(FAVOURITES_KEY, JSON.stringify(recipeIds));
+  await accountPreferences.setItem(FAVOURITES_KEY, JSON.stringify(recipeIds));
 }
 
 /** Cook counts: recipeId -> number of times cooked */
 export type CookCountMap = Record<string, number>;
 
 export async function getCookCounts(): Promise<CookCountMap> {
+  const data = await accountPreferences.getItem(COOK_COUNT_KEY);
   try {
-    const data = await AsyncStorage.getItem(COOK_COUNT_KEY);
     if (!data) return {};
     const parsed = JSON.parse(data);
     return typeof parsed === 'object' && parsed !== null ? parsed : {};
@@ -58,7 +58,7 @@ export async function incrementCookCount(recipeId: string): Promise<number> {
   const counts = await getCookCounts();
   const newCount = (counts[recipeId] ?? 0) + 1;
   const next = { ...counts, [recipeId]: newCount };
-  await AsyncStorage.setItem(COOK_COUNT_KEY, JSON.stringify(next));
+  await accountPreferences.setItem(COOK_COUNT_KEY, JSON.stringify(next));
   return newCount;
 }
 

@@ -1,3 +1,4 @@
+import { accountId, assertAccount } from './accountData';
 /**
  * autoMealPlanService.ts — SpiceStrong
  * Auto-generates a 7-day meal plan using library-first matching.
@@ -295,6 +296,7 @@ export async function generateAutoMealPlan(
   const result: AutoPlanResult = { totalFilled: 0, fromLibrary: 0, aiGenerated: 0, errors: [] };
 
   try {
+    const owner = await accountId();
     onProgress?.('Loading your recipes...');
     const [allRecipes, dietary, pantryNames] = await Promise.all([
       getAllRecipes(),
@@ -322,14 +324,17 @@ export async function generateAutoMealPlan(
       onProgress?.(`Planning ${dayName}...`);
 
       // Clear existing entries for this day
+      await assertAccount(owner);
       const existing = await getMealPlanForDate(dateStr);
       for (const entry of existing) {
+        await assertAccount(owner);
         await removeFromMealPlan(entry.id, entry.date);
       }
 
       // If same plan every day and we already have day 1 picks, replicate
       if (prefs.samePlanEveryDay && dayOffset > 0 && day1Picks.length > 0) {
         for (const pick of day1Picks) {
+          await assertAccount(owner);
           const addResult = await addToMealPlan(dateStr, pick.slot, {
             id: pick.recipeId,
             name: pick.recipeName,
@@ -390,6 +395,7 @@ export async function generateAutoMealPlan(
 
         if (bestMatch && bestMatch.score > 0.4) {
           const r = bestMatch.recipe;
+          await assertAccount(owner);
           const addResult = await addToMealPlan(dateStr, slot, {
             id: r.id,
             name: r.name,
@@ -409,6 +415,7 @@ export async function generateAutoMealPlan(
           const placeholder = createPlaceholderRecipe(slot, targetCal, targetProtein, targetCarbs, targetFat, dietPreference, prefs);
 
           // Save placeholder first so the tracker can resolve the recipe even if image generation is slow.
+          await assertAccount(owner);
           await saveAIRecipe(placeholder);
 
           try {
@@ -420,11 +427,13 @@ export async function generateAutoMealPlan(
               ingredients: placeholder.ingredients,
               steps: [], // No steps yet — hero only
             });
+            await assertAccount(owner);
             await saveRecipeImages(placeholder.id, { dishImage: images.dishImage, ingredientImages: {}, stepImages: {} });
           } catch (imgErr) {
             console.warn('[SpiceStrong] Auto plan image generation failed:', imgErr);
           }
 
+          await assertAccount(owner);
           const addResult = await addToMealPlan(dateStr, slot, {
             id: placeholder.id,
             name: placeholder.name,

@@ -1,3 +1,5 @@
+import { accountId, latestRecord, saveRecords } from '@/services/accountData';
+import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -76,9 +78,12 @@ export default function BodyScanScreen() {
   const [sideUri, setSideUri] = useState<string | null>(null);
   const [sideB64, setSideB64] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [previousResult, setPreviousResult] = useState<ScanResult | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [imageUnusable, setImageUnusable] = useState(false);
   const [unusableReason, setUnusableReason] = useState('');
+  const scanFiles = useRef(new Set<string>());
+  const clearScanFiles = () => { for (const uri of scanFiles.current) removeTemporaryPhoto(uri); scanFiles.current.clear(); };
   const captureLatest = useRef<() => void>(() => {});
 
   const stopCapture = useCallback(() => {
@@ -92,6 +97,7 @@ export default function BodyScanScreen() {
   }, []);
   useFocusEffect(useCallback(() => () => {
     stopCapture();
+    clearScanFiles();
     photoConsent.current = false; setHasPhotoConsent(false);
     setPendingPhoto(null); setFrontUri(null); setSideUri(null); setFrontB64(''); setSideB64('');
     setScanResult(null); setScreen('start'); setSamplesVisible(false);
@@ -99,6 +105,7 @@ export default function BodyScanScreen() {
   useEffect(() => {
     let mounted = true;
     logScreenView('BodyScanScreen');
+    accountId().then(owner => latestRecord<ScanResult>(owner, 'body_scan_result')).then(value => { if (mounted) setPreviousResult(value); }).catch(() => {});
     getFitnessProfile().then(value => { if (mounted) setProfile(value); }).catch(() => {});
     const listener = AppState.addEventListener('change', state => {
       setAppActive(state === 'active');
@@ -130,11 +137,13 @@ export default function BodyScanScreen() {
   const compressForApi = async (uri: string) => {
     const photo = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1000 } }],
       { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+    removeTemporaryPhoto(photo.uri);
     if (!photo.base64) throw new Error('Could not prepare the photo.');
     return photo.base64;
   };
   const resetScan = useCallback(() => {
     stopCapture();
+    clearScanFiles();
     setFrontUri(null); setFrontB64(''); setSideUri(null); setSideB64('');
     setPendingPhoto(null); setPose('front');
     setScanResult(null); setImageUnusable(false); setUnusableReason('');
@@ -169,9 +178,12 @@ export default function BodyScanScreen() {
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
       if (!photo?.uri) throw new Error('No photo captured.');
-      const b64 = await compressForApi(photo.uri);
+      if (operation !== operationRef.current) { removeTemporaryPhoto(photo.uri); return; }
+      const uri = keepBodyPhoto(photo.uri);
+      scanFiles.current.add(uri);
+      const b64 = await compressForApi(uri);
       if (operation !== operationRef.current) return;
-      setPendingPhoto({ uri: photo.uri, b64, pose: capturedPose }); setScreen('photo');
+      setPendingPhoto({ uri, b64, pose: capturedPose }); setScreen('photo');
     } catch {
       if (operation === operationRef.current) Alert.alert('Could not take photo', 'Your other photo is safe. Please try this view again.');
     } finally { if (operation === operationRef.current) { busyRef.current = false; setCapturing(false); } }
@@ -195,8 +207,10 @@ export default function BodyScanScreen() {
     const operation = ++operationRef.current;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-      if (operation !== operationRef.current || result.canceled || !result.assets?.[0]) return;
-      const uri = result.assets[0].uri;
+      if (result.canceled || !result.assets?.[0]) return;
+      if (operation !== operationRef.current) { removeTemporaryPhoto(result.assets[0].uri); return; }
+      const uri = keepBodyPhoto(result.assets[0].uri);
+      scanFiles.current.add(uri);
       const b64 = await compressForApi(uri);
       if (operation !== operationRef.current) return;
       setPose(nextPose); setPendingPhoto({ uri, b64, pose: nextPose }); setScreen('photo');
@@ -220,6 +234,11 @@ export default function BodyScanScreen() {
   </View>;
   const renderStart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
     {progress()}
+    {previousResult && <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction}
+      onPress={() => Alert.alert('Last saved body scan', [
+        'Estimated body fat ' + previousResult.bodyFatLow + '–' + previousResult.bodyFatHigh + '%',
+        previousResult.bodyType, previousResult.muscleMass, previousResult.assessment, previousResult.nutritionFocus,
+      ].filter(Boolean).join('\n\n'))}><Text style={styles.secondaryActionText}>View last saved result</Text></TouchableOpacity>}
     <Text style={styles.reviewTitle}>{pose === 'front' ? 'First, face the camera' : 'Next, turn to the side'}</Text>
     <Text style={styles.reviewSub}>{pose === 'front' ? 'Two photos. One simple step at a time.' : 'Turn 90° so either side of your body faces the camera.'}</Text>
     <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>
@@ -281,7 +300,7 @@ export default function BodyScanScreen() {
     {progress()}
     <Text style={styles.reviewTitle}>Check your {pose} photo</Text>
     <Text style={styles.reviewSub}>Can you see your full body clearly, from head to feet?</Text>
-    {pendingPhoto && <Image source={{ uri: pendingPhoto.uri }} contentFit="contain" style={[styles.posePreview, { height: Math.min(400, height * 0.43) }]} />}
+    {pendingPhoto && <Image cachePolicy="none" source={{ uri: pendingPhoto.uri }} contentFit="contain" style={[styles.posePreview, { height: Math.min(400, height * 0.43) }]} />}
     <Text style={styles.guideLine}>{pose === 'front' ? 'Face forward with your body centered.' : 'Make sure your body is turned fully sideways.'} Check for blur and shadows.</Text>
     <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={usePhoto}><Text style={styles.analyseBtnText}>{pose === 'front' && !sideUri ? 'Use Photo · Next: Side View' : 'Use This Photo'}</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => { setPendingPhoto(null); setScreen('start'); }}><Text style={styles.secondaryActionText}>Retake or Choose Another</Text></TouchableOpacity>
@@ -296,6 +315,7 @@ export default function BodyScanScreen() {
     setScanResult(null);
     setScanning(true);
     try {
+      const owner = await accountId();
       const access = await checkLimit('body_scan');
       if (!access.allowed) { setPaywallCheck(access); return; }
       const gender = profile?.gender ?? 'not provided';
@@ -365,7 +385,12 @@ Return ONLY this JSON:
         assessment: parsed.assessment || 'Use this as a trend marker.',
         nutritionFocus: parsed.nutritionFocus || 'Keep protein consistent.',
       };
+      if (operation !== operationRef.current) return;
       await recordUsage('body_scan');
+      if (operation !== operationRef.current) return;
+      await saveRecords(owner, [{ kind: 'body_scan_result', id: String(Date.now()), value: result }]);
+      if (operation !== operationRef.current) return;
+      setPreviousResult(result);
       setScanResult(result);
 
       // Persist body fat into the fitness profile
@@ -399,14 +424,14 @@ Return ONLY this JSON:
           <Text style={styles.photoLabel}>1 · Front view</Text>
           {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>}
           {frontUri
-            ? <Image source={{ uri: frontUri }} style={styles.photo} contentFit="contain" />
+            ? <Image cachePolicy="none" source={{ uri: frontUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
         <View style={styles.photoCard}>
           <Text style={styles.photoLabel}>2 · Side view</Text>
           {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('side')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake side</Text></TouchableOpacity>}
           {sideUri
-            ? <Image source={{ uri: sideUri }} style={styles.photo} contentFit="contain" />
+            ? <Image cachePolicy="none" source={{ uri: sideUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ color: themeColor('#555'), fontSize: 12 }}>No photo</Text></View>}
         </View>
       </View>

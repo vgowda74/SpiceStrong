@@ -1,3 +1,4 @@
+import { accountId, assertAccount } from '@/services/accountData';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * AddRecipeScreen.tsx — Full 5-step recipe creation wizard.
@@ -344,6 +345,7 @@ export default function AddRecipeScreen() {
     catch (error) { Alert.alert('Check nutrition', error instanceof Error ? error.message : 'Check your per-serving values.'); return; }
     setSubmitting(true);
     try {
+      const owner = await accountId();
       const recipeId = isCopyAsNew ? (params.copyId || `copy-${Date.now()}`) : isEditing ? params.editRecipeId! : `user-${Date.now()}`;
       const timeMatch = cookTime.match(/(\d+)/);
       const timeMinutes = timeMatch ? parseInt(timeMatch[1], 10) : undefined;
@@ -377,6 +379,15 @@ export default function AddRecipeScreen() {
       // Nutrition is independent of image generation and community approval.
       recipe = await calculateManualRecipeNutrition(recipe);
       const nutritionNotice = recipe.nutritionCalculation?.status === 'unavailable' ? '\n\nNutrition is not available yet. Open the recipe and tap Calculate Nutrition to retry.' : '\n\nCalories and macros have been calculated per serving.';
+      const savePersonalRecipe = async () => {
+        await assertAccount(owner);
+        const photos = Object.fromEntries(recipe.steps.flatMap((step, i) => step.photoUri ? [[String(i), step.photoUri]] : []));
+        if (heroImageUri || Object.keys(photos).length) {
+          await saveRecipeImages(recipeId, { dishImage: heroImageUri, ingredientImages: {}, stepImages: photos });
+        }
+        await assertAccount(owner);
+        await saveRecipe(recipe);
+      };
       if (publish) {
         const reviewResult = await reviewRecipe(recipe as any);
 
@@ -405,7 +416,7 @@ export default function AddRecipeScreen() {
             `"${recipeName}" is a great recipe! To publish on SpiceStrong, please adjust:\n\n${friendlyList}${suggestions.length > 0 ? '\n\n💡 ' + suggestions[0] : ''}`,
             [
               { text: 'Save & Fix Later', onPress: async () => {
-                await saveRecipe(recipe);
+                await savePersonalRecipe();
                 Alert.alert('Saved! 💾', `"${recipeName}" is saved. Edit and publish when ready.`, [{ text: 'OK', onPress: () => router.back() }]);
               }},
               { text: 'Fix Now', style: 'cancel' },
@@ -416,7 +427,7 @@ export default function AddRecipeScreen() {
         }
 
         // Passed validation — save and publish
-        await saveRecipe(recipe);
+        await savePersonalRecipe();
         Alert.alert(
           'Published! 🎉',
           `"${recipeName}" passed quality review and is now being shared with the community!`,
@@ -424,7 +435,7 @@ export default function AddRecipeScreen() {
         );
       } else {
         // ── SAVE FLOW: save locally without validation ──
-        await saveRecipe(recipe);
+        await savePersonalRecipe();
         Alert.alert(
           'Saved! 💾',
           `"${recipeName}" has been saved to your recipes.${nutritionNotice}`,
@@ -443,7 +454,12 @@ export default function AddRecipeScreen() {
             ingredients: ingredientsByTier,
             steps: steps.filter(s => s.description.trim()),
           });
+          await assertAccount(owner);
+          const selected = await loadRecipeImages(recipeId);
+          if (selected?.dishImage) aiImages.dishImage = selected.dishImage;
+          aiImages.stepImages = { ...aiImages.stepImages, ...selected?.stepImages };
           await saveRecipeImages(recipeId, aiImages);
+          if (!publish) return;
 
           // 2. Upload hero image to Supabase Storage
           if (aiImages.dishImage) {
@@ -467,6 +483,7 @@ export default function AddRecipeScreen() {
           recipe = latest;
           // 4. Mark recipe as ready
           recipe.status = 'ready' as const;
+          await assertAccount(owner);
           await saveAIRecipe(recipe);
           updateRecipeStatus(recipeId, 'ready').catch(() => {});
 

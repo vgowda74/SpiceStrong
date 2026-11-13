@@ -100,7 +100,7 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <AppThemeProvider><AuthProvider><ThemedStack /><RecipeShareReceiver /></AuthProvider></AppThemeProvider>
+    <AuthProvider><AppThemeProvider><ThemedStack /><RecipeShareReceiver /></AppThemeProvider></AuthProvider>
   );
 }
 
@@ -109,7 +109,7 @@ function ThemedStack() {
   const auth = useAuth();
   const backgroundColor = theme === 'classic' ? '#0F0F0F' : '#FFFFFF';
   if (!ready || !auth.ready) return <View style={{ flex: 1, backgroundColor, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={theme === 'classic' ? '#E8A87C' : '#1664D9'} /></View>;
-  return <><StatusBar style={theme === 'classic' ? 'light' : 'dark'} /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor } }}>
+  return <><StatusBar style={theme === 'classic' ? 'light' : 'dark'} /><Stack key={auth.session?.user.id ?? 'signed-out'} screenOptions={{ headerShown: false, contentStyle: { backgroundColor } }}>
     <Stack.Protected guard={!!auth.session && auth.introSeen && auth.termsAccepted}>
       <Stack.Screen name="index" />
       <Stack.Screen name="screens" />

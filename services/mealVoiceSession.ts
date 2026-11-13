@@ -1,30 +1,35 @@
 import { supabase, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import type { MediaStream, RTCPeerConnection } from 'react-native-webrtc';
 
-export type VoicePhase = 'connecting' | 'listening' | 'thinking' | 'question' | 'answer';
+export type VoicePhase = 'connecting' | 'listening' | 'thinking';
 
-const REPLY_PLAYBACK_GAIN = 1.2;
-
-/** One utterance, plus at most one spoken clarification. Closing releases the microphone. */
-export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, question?: string) => void): Promise<string> {
+/** Only an explicit stop commits speech. Cancelling discards the note. */
+export function takeMealNote(signal: AbortSignal, stopSignal: AbortSignal, onPhase: (phase: VoicePhase) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     let peer: RTCPeerConnection | undefined;
     let stream: MediaStream | undefined;
     let channel: ReturnType<RTCPeerConnection['createDataChannel']> | undefined;
     let finished = false;
     let listening = false;
-    let turns = 0;
-    let questionDone = false;
-    let playbackDone = false;
-    let question = '';
     const connection = new AbortController();
     const cancel = () => finish(undefined, 'Voice note cancelled.');
-    const timeout = setTimeout(() => finish(undefined, 'Voice note timed out. Try again or type your note.'), 90000);
+    let timeout = setTimeout(() => finish(undefined, 'Could not connect voice. Please try again.'), 30000);
+    const stopRecording = () => {
+      if (finished) return;
+      if (!listening) { finish(undefined, 'Recording has not started yet.'); return; }
+      mic(false);
+      stream?.getAudioTracks().forEach(track => track.stop());
+      onPhase('thinking');
+      timeout = setTimeout(() => finish(undefined, 'Could not finish the voice note. Please try again.'), 30000);
+      try { channel!.send(JSON.stringify({ type: 'input_audio_buffer.commit' })); }
+      catch { finish(); }
+    };
     function finish(note?: string, message?: string) {
       if (finished) return;
       finished = true;
       clearTimeout(timeout);
       signal.removeEventListener('abort', cancel);
+      stopSignal.removeEventListener('abort', stopRecording);
       connection.abort();
       stream?.getTracks().forEach(track => track.stop());
       channel?.close();
@@ -36,13 +41,6 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
     const mic = (enabled: boolean) => {
       listening = enabled;
       stream?.getAudioTracks().forEach(track => { track.enabled = enabled; });
-    };
-    // response.done means generation finished. Wait for the spoken question to finish playing too.
-    const listenForAnswer = () => {
-      if (turns === 1 && questionDone && playbackDone && !listening) {
-        mic(true);
-        onPhase('answer', question);
-      }
     };
     const connect = async () => {
       const { data } = await supabase.auth.getSession();
@@ -56,12 +54,13 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
       stream = media;
       mic(false);
       peer = new rtc.RTCPeerConnection({});
-      peer.addEventListener('track', ({ track }) => {
-        if (!finished && track?.kind === 'audio') track._setVolume(REPLY_PLAYBACK_GAIN);
-      });
       media.getAudioTracks().forEach(track => peer!.addTrack(track, media));
       channel = peer.createDataChannel('oai-events');
-      channel.addEventListener('open', () => { if (!finished) { mic(true); onPhase('listening'); } });
+      channel.addEventListener('open', () => {
+        if (!finished) channel!.send(JSON.stringify({ type: 'session.update', session: {
+          type: 'realtime', audio: { input: { turn_detection: null } },
+        } }));
+      });
       channel.addEventListener('error', () => finish());
       channel.addEventListener('close', () => finish());
       peer.addEventListener('connectionstatechange', () => {
@@ -71,22 +70,15 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
         if (finished || typeof event.data !== 'string') return;
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'input_audio_buffer.committed' && listening && turns < 2) {
-            mic(false);
-            turns++;
-            onPhase('thinking');
-            const mustFinish = turns === 2;
+          if (msg.type === 'session.updated' && !listening && !stopSignal.aborted) {
+            channel!.send(JSON.stringify({ type: 'input_audio_buffer.clear' }));
+            clearTimeout(timeout);
+            mic(true);
+            onPhase('listening');
+          } else if (msg.type === 'input_audio_buffer.committed' && stopSignal.aborted) {
             channel!.send(JSON.stringify({ type: 'response.create', response: {
-              tool_choice: mustFinish ? { type: 'function', name: 'finish_note' } : 'auto',
+              tool_choice: { type: 'function', name: 'finish_note' },
             } }));
-          } else if (msg.type === 'output_audio_buffer.started') {
-            onPhase('question');
-          } else if (msg.type === 'response.output_audio_transcript.done') {
-            question = String(msg.transcript || '');
-            onPhase('question', question);
-          } else if (msg.type === 'output_audio_buffer.stopped') {
-            playbackDone = true;
-            listenForAnswer();
           } else if (msg.type === 'response.done') {
             if (msg.response?.status !== 'completed') { finish(); return; }
             const output = Array.isArray(msg.response.output) ? msg.response.output : [];
@@ -95,10 +87,6 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
               const { note } = JSON.parse(call.arguments);
               if (typeof note !== 'string' || !note.trim() || note.length > 2500) { finish(); return; }
               finish(note.trim());
-            } else if (turns === 1 && output.some((item: { type: string }) => item.type === 'message')) {
-              questionDone = true;
-              onPhase('question', question);
-              listenForAnswer();
             } else finish();
           } else if (msg.type === 'error') finish();
         } catch { finish(); }
@@ -120,7 +108,8 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
       await peer.setRemoteDescription({ type: 'answer', sdp });
     };
     signal.addEventListener('abort', cancel, { once: true });
-    if (signal.aborted) { cancel(); return; }
+    stopSignal.addEventListener('abort', stopRecording, { once: true });
+    if (signal.aborted || stopSignal.aborted) { cancel(); return; }
     void connect().catch(error => finish(undefined, /permission|denied|NotAllowed/i.test(String(error))
       ? 'Allow microphone access to speak, or type your note.' : error instanceof Error ? error.message : undefined));
   });

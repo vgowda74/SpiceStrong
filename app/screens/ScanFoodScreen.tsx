@@ -39,7 +39,6 @@ import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { PORTIONS, ScanPortionPicker, type ScanPortion } from '@/components/ScanPortionPicker';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 
-const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
 
 const SLOT_META: Record<Exclude<MealSlot, 'others'>, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
   breakfast: { label: 'Breakfast', icon: 'sunny-outline' },
@@ -447,33 +446,31 @@ export default function ScanFoodScreen() {
     setSaving(true);
     try {
       const entryId = `quick_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const photoUri = persistMealPhoto(analysis.photoUri, entryId);
+      const nutritionSnapshot = JSON.stringify({
+        calories: analysis.calories,
+        proteinG: analysis.proteinG,
+        carbsG: analysis.carbsG,
+        fatG: analysis.fatG,
+        micronutrients: { ...analysis.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...extra },
+        description: analysis.description,
+        portion: analysis.portion, portionBasis: analysis.basis,
+        components: analysis.components,
+        photoUri,
+        photoUris: [photoUri],
+      });
       const result = await addToMealPlan(date, slot ?? 'others', {
         id: entryId,
         name: analysis.name.trim() || 'Detected Food',
         proteinName: 'Custom',
         proteinEmoji: 'SS',
         consumptionStatus: 'planned', mealType: slot ?? 'others',
-      });
+      }, { nutritionSnapshot });
       if (!result.success) {
         Alert.alert('Could not add meal', result.error ?? 'Please try again.');
         return;
       }
 
-      if (result.entryId) {
-        const photoUri = persistMealPhoto(analysis.photoUri, entryId);
-        await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${result.entryId}`, JSON.stringify({
-          calories: analysis.calories,
-          proteinG: analysis.proteinG,
-          carbsG: analysis.carbsG,
-          fatG: analysis.fatG,
-          micronutrients: { ...analysis.micronutrients, sodiumMg: undefined, fiberG: undefined, sugarG: undefined, ...extra },
-          description: analysis.description,
-          portion: analysis.portion, portionBasis: analysis.basis,
-          components: analysis.components,
-          photoUri,
-          photoUris: [photoUri],
-        }));
-      }
       scheduleNutritionWidgetRefresh();
       trackEvent('meal_saved', { screen: 'ScanFoodScreen', metadata: { slot: slot ?? 'others' } });
       maybeShowRatingPrompt(router, {

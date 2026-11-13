@@ -1,4 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountId, listRecords, readRecord, saveRecords } from '../../services/accountData';
+import { recipePhotos } from '../../services/accountFoodImages';
 import { filterRecipesForPreference, getDietPreference } from '../utils/dietPreference';
 import { nutritionBasis, servingCount } from '../utils/recipeServings';
 
@@ -201,42 +202,21 @@ function normalizeIngredients(ingredients: unknown): IngredientsByTier {
   return def;
 }
 
-const KEY = 'spicestrong_recipes';
-
 export async function getRecipes(): Promise<SavedRecipe[]> {
-  try {
-    const data = await AsyncStorage.getItem(KEY);
-    const raw: unknown[] = data ? JSON.parse(data) : [];
-    return raw.map((r: unknown) => {
-      const recipe = r as Record<string, unknown>;
-      return {
-        ...recipe,
-        ingredients: normalizeIngredients(recipe.ingredients),
-      } as SavedRecipe;
-    });
-  } catch {
-    return [];
-  }
+  const owner = await accountId();
+  const rows = await listRecords<SavedRecipe>(owner, 'recipe');
+  return Promise.all(rows.map(({ value }) => recipePhotos(owner, { ...value, ingredients: normalizeIngredients(value.ingredients) }, false)));
 }
 
-let recipeWriteQueue: Promise<void> = Promise.resolve();
+export async function getPersonalRecipe(id: string): Promise<SavedRecipe | null> {
+  const owner = await accountId();
+  const recipe = await readRecord<SavedRecipe>(owner, 'recipe', id);
+  return recipe ? recipePhotos(owner, { ...recipe, ingredients: normalizeIngredients(recipe.ingredients) }, false) : null;
+}
+
 export async function saveRecipe(recipe: SavedRecipe): Promise<void> {
-  const write = async () => {
-    try {
-      const existing = await getRecipes();
-      const index = existing.findIndex((r) => r.id === recipe.id);
-      const updated = index >= 0
-        ? [...existing.slice(0, index), { ...recipe, ingredients: recipe.ingredients }, ...existing.slice(index + 1)]
-        : [...existing, recipe];
-      await AsyncStorage.setItem(KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.error('Failed to save recipe', e);
-      throw e;
-    }
-  };
-  const next = recipeWriteQueue.then(write, write);
-  recipeWriteQueue = next.catch(() => {});
-  return next;
+  const owner = await accountId();
+  await saveRecords(owner, [{ kind: 'recipe', id: recipe.id, value: await recipePhotos(owner, recipe, true) }]);
 }
 
 export const BUILTIN_INGREDIENT_GROUPS = _BUILTIN_GROUPS;
@@ -258,12 +238,13 @@ export async function getAllRecipesForProtein(proteinId: string): Promise<SavedR
   } catch {
     // Fallback to local-only if recipeService fails to load
     const dietPreference = await getDietPreference();
-    const saved = await getRecipes();
+    const saved = await getRecipes().catch(() => [] as SavedRecipe[]);
     const savedForProtein = filterRecipesForPreference(saved.filter((r) => proteinId === 'all' || r.proteinId === proteinId), dietPreference);
     const builtIn = filterRecipesForPreference(proteinId === 'all' ? BUILTIN_RECIPES : getBuiltInRecipesForProtein(proteinId), dietPreference);
     const ids = new Set(builtIn.map((r) => r.id));
     const userOnly = savedForProtein.filter((r) => !ids.has(r.id));
-    return [...builtIn, ...userOnly];
+    const personal = new Map(savedForProtein.map(r => [r.id, r]));
+    return [...builtIn.map(r => personal.get(r.id) ?? r), ...userOnly];
   }
 }
 

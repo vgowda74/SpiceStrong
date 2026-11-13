@@ -1,3 +1,4 @@
+import { accountId, assertAccount } from '@/services/accountData';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { LoggedMealCard } from '@/components/LoggedMealCard';
 import { aggregateMicronutrients, loggedMealMicronutrients, recipeMicronutrients, type Micronutrients } from '@/src/utils/micronutrients';
@@ -40,12 +41,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addToMealPlan,
   copyTrackerMeal,
   readCopiedMeal,
-  getCachedMealPlanForDate,
+  saveMealNutrition,
   type CopiedMeal,
   isMealConsumed,
   setMealConsumption,
@@ -56,7 +56,7 @@ import {
   type MealSlot,
 } from '../../services/mealPlanService';
 import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
-import { getRecipeImageUrls, saveAIRecipe, uploadRecipeHeroImage, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
+import { getRecipeImageUrls, saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import { loadRecipeImages } from '../../services/imageGenerationService';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
 import { getFitnessProfile, calculateMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
@@ -66,9 +66,6 @@ import { ProcessingRing } from '../../components/ProcessingRing';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-const MACRO_OVERRIDE_PREFIX = 'spicestrong_macro_override_';
-const TRACKER_CACHE_PREFIX = 'spicestrong_tracker_snapshot_';
-const TRACKER_CACHE_VERSION = 6;
 
 interface MacroOverride {
   imageKind?: 'illustration';
@@ -97,7 +94,7 @@ async function hydrateMealPhotos(photos: { uri: string; base64: string }[]) {
     if (photo.base64 && photo.base64.length > 100) return photo;
     try {
       const result = await manipulateAsync(
-        photo.uri.split('?')[0],
+        photo.uri.startsWith('file:') ? photo.uri.split('?')[0] : photo.uri,
         [{ resize: { width: 1024 } }],
         { compress: 0.55, format: SaveFormat.JPEG, base64: true },
       );
@@ -366,56 +363,12 @@ interface EnrichedEntry extends MealPlanEntry {
   isQuickAdd?: boolean; // true for manually added meals (no recipe)
 }
 
-interface TrackerCacheSnapshot {
-  version: number;
-  date: string;
-  savedAt: number;
-  entries: EnrichedEntry[];
-}
-
 function dateFromString(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 function stringFromDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function trackerCacheKey(date: string) {
-  return `${TRACKER_CACHE_PREFIX}${date}`;
-}
-
-async function readTrackerCache(date: string): Promise<EnrichedEntry[] | null> {
-  try {
-    const raw = await AsyncStorage.getItem(trackerCacheKey(date));
-    if (!raw) return null;
-    const snapshot: TrackerCacheSnapshot = JSON.parse(raw);
-    if (
-      snapshot.version !== TRACKER_CACHE_VERSION ||
-      snapshot.date !== date ||
-      !Array.isArray(snapshot.entries)
-    ) {
-      return null;
-    }
-    return snapshot.entries;
-  } catch {
-    return null;
-  }
-}
-
-async function writeTrackerCache(date: string, entries: EnrichedEntry[]) {
-  try {
-    const snapshot: TrackerCacheSnapshot = {
-      version: TRACKER_CACHE_VERSION,
-      date,
-      savedAt: Date.now(),
-      entries,
-    };
-    await AsyncStorage.setItem(trackerCacheKey(date), JSON.stringify(snapshot));
-    if (date === stringFromDate(new Date())) scheduleNutritionWidgetRefresh();
-  } catch {
-    // Cache writes should never block the tracker.
-  }
 }
 
 function formatDisplayDate(dateStr: string): string {
@@ -425,12 +378,12 @@ function formatDisplayDate(dateStr: string): string {
 
 async function resolveImage(recipeId: string, recipe: SavedRecipe | null): Promise<string | null> {
   try {
-    const urls = await getRecipeImageUrls(recipeId);
-    if (urls.heroUrl) return urls.heroUrl;
-  } catch {}
-  try {
     const ai = await loadRecipeImages(recipeId);
     if (ai?.dishImage) return ai.dishImage;
+  } catch {}
+  try {
+    const urls = await getRecipeImageUrls(recipeId);
+    if (urls.heroUrl) return urls.heroUrl;
   } catch {}
   if (recipe) {
     const builtin = getRecipeCardImage(recipe.id);
@@ -478,7 +431,8 @@ export default function MealPlanScreen() {
   const togglingMeals = useRef(new Set<string>());
   const [copiedMeal, setCopiedMeal] = useState<CopiedMeal | null>(null);
   const [pastingSlot, setPastingSlot] = useState<MealSlot | null>(null);
-  const clipboardBusy = useRef(false);
+  const pendingCopy = useRef<Promise<CopiedMeal> | null>(null);
+  const pasteBusy = useRef(false);
   const visibleDate = useRef(currentDate);
   visibleDate.current = currentDate;
 
@@ -517,7 +471,7 @@ export default function MealPlanScreen() {
   const updateEnrichedForCurrentDate = useCallback((updater: (entries: EnrichedEntry[]) => EnrichedEntry[]) => {
     setEnriched((prev) => {
       const next = updater(prev);
-      void writeTrackerCache(currentDate, next);
+      scheduleNutritionWidgetRefresh();
       return next;
     });
   }, [currentDate]);
@@ -534,7 +488,7 @@ export default function MealPlanScreen() {
     let savedPhotoUris = entry.photoUris ?? (entry.imageUri ? [entry.imageUri] : []);
     let savedComponents: string[] = [];
     try {
-      const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+      const overrideStr = entry.nutritionSnapshot;
       if (overrideStr) {
         const override: MacroOverride = JSON.parse(overrideStr);
         savedPhotoUris = override.photoUris ?? (override.photoUri ? [override.photoUri] : savedPhotoUris);
@@ -692,11 +646,12 @@ export default function MealPlanScreen() {
     };
     const existingPhotoUris = correctEntry.photoUris ?? (correctEntry.imageUri ? [correctEntry.imageUri] : []);
     const override: MacroOverride = { ...macros, micronutrients, photoUri: existingPhotoUris[0] ?? '', photoUris: existingPhotoUris };
-    await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${correctEntry.id}`, JSON.stringify(override));
+    try { await saveMealNutrition(correctEntry.id, JSON.stringify(override)); }
+    catch (error) { Alert.alert('Could not save changes', error instanceof Error ? error.message : 'Please try again.'); return; }
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, micronutrients, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, nutritionSnapshot: JSON.stringify(override), micronutrients, ...macros, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -752,11 +707,12 @@ export default function MealPlanScreen() {
       photoUri: existingPhotoUris[0] ?? '',
       photoUris: existingPhotoUris,
     };
-    await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${correctEntry.id}`, JSON.stringify(override));
+    try { await saveMealNutrition(correctEntry.id, JSON.stringify(override)); }
+    catch (error) { Alert.alert('Could not save changes', error instanceof Error ? error.message : 'Please try again.'); return; }
     updateEnrichedForCurrentDate((prev) =>
       prev.map((e) =>
         e.id === correctEntry.id
-          ? { ...e, micronutrients, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
+          ? { ...e, nutritionSnapshot: JSON.stringify(override), micronutrients, calories: correctedMacros.calories, proteinG: correctedMacros.proteinG, carbsG: correctedMacros.carbsG, fatG: correctedMacros.fatG, imageUri: existingPhotoUris[0] ?? e.imageUri, photoUris: existingPhotoUris }
           : e
       )
     );
@@ -1111,6 +1067,8 @@ export default function MealPlanScreen() {
       fatG: Math.round(Number(quickAddMacros.fatG) || 0),
     };
 
+    const photoUris = await persistMealPhotoUris(quickAddPhotos, `quick_${Date.now()}`);
+    const override: MacroOverride = { ...macros, micronutrients, description, components: quickAddComponents, photoUri: photoUris[0] ?? '', photoUris };
     // Save to meal plan service
     const result = await addToMealPlan(currentDate, quickAddSlot, {
       id: entryId,
@@ -1118,29 +1076,22 @@ export default function MealPlanScreen() {
       proteinName: 'Custom',
       proteinEmoji: '🍽',
       consumptionStatus: 'planned', mealType: quickAddSlot,
-    });
+    }, { nutritionSnapshot: JSON.stringify(override) });
 
     if (!result.success) {
       Alert.alert('Could not add meal', result.error ?? 'Please try again.');
       return;
     }
 
-    // Save macros + photo as override using the entry ID returned by the service
-    const photoUris = await persistMealPhotoUris(quickAddPhotos, `quick_${Date.now()}`);
-    const override: MacroOverride = { ...macros, micronutrients, description, components: quickAddComponents, photoUri: photoUris[0] ?? '', photoUris };
-    if (result.entryId) {
-      await AsyncStorage.setItem(`${MACRO_OVERRIDE_PREFIX}${result.entryId}`, JSON.stringify(override));
-    }
-
     closeQuickAdd();
     loadEntries(currentDate);
   };
 
-  const loadEntries = useCallback(async (date: string, localOnly = false) => {
+  const loadEntries = useCallback(async (date: string) => {
     const loadId = ++activeLoadRef.current;
     setLoading(true);
     try {
-      const entries = localOnly ? await getCachedMealPlanForDate(date) : await getMealPlanForDate(date);
+      const entries = await getMealPlanForDate(date);
 
       // Enrich each entry with full recipe details + images + nutrition
       const enrichedEntries = await Promise.all(
@@ -1156,7 +1107,7 @@ export default function MealPlanScreen() {
           let photoUris: string[] = [];
           let calories = 0, proteinG = 0, carbsG = 0, fatG = 0;
           try {
-            const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+            const overrideStr = entry.nutritionSnapshot;
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
               imageKind = o.imageKind === 'illustration' ? 'illustration' : undefined;
@@ -1199,7 +1150,7 @@ export default function MealPlanScreen() {
           }
           // Override with user correction if available
           try {
-            const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+            const overrideStr = entry.nutritionSnapshot;
             if (overrideStr) {
               const o: MacroOverride = JSON.parse(overrideStr);
               micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
@@ -1223,7 +1174,7 @@ export default function MealPlanScreen() {
         }
         // Apply saved macro override + hero image if user corrected via photo
         try {
-          const overrideStr = await AsyncStorage.getItem(`${MACRO_OVERRIDE_PREFIX}${entry.id}`);
+          const overrideStr = entry.nutritionSnapshot;
           if (overrideStr) {
             const o: MacroOverride = JSON.parse(overrideStr);
             micronutrients = loggedMealMicronutrients(recipe, entry.loggedServings, o);
@@ -1239,10 +1190,9 @@ export default function MealPlanScreen() {
 
       if (loadId !== activeLoadRef.current) return;
       setEnriched(enrichedEntries);
-      void writeTrackerCache(date, enrichedEntries);
-    } catch (err) {
+    } catch {
       if (loadId === activeLoadRef.current) {
-        console.warn('[SpiceStrong] Could not load meal plan entries:', err);
+        Alert.alert('Could not load Cal Tracker', 'Check your connection and reopen the tracker.');
       }
     } finally {
       if (loadId === activeLoadRef.current) setLoading(false);
@@ -1250,34 +1200,37 @@ export default function MealPlanScreen() {
   }, []);
 
   const copyMeal = async (entry: EnrichedEntry) => {
-    if (clipboardBusy.current) return;
-    clipboardBusy.current = true;
+    const snapshot = entry.recipe?.status === 'building' ? undefined : JSON.stringify({
+      calories: entry.calories, proteinG: entry.proteinG, carbsG: entry.carbsG, fatG: entry.fatG,
+      micronutrients: entry.micronutrients, loggedServings: entry.loggedServings,
+      photoUri: entry.imageUri ?? '', photoUris: entry.photoUris, imageKind: entry.imageKind,
+    });
+    const copy = (pendingCopy.current ?? Promise.resolve()).catch(() => {}).then(() => copyTrackerMeal(entry, snapshot));
+    pendingCopy.current = copy;
     try {
-      const snapshot = entry.recipe?.status === 'building' ? undefined : JSON.stringify({
-        calories: entry.calories, proteinG: entry.proteinG, carbsG: entry.carbsG, fatG: entry.fatG,
-        micronutrients: entry.micronutrients, loggedServings: entry.loggedServings,
-        photoUri: entry.imageUri ?? '', photoUris: entry.photoUris, imageKind: entry.imageKind,
-      });
-      setCopiedMeal(await copyTrackerMeal(entry, snapshot));
+      setCopiedMeal(await copy);
     } catch {
       Alert.alert('Could not copy meal', 'Please try again.');
-    } finally { clipboardBusy.current = false; }
+    } finally {
+      if (pendingCopy.current === copy) pendingCopy.current = null;
+    }
   };
 
   const pasteMeal = async (slot: MealSlot) => {
-    if (!copiedMeal || clipboardBusy.current) return;
-    clipboardBusy.current = true;
+    if (!copiedMeal || pasteBusy.current) return;
+    pasteBusy.current = true;
     setPastingSlot(slot);
     const date = currentDate;
     try {
-      const result = await addToMealPlan(date, slot, { ...copiedMeal.recipe, mealType: slot },
-        { nutritionSnapshot: copiedMeal.nutritionSnapshot });
+      const meal = pendingCopy.current ? await pendingCopy.current : copiedMeal;
+      const result = await addToMealPlan(date, slot, { ...meal.recipe, mealType: slot },
+        { nutritionSnapshot: meal.nutritionSnapshot });
       if (!result.success) throw new Error(result.error || 'Please try again.');
-      if (visibleDate.current === date) await loadEntries(date, true);
+      if (visibleDate.current === date) await loadEntries(date);
     } catch (error) {
       Alert.alert('Could not paste meal', error instanceof Error ? error.message : 'Please try again.');
     } finally {
-      clipboardBusy.current = false;
+      pasteBusy.current = false;
       setPastingSlot(null);
     }
   };
@@ -1286,11 +1239,8 @@ export default function MealPlanScreen() {
     let cancelled = false;
     activeLoadRef.current += 1;
 
-    readTrackerCache(currentDate).then((cachedEntries) => {
-      if (cancelled) return;
-      setEnriched(cachedEntries ?? []);
-      loadEntries(currentDate);
-    });
+    setEnriched([]);
+    void loadEntries(currentDate);
 
     getFitnessProfile().then((profile) => {
       if (cancelled) return;
@@ -1322,6 +1272,7 @@ export default function MealPlanScreen() {
 
     try {
 
+      const owner = await accountId();
       // Determine protein from entry name/description or default
       const proteinId = entry.recipe?.proteinId || 'chicken';
       const proteinName = entry.recipe?.proteinName || 'Chicken';
@@ -1411,7 +1362,12 @@ ${cookTimeInstruction}
       };
 
       // Save recipe locally + Supabase (under correct protein group)
+      await assertAccount(owner);
       await saveAIRecipe(newRecipe);
+
+      if (!entry.nutritionSnapshot || JSON.parse(entry.nutritionSnapshot).source === 'recipe') {
+        await saveMealNutrition(entry.id, JSON.stringify({ ...getCompletionStats(newRecipe), micronutrients: recipeMicronutrients(newRecipe), source: 'recipe' }));
+      }
 
       // Generate images
       const { generateAllRecipeImages, saveRecipeImages } = require('../../services/imageGenerationService');
@@ -1421,11 +1377,9 @@ ${cookTimeInstruction}
         ingredients: newRecipe.ingredients,
         steps: newRecipe.steps,
       });
+      await assertAccount(owner);
       await saveRecipeImages(newRecipe.id, imageResults);
 
-      if (imageResults.dishImage) {
-        uploadRecipeHeroImage(newRecipe.id, imageResults.dishImage).catch(() => {});
-      }
 
       // Classify
       try { await classifyAndEnrichRecipe(newRecipe); } catch {}
@@ -1732,7 +1686,7 @@ ${cookTimeInstruction}
                     };
                     return (
                       <LoggedMealCard key={entry.id}
-                        copied={copiedMeal?.sourceId === entry.id} onCopy={() => void copyMeal(entry)}
+                        onCopy={() => void copyMeal(entry)}
                         consumed={isMealConsumed(entry)}
                         onToggleConsumed={async () => {
                           if (togglingMeals.current.size > 0) return;
@@ -1745,7 +1699,7 @@ ${cookTimeInstruction}
                             const updated = enriched.map(meal => meal.id === entry.id ? { ...meal, consumptionStatus } : meal);
                             setEnriched(updated);
                             setLoading(false);
-                            void writeTrackerCache(currentDate, updated);
+                            scheduleNutritionWidgetRefresh();
                           } catch {
                             Alert.alert('Could not update meal', 'Please try again.');
                           } finally {

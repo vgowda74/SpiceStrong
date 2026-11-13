@@ -1,6 +1,6 @@
+import { accountId, assertAccount, accountPreferences } from './accountData';
 import { AppState, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getMealPlanForDate, isMealConsumed } from './mealPlanService';
 import { getSavedMacroTargets } from './fitnessProfileService';
 import { getRecipeById, getCompletionStats } from '@/src/store/recipes';
@@ -16,10 +16,10 @@ type NativeWidget = {
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<NativeWidget>('NutritionWidget') : null;
 const LIVE_ACTIVITY_ENABLED_KEY = 'spicestrong_live_activity_enabled';
 export async function isNutritionActivityEnabled(): Promise<boolean> {
-  return (await AsyncStorage.getItem(LIVE_ACTIVITY_ENABLED_KEY)) !== 'false';
+  return (await accountPreferences.getItem(LIVE_ACTIVITY_ENABLED_KEY)) !== 'false';
 }
 export async function setNutritionActivityEnabled(enabled: boolean): Promise<void> {
-  await AsyncStorage.setItem(LIVE_ACTIVITY_ENABLED_KEY, String(enabled));
+  await accountPreferences.setItem(LIVE_ACTIVITY_ENABLED_KEY, String(enabled));
   if (enabled) await refreshNutritionWidget();
   else await stopNutritionActivity();
 }
@@ -32,7 +32,7 @@ async function readSnapshot(): Promise<Snapshot> {
   const day = widgetDay();
   const [entries, targets] = await Promise.all([getMealPlanForDate(day), getSavedMacroTargets()]);
   const values = await Promise.all(entries.filter(isMealConsumed).map(async entry => {
-    const saved = await AsyncStorage.getItem(`spicestrong_macro_override_${entry.id}`);
+    const saved = entry.nutritionSnapshot;
     if (saved) {
       try { return JSON.parse(saved) as Macros; } catch { /* Use the recipe if an override is damaged. */ }
     }
@@ -79,11 +79,23 @@ function serialized<T>(action: () => Promise<T>): Promise<T> {
 export async function refreshNutritionWidget(): Promise<void> {
   if (!native) return;
   await serialized(async () => {
+    const owner = await accountId();
     const json = JSON.stringify(await snapshotWithTimeout());
+    await assertAccount(owner);
     await native.publish(json);
     if (AppState.currentState === 'active' && await isNutritionActivityEnabled() && await native.status() === 'inactive') {
       await native.start(json);
     }
+  });
+}
+export async function clearNutritionWidget() {
+  if (!native) return;
+  clearTimeout(refreshTimer);
+  await serialized(async () => {
+    await native.stop();
+    const blank: Snapshot = { day: '', updatedAt: Date.now() / 1000, expiresAt: 0, calories: 0, proteinG: 0,
+      carbsG: 0, fatG: 0, calorieGoal: 0, proteinGoal: 0, carbsGoal: 0, fatGoal: 0 };
+    await native.publish(JSON.stringify(blank));
   });
 }
 export async function nutritionActivityStatus(): Promise<string> {
@@ -92,7 +104,9 @@ export async function nutritionActivityStatus(): Promise<string> {
 export async function startNutritionActivity(): Promise<string> {
   if (!native) return 'unavailable';
   return serialized(async () => {
+    const owner = await accountId();
     const json = JSON.stringify(await snapshotWithTimeout());
+    await assertAccount(owner);
     await native.publish(json);
     return native.start(json);
   });

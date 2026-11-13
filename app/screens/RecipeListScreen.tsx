@@ -23,7 +23,6 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import RecipeCard, { type RecipeDifficulty, type CardNutrition } from '../../components/RecipeCard';
 import { CommunityReviewsModal } from '../../components/CommunityReviewsModal';
@@ -581,24 +580,12 @@ export default function RecipeListScreen() {
                   if (isAdminUser) {
                     await adminDeactivateRecipe(item.id, item.proteinId);
                   } else {
-                    await deleteAIRecipe(item.id, item.proteinId);
+                    if (!await deleteAIRecipe(item.id, item.proteinId)) throw new Error('Could not delete this recipe. Please try again.');
                   }
                   // Hide immediately in this screen. Only regular user deletes should persist
                   // in the local blocklist; admin moderation is governed by backend is_active.
                   deletedIdsRef.current.add(item.id);
                   setRecipes((prev) => prev.filter((r) => r.id !== item.id));
-                  if (!isAdminUser) {
-                    try {
-                      await AsyncStorage.setItem('spicestrong_deleted_recipes',
-                        JSON.stringify(Array.from(deletedIdsRef.current)));
-                    } catch {}
-                  }
-                  // Clear recipe caches
-                  try {
-                    const allKeys = await AsyncStorage.getAllKeys();
-                    const cacheKeys = allKeys.filter(k => k.startsWith('spicestrong_recipe_cache_'));
-                    if (cacheKeys.length > 0) await AsyncStorage.multiRemove(cacheKeys);
-                  } catch {}
                   Alert.alert('Deleted', `"${item.name}" removed.`);
                 } catch (e: any) {
                   Alert.alert('Error', e?.message || 'Could not delete.');
