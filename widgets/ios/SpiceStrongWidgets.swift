@@ -7,32 +7,19 @@ private let trackerURL = URL(string: "spicestrong://screens/MealPlanScreen")!
 private let chili = Color(red: 0.65, green: 0.11, blue: 0.14)
 
 struct WidgetBrand: View {
-  private var brandImage: Image {
-    // Decode the extension's asset explicitly so WidgetKit receives the logo
-    // pixels rather than treating the named image as a tinted symbol.
-    if let image = UIImage(named: "BrandLogo", in: .main, compatibleWith: nil) {
-      return Image(uiImage: image.withRenderingMode(.alwaysOriginal))
-        .renderingMode(.original)
-    }
-    return Image(systemName: "flame.fill").renderingMode(.original)
-  }
-
   @ViewBuilder
   private var logo: some View {
+    let image = Image("BrandLogo", bundle: .main).renderingMode(.original)
     if #available(iOS 18.0, *) {
-      brandImage.resizable().widgetAccentedRenderingMode(.fullColor)
-        .scaledToFit()
+      image.widgetAccentedRenderingMode(.fullColor)
     } else {
-      brandImage.resizable().scaledToFit()
+      image
     }
   }
 
   var body: some View {
     HStack(spacing: 4) {
       logo.frame(width: 23, height: 23)
-        // Match the in-app logo crop: remove the source image's white matte.
-        .scaleEffect(1.4)
-        .clipShape(RoundedRectangle(cornerRadius: 23 * 0.28))
         .widgetAccentable(false)
         .unredacted()
         .accessibilityHidden(true)
