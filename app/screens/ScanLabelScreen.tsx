@@ -28,6 +28,7 @@ import {
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Ionicons } from '@expo/vector-icons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -114,7 +115,11 @@ interface DailyTargetPct {
 
 export default function ScanLabelScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useThemedStyles(baseStyles, [
+    'labelCamWrap', 'labelCamFloatBtn', 'labelCamBadge', 'labelCamBadgeTxt',
+    'labelCamFrame', 'labelCorner', 'labelCamTitle', 'labelCamSub',
+    'labelCamCaptureWrap', 'labelCamCapBtn', 'labelCamCapInner', 'labelCamGalleryBtn', 'labelCamGalleryText',
+  ]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -133,6 +138,8 @@ export default function ScanLabelScreen() {
   const [labelCamOpen, setLabelCamOpen] = useState(false);
   const [labelCamReady, setLabelCamReady] = useState(false);
   const [labelCamCapturing, setLabelCamCapturing] = useState(false);
+  const [labelGalleryOpen, setLabelGalleryOpen] = useState(false);
+  const labelPhotoBusy = useRef(false);
   const initialCameraRequested = useRef(false);
   const [labelData, setLabelData] = useState<LabelData | null>(null);
   const [healthScore, setHealthScore] = useState<HealthScore | null>(null);
@@ -155,44 +162,53 @@ export default function ScanLabelScreen() {
   }, [barcodeOpen, barcodeScanned]);
 
   const pickImage = async (useCamera: boolean) => {
-    // Freemium limit check
-    const limitResult = await checkLimit('scan');
-    if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
-
-    const opts: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.8,
-      base64: false,
-    };
-    if (useCamera) {
-      const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
-      setLabelCamReady(false);
-      setLabelCamOpen(true);
-      return;
-    }
-    let result: ImagePicker.ImagePickerResult;
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return;
-    const returnToCamera = labelCamOpen;
-    setLabelCamOpen(false);
+    if (labelPhotoBusy.current) return;
+    labelPhotoBusy.current = true;
     try {
-      result = await ImagePicker.launchImageLibraryAsync(opts);
+      // Freemium limit check
+      const limitResult = await checkLimit('scan');
+      if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
+
+      const opts: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+        base64: false,
+      };
+      if (useCamera) {
+        const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+        if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
+        setLabelCamReady(false);
+        setLabelCamOpen(true);
+        return;
+      }
+      // Present the system photo picker over the camera modal. Keeping the modal
+      // mounted avoids a dismissal race and a flash of the old landing screen.
+      setLabelGalleryOpen(true);
+      setLabelCamReady(false);
+      const result = await ImagePicker.launchImageLibraryAsync(opts);
+      if (!result.canceled && result.assets?.[0]) {
+        setLabelCamOpen(false);
+        setImageUri(result.assets[0].uri);
+        setLabelData(null);
+        setHealthScore(null);
+        setError(null);
+        setAiSummary('');
+        analyzeLabelImage(result.assets[0].uri);
+      }
     } catch {
-      if (returnToCamera) { setLabelCamReady(false); setLabelCamOpen(true); }
-      Alert.alert('Could not open photos', 'Please try again.');
-      return;
+      Alert.alert('Could not open photos', 'Please try again or take a label photo.');
+    } finally {
+      labelPhotoBusy.current = false;
+      setLabelGalleryOpen(false);
     }
-    if (result.canceled && returnToCamera) { setLabelCamReady(false); setLabelCamOpen(true); }
-    if (!result.canceled && result.assets?.[0]) {
-      setImageUri(result.assets[0].uri);
-      setLabelData(null);
-      setHealthScore(null);
-      setError(null);
-      setAiSummary('');
-      analyzeLabelImage(result.assets[0].uri);
-    }
+  };
+
+  const closeLabelCamera = () => {
+    if (labelPhotoBusy.current) return;
+    setLabelCamReady(false);
+    setLabelCamOpen(false);
+    router.dismissTo('/screens/HomeHubScreen');
   };
 
   useEffect(() => {
@@ -204,7 +220,8 @@ export default function ScanLabelScreen() {
   }, []);
 
   const captureLabel = async () => {
-    if (!labelCamRef.current || !labelCamReady || labelCamCapturing) return;
+    if (!labelCamRef.current || !labelCamReady || labelPhotoBusy.current) return;
+    labelPhotoBusy.current = true;
     setLabelCamCapturing(true);
     try {
       const photo = await labelCamRef.current.takePictureAsync({ quality: 0.75, base64: false, skipProcessing: false });
@@ -220,6 +237,7 @@ export default function ScanLabelScreen() {
     } catch {
       Alert.alert('Capture failed', 'Could not capture the label.');
     } finally {
+      labelPhotoBusy.current = false;
       setLabelCamCapturing(false);
     }
   };
@@ -853,18 +871,23 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
         </Modal>
 
         {/* Label Camera Modal */}
-        <Modal visible={labelCamOpen} animationType="slide" onRequestClose={() => setLabelCamOpen(false)}>
+        <Modal visible={labelCamOpen} animationType="slide" onRequestClose={closeLabelCamera}>
           <View style={styles.labelCamWrap}>
-            <CameraView ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)} />
+            {labelCamOpen && !labelGalleryOpen && <CameraView ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)} />}
             <View style={styles.labelCamOverlay}>
-              <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 12 }]}>
-                <TouchableOpacity style={styles.labelCamFloatBtn} onPress={() => setLabelCamOpen(false)} activeOpacity={0.82}>
-                  <Text style={{ fontSize: 22, color: themeColor('#FFFFFF') }}>✕</Text>
+              <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner and go home" disabled={labelCamCapturing || labelGalleryOpen} style={styles.labelCamFloatBtn} onPress={closeLabelCamera} activeOpacity={0.82}>
+                  <Ionicons name="close" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
                 <View style={styles.labelCamBadge}>
                   <Text style={{ fontSize: 16 }}>🔍</Text>
                   <Text style={styles.labelCamBadgeTxt}>Nutrition Label</Text>
                 </View>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose an existing label photo" disabled={labelCamCapturing || labelGalleryOpen}
+                  onPress={() => { void pickImage(false); }} style={styles.labelCamGalleryBtn}>
+                  <Ionicons name="images-outline" size={21} color="#FFFFFF" />
+                  <Text style={styles.labelCamGalleryText}>Photos</Text>
+                </TouchableOpacity>
               </View>
               <View style={styles.labelCamFrameWrap}>
                 <View style={styles.labelCamFrame}>
@@ -874,25 +897,19 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                   <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 14 }]} />
                 </View>
               </View>
-              <View style={[styles.labelCamCaptureWrap, { paddingBottom: insets.bottom + 24 }]}>
+              <View style={[styles.labelCamCaptureWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
                 <Text style={styles.labelCamTitle}>Keep the full label in view</Text>
-                <Text style={styles.labelCamSub}>Include Nutrition Facts, Ingredients and the “Contains” line. Hold steady in good light and avoid glare.</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 16 }}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Upload an existing label photo"
-                  disabled={labelCamCapturing} onPress={() => { void pickImage(false); }} style={styles.labelCamBadge}>
-                  <Text style={styles.labelCamBadgeTxt}>Upload Photo</Text>
-                </TouchableOpacity>
+                <Text style={styles.labelCamSub}>Include Nutrition Facts, Ingredients and “Contains”. Hold steady and avoid glare.</Text>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Take label photo"
-                  style={[styles.labelCamCapBtn, (!labelCamReady || labelCamCapturing) && styles.labelCamCapBtnDisabled]}
+                  style={[styles.labelCamCapBtn, (!labelCamReady || labelCamCapturing || labelGalleryOpen) && styles.labelCamCapBtnDisabled]}
                   onPress={captureLabel}
-                  disabled={!labelCamReady || labelCamCapturing}
+                  disabled={!labelCamReady || labelCamCapturing || labelGalleryOpen}
                   activeOpacity={0.82}
                 >
                   <View style={styles.labelCamCapInner} />
                 </TouchableOpacity>
-                </View>
               </View>
             </View>
           </View>
@@ -1290,10 +1307,12 @@ const styles = StyleSheet.create({
   labelCamFull: { flex: 1 },
   labelCamOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingHorizontal: 10 },
   labelCamTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelCamFloatBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
+  labelCamFloatBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
+  labelCamGalleryBtn: { minWidth: 48, minHeight: 48, padding: 5, borderRadius: 14, gap: 2, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
+  labelCamGalleryText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
   labelCamBadge: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(13,11,9,0.62)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.14)' },
   labelCamBadgeTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
-  labelCamFrameWrap: { flex: 1, justifyContent: 'center', paddingVertical: 12 },
+  labelCamFrameWrap: { flex: 1, justifyContent: 'center', paddingVertical: 8 },
   labelCamFrame: {
     width: '100%',
     flex: 1,
@@ -1308,8 +1327,9 @@ const styles = StyleSheet.create({
   labelCorner: { position: 'absolute', width: 52, height: 52, borderColor: '#FFFFFF' },
   labelCamTitle: {
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.65)',
     textShadowOffset: { width: 0, height: 1 },
@@ -1317,29 +1337,30 @@ const styles = StyleSheet.create({
   },
   labelCamSub: {
     color: 'rgba(248,241,232,0.80)',
-    fontSize: 12,
-    fontWeight: '800',
-    lineHeight: 17,
-    marginTop: 8,
+    fontSize: 11,
+    fontWeight: '500',
+    lineHeight: 15,
+    marginTop: 4,
     textAlign: 'center',
-    maxWidth: 260,
+    maxWidth: 340,
     textShadowColor: 'rgba(0,0,0,0.65)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
   },
-  labelCamCaptureWrap: { alignItems: 'center', paddingTop: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderRadius: 20 },
+  labelCamCaptureWrap: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.38)', borderRadius: 16 },
   labelCamCapBtn: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
+    width: 64,
+    height: 64,
+    marginTop: 8,
+    borderRadius: 32,
     backgroundColor: 'rgba(248,241,232,0.92)',
-    borderWidth: 7,
+    borderWidth: 5,
     borderColor: 'rgba(13,11,9,0.48)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   labelCamCapBtnDisabled: { opacity: 0.55 },
-  labelCamCapInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' },
+  labelCamCapInner: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF' },
 });
 
 // Share the original palette with themed component styles.
