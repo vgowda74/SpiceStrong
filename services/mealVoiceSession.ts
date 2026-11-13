@@ -3,6 +3,8 @@ import type { MediaStream, RTCPeerConnection } from 'react-native-webrtc';
 
 export type VoicePhase = 'connecting' | 'listening' | 'thinking' | 'question' | 'answer';
 
+const REPLY_PLAYBACK_GAIN = 1.2;
+
 /** One utterance, plus at most one spoken clarification. Closing releases the microphone. */
 export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, question?: string) => void): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -54,6 +56,9 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
       stream = media;
       mic(false);
       peer = new rtc.RTCPeerConnection({});
+      peer.addEventListener('track', ({ track }) => {
+        if (!finished && track?.kind === 'audio') track._setVolume(REPLY_PLAYBACK_GAIN);
+      });
       media.getAudioTracks().forEach(track => peer!.addTrack(track, media));
       channel = peer.createDataChannel('oai-events');
       channel.addEventListener('open', () => { if (!finished) { mic(true); onPhase('listening'); } });
@@ -74,6 +79,8 @@ export function takeMealNote(signal: AbortSignal, onPhase: (phase: VoicePhase, q
             channel!.send(JSON.stringify({ type: 'response.create', response: {
               tool_choice: mustFinish ? { type: 'function', name: 'finish_note' } : 'auto',
             } }));
+          } else if (msg.type === 'output_audio_buffer.started') {
+            onPhase('question');
           } else if (msg.type === 'response.output_audio_transcript.done') {
             question = String(msg.transcript || '');
             onPhase('question', question);

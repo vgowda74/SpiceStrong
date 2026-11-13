@@ -1,1 +1,7 @@
-{"platforms":["apple"],"apple":{"modules":["NutritionWidgetModule","HealthCaloriesModule"]}}
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["NutritionWidgetModule", "HealthCaloriesModule"],
+    "appDelegateSubscribers": ["MealVoiceAudioSubscriber"]
+  }
+}
