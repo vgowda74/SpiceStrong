@@ -8,11 +8,14 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
  *   Step 4: Navigate to FridgeRecipeResultsScreen
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Dimensions,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -85,6 +88,27 @@ export default function ScanFridgeScreen() {
   }[scanMode];
 
   const [step, setStep] = useState<Step>('capture');
+  const [receiptCameraOpen, setReceiptCameraOpen] = useState(scanMode === 'receipt');
+  const [receiptCameraReady, setReceiptCameraReady] = useState(false);
+  const [capturingReceipt, setCapturingReceipt] = useState(false);
+  const [receiptGalleryOpen, setReceiptGalleryOpen] = useState(false);
+  const [receiptCameraError, setReceiptCameraError] = useState<string | null>(null);
+  const photoOperationRef = useRef(false);
+  const receiptCamera = useRef<CameraView>(null);
+  const [receiptPermission, requestReceiptPermission, getReceiptPermission] = useCameraPermissions();
+  const askedReceiptPermission = useRef(false);
+  useEffect(() => {
+    if (scanMode !== 'receipt' || askedReceiptPermission.current) return;
+    askedReceiptPermission.current = true;
+    void requestReceiptPermission().catch(() => setReceiptCameraError('Could not request camera access. You can still upload a receipt photo.'));
+  }, [scanMode, requestReceiptPermission]);
+  useEffect(() => {
+    if (scanMode !== 'receipt') return;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void getReceiptPermission().catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [scanMode, getReceiptPermission]);
   const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [ingredients, setIngredients] = useState<ScannedIngredient[]>([]);
   const [pantryChecked, setPantryChecked] = useState<Set<string>>(
@@ -99,29 +123,62 @@ export default function ScanFridgeScreen() {
 
   // ── Photo capture ──
   const takePhoto = async (useCamera: boolean) => {
+    if (photoOperationRef.current) return;
     if (photos.length >= MAX_PHOTOS) {
       Alert.alert('Max Photos', `You can take up to ${MAX_PHOTOS} photos.`);
       return;
     }
     const opts: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
-      quality: 0.5,
+      quality: scanMode === 'receipt' ? 0.8 : 0.5,
       base64: true,
       allowsEditing: false,
     };
-    let result: ImagePicker.ImagePickerResult;
-    if (useCamera) {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Camera access required.'); return; }
-      result = await ImagePicker.launchCameraAsync(opts);
-    } else {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Gallery access required.'); return; }
-      result = await ImagePicker.launchImageLibraryAsync(opts);
+    photoOperationRef.current = true;
+    try {
+      let result: ImagePicker.ImagePickerResult;
+      if (useCamera) {
+        if (scanMode === 'receipt') {
+          setReceiptCameraReady(false);
+          setReceiptCameraError(null);
+          setReceiptCameraOpen(true);
+          if (!receiptPermission?.granted && receiptPermission?.canAskAgain !== false) await requestReceiptPermission();
+          return;
+        }
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) { Alert.alert('Permission needed', 'Camera access required.'); return; }
+        result = await ImagePicker.launchCameraAsync(opts);
+      } else {
+        if (scanMode === 'receipt') { setReceiptGalleryOpen(true); setReceiptCameraReady(false); }
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) { Alert.alert('Permission needed', 'Gallery access required.'); return; }
+        result = await ImagePicker.launchImageLibraryAsync(opts);
+      }
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const asset = result.assets[0];
+        setPhotos((prev) => [...prev, { uri: asset.uri, base64: asset.base64 ?? '' }]);
+        setReceiptCameraOpen(false);
+      }
+    } catch {
+      Alert.alert('Could not open photos', 'Please try again or use another capture option.');
+    } finally {
+      photoOperationRef.current = false;
+      setReceiptGalleryOpen(false);
     }
-    if (!result.canceled && result.assets?.[0]?.uri) {
-      setPhotos((prev) => [...prev, { uri: result.assets[0].uri, base64: result.assets[0].base64 ?? '' }]);
-    }
+  };
+
+  const captureReceipt = async () => {
+    if (photoOperationRef.current || !receiptCameraReady || !receiptCamera.current) return;
+    photoOperationRef.current = true;
+    setCapturingReceipt(true);
+    try {
+      const photo = await receiptCamera.current.takePictureAsync({ quality: 0.8, base64: true });
+      if (photo?.uri) {
+        setPhotos(previous => [...previous, { uri: photo.uri, base64: photo.base64 ?? '' }]);
+        setReceiptCameraOpen(false);
+      }
+    } catch { Alert.alert('Could not capture receipt', 'Please try again.'); }
+    finally { photoOperationRef.current = false; setCapturingReceipt(false); }
   };
 
   const removePhoto = (idx: number) => {
@@ -307,6 +364,30 @@ export default function ScanFridgeScreen() {
     return acc;
   }, {});
 
+  if (scanMode === 'receipt' && receiptCameraOpen) return <View style={{ flex: 1, backgroundColor: '#071521' }}>
+    {receiptPermission?.granted && !receiptGalleryOpen && !receiptCameraError && <CameraView ref={receiptCamera} facing="back" style={StyleSheet.absoluteFillObject} onCameraReady={() => setReceiptCameraReady(true)}
+      onMountError={() => { setReceiptCameraReady(false); setReceiptCameraError('The camera could not start. Try again or upload a receipt photo.'); }} />}
+    <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 16 }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close receipt scanner" disabled={capturingReceipt || receiptGalleryOpen} onPress={() => { if (photos.length) setReceiptCameraOpen(false); else router.back(); }} style={{ alignSelf: 'flex-start', padding: 12, backgroundColor: '#071521BB', borderRadius: 24 }}><Text style={{ color: '#FFFFFF', fontSize: 22 }}>✕</Text></TouchableOpacity>
+      <View pointerEvents="none" style={{ flex: 1, marginVertical: 16, borderWidth: 2, borderColor: '#55E2C0', borderRadius: 20 }} />
+      <View style={{ backgroundColor: '#071521E8', padding: 16, borderRadius: 20, alignItems: 'center', gap: 12 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>Cover the entire receipt</Text>
+        <Text style={{ color: '#D3E8EC', textAlign: 'center' }}>Keep all edges and item names visible. Hold steady in good light without glare.</Text>
+        {receiptCameraError && <Text accessibilityLiveRegion="polite" style={{ color: '#FFD6C5', textAlign: 'center' }}>{receiptCameraError}</Text>}
+        {!receiptPermission?.granted && <TouchableOpacity accessibilityRole="button" onPress={() => {
+          if (receiptPermission?.canAskAgain === false) void Linking.openSettings().catch(() => Alert.alert('Open Settings', 'Allow camera access for SpiceStrong in your device settings.'));
+          else void requestReceiptPermission().catch(() => setReceiptCameraError('Could not request camera access. You can still upload a receipt photo.'));
+        }}><Text style={{ color: '#55E2C0', padding: 10 }}>{receiptPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow camera access'}</Text></TouchableOpacity>}
+        {receiptCameraError && receiptPermission?.granted && <TouchableOpacity accessibilityRole="button" onPress={() => { setReceiptCameraReady(false); setReceiptCameraError(null); }}><Text style={{ color: '#55E2C0', padding: 10 }}>Try Camera Again</Text></TouchableOpacity>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 26 }}>
+          <TouchableOpacity accessibilityRole="button" disabled={capturingReceipt || receiptGalleryOpen} onPress={() => { void takePhoto(false); }} style={{ padding: 12 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>🖼 Upload Photo</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take receipt photo" accessibilityState={{ disabled: !receiptCameraReady || capturingReceipt || receiptGalleryOpen, busy: capturingReceipt }} disabled={!receiptCameraReady || capturingReceipt || receiptGalleryOpen} onPress={() => { void captureReceipt(); }}
+            style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 5, borderColor: '#FFFFFF', backgroundColor: '#14B89A', opacity: receiptCameraReady ? 1 : 0.4 }} />
+        </View>
+      </View>
+    </View>
+  </View>;
+
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
@@ -350,7 +431,7 @@ export default function ScanFridgeScreen() {
 
           {photos.length > 0 && (
             <TouchableOpacity style={styles.scanBtn} onPress={startScan} activeOpacity={0.8}>
-              <Text style={styles.scanBtnText}>Identify Ingredients ({photos.length} photo{photos.length > 1 ? 's' : ''})</Text>
+              <Text style={styles.scanBtnText}>{scanMode === 'receipt' ? 'Read Receipt' : scanMode === 'list' ? 'Read Shopping List' : 'Identify Ingredients'} ({photos.length} photo{photos.length > 1 ? 's' : ''})</Text>
             </TouchableOpacity>
           )}
         </ScrollView>

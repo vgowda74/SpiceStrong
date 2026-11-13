@@ -1,5 +1,7 @@
 import { HomeButton } from '@/components/HomeButton';
-import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { InventoryActionButton } from '@/components/InventoryActionButton';
+import { inventoryCategoryAccent } from '@/src/theme/inventory';
+import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MyPantryScreen.tsx — SpiceStrong
  * Premium pantry inventory management.
@@ -73,7 +75,6 @@ const CATEGORY_CONFIG: Record<DisplayCategory, { label: string; color: string }>
 };
 
 export default function MyPantryScreen() {
-  const { theme } = useAppTheme();
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -270,19 +271,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         <HomeButton />
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scroll, { paddingBottom: isSelecting ? 24 : insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nutrition IQ" accessibilityState={{ disabled: items.length === 0 }} disabled={items.length === 0}
-        style={[styles.nutritionIQBtn, { marginHorizontal: 0, marginTop: 0, marginBottom: 12, opacity: items.length ? 1 : 0.5 }]} onPress={handleNutritionIQ} activeOpacity={0.8}>
-        <Text style={styles.nutritionIQTitle}>Nutrition IQ</Text>
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Scan a receipt with the camera or photo library and add items to pantry"
-        onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })}
-        activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 14, marginBottom: 12, borderRadius: 16, borderWidth: 1, borderColor: theme === 'performance' ? '#C9DBF6' : '#604B3C', backgroundColor: theme === 'performance' ? '#EDF4FF' : '#2B2018' }}>
-        <Ionicons name="receipt-outline" size={26} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: theme === 'performance' ? '#172334' : '#F8F1E8', fontSize: 17, fontWeight: '800' }}>Scan receipt</Text>
-          <Text style={{ color: theme === 'performance' ? '#536174' : '#D8C8B8', fontSize: 12 }}>Take a photo or choose an image · Add items to pantry</Text>
-        </View>
-      </TouchableOpacity>
+      <InventoryActionButton kind="nutrition" disabled={items.length === 0} onPress={handleNutritionIQ} />
+      <InventoryActionButton kind="receipt"
+        onPress={() => router.push({ pathname: '/screens/ScanFridgeScreen', params: { mode: 'receipt' } })} />
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
         <Text style={styles.addTitle}>Add your pantry item</Text>
@@ -331,7 +322,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
           };
           return (
             <View key={cat} style={styles.catSection}>
-              <TouchableOpacity style={styles.catHeader} onPress={toggleAll} activeOpacity={0.7}
+              <TouchableOpacity style={[styles.catHeader, { borderLeftWidth: 4, borderLeftColor: inventoryCategoryAccent(cat) }]} onPress={toggleAll} activeOpacity={0.7}
                 accessibilityRole="checkbox" accessibilityLabel={'Select all ' + config.label}
                 accessibilityState={{ checked: allSelected ? true : catItems.some(item => selectedItems.has(item.name)) ? 'mixed' : false }}>
                 <View style={[styles.selectBox, allSelected && styles.selectBoxOn]}>
@@ -638,22 +629,6 @@ const styles = StyleSheet.create({
   },
   addCatEmoji: { fontSize: 12 },
   addCatText: { fontSize: 10, fontWeight: '700', color: Premium.color.creamMuted },
-
-  // Nutrition IQ button
-  nutritionIQBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    backgroundColor: ACCENT_BG,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: ACCENT_BORDER,
-    gap: 12,
-  },
-  nutritionIQTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: ACCENT, textAlign: 'center' },
 
   // Modals
   modalOverlay: {

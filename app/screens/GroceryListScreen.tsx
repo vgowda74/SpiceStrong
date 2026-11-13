@@ -1,4 +1,6 @@
 import { HomeButton } from '@/components/HomeButton';
+import { InventoryActionButton } from '@/components/InventoryActionButton';
+import { inventoryCategoryAccent } from '@/src/theme/inventory';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * GroceryListScreen.tsx — SpiceStrong
@@ -236,10 +238,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         <HomeButton />
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nutrition IQ" accessibilityState={{ disabled: items.length === 0 }} disabled={items.length === 0}
-        style={[styles.smartSummaryBtn, { marginHorizontal: 0, marginTop: 0, marginBottom: 12, opacity: items.length ? 1 : 0.5 }]} onPress={handleSmartSummary} activeOpacity={0.8}>
-        <Text style={styles.smartSummaryTitle}>Nutrition IQ</Text>
-      </TouchableOpacity>
+      <InventoryActionButton kind="nutrition" disabled={items.length === 0} onPress={handleSmartSummary} />
       {/* Quick add — at top */}
       <View style={styles.addTopBar}>
         <Text style={styles.addTitle}>Add your shopping item</Text>
@@ -279,7 +278,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
         {/* Unchecked items */}
         {Object.entries(shoppingGroups).sort(([a], [b]) => a.localeCompare(b)).map(([category, categoryItems]) => (
           <View key={category} style={styles.section}>
-            <TouchableOpacity style={styles.doneHeader} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={'Mark all ' + category + ' bought'}
+            <TouchableOpacity style={[styles.doneHeader, { borderLeftWidth: 4, borderLeftColor: inventoryCategoryAccent(category) }]} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={'Mark all ' + category + ' bought'}
               onPress={async () => { await setGrocerySelection(categoryItems.map(item => item.name), true); await loadItems(); }}>
               <View style={styles.checkbox} />
               <Text style={styles.sectionLabel}>{category}</Text>
@@ -590,22 +589,6 @@ const styles = StyleSheet.create({
   addQtyInput: { width: 70, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: 16, textAlign: 'center' },
   addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   addBtnText: { color: Premium.color.cream, fontSize: 22, fontWeight: '700' },
-
-  // Smart Summary button
-  smartSummaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    backgroundColor: ACCENT_BG,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: ACCENT_BORDER,
-    gap: 12,
-  },
-  smartSummaryTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: ACCENT, textAlign: 'center' },
 
   // Modals
   modalOverlay: {
