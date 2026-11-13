@@ -12,6 +12,7 @@ import { checkLimit, recordUsage } from '@/services/subscriptionService';
 import { saveAIRecipe } from '@/services/recipeService';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
+import { RecipeImportTutorial, type ImportTutorialKind } from '@/components/RecipeImportTutorial';
 
 const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 'SpiceStrong Rejected', unverified: 'SpiceStrong Not Verified' };
 
@@ -24,6 +25,7 @@ export default function SocialRecipeImportScreen() {
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState('');
   const [draft, setDraft] = useState<SocialRecipeDraft | null>(null);
+  const [tutorial, setTutorial] = useState<ImportTutorialKind | null>(null);
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
@@ -98,31 +100,39 @@ export default function SocialRecipeImportScreen() {
   </>;
   const stats = draft ? getCompletionStats(draft.recipe) : null;
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
-    <RecipeCreationHeader title="Social Recipe Import" />
+    <RecipeCreationHeader title="Social Media Imports" />
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!draft ? <>
-          <Text style={[styles.heading, { color: color.text }]}>Found something worth cooking?</Text>
-          <Text style={[styles.body, { color: color.secondary }]}>Paste a public Facebook, YouTube, TikTok, Instagram, or recipe website link. The link must provide accessible ingredients, directions, and serving information.</Text>
-          <View style={styles.platforms}>
-            <Ionicons name="logo-facebook" size={24} color="#1877F2" accessibilityLabel="Facebook" />
-            <Ionicons name="logo-youtube" size={24} color="#FF0000" accessibilityLabel="YouTube" />
-            <View style={styles.tiktokLogo} accessible accessibilityLabel="TikTok">
-              <Ionicons name="logo-tiktok" size={24} color="#25F4EE" style={styles.tiktokCyan} />
-              <Ionicons name="logo-tiktok" size={24} color="#FE2C55" style={styles.tiktokPink} />
-              <Ionicons name="logo-tiktok" size={24} color={color.text} />
-            </View>
-            <Ionicons name="logo-instagram" size={24} color="#C13584" accessibilityLabel="Instagram" />
-            <Ionicons name="globe-outline" size={24} color={color.primary} accessibilityLabel="Recipe websites" />
+          <Text accessibilityRole="header" style={[styles.importTitle, { color: color.text }]}>Import from Social Media</Text>
+          <View style={[styles.platforms, { backgroundColor: color.background === '#FFFFFF' ? '#FCEADD' : '#352116' }]}>
+            {([
+              { label: 'Instagram', icon: 'logo-instagram', tint: '#D83F70' },
+              { label: 'TikTok', icon: 'logo-tiktok', tint: '#151515' },
+              { label: 'YouTube', icon: 'logo-youtube', tint: '#F00016' },
+              { label: 'Facebook', icon: 'logo-facebook', tint: '#1877F2' },
+            ] as const).map(item => <View key={item.label} accessible accessibilityLabel={item.label} style={[styles.platformTile, { backgroundColor: color.card, borderColor: color.border }]}>
+              <View style={[styles.platformIcon, { backgroundColor: item.tint }]}><Ionicons name={item.icon} size={27} color="#FFFFFF" /></View>
+              <Text style={[styles.platformName, { color: color.text }]}>{item.label}</Text>
+            </View>)}
           </View>
-          <Text style={[styles.label, { color: color.text }]}>Recipe link</Text>
-          <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="https://…" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
-          <Text style={[styles.small, { color: color.secondary }]}>Uses one AI recipe credit after a successful import. The original recipe is preserved; nothing is saved until you choose Save.</Text>
+          <View style={styles.tutorials}>
+            {([{ kind: 'copy', label: 'Watch how to copy a link' }, { kind: 'share', label: 'Watch how to share to SpiceStrong' }] as const).map(item =>
+              <TouchableOpacity key={item.kind} accessibilityRole="button" accessibilityLabel={`${item.label}. Opens video tutorial.`} onPress={() => setTutorial(item.kind)}
+                style={[styles.tutorialButton, { backgroundColor: color.card, borderColor: color.border }]} activeOpacity={0.8}>
+                <Ionicons name="play-circle" size={29} color={color.primary} />
+                <Text style={[styles.tutorialLabel, { color: color.text }]}>{item.label}</Text>
+                <Ionicons name="chevron-forward" size={20} color={color.primary} />
+              </TouchableOpacity>)}
+          </View>
+          <Text style={[styles.linkLabel, { color: color.primary }]}>RECIPE LINK</Text>
+          <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a social post or recipe website link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
           {busy ? <View style={[styles.progress, { borderColor: color.border, backgroundColor: color.card }]}>
             <ProcessingRing color={color.primary} trackColor={color.border} size={104} expectedMs={45000} sublabel="Estimated progress · video analysis may take a few minutes" />
             <Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text, textAlign: 'center' }]}>{progress || 'Preparing import…'}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={() => request.current?.abort()} style={styles.secondaryButton}><Text style={{ color: color.danger }}>Cancel import</Text></TouchableOpacity>
-          </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
+          </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Ionicons name="sparkles" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
+          <Text style={[styles.small, { color: color.secondary }]}>Use a public post or recipe website with accessible ingredients, directions, and servings. One AI recipe credit is used after a successful import. Review before saving.</Text>
         </> : <>
           <View style={[styles.previewCard, { backgroundColor: color.card, borderColor: color.border }]}>
             {draft.recipe.sourceImageUrl
@@ -141,6 +151,7 @@ export default function SocialRecipeImportScreen() {
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
+    {tutorial && <RecipeImportTutorial kind={tutorial} onClose={() => setTutorial(null)} />}
 
   </SafeAreaView>;
 }
@@ -148,11 +159,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { padding: 20, gap: 14, paddingBottom: 40 },
   heading: { fontSize: 23, fontWeight: '700', lineHeight: 30 }, body: { fontSize: 14, lineHeight: 22 },
   small: { fontSize: 12, lineHeight: 19 }, label: { fontSize: 15, fontWeight: '700', marginTop: 6 },
-  platforms: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingVertical: 8 },
-  tiktokLogo: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  tiktokCyan: { position: 'absolute', left: 0, top: 0 },
-  tiktokPink: { position: 'absolute', left: 4, top: 4 },
-  input: { borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 15, minHeight: 50 },
+  importTitle: { fontSize: 30, lineHeight: 39, marginBottom: 6, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  platforms: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, padding: 16, borderRadius: 22, marginBottom: 12 },
+  platformTile: { width: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 8, paddingVertical: 13, borderRadius: 13, borderWidth: 1 },
+  platformIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  platformName: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
+  tutorials: { gap: 16, marginBottom: 12 },
+  tutorialButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 40, paddingHorizontal: 14, paddingVertical: 16, minHeight: 64, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 },
+  tutorialLabel: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  linkLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
+  input: { borderWidth: 1, borderRadius: 22, padding: 20, fontSize: 16, minHeight: 82 },
+  importButton: { flexDirection: 'row', gap: 10, marginTop: 16, minHeight: 62, borderRadius: 22 },
   button: { minHeight: 50, padding: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   secondaryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10 },
