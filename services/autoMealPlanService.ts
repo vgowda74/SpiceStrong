@@ -32,6 +32,7 @@ export interface AutoPlanPreferences {
   startDate: string;           // YYYY-MM-DD
   samePlanEveryDay: boolean;   // replicate day 1 across all 7 days
   pantryOnly: boolean;         // only use recipes matching pantry items
+  mealPrepOnly?: boolean;      // only use recipes with structured meal-prep metadata
   servingCount: number;        // exact number of servings (1-6)
   cuisineStyle?: string | null;
   cookTimeOption?: 'under15' | '15to30' | '30to60' | '60plus' | null;
@@ -306,10 +307,67 @@ export async function generateAutoMealPlan(
     const dietPreference = await getDietPreference();
 
     // Apply dietary filter
-    const eligible = applyDietaryFilter(allRecipes, dietary);
+    const eligible = applyDietaryFilter(allRecipes, dietary)
+      .filter(recipe => !prefs.mealPrepOnly || !!recipe.mealPrep);
     console.log(`[SpiceStrong] Auto plan: ${eligible.length} eligible recipes`);
 
     const slotTargets = getSlotTargets(prefs);
+
+    const findBestMatch = (
+      { slot, targetCal, targetProtein, targetCarbs, targetFat }: ReturnType<typeof getSlotTargets>[number],
+      usedIds: Set<string>,
+    ) => {
+      const slotPool = eligible
+        .filter((r) => {
+          if (prefs.mealPrepOnly && r.mealType && r.mealType !== slot) return false;
+          if (slot === 'breakfast' && r.mealType && r.mealType !== 'breakfast') return false;
+          if (slot === 'snack_dessert' && r.mealType && r.mealType !== 'snack_dessert') return false;
+          return true;
+        })
+        .filter((r) => !usedIds.has(r.id));
+
+      const cuisinePool = prefs.cuisineStyle
+        ? slotPool.filter((r) => recipeMatchesCuisine(r, prefs.cuisineStyle))
+        : slotPool;
+      const cookTimePool = prefs.cookTimeOption
+        ? cuisinePool.filter((r) => recipeMatchesCookTime(r, prefs.cookTimeOption))
+        : cuisinePool;
+      const candidatePool = cookTimePool.length > 0 ? cookTimePool : cuisinePool;
+
+      const slotRecipes = candidatePool
+        .map((r) => ({
+          recipe: r,
+          score: scoreRecipeForSlot(
+            r,
+            targetCal,
+            targetProtein,
+            targetCarbs,
+            targetFat,
+            pantryNames,
+            prefs.pantryOnly,
+            prefs.cuisineStyle,
+            prefs.cookTimeOption,
+          ),
+        }))
+        .filter((r) => r.score > 0) // Remove zero-scored (pantryOnly rejects)
+        .sort((a, b) => b.score - a.score);
+
+      return slotRecipes[0];
+    };
+
+    // Validate every selected meal before replacing any existing entries.
+    // Batch recipes may be reused for lunch and dinner when choices are limited.
+    if (prefs.mealPrepOnly) {
+      const missingSlots = slotTargets.filter(target => {
+        const match = findBestMatch(target, new Set());
+        return !match || match.score <= 0.4;
+      });
+      if (missingSlots.length > 0) {
+        const labels = [...new Set(missingSlots.map(({ slot }) => slot === 'breakfast' ? 'breakfast' : slot === 'snack_dessert' ? 'snack / dessert' : 'lunch / dinner'))];
+        result.errors.push(`No matching meal-prep recipes were found for ${labels.join(', ')} with your selected preferences. Choose different meal slots or add more meal-prep recipes. Your existing plan has not been changed.`);
+        return result;
+      }
+    }
 
     // Day 1 picks — reused for all 7 days when samePlanEveryDay is true
     let day1Picks: { slot: MealSlot; recipeId: string; recipeName: string; proteinName: string; proteinEmoji: string; mealType?: string; isPlaceholder: boolean }[] = [];
@@ -356,42 +414,10 @@ export async function generateAutoMealPlan(
       const usedThisWeek = new Set<string>();
 
       for (const { slot, targetCal, targetProtein, targetCarbs, targetFat } of slotTargets) {
-        // Score all eligible recipes for this slot
-        const slotPool = eligible
-          .filter((r) => {
-            if (slot === 'breakfast' && r.mealType && r.mealType !== 'breakfast') return false;
-            if (slot === 'snack_dessert' && r.mealType && r.mealType !== 'snack_dessert') return false;
-            return true;
-          })
-          .filter((r) => !usedThisWeek.has(r.id));
-
-        const cuisinePool = prefs.cuisineStyle
-          ? slotPool.filter((r) => recipeMatchesCuisine(r, prefs.cuisineStyle))
-          : slotPool;
-        const cookTimePool = prefs.cookTimeOption
-          ? cuisinePool.filter((r) => recipeMatchesCookTime(r, prefs.cookTimeOption))
-          : cuisinePool;
-        const candidatePool = cookTimePool.length > 0 ? cookTimePool : cuisinePool;
-
-        const slotRecipes = candidatePool
-          .map((r) => ({
-            recipe: r,
-            score: scoreRecipeForSlot(
-              r,
-              targetCal,
-              targetProtein,
-              targetCarbs,
-              targetFat,
-              pantryNames,
-              prefs.pantryOnly,
-              prefs.cuisineStyle,
-              prefs.cookTimeOption,
-            ),
-          }))
-          .filter((r) => r.score > 0) // Remove zero-scored (pantryOnly rejects)
-          .sort((a, b) => b.score - a.score);
-
-        const bestMatch = slotRecipes[0];
+        let bestMatch = findBestMatch({ slot, targetCal, targetProtein, targetCarbs, targetFat }, usedThisWeek);
+        if (prefs.mealPrepOnly && (!bestMatch || bestMatch.score <= 0.4)) {
+          bestMatch = findBestMatch({ slot, targetCal, targetProtein, targetCarbs, targetFat }, new Set());
+        }
 
         if (bestMatch && bestMatch.score > 0.4) {
           const r = bestMatch.recipe;
@@ -411,6 +437,8 @@ export async function generateAutoMealPlan(
             if (dayOffset === 0) day1Picks.push({ slot, recipeId: r.id, recipeName: r.name, proteinName: r.proteinName, proteinEmoji: r.proteinEmoji, mealType: r.mealType, isPlaceholder: false });
           }
         } else {
+          // Never substitute an ordinary AI placeholder in strict meal-prep mode.
+          if (prefs.mealPrepOnly) continue;
           // Create placeholder — hero image only, full recipe generated on tap
           const placeholder = createPlaceholderRecipe(slot, targetCal, targetProtein, targetCarbs, targetFat, dietPreference, prefs);
 

@@ -106,6 +106,7 @@ export default function AutoMealPlanScreen() {
   const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set([0, 1, 2])); // breakfast, lunch, dinner default
   const [samePlanEveryDay, setSamePlanEveryDay] = useState(true);
   const [pantryOnly, setPantryOnly] = useState(false);
+  const [mealPrepOnly, setMealPrepOnly] = useState(false);
   const [cuisineStyle, setCuisineStyle] = useState('Any');
   const [cookTimeOption, setCookTimeOption] = useState<AutoPlanPreferences['cookTimeOption'] | 'any'>('any');
 
@@ -149,7 +150,7 @@ export default function AutoMealPlanScreen() {
     setGenProgress('Getting ready...');
     trackEvent('auto_meal_plan_generated', {
       screen: 'AutoMealPlanScreen',
-      metadata: { slots: slots.length, servingCount, pantryOnly, cuisineStyle, cookTimeOption },
+      metadata: { slots: slots.length, servingCount, pantryOnly, mealPrepOnly, cuisineStyle, cookTimeOption },
     });
 
 
@@ -165,12 +166,19 @@ export default function AutoMealPlanScreen() {
       startDate,
       samePlanEveryDay,
       pantryOnly,
+      mealPrepOnly,
       servingCount,
       cuisineStyle: cuisineStyle === 'Any' ? null : cuisineStyle,
       cookTimeOption: cookTimeOption === 'any' ? null : cookTimeOption,
     };
 
     const result = await generateAutoMealPlan(prefs, setGenProgress);
+
+    if (mealPrepOnly && result.totalFilled === 0) {
+      Alert.alert('No meal prep plan created', result.errors[0] || 'No matching meal-prep recipes were found. Try different meal slots or preferences.');
+      setStep('slots');
+      return;
+    }
 
     if (result.errors.length > 0) {
       Alert.alert('Plan Generated with Issues', result.errors[0]);
@@ -373,6 +381,23 @@ export default function AutoMealPlanScreen() {
                 </View>
                 <View style={[styles.optionToggle, samePlanEveryDay && styles.optionToggleOn]}>
                   <View style={[styles.optionToggleDot, samePlanEveryDay && styles.optionToggleDotOn]} />
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="switch"
+                accessibilityLabel="Meal prep recipes only"
+                accessibilityState={{ checked: mealPrepOnly }}
+                style={[styles.optionRow, mealPrepOnly && styles.optionRowActive]}
+                onPress={() => setMealPrepOnly(value => !value)}
+                activeOpacity={0.75}
+              >
+                <View style={styles.optionTextBlock}>
+                  <Text style={styles.optionLabel}>Meal prep recipes only</Text>
+                  <Text style={styles.optionDesc}>Only use batch-cook recipes designed for meal prep</Text>
+                </View>
+                <View style={[styles.optionToggle, mealPrepOnly && styles.optionToggleOn]}>
+                  <View style={[styles.optionToggleDot, mealPrepOnly && styles.optionToggleDotOn]} />
                 </View>
               </TouchableOpacity>
 
