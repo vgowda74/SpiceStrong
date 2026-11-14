@@ -29,7 +29,8 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import ViewShot from 'react-native-view-shot';
-import { getRecipeById, getCompletionStats, SavedRecipe, BUILTIN_INGREDIENT_GROUPS, type CookingStep } from '../../src/store/recipes';
+import { getCompletionStats, SavedRecipe, BUILTIN_INGREDIENT_GROUPS, type CookingStep } from '../../src/store/recipes';
+import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { showTimerVolumeWarningOnce } from '../../src/utils/timerWarning';
 import { getRatings, setRating, getFavourites, setFavourites } from '../../src/store/ratingsFavourites';
 import { submitReview, submitRating as submitCommunityRating } from '../../services/ratingsService';
@@ -223,7 +224,7 @@ export default function CookingModeScreen() {
   const aiStepImages = aiImages?.stepImages ?? {};
   // Supabase step images (keyed by step index -> local cached URI)
   const [supabaseStepImages, setSupabaseStepImages] = useState<Record<string, string>>({});
-  const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const { recipe, loading: recipeLoading, error: recipeLoadError, retry: retryRecipe, setRecipe } = useRecipeLoad(recipeId);
   const selectedServings = recipe?.mealPrep ? 5 : servingsFromParams(servingsParam, tierParam);
   const [currentStep, setCurrentStep] = useState(0);
   const [ingredientsModalVisible, setIngredientsModalVisible] = useState(false);
@@ -253,6 +254,7 @@ export default function CookingModeScreen() {
   const timerEndTimeRef = useRef<number | null>(null);
   const notificationIdRef = useRef<string | null>(null);
   const shareCardRef = useRef<ViewShot>(null);
+  const startedRecipeRef = useRef<string | null>(null);
 
   // Resolve images for the shareable recipe card
   const shareCardImages = useMemo(() => {
@@ -313,30 +315,30 @@ export default function CookingModeScreen() {
   // Poll for background-generated images every 30s until they arrive
   useEffect(() => {
     if (!recipeId || aiImages) return;
+    let active = true;
+    let inFlight = false;
     const poll = setInterval(() => {
-      loadRecipeImages(recipeId).then((result) => {
-        if (result) setAiImages(result);
-      });
+      if (inFlight) return;
+      inFlight = true;
+      void loadRecipeImages(recipeId).then((result) => {
+        if (active && result) setAiImages(result);
+      }).catch(() => {}).finally(() => { inFlight = false; });
     }, 30000);
-    return () => clearInterval(poll);
-  }, [recipeId, aiImages]);
+    return () => { active = false; clearInterval(poll); };
+  }, [recipeId, aiImages, auth.session?.user.id]);
 
   useEffect(() => {
+    let active = true;
+    setAiImages(null);
+    setSupabaseStepImages({});
     if (!recipeId) return;
-    getRecipeById(recipeId).then((r) => {
-      setRecipe(r);
-      if (r) {
-        trackEvent('cooking_started', {
-          screen: 'CookingModeScreen',
-          recipeId,
-          metadata: { recipeName: r.name, quantityTier: tierParam ?? '2-3 servings' },
-        });
-      }
-    });
-    loadRecipeImages(recipeId).then(setAiImages);
+    // Image reads run independently; the cached recipe can show instructions now.
+    void loadRecipeImages(recipeId).then(images => {
+      if (active) setAiImages(images);
+    }).catch(() => {});
     // Load Supabase step image URLs (expo-image caches automatically)
-    getRecipeImageUrls(recipeId).then((urls) => {
-      if (Object.keys(urls.stepUrls).length > 0) {
+    void getRecipeImageUrls(recipeId).then((urls) => {
+      if (active && Object.keys(urls.stepUrls).length > 0) {
         const stepImgs: Record<string, string> = {};
         for (const [idx, url] of Object.entries(urls.stepUrls)) {
           stepImgs[idx] = url;
@@ -344,7 +346,20 @@ export default function CookingModeScreen() {
         setSupabaseStepImages(stepImgs);
       }
     }).catch(() => {});
-  }, [recipeId]);
+    return () => { active = false; };
+  }, [recipeId, auth.session?.user.id]);
+
+  useEffect(() => {
+    if (!recipe) return;
+    const key = `${auth.session?.user.id ?? ''}:${recipe.id}`;
+    if (startedRecipeRef.current === key) return;
+    startedRecipeRef.current = key;
+    trackEvent('cooking_started', {
+      screen: 'CookingModeScreen',
+      recipeId: recipe.id,
+      metadata: { recipeName: recipe.name, quantityTier: tierParam ?? '2-3 servings' },
+    });
+  }, [recipe, tierParam, auth.session?.user.id]);
 
   useEffect(() => {
     let active = true;
@@ -476,8 +491,14 @@ export default function CookingModeScreen() {
     return (
       <View style={styles.screen}>
         {overlay}
-        <View style={styles.container}>
-          <Text style={styles.loadingText}>Loading recipe...</Text>
+        <View style={styles.recipeLoadWrap}>
+          <Text accessibilityLiveRegion="polite" style={styles.recipeLoadText}>{recipeLoading ? 'Loading recipe…' : recipeLoadError ? 'Could not load recipe' : 'Recipe not found'}</Text>
+          {recipeLoadError && <Text style={styles.recipeLoadDetail}>{recipeLoadError}</Text>}
+          <View style={styles.recipeLoadActions}>
+            {!recipeLoading && <TouchableOpacity accessibilityRole="button" onPress={retryRecipe} style={styles.recipeRetryButton}><Text style={styles.retryText}>Retry</Text></TouchableOpacity>}
+            <TouchableOpacity accessibilityRole="button" onPress={() => { if (router.canGoBack()) router.back(); else router.dismissTo('/screens/HomeHubScreen'); }} style={styles.recipeRetryButton}><Text style={styles.retryText}>Go Back</Text></TouchableOpacity>
+            <HomeButton />
+          </View>
         </View>
       </View>
     );
@@ -1316,6 +1337,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0D0B09' },
   container: { flex: 1 },
   loadingText: { color: '#FFFFFF', fontSize: 16, textAlign: 'center', marginTop: 100 },
+  recipeLoadWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 14 },
+  recipeLoadText: { color: '#FFFFFF', fontSize: 16, textAlign: 'center' },
+  recipeLoadDetail: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  recipeLoadActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 12 },
+  recipeRetryButton: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

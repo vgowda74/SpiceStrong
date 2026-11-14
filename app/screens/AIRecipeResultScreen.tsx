@@ -41,7 +41,7 @@ export default function AIRecipeResultScreen() {
   const recipeId = params.recipeId ?? '';
   const [servings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
 
-  const { recipe, loading, error, retry, setRecipe } = useRecipeLoad(recipeId);
+  const { recipe, loading, error, retry, setRecipe, prepareForNavigation } = useRecipeLoad(recipeId);
   const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -253,6 +253,7 @@ export default function AIRecipeResultScreen() {
           <TouchableOpacity
             style={styles.startButton}
             onPress={() => {
+              prepareForNavigation();
               router.push({
                 pathname: '/screens/IngredientChecklistScreen',
                 params: { recipeId: recipe.id, servings: String(servings) },

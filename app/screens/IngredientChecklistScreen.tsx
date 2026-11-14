@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { ServingSelector } from '@/components/ServingSelector';
+import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { recipeIngredients, servingsFromParams, servingLabel, ingredientBasis, scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { incrementCookCount } from '@/src/store/ratingsFavourites';
 import { submitCookCount } from '@/services/ratingsService';
@@ -27,8 +28,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { getIngredientImage } from '../../src/data/ingredientImages';
 import {
-  getRecipeById,
-  SavedRecipe,
   BUILTIN_INGREDIENT_GROUPS,
   type IngredientGroup,
 } from '../../src/store/recipes';
@@ -191,8 +190,7 @@ export default function IngredientChecklistScreen() {
   // AI-generated ingredient images (loaded from AsyncStorage)
   const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
 
-  const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { recipe, loading, error: loadError, retry, prepareForNavigation } = useRecipeLoad(recipeId);
   const [requestedServings, setServings] = useState(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
   const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -280,26 +278,18 @@ export default function IngredientChecklistScreen() {
   }, [recipeId, params.servings, params.mealPlanServings, quantityTierParam]);
 
   useEffect(() => {
-    if (!recipeId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    getRecipeById(recipeId)
-      .then((found) => setRecipe(found ?? null))
-      .catch(() => setRecipe(null))
-      .finally(() => setLoading(false));
-  }, [recipeId]);
-
-  useEffect(() => {
+    let active = true;
+    setAiImages(null);
     if (!recipeId) return;
-    loadRecipeImages(recipeId).then(setAiImages);
+    void loadRecipeImages(recipeId).then(images => { if (active) setAiImages(images); }).catch(() => {});
+    return () => { active = false; };
   }, [recipeId]);
 
   const aiIngredientImages = aiImages?.ingredientImages ?? {};
 
   const handleStartCooking = () => {
     if (!recipe) return;
+    prepareForNavigation();
     incrementCookCount(recipe.id).catch(() => {});
     submitCookCount(recipe.id).catch(() => {});
     const navParams: Record<string, string> = { recipeId: recipe.id };
@@ -323,6 +313,9 @@ export default function IngredientChecklistScreen() {
         {overlay}
         <View style={[styles.container, styles.loadingContainer]}>
           <Text style={styles.loadingText}>Loading recipe...</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} style={{ padding: 14 }}>
+            <Text style={styles.loadingText}>Go Back</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -333,13 +326,16 @@ export default function IngredientChecklistScreen() {
       <View style={styles.screen}>
         {overlay}
         <View style={[styles.container, { paddingTop: 60 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }}>
             <Text style={styles.backText}>←</Text>
           </TouchableOpacity>
-          <Text style={styles.errorTitle}>Recipe not found</Text>
+          <Text style={styles.errorTitle}>Could not open recipe</Text>
           <Text style={styles.errorSubtitle}>
-            This recipe may have been deleted or the link is invalid.
+            {loadError || 'This recipe may have been deleted or the link is invalid.'}
           </Text>
+          <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ padding: 14 }}>
+            <Text style={styles.loadingText}>Try Again</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );

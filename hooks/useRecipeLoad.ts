@@ -60,8 +60,13 @@ export function useRecipeLoad(recipeId?: string) {
     setState({ key, recipe, loading: false, error: null });
   }, [owner, id, key, generation]);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const prepareForNavigation = useCallback(() => {
+    const selected = state.key === key ? state.recipe : getRecipeForNavigation(owner, id);
+    if (selected) rememberRecipeForNavigation(owner, selected, generation);
+  }, [owner, id, key, state, generation]);
+  const cached = state.key === key ? null : getRecipeForNavigation(owner, id);
   const current = state.key === key ? state : {
-    key, recipe: getRecipeForNavigation(owner, id), loading: !!id, error: null,
+    key, recipe: cached, loading: !!id && !cached, error: null,
   };
-  return { recipe: current.recipe, loading: current.loading, error: current.error, retry, setRecipe };
+  return { recipe: current.recipe, loading: current.loading, error: current.error, retry, setRecipe, prepareForNavigation };
 }

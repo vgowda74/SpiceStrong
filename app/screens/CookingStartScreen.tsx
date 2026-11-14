@@ -37,7 +37,7 @@ export default function CookingStartScreen() {
 
   const GLOBAL_CART_KEY = 'globalShoppingList';
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const { recipe, loading, error, retry } = useRecipeLoad(recipeId);
+  const { recipe, loading, error, retry, prepareForNavigation } = useRecipeLoad(recipeId);
   const [cartItems, setCartItems] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -86,6 +86,7 @@ export default function CookingStartScreen() {
   const hasCart = cartKeys.length > 0;
 
   const handleStart = () => {
+    prepareForNavigation();
     const query: Record<string, string> = { recipeId: r.id };
     if (quantityTier) query.quantityTier = quantityTier;
     if (recipe?.mealPrep) query.servings = "5";

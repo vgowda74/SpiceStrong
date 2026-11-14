@@ -76,7 +76,7 @@ export default function RecipeOverviewScreen() {
   const recipeId = params.recipeId ?? '';
   const [requestedServings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
-  const { recipe, loading, error: loadError, retry, setRecipe } = useRecipeLoad(recipeId);
+  const { recipe, loading, error: loadError, retry, setRecipe, prepareForNavigation } = useRecipeLoad(recipeId);
   const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
   const [heroIsAI, setHeroIsAI] = useState(false);
@@ -253,9 +253,9 @@ export default function RecipeOverviewScreen() {
                 ))}
               </View>
             )}
-            <TouchableOpacity style={styles.ingredientRow} onPress={() => router.push({
+            <TouchableOpacity style={styles.ingredientRow} onPress={() => { prepareForNavigation(); router.push({
               pathname: '/screens/IngredientChecklistScreen', params: { recipeId: recipe.id, servings: String(servings) },
-            })}>
+            }); }}>
               <Text style={styles.ingredientName}>Shopping tools & ingredient details →</Text>
             </TouchableOpacity>
           </View>
@@ -269,6 +269,7 @@ export default function RecipeOverviewScreen() {
           <TouchableOpacity
             style={styles.startButton}
             onPress={() => {
+              prepareForNavigation();
               router.push({
                 pathname: '/screens/IngredientChecklistScreen',
                 params: { recipeId: recipe.id, servings: String(servings) },
