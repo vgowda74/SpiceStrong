@@ -27,6 +27,7 @@ import { addToMealPlan, type MealSlot } from '../../services/mealPlanService';
 import { getFitnessProfile, calculateMacroTargets } from '../../services/fitnessProfileService';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { generateFoodItemImage } from '../../services/imageGenerationService';
+import { resolveRestaurantDishImage, fallbackRestaurantDishImage, type RestaurantDishImage } from '../../services/restaurantDishImages';
 import { trackEvent } from '../../services/analyticsService';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
@@ -277,7 +278,11 @@ export default function FoodOrderScreen() {
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
   const [menuSources, setMenuSources] = useState<{ title: string; url: string }[]>([]);
   const [issue, setIssue] = useState<FoodOrderIssue | null>(null);
-  const [heroImages, setHeroImages] = useState<Record<string, string>>({});
+  const [heroImages, setHeroImages] = useState<Record<string, RestaurantDishImage>>({});
+  const imageRequest = useRef(0);
+  const imageFallbacks = useRef(new Set<string>());
+  const imageRestaurant = useRef('');
+  useEffect(() => () => { imageRequest.current += 1; }, []);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -317,6 +322,7 @@ export default function FoodOrderScreen() {
 
       setCurrentLocation(label);
       setCoordinates({ latitude, longitude });
+      imageRequest.current += 1;
       setNearbyRestaurants(null);
       setResults(null);
       setMenuSources([]);
@@ -338,6 +344,9 @@ export default function FoodOrderScreen() {
     const searchInfo = selectedRestaurant?.menuUrl ?? restaurantInfo;
     const searchNearby = !selectedRestaurant && findingRestaurants;
     if ((!selectedRestaurant && !canSearch) || locationLoading || analyzing) return;
+    const request = ++imageRequest.current;
+    imageFallbacks.current.clear();
+    imageRestaurant.current = searchName.trim();
     if (selectedRestaurant) {
       setRestaurantName(searchName);
       setRestaurantInfo(searchInfo);
@@ -540,7 +549,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       setIssue(null);
       setResults(items);
       trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: searchName.trim() } });
-      generateHeroImages(items);
+      generateHeroImages(items, searchName.trim(), [...sources.keys()], searchInfo, request);
     } catch (err: any) {
       setIssue({ type: 'uncertain_match', title: searchNearby ? 'Could not find nearby restaurants' : 'Could not prepare dish recommendations',
         message: err?.message ?? 'Check your location or restaurant name and try again.' });
@@ -549,14 +558,35 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
     }
   };
 
-  const generateHeroImages = (items: FoodOrderItem[]) => {
+  const generateHeroImages = (items: FoodOrderItem[], restaurant: string, sourcePages: string[], menuInfo: string, request: number) => {
     items.forEach(async (item) => {
       try {
-        const url = await generateFoodItemImage(item.name, item.description, restaurantName.trim());
-        if (url) setHeroImages((prev) => ({ ...prev, [item.id]: url }));
+        const image = await resolveRestaurantDishImage(item.name, item.description, restaurant, sourcePages, extractUrls(menuInfo)[0]);
+        if (imageRequest.current !== request) return;
+        if (image) setHeroImages((prev) => ({ ...prev, [item.id]: image }));
         else setFailedImages(prev => new Set([...prev, item.id]));
-      } catch { setFailedImages(prev => new Set([...prev, item.id])); }
+      } catch {
+        if (imageRequest.current === request) setFailedImages(prev => new Set([...prev, item.id]));
+      }
     });
+  };
+
+  const handleDishImageError = async (item: FoodOrderItem, image: RestaurantDishImage) => {
+    const request = imageRequest.current;
+    setHeroImages(prev => { const next = { ...prev }; delete next[item.id]; return next; });
+    if (image.kind !== 'official_photo' || imageFallbacks.current.has(item.id)) {
+      setFailedImages(prev => new Set([...prev, item.id]));
+      return;
+    }
+    imageFallbacks.current.add(item.id);
+    try {
+      const fallback = await fallbackRestaurantDishImage(item.name, item.description, imageRestaurant.current);
+      if (imageRequest.current !== request) return;
+      if (fallback) setHeroImages(prev => ({ ...prev, [item.id]: fallback }));
+      else setFailedImages(prev => new Set([...prev, item.id]));
+    } catch {
+      if (imageRequest.current === request) setFailedImages(prev => new Set([...prev, item.id]));
+    }
   };
 
   const saveItem = async (item: FoodOrderItem, slot: MealSlot) => {
@@ -569,8 +599,9 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         fatG: item.fatG,
         description: cleanMenuText(item.description),
         components: [],
-        photoUri: heroImages[item.id] ?? '',
-        imageKind: 'illustration',
+        photoUri: heroImages[item.id]?.uri ?? '',
+        imageKind: heroImages[item.id]?.kind,
+        imageSourceUrl: heroImages[item.id]?.sourceUrl,
         photoUris: [],
       });
       const result = await addToMealPlan(todayIso(), slot, {
@@ -776,15 +807,16 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
             {results.map((item, index) => {
               const isSaved = savedIds.has(item.id);
               const isExpanded = expandedId === item.id;
-              const heroUri = heroImages[item.id];
+              const heroImage = heroImages[item.id];
+              const heroUri = heroImage?.uri;
               const isSaving = savingId === item.id;
 
               return (
                 <View key={item.id} style={styles.itemCard}>
                   <View style={styles.itemSummary}>
                   <View style={styles.heroImgWrap}>
-                    {heroUri ? (
-                      <Image source={{ uri: heroUri }} style={styles.heroImg} contentFit="cover" />
+                    {heroImage ? (
+                      <Image source={{ uri: heroImage.uri }} style={styles.heroImg} contentFit="cover" onError={() => { void handleDishImageError(item, heroImage); }} />
                     ) : (
                       <View style={styles.heroImgPlaceholder}>
                         {failedImages.has(item.id) ? <Ionicons name="restaurant-outline" size={32} color={themeColor(ORANGE)} /> : <ActivityIndicator color={themeColor(ORANGE)} size="small" />}
@@ -799,7 +831,12 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                         <Ionicons name="checkmark-circle" size={20} color={themeColor("#22C55E")} />
                       </View>
                     )}
-                    {heroUri && <View style={styles.imageKind}><Text style={styles.imageKindText}>AI image</Text></View>}
+                    {heroImage && (heroImage.kind === 'official_photo' && heroImage.sourceUrl ? (
+                      <TouchableOpacity accessibilityRole="link" accessibilityLabel="View dish on restaurant menu" style={styles.imageKind}
+                        onPress={() => { void Linking.openURL(heroImage.sourceUrl!).catch(() => {}); }}>
+                        <Text style={styles.imageKindText}>Menu photo ↗</Text>
+                      </TouchableOpacity>
+                    ) : <View style={styles.imageKind}><Text style={styles.imageKindText}>AI image</Text></View>)}
                     {!isSaved && !isExpanded && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${item.name} to Cal Tracker`} onPress={() => setExpandedId(item.id)} style={styles.imageAdd}>
                       <View style={[styles.imageAddCircle, { backgroundColor: theme === 'performance' ? '#EAF2FF' : '#F2DFCC' }]}><Ionicons name="add" size={22} color={themeColor(ORANGE)} /></View>
                     </TouchableOpacity>}

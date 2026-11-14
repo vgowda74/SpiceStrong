@@ -6,7 +6,8 @@ import type { MealPlanEntry } from './mealPlanService';
 import { getRecipeImageUrls } from './recipeService';
 
 export interface MacroOverride {
-  imageKind?: 'illustration';
+  imageKind?: 'illustration' | 'official_photo';
+  imageSourceUrl?: string;
   micronutrients?: Micronutrients;
   loggedServings?: number;
   calories: number;
@@ -60,6 +61,7 @@ export function createMealCardLoader() {
       photoUris: saved?.photoUris ?? (imageUri ? [imageUri] : []),
       builtinImage: recipe && !autoplan ? getRecipeCardImage(recipe.id) : undefined,
       imageKind: saved?.imageKind,
+      imageSourceUrl: saved?.imageSourceUrl,
       calories: saved?.calories ?? calories, proteinG: saved?.proteinG ?? proteinG,
       carbsG: saved?.carbsG ?? stats?.carbsG ?? 0, fatG: saved?.fatG ?? stats?.fatG ?? 0,
       micronutrients: loggedMealMicronutrients(recipe, loggedServings, saved),
@@ -86,6 +88,6 @@ export function fallbackMealSnapshot(entry: EnrichedEntry) {
   return JSON.stringify({
     calories: entry.calories, proteinG: entry.proteinG, carbsG: entry.carbsG, fatG: entry.fatG,
     micronutrients: entry.micronutrients, loggedServings: entry.loggedServings,
-    photoUri: entry.imageUri ?? '', photoUris: entry.photoUris, imageKind: entry.imageKind,
+    photoUri: entry.imageUri ?? '', photoUris: entry.photoUris, imageKind: entry.imageKind, imageSourceUrl: entry.imageSourceUrl,
   });
 }

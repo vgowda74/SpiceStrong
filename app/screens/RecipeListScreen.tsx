@@ -4,7 +4,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { getRecipeNavigationGeneration, rememberRecipeForNavigation } from '@/services/recipeNavigationCache';
 import { ServingSelector } from '@/components/ServingSelector';
 import { isPremium } from '@/services/subscriptionService';
-import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
+import { needsRecipeNutrition, nutritionIngredientKey, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
 import { getRecipes as getLocalNutritionRecipes } from '@/src/store/recipes';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -120,6 +120,12 @@ export default function RecipeListScreen() {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const stackHeader = windowWidth < 360 || fontScale > 1.25;
   const owner = useAuth().session?.user.id;
+  const currentOwner = useRef(owner);
+  currentOwner.current = owner;
+  const loadCycle = useRef(0);
+  const nutritionLocalIds = useRef<Promise<Set<string>> | null>(null);
+  const nutritionRepairAttempts = useRef(new Set<string>());
+  const favouriteMutation = useRef(0);
   const themeColor = useAppThemeColor();
   const { theme } = useAppTheme();
   const calendarAccent = theme === 'performance' ? '#1664D9' : '#8F3A1F';
@@ -315,6 +321,14 @@ export default function RecipeListScreen() {
 
   // Community ratings cache (persists across re-renders, fetched once per recipeId)
   const communityRatingsCache = useRef<Record<string, RecipeRatings>>({});
+  const communityRequests = useRef(new Set<string>());
+  const visibleCommunityIds = useRef<string[]>([]);
+  const [visibleRecipeIds, setVisibleRecipeIds] = useState<string[]>([]);
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { item: SavedRecipe }[] }) => {
+    const ids = viewableItems.map(({ item }) => item.id);
+    visibleCommunityIds.current = ids;
+    setVisibleRecipeIds(ids);
+  }).current;
   const [communityRatings, setCommunityRatings] = useState<Record<string, RecipeRatings>>({});
   const [communityLoading, setCommunityLoading] = useState<Record<string, boolean>>({});
 
@@ -327,19 +341,25 @@ export default function RecipeListScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
+      const cycle = ++loadCycle.current;
+      nutritionLocalIds.current = null;
+      nutritionRepairAttempts.current.clear();
       const loadGeneration = getRecipeNavigationGeneration();
+      const isCurrent = () => !cancelled && cycle === loadCycle.current
+        && currentOwner.current === owner && loadGeneration === getRecipeNavigationGeneration();
+      // These account details enrich cards/filters, but never gate recipe display.
+      void getRatings().then(value => { if (isCurrent()) setRatings(value); }).catch(() => {});
+      const favouriteVersion = favouriteMutation.current;
+      void getFavourites().then(value => { if (isCurrent() && favouriteVersion === favouriteMutation.current) setFavourites(value); }).catch(() => {});
+      void getCookCounts().then(value => { if (isCurrent()) setCookCounts(value); }).catch(() => {});
+      void getPantryIngredientNames().then(value => { if (isCurrent()) setPantryNames(value); }).catch(() => {});
       const load = async () => {
-        const [result, ratingsMap, favouritesList, cookCountsMap, dietary, pantryNamesArr] = await Promise.all([
+        const [result, dietary] = await Promise.all([
           getAllRecipesForProteinWithRefresh(proteinId),
-          getRatings(),
-          getFavourites(),
-          getCookCounts(),
           getDietaryRestrictions(),
-          getPantryIngredientNames(),
         ]);
-        setPantryNames(pantryNamesArr);
 
-        if (cancelled || loadGeneration !== getRecipeNavigationGeneration()) return;
+        if (!isCurrent()) return;
         // Filter out deleted, stuck building recipes (>10min old), + apply dietary restrictions
         const tenMinAgo = Date.now() - 10 * 60 * 1000;
         const filtered_initial = applyDietaryFilter(
@@ -350,15 +370,14 @@ export default function RecipeListScreen() {
           dietary
         );
         replaceLoadedRecipes(filtered_initial, loadGeneration);
-        setRatings(ratingsMap);
-        setFavourites(favouritesList);
-        setCookCounts(cookCountsMap);
         setHasLoaded(true);
 
         // Load recipe images with type-aware fallback chains:
         // Native recipes (curated): Supabase Storage → built-in static → emoji
         // AI recipes (user-generated): AI-generated → Supabase Storage → emoji
+        let imageLoadVersion = 0;
         const loadDishImages = async (allRecipes: SavedRecipe[], allowNetwork = false) => {
+          const version = ++imageLoadVersion;
           const dishImgs: Record<string, string> = {};
           const heroImgs: Record<string, string> = {};
 
@@ -387,17 +406,17 @@ export default function RecipeListScreen() {
             }
           }));
 
-          if (!cancelled) {
+          if (isCurrent() && version === imageLoadVersion) {
             setAiDishImages(dishImgs);
             setSupabaseHeroImages(heroImgs);
           }
         };
 
-        await loadDishImages(result.recipes);
+        void loadDishImages(filtered_initial).catch(() => {});
 
         // Background refresh from Supabase (stale-while-revalidate)
         result.refresh.then(async (fresh) => {
-          if (cancelled || loadGeneration !== getRecipeNavigationGeneration() || !fresh) return;
+          if (!isCurrent() || !fresh) return;
           // Filter out deleted, stuck building recipes, + apply dietary restrictions
           const filtered_fresh = applyDietaryFilter(
             fresh.filter(r =>
@@ -408,29 +427,51 @@ export default function RecipeListScreen() {
           );
           replaceLoadedRecipes(filtered_fresh, loadGeneration);
           await loadDishImages(filtered_fresh);
-        });
+        }).catch(() => {});
       };
-      load();
-      return () => { cancelled = true; };
-    }, [proteinId])
+      void load().catch(error => {
+        if (isCurrent()) console.warn('[SpiceStrong] Recipe list could not load:', error);
+      });
+      return () => {
+        cancelled = true;
+        if (loadCycle.current === cycle) loadCycle.current += 1;
+      };
+    }, [proteinId, owner, replaceLoadedRecipes])
   );
 
   // Repair old local recipes independently of image generation or approval.
   useEffect(() => {
+    const candidates = recipes.filter(recipe => recipe.status !== 'building'
+      && recipe.nutritionCalculation?.status !== 'unavailable' && needsRecipeNutrition(recipe));
+    if (!owner || !candidates.length) return;
     let active = true;
+    const cycle = loadCycle.current;
+    const generation = getRecipeNavigationGeneration();
+    const isCurrent = () => active && currentOwner.current === owner && cycle === loadCycle.current
+      && generation === getRecipeNavigationGeneration();
     void (async () => {
-      const localIds = new Set((await getLocalNutritionRecipes()).map(recipe => recipe.id));
-      for (const recipe of recipes) {
-        if (!active) break;
-        if (!localIds.has(recipe.id) || recipe.status === 'building' || recipe.nutritionCalculation?.status === 'unavailable' || !needsRecipeNutrition(recipe)) continue;
+      // Membership is stable while this screen stays focused. Reuse its read
+      // across refreshes and nutrition updates instead of reloading the library.
+      const membership = nutritionLocalIds.current ?? getLocalNutritionRecipes().then(items => new Set(items.map(recipe => recipe.id)));
+      nutritionLocalIds.current = membership;
+      const localIds = await membership.catch(error => {
+        if (nutritionLocalIds.current === membership) nutritionLocalIds.current = null;
+        throw error;
+      });
+      for (const recipe of candidates) {
+        if (!isCurrent()) break;
+        if (!localIds.has(recipe.id)) continue;
+        const attempt = `${recipe.id}:${nutritionIngredientKey(recipe)}`;
+        if (nutritionRepairAttempts.current.has(attempt)) continue;
+        nutritionRepairAttempts.current.add(attempt);
         try {
           const updated = await repairManualRecipeNutrition(recipe);
-          if (active) setRecipes(current => current.map(item => item.id === updated.id ? updated : item));
+          if (isCurrent()) setRecipes(current => current.map(item => item.id === updated.id ? updated : item));
         } catch { /* Details screen offers a retry without interrupting browsing. */ }
       }
-    })();
+    })().catch(() => {});
     return () => { active = false; };
-  }, [recipes]);
+  }, [recipes, owner, setRecipes]);
 
   // Poll for building recipes — refresh when they become ready
   useEffect(() => {
@@ -462,27 +503,41 @@ export default function RecipeListScreen() {
   // Fetch community ratings for visible recipes (cached per recipeId)
   const fetchCommunityRating = useCallback(async (recipeId: string) => {
     if (communityRatingsCache.current[recipeId]) return; // already cached
+    const requestKey = `${owner ?? ''}:${loadCycle.current}:${recipeId}`;
+    if (communityRequests.current.has(requestKey)) return;
+    communityRequests.current.add(requestKey);
+    const cycle = loadCycle.current;
+    const generation = getRecipeNavigationGeneration();
+    const isCurrent = () => currentOwner.current === owner && cycle === loadCycle.current
+      && generation === getRecipeNavigationGeneration();
     setCommunityLoading((prev) => ({ ...prev, [recipeId]: true }));
     try {
       const data = await getRecipeRatings(recipeId);
+      if (!isCurrent()) return;
       communityRatingsCache.current[recipeId] = data;
       setCommunityRatings((prev) => ({ ...prev, [recipeId]: data }));
     } catch {
       // silently fail
     } finally {
-      setCommunityLoading((prev) => ({ ...prev, [recipeId]: false }));
+      communityRequests.current.delete(requestKey);
+      if (isCurrent()) setCommunityLoading((prev) => ({ ...prev, [recipeId]: false }));
     }
-  }, []);
+  }, [owner]);
 
   // Clear cache and re-fetch community ratings every time screen gains focus
   useFocusEffect(
     useCallback(() => {
-      // Clear cache so fresh data is fetched (e.g., after user submits a review)
+      // Refresh only once per focus (e.g. after submitting a review), and only
+      // for visible cards. Recipe refreshes no longer clear/refetch every rating.
       communityRatingsCache.current = {};
-      setCommunityRatings({});
-      recipes.forEach((r) => fetchCommunityRating(r.id));
-    }, [recipes, fetchCommunityRating])
+      setCommunityLoading({});
+      visibleCommunityIds.current.forEach(id => { void fetchCommunityRating(id); });
+    }, [fetchCommunityRating])
   );
+
+  useEffect(() => {
+    visibleRecipeIds.forEach(id => { void fetchCommunityRating(id); });
+  }, [visibleRecipeIds, fetchCommunityRating]);
 
   const handleRatingPress = useCallback((recipeId: string, recipeName: string) => {
     const data = communityRatings[recipeId];
@@ -524,11 +579,13 @@ export default function RecipeListScreen() {
 
   const handleToggleFavourite = useCallback(async (recipeId: string, e?: { stopPropagation: () => void }) => {
     e?.stopPropagation();
+    favouriteMutation.current += 1;
     const nowFav = await toggleFavourite(recipeId);
+    if (currentOwner.current !== owner) return;
     setFavourites((prev) =>
       nowFav ? [...prev, recipeId] : prev.filter((id) => id !== recipeId)
     );
-  }, []);
+  }, [owner]);
 
   const handleRecipeMenu = (item: SavedRecipe) => {
     const isCurated = item.source === 'curated' || item.id.startsWith('spicestrong-') || item.id.startsWith('curated-');
@@ -1060,6 +1117,7 @@ export default function RecipeListScreen() {
 
       <FlatList
         data={listData}
+        onViewableItemsChanged={onViewableItemsChanged}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         keyExtractor={(item) => item.id}

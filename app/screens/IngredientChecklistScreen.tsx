@@ -971,9 +971,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderRadius: 8,
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 14,
-    marginBottom: 8,
+    marginBottom: 6,
     marginHorizontal: 16,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -1005,8 +1005,8 @@ const styles = StyleSheet.create({
   },
   // Frameless ingredient image/emoji
   ingredientIcon: {
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -1015,8 +1015,8 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   ingredientIconImage: {
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
   },
   ingredientIconEmoji: {
     fontSize: 24,
