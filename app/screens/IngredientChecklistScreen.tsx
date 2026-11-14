@@ -27,6 +27,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { getIngredientImage } from '../../src/data/ingredientImages';
+import { getIngredientCutout } from '../../src/data/ingredientCutouts';
 import {
   BUILTIN_INGREDIENT_GROUPS,
   type IngredientGroup,
@@ -379,6 +380,7 @@ export default function IngredientChecklistScreen() {
     const isChecked = !!checked[`${effectiveTier}-${item.flatIndex}`];
     const emoji = getIngredientEmoji(item.name);
     const ingredientImg = getIngredientImage(item.name);
+    const cutout = getIngredientCutout(item.name);
     const aiImgUrl = aiIngredientImages[item.name] ?? null;
     const cartKey = `${item.name}|||${item.quantity}`;
     const inCart = !!cartItems[cartKey];
@@ -390,9 +392,11 @@ export default function IngredientChecklistScreen() {
         <TouchableOpacity style={[styles.radioBtn, isChecked && styles.radioBtnChecked]} onPress={() => toggleChecked(item.flatIndex)} activeOpacity={0.7}>
           {isChecked ? <View style={styles.radioBtnInner} /> : null}
         </TouchableOpacity>
-        {/* Ingredient image: AI image > static image > emoji fallback */}
+        {/* Transparent cutouts take precedence over older rectangular images. */}
         <TouchableOpacity style={[styles.ingredientIcon, isChecked && styles.ingredientIconChecked]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
-          {aiImgUrl ? (
+          {cutout ? (
+            <Image source={cutout} style={styles.ingredientIconImage} contentFit="contain" />
+          ) : aiImgUrl ? (
             <Image source={{ uri: aiImgUrl }} style={styles.ingredientIconImage} contentFit="contain" />
           ) : ingredientImg ? (
             <Image source={ingredientImg} style={styles.ingredientIconImage} contentFit="contain" />

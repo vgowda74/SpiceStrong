@@ -4,11 +4,12 @@
  */
 import { type ImageSourcePropType } from 'react-native';
 import { getIngredientImage as getFromMap } from './ingredientImageMap';
+import { getIngredientCutout } from './ingredientCutouts';
 
 /**
  * Get a real ingredient image for the given ingredient name.
  * Returns undefined if no matching image is found.
  */
 export function getIngredientImage(name: string): ImageSourcePropType | undefined {
-  return getFromMap(name) ?? undefined;
+  return getIngredientCutout(name) ?? getFromMap(name) ?? undefined;
 }

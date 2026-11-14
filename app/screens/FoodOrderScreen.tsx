@@ -281,6 +281,7 @@ export default function FoodOrderScreen() {
   const [heroImages, setHeroImages] = useState<Record<string, RestaurantDishImage>>({});
   const imageRequest = useRef(0);
   const imageFallbacks = useRef(new Set<string>());
+  const activeDishIds = useRef(new Set<string>());
   const imageRestaurant = useRef('');
   useEffect(() => () => { imageRequest.current += 1; }, []);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
@@ -323,6 +324,8 @@ export default function FoodOrderScreen() {
       setCurrentLocation(label);
       setCoordinates({ latitude, longitude });
       imageRequest.current += 1;
+      activeDishIds.current.clear();
+      setAnalyzing(false);
       setNearbyRestaurants(null);
       setResults(null);
       setMenuSources([]);
@@ -346,6 +349,7 @@ export default function FoodOrderScreen() {
     if ((!selectedRestaurant && !canSearch) || locationLoading || analyzing) return;
     const request = ++imageRequest.current;
     imageFallbacks.current.clear();
+    activeDishIds.current.clear();
     imageRestaurant.current = searchName.trim();
     if (selectedRestaurant) {
       setRestaurantName(searchName);
@@ -368,6 +372,7 @@ export default function FoodOrderScreen() {
       if (searchNearby) {
         if (!coordinates) throw new Error('Use your current location first.');
         const restaurants = await findNearbyRestaurants(coordinates.latitude, coordinates.longitude, searchRadius);
+        if (imageRequest.current !== request) return;
         if (!restaurants.length) {
           setIssue({ type: 'uncertain_match', title: 'No nearby restaurants found', message: 'Try a wider radius or enter a restaurant name to search its menu.' });
           return;
@@ -475,6 +480,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         }],
       });
 
+      if (imageRequest.current !== request) return;
       if (data.stop_reason === 'pause_turn' || data.stop_reason === 'max_tokens') {
         throw new Error('The menu search did not finish. Please try again or provide a menu link.');
       }
@@ -547,14 +553,16 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       }
 
       setIssue(null);
+      activeDishIds.current = new Set(items.map(item => item.id));
       setResults(items);
       trackEvent('food_order', { screen: 'FoodOrderScreen', metadata: { restaurant: searchName.trim() } });
       generateHeroImages(items, searchName.trim(), [...sources.keys()], searchInfo, request);
     } catch (err: any) {
+      if (imageRequest.current !== request) return;
       setIssue({ type: 'uncertain_match', title: searchNearby ? 'Could not find nearby restaurants' : 'Could not prepare dish recommendations',
         message: err?.message ?? 'Check your location or restaurant name and try again.' });
     } finally {
-      setAnalyzing(false);
+      if (imageRequest.current === request) setAnalyzing(false);
     }
   };
 
@@ -572,6 +580,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
   };
 
   const handleDishImageError = async (item: FoodOrderItem, image: RestaurantDishImage) => {
+    if (!activeDishIds.current.has(item.id)) return;
     const request = imageRequest.current;
     setHeroImages(prev => { const next = { ...prev }; delete next[item.id]; return next; });
     if (image.kind !== 'official_photo' || imageFallbacks.current.has(item.id)) {
@@ -808,7 +817,6 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
               const isSaved = savedIds.has(item.id);
               const isExpanded = expandedId === item.id;
               const heroImage = heroImages[item.id];
-              const heroUri = heroImage?.uri;
               const isSaving = savingId === item.id;
 
               return (

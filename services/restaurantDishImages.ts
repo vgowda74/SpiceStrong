@@ -85,7 +85,24 @@ function exactDish(actual: string, requested: string): boolean {
 function modifiedDish(name: string, description: string): boolean {
   // A restaurant's stock photograph does not establish the appearance of a
   // requested substitution, removed ingredient or changed serving arrangement.
-  return /\b(?:customized|customised|custom|modified|substitute|substituted|substitution|without|omit|omitted|remove|removed|swap|swapped)\b|\bon the side\b|\b(?:choose|opt for)\b|\b(?:no|extra|added|light|less|double|triple)\s+(?:cheese|sauce|dressing|rice|protein|meat|chicken|beef|toppings?)\b/i.test(`${name} ${description}`);
+  return /\b(?:customized|customised|custom|modified|substitute|substituted|substitution|without|omit|omitted|remove|removed|swap|swapped|bun[\s-]?less|bread[\s-]?less)\b|\blettuce[\s-]wrap(?:ped)?\b|\bon the side\b|\b(?:choose|opt for)\b|\b(?:no|extra|hold|added|light|less|double|triple)\s+\S+/i.test(`${name} ${description}`);
+}
+
+function portions(value: string): Set<string> {
+  const numbers: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
+  const text = value.toLowerCase().replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, word => numbers[word])
+    .replace(/\bfoot[\s-]?long\b/g, '12 inch');
+  const found = new Set<string>();
+  for (const match of text.matchAll(/\b(\d+)\s*[-–]?\s*(?:inch(?:es)?\b|in\b|["″])/g)) found.add(`length:${Number(match[1])}`);
+  for (const match of text.matchAll(/\b(\d+)\s*[-–]?\s*(?:pieces?|pcs?|counts?|ct|nuggets?|wings?|tacos?|sandwiches|sandwich|burgers?|patties|patty|scoops?)\b/g)) found.add(`count:${Number(match[1])}`);
+  return found;
+}
+
+function unsupportedPortion(name: string, description: string): boolean {
+  const named = portions(name);
+  // Matching a generic title cannot prove the depicted size/count. Only use the
+  // official photo when that qualifier is part of the exact matched menu name.
+  return [...portions(description)].some(portion => !named.has(portion));
 }
 
 function attribute(tag: string, name: string): string {
@@ -234,6 +251,7 @@ export function resolveRestaurantDishImage(itemName: string, description: string
   const chainDomains = CHAINS.filter(chain => chain.name.test(restaurantName)).flatMap(chain => chain.domains);
   const official = officialMenuUrl ? httpsUrl(officialMenuUrl) : null;
   const officialHost = official && !NON_OFFICIAL.some(domain => onHost(official.hostname, domain))
+    && (!chainDomains.length || chainDomains.some(domain => onHost(official.hostname, domain)))
     && !CHAINS.some(chain => chain.domains.some(domain => onHost(official.hostname, domain)) && !chain.name.test(restaurantName))
     ? hostname(official.hostname) : null;
   const pages = [...new Set([official?.toString() ?? '', ...sourcePages.slice(0, 20)].flatMap(raw => {
@@ -243,7 +261,7 @@ export function resolveRestaurantDishImage(itemName: string, description: string
   }))].slice(0, 3);
   const key = JSON.stringify([normalized(restaurantName), normalized(itemName), description.trim().slice(0, 2000), pages]);
   return cached(key, imageCache, imagePending, async () => {
-    if (!modifiedDish(itemName, description)) {
+    if (!modifiedDish(itemName, description) && !unsupportedPortion(itemName, description)) {
       const fetched = await Promise.all(pages.map(fetchPage));
       for (const page of fetched) {
         if (!page) continue;
