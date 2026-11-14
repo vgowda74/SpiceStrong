@@ -148,32 +148,6 @@ function getIngredientEmoji(name: string): string {
   return '🥘'; // default
 }
 
-/** Categorize ingredients for display tags */
-const INGREDIENT_CATEGORIES: [RegExp, { label: string; color: string }][] = [
-  [/chicken|lamb|mutton|goat|pork|fish|salmon|tuna|cod|prawn|shrimp|beef|turkey/i, { label: 'PROTEIN', color: '#8F3A1F' }],
-  [/paneer|tofu|egg|whey|protein powder/i, { label: 'PROTEIN', color: '#8F3A1F' }],
-  [/yogurt|curd|cream|butter|ghee|milk|cheese/i, { label: 'DAIRY', color: '#FFA726' }],
-  [/oil|olive oil|coconut oil/i, { label: 'OIL', color: '#8D6E63' }],
-  [/salt/i, { label: 'ESSENTIAL', color: '#78909C' }],
-  [/cumin|turmeric|haldi|cinnamon|cardamom|clove|mustard seed|fenugreek|fennel|bay leaf|coriander powder|garam masala|masala|paprika|saffron|pepper\b|peppercorn/i, { label: 'SPICE', color: '#EF5350' }],
-  [/chilli|chili|red chili|green chilli|kashmiri/i, { label: 'SPICE', color: '#EF5350' }],
-  [/curry leaves/i, { label: 'HERB', color: '#66BB6A' }],
-  [/coriander|cilantro|mint|pudina|basil|parsley/i, { label: 'HERB', color: '#66BB6A' }],
-  [/onion|garlic|ginger|tomato|potato|carrot|bell pepper|capsicum|spinach|cauliflower|broccoli|mushroom|corn|pea|lettuce|cucumber|avocado/i, { label: 'VEGETABLE', color: '#66BB6A' }],
-  [/lemon|lime|mango|coconut|banana|tamarind/i, { label: 'FRUIT', color: '#FFCA28' }],
-  [/rice|basmati|flour|bread|naan|roti|pasta|noodle|oat/i, { label: 'GRAIN', color: '#D4A056' }],
-  [/cashew|almond|peanut|walnut|sesame/i, { label: 'NUT', color: '#A1887F' }],
-  [/sugar|jaggery|honey/i, { label: 'SWEETENER', color: '#CE93D8' }],
-  [/water|broth|stock|vinegar|soy sauce/i, { label: 'LIQUID', color: '#4FC3F7' }],
-];
-
-function getIngredientCategory(name: string): { label: string; color: string } | null {
-  for (const [pattern, cat] of INGREDIENT_CATEGORIES) {
-    if (pattern.test(name)) return cat;
-  }
-  return null;
-}
-
 export default function IngredientChecklistScreen() {
   const { theme } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -406,7 +380,6 @@ export default function IngredientChecklistScreen() {
     const emoji = getIngredientEmoji(item.name);
     const ingredientImg = getIngredientImage(item.name);
     const aiImgUrl = aiIngredientImages[item.name] ?? null;
-    const category = getIngredientCategory(item.name);
     const cartKey = `${item.name}|||${item.quantity}`;
     const inCart = !!cartItems[cartKey];
     return (
@@ -420,14 +393,14 @@ export default function IngredientChecklistScreen() {
         {/* Ingredient image: AI image > static image > emoji fallback */}
         <TouchableOpacity style={[styles.ingredientIcon, isChecked && styles.ingredientIconChecked]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
           {aiImgUrl ? (
-            <Image source={{ uri: aiImgUrl }} style={styles.ingredientIconImage} />
+            <Image source={{ uri: aiImgUrl }} style={styles.ingredientIconImage} contentFit="contain" />
           ) : ingredientImg ? (
-            <Image source={ingredientImg} style={styles.ingredientIconImage} />
+            <Image source={ingredientImg} style={styles.ingredientIconImage} contentFit="contain" />
           ) : (
             <Text style={styles.ingredientIconEmoji}>{emoji}</Text>
           )}
         </TouchableOpacity>
-        {/* Name, quantity & category tag */}
+        {/* Name and quantity */}
         <TouchableOpacity style={styles.ingredientInfo} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
           <Text style={[styles.ingredientName, isChecked && styles.ingredientNameChecked]} numberOfLines={1}>
             {item.name}
@@ -435,12 +408,6 @@ export default function IngredientChecklistScreen() {
           <Text style={[styles.ingredientSubtitle, isChecked && styles.ingredientSubtitleChecked]} numberOfLines={1}>
             {item.quantity}
           </Text>
-          {category && (
-            <View style={[styles.categoryTag, { backgroundColor: themeColor(category.color + '20') }]}>
-              <View style={[styles.categoryDot, { backgroundColor: themeColor(category.color) }]} />
-              <Text style={[styles.categoryText, { color: themeColor(category.color) }]}>{category.label}</Text>
-            </View>
-          )}
         </TouchableOpacity>
         {/* Cart button */}
         <TouchableOpacity
@@ -559,7 +526,7 @@ export default function IngredientChecklistScreen() {
             onPress={handleStartCooking}
             activeOpacity={0.8}
           >
-            <Text style={styles.startBtnText}>🧑‍🍳 Start Cooking</Text>
+            <Text style={styles.startBtnText}>Instructions</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -1036,16 +1003,13 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#FFFFFF',
   },
-  // Ingredient image/emoji circle
+  // Frameless ingredient image/emoji
   ingredientIcon: {
     width: 52,
     height: 52,
-    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(0,0,0,0.22)',
   },
   ingredientIconChecked: {
     opacity: 0.4,
@@ -1053,7 +1017,6 @@ const styles = StyleSheet.create({
   ingredientIconImage: {
     width: 52,
     height: 52,
-    borderRadius: 8,
   },
   ingredientIconEmoji: {
     fontSize: 24,
@@ -1091,27 +1054,6 @@ const styles = StyleSheet.create({
   },
   ingredientQtyRightChecked: {
     color: 'rgba(255,255,255,0.3)',
-  },
-  // Category tag on ingredient
-  categoryTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginTop: 3,
-  },
-  categoryDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 4,
-  },
-  categoryText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
   },
   // Cart button on ingredient row
   cartIconBtn: {

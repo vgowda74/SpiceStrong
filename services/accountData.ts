@@ -19,13 +19,87 @@ export interface AccountRecord<T = unknown> {
   consumption?: 'planned' | 'consumed' | null;
 }
 
+// Preferences are small serialized strings, often read repeatedly while opening
+// one recipe. Share concurrent reads and reuse successes briefly within an account.
+// Other records (recipes, meals, images, etc.) keep their existing read behavior.
+const PREFERENCE_READ_TTL_MS = 10000;
+const PREFERENCE_CACHE_LIMIT = 128;
+type PreferenceReads = {
+  revision: number;
+  cache: Map<string, { value: string | null; until: number }>;
+  pending: Map<string, Promise<string | null>>;
+};
+const preferenceReads = new Map<string, PreferenceReads>();
+
+function preferencesFor(owner: string): PreferenceReads {
+  let reads = preferenceReads.get(owner);
+  if (!reads) {
+    reads = { revision: 0, cache: new Map(), pending: new Map() };
+    preferenceReads.set(owner, reads);
+  }
+  return reads;
+}
+
+function invalidatePreferenceReads(owner: string) {
+  const reads = preferenceReads.get(owner);
+  if (!reads) return;
+  reads.revision += 1;
+  reads.cache.clear();
+  reads.pending.clear();
+}
+
+async function readPreference(owner: string, key: string): Promise<string | null> {
+  const reads = preferencesFor(owner);
+  for (;;) {
+    const revision = reads.revision;
+    const cached = reads.cache.get(key);
+    if (cached && cached.until > Date.now()) {
+      await assertAccount(owner);
+      if (reads.revision !== revision) continue;
+      return cached.value;
+    }
+    reads.cache.delete(key);
+
+    let request = reads.pending.get(key);
+    if (!request) {
+      const loading = readRecord<string>(owner, 'preference', key).then(value => {
+        if (reads.revision === revision) {
+          if (reads.cache.size >= PREFERENCE_CACHE_LIMIT) {
+            const oldest = reads.cache.keys().next().value;
+            if (oldest !== undefined) reads.cache.delete(oldest);
+          }
+          reads.cache.set(key, { value, until: Date.now() + PREFERENCE_READ_TTL_MS });
+        }
+        return value;
+      });
+      reads.pending.set(key, loading);
+      const release = () => { if (reads.pending.get(key) === loading) reads.pending.delete(key); };
+      // Clear failed requests as well; a later call must retry the server.
+      void loading.then(release, release);
+      request = loading;
+    }
+    const value = await request;
+    await assertAccount(owner);
+    // A write raced this read. Never return or re-cache its older snapshot.
+    if (reads.revision !== revision) continue;
+    return value;
+  }
+}
+
 export async function saveRecords(owner: string, rows: AccountRecord[], importMissing = false) {
   if (!rows.length) return;
   await assertAccount(owner);
-  const { error } = await supabase.from('account_records').upsert(
-    rows.map(row => ({ ...row, user_id: owner })), { onConflict: 'user_id,kind,id', ignoreDuplicates: importMissing },
-  );
-  if (error) throw new Error(error.message);
+  const changesPreferences = rows.some(row => row.kind === 'preference');
+  if (changesPreferences) invalidatePreferenceReads(owner);
+  try {
+    const { error } = await supabase.from('account_records').upsert(
+      rows.map(row => ({ ...row, user_id: owner })), { onConflict: 'user_id,kind,id', ignoreDuplicates: importMissing },
+    );
+    if (error) throw new Error(error.message);
+  } finally {
+    // Also invalidate reads started while the write was pending, even on failure.
+    if (changesPreferences) invalidatePreferenceReads(owner);
+  }
 }
 
 export async function listRecords<T>(owner: string, kind: string, from?: string, through?: string) {
@@ -64,13 +138,22 @@ export async function latestRecord<T>(owner: string, kind: string): Promise<T | 
 }
 
 export async function deleteRecord(owner: string, kind: string, id: string) {
-  const { error } = await supabase.from('account_records').delete().eq('user_id', owner).eq('kind', kind).eq('id', id);
-  if (error) throw new Error(error.message);
+  const changesPreferences = kind === 'preference';
+  if (changesPreferences) {
+    await assertAccount(owner);
+    invalidatePreferenceReads(owner);
+  }
+  try {
+    const { error } = await supabase.from('account_records').delete().eq('user_id', owner).eq('kind', kind).eq('id', id);
+    if (error) throw new Error(error.message);
+  } finally {
+    if (changesPreferences) invalidatePreferenceReads(owner);
+  }
 }
 
 // Existing callers serialize these preferences themselves.
 export const accountPreferences = {
-  async getItem(key: string) { return readRecord<string>(await accountId(), 'preference', key); },
+  async getItem(key: string) { return readPreference(await accountId(), key); },
   async removeItem(key: string) { await deleteRecord(await accountId(), 'preference', key); },
   async setItem(key: string, value: string) {
     await saveRecords(await accountId(), [{ kind: 'preference', id: key, value }]);
