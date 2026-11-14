@@ -15,7 +15,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { getRecipeById, SavedRecipe } from '../../src/store/recipes';
+import type { SavedRecipe } from '../../src/store/recipes';
+import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { openAmazonFresh } from '../../src/utils/shoppingListHelper';
 
 const ORANGE = '#8F3A1F';
@@ -36,16 +37,20 @@ export default function CookingStartScreen() {
 
   const GLOBAL_CART_KEY = 'globalShoppingList';
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const { recipe, loading, error, retry } = useRecipeLoad(recipeId);
   const [cartItems, setCartItems] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    let active = true;
+    setCartItems({});
     if (!recipeId) return;
-    getRecipeById(recipeId).then((r) => setRecipe(r ?? null));
-    // Load global shopping list from AsyncStorage
-    accountPreferences.getItem(GLOBAL_CART_KEY).then((stored) => {
-      if (stored) setCartItems(JSON.parse(stored));
+    // Cart loading is independent from the recipe and must not block cooking.
+    void accountPreferences.getItem(GLOBAL_CART_KEY).then((stored) => {
+      if (!active || !stored) return;
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) setCartItems(parsed);
     }).catch(() => {});
+    return () => { active = false; };
   }, [recipeId]);
 
   useEffect(() => {
@@ -63,9 +68,13 @@ export default function CookingStartScreen() {
   if (!r) {
     return (
       <View style={styles.bg}>
-        <View style={styles.overlay} />
         <View style={styles.center}>
-          <Text style={styles.loadingText}>Loading...</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.loadingText}>{loading ? 'Loading recipe…' : error ? 'Could not load recipe' : 'Recipe not found'}</Text>
+          {error && <Text style={styles.loadingDetail}>{error}</Text>}
+          <View style={styles.loadingActions}>
+            {!loading && <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={retry}><Text style={styles.retryText}>Retry</Text></TouchableOpacity>}
+            <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }}><Text style={styles.retryText}>Go Back</Text></TouchableOpacity>
+          </View>
         </View>
       </View>
     );
@@ -175,8 +184,12 @@ export default function CookingStartScreen() {
 const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#0D0B09' },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 14 },
   loadingText: { color: '#FFFFFF', fontSize: 16 },
+  loadingDetail: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  loadingActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  retryBtn: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   container: { flex: 1, paddingTop: 56, paddingHorizontal: 24, alignItems: 'center' },
   emoji: { fontSize: 80, marginBottom: 16 },
   title: {

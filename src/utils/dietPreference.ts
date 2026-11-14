@@ -1,4 +1,5 @@
 import { accountPreferences } from '@/services/accountData';
+import { clearRecipeNavigationCache } from '@/services/recipeNavigationCache';
 import { PROTEINS, type ProteinCategory } from '../theme';
 import type { SavedRecipe } from '../store/recipes';
 
@@ -163,6 +164,7 @@ export async function getDietPreference(): Promise<DietPreference | null> {
 
 export async function setDietPreference(preference: DietPreference): Promise<void> {
   await accountPreferences.setItem(DIET_PREFERENCE_KEY, preference);
+  clearRecipeNavigationCache();
 }
 
 export async function shouldHideNonVeg(): Promise<boolean> {

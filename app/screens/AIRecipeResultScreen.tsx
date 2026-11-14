@@ -18,14 +18,14 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 
-import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
+import { getCompletionStats } from '../../src/store/recipes';
+import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { ServingSelector } from '@/components/ServingSelector';
 import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeSteps, recipeNote, servingsFromParams } from '@/src/utils/recipeServings';
 import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
 
 const ORANGE = '#8F3A1F';
-const DARK_BG = '#1A0A00';
 
 export default function AIRecipeResultScreen() {
   const themeColor = useAppThemeColor();
@@ -41,27 +41,41 @@ export default function AIRecipeResultScreen() {
   const recipeId = params.recipeId ?? '';
   const [servings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
 
-  const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const { recipe, loading, error, retry, setRecipe } = useRecipeLoad(recipeId);
   const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    getRecipeById(recipeId).then(setRecipe);
-    loadRecipeImages(recipeId).then(setAiImages);
+    let active = true;
+    setAiImages(null);
+    if (!recipeId) return;
+    void loadRecipeImages(recipeId).then(images => {
+      if (active) setAiImages(images);
+    }).catch(() => {});
+    return () => { active = false; };
   }, [recipeId]);
 
   // Poll for background-generated images every 30s until they arrive
   useEffect(() => {
-    if (aiImages) return; // already have images
-    pollRef.current = setInterval(() => {
-      loadRecipeImages(recipeId).then((result) => {
-        if (result) {
+    if (!recipeId || aiImages) return; // already have images
+    let active = true;
+    let inFlight = false;
+    const interval = setInterval(() => {
+      if (inFlight) return;
+      inFlight = true;
+      void loadRecipeImages(recipeId).then((result) => {
+        if (active && result) {
           setAiImages(result);
-          if (pollRef.current) clearInterval(pollRef.current);
+          clearInterval(interval);
         }
-      });
+      }).catch(() => {}).finally(() => { inFlight = false; });
     }, 30000);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+    pollRef.current = interval;
+    return () => {
+      active = false;
+      clearInterval(interval);
+      if (pollRef.current === interval) pollRef.current = null;
+    };
   }, [recipeId, aiImages]);
 
   const ingredientImages = aiImages?.ingredientImages ?? {};
@@ -70,7 +84,12 @@ export default function AIRecipeResultScreen() {
   if (!recipe) {
     return (
       <View style={styles.loadingWrap}>
-        <Text style={styles.loadingText}>Loading...</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.loadingText}>{loading ? 'Loading recipe…' : error ? 'Could not load recipe' : 'Recipe not found'}</Text>
+        {error && <Text style={styles.loadingDetail}>{error}</Text>}
+        <View style={styles.loadingActions}>
+          {!loading && <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={retry}><Text style={styles.retryText}>Retry</Text></TouchableOpacity>}
+          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }}><Text style={styles.retryText}>Go Back</Text></TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -256,8 +275,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   container: { flex: 1 },
-  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DARK_BG },
+  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0D0B09', padding: 24, gap: 14 },
   loadingText: { color: '#fff', fontSize: 16 },
+  loadingDetail: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  loadingActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  retryBtn: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   backBtn: {
     position: 'absolute',

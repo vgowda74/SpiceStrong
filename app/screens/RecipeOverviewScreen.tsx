@@ -18,7 +18,8 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 
-import { getRecipeById, getCompletionStats, type SavedRecipe } from '../../src/store/recipes';
+import { getCompletionStats } from '../../src/store/recipes';
+import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { ServingSelector } from '@/components/ServingSelector';
 import { RecipeNutritionRecovery } from '@/components/RecipeNutritionRecovery';
 import { recipeIngredients, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
@@ -75,34 +76,16 @@ export default function RecipeOverviewScreen() {
   const recipeId = params.recipeId ?? '';
   const [requestedServings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
+  const { recipe, loading, error: loadError, retry, setRecipe } = useRecipeLoad(recipeId);
   const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
   const [heroIsAI, setHeroIsAI] = useState(false);
 
   useEffect(() => {
     logScreenView('RecipeOverviewScreen');
-    setLoading(true);
-    setLoadFailed(false);
-    setRecipe(null);
-    setHeroImageUri(null);
     setCheckedIngredients({});
     setServings(servingsFromParams(params.servings, params.quantityTier));
-    getRecipeById(recipeId).then((r) => {
-      setRecipe(r);
-      if (r) {
-        trackEvent('recipe_viewed', {
-          screen: 'RecipeOverviewScreen',
-          recipeId,
-          proteinId: (r as { proteinId?: string }).proteinId,
-          metadata: { recipeName: r.name, quantityTier: params.quantityTier },
-        });
-      }
-    }).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
-
+    let active = true;
     setHeroIsAI(false);
     setHeroImageUri(null);
     // Load hero image from Supabase → AI → built-in fallback chain
@@ -110,22 +93,30 @@ export default function RecipeOverviewScreen() {
       // Try Supabase hero image (expo-image caches automatically)
       try {
         const urls = await getRecipeImageUrls(recipeId);
-        if (urls.heroUrl) { setHeroImageUri(urls.heroUrl); return; }
+        if (urls.heroUrl) { if (active) setHeroImageUri(urls.heroUrl); return; }
       } catch { /* continue */ }
 
       // Try AI-generated dish image
       try {
         const aiImgs = await loadRecipeImages(recipeId);
-        if (aiImgs?.dishImage) { setHeroIsAI(true); setHeroImageUri(aiImgs.dishImage); return; }
+        if (active && aiImgs?.dishImage) { setHeroIsAI(true); setHeroImageUri(aiImgs.dishImage); return; }
       } catch { /* continue */ }
     })();
+    return () => { active = false; };
   }, [recipeId, params.quantityTier, params.servings]);
+
+  useEffect(() => {
+    if (!recipe) return;
+    trackEvent('recipe_viewed', { screen: 'RecipeOverviewScreen', recipeId: recipe.id,
+      proteinId: recipe.proteinId, metadata: { recipeName: recipe.name, quantityTier: params.quantityTier } });
+  }, [recipe, params.quantityTier]);
 
   if (!recipe) {
     return (
       <View style={styles.loadingWrap}>
-        <Text style={styles.loadingText}>{loading ? 'Loading...' : loadFailed ? 'Could not load recipe. Please try again.' : 'Recipe not found.'}</Text>
-        {!loading && <TouchableOpacity onPress={() => router.back()}><Text style={styles.loadingText}>Go back</Text></TouchableOpacity>}
+        <Text accessibilityLiveRegion="polite" style={styles.loadingText}>{loading ? 'Loading...' : loadError || 'Recipe not found.'}</Text>
+        {!loading && <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ padding: 14 }}><Text style={styles.loadingText}>Try Again</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} style={{ padding: 14 }}><Text style={styles.loadingText}>Go back</Text></TouchableOpacity>
       </View>
     );
   }

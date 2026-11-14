@@ -1,4 +1,6 @@
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { getRecipeNavigationGeneration, rememberRecipeForNavigation } from '@/services/recipeNavigationCache';
 import { ServingSelector } from '@/components/ServingSelector';
 import { isPremium } from '@/services/subscriptionService';
 import { needsRecipeNutrition, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
@@ -113,6 +115,7 @@ const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
 ];
 
 export default function RecipeListScreen() {
+  const owner = useAuth().session?.user.id;
   const themeColor = useAppThemeColor();
   const { theme } = useAppTheme();
   const calendarAccent = theme === 'performance' ? '#1664D9' : '#8F3A1F';
@@ -144,7 +147,14 @@ export default function RecipeListScreen() {
   const isDiscovery = proteinId === 'all';
   const [search, setSearch] = useState(params.q ?? '');
 
-  const [recipes, setRecipes] = useState<SavedRecipe[]>([]);
+  const [recipeState, setRecipeState] = useState(() => ({ recipes: [] as SavedRecipe[], generation: getRecipeNavigationGeneration() }));
+  const { recipes, generation: recipesGeneration } = recipeState;
+  const setRecipes = useCallback((update: SavedRecipe[] | ((current: SavedRecipe[]) => SavedRecipe[])) => {
+    setRecipeState(current => ({ ...current, recipes: typeof update === 'function' ? update(current.recipes) : update }));
+  }, []);
+  const replaceLoadedRecipes = useCallback((loaded: SavedRecipe[], generation: number) => {
+    setRecipeState(current => generation === getRecipeNavigationGeneration() ? { recipes: loaded, generation } : current);
+  }, []);
   const deletedIdsRef = useRef<Set<string>>(new Set());
   const [isAdminUser, setIsAdminUser] = useState(false);
   useEffect(() => { isAdmin().then(setIsAdminUser); }, []);
@@ -313,6 +323,7 @@ export default function RecipeListScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
+      const loadGeneration = getRecipeNavigationGeneration();
       const load = async () => {
         const [result, ratingsMap, favouritesList, cookCountsMap, dietary, pantryNamesArr] = await Promise.all([
           getAllRecipesForProteinWithRefresh(proteinId),
@@ -324,7 +335,7 @@ export default function RecipeListScreen() {
         ]);
         setPantryNames(pantryNamesArr);
 
-        if (cancelled) return;
+        if (cancelled || loadGeneration !== getRecipeNavigationGeneration()) return;
         // Filter out deleted, stuck building recipes (>10min old), + apply dietary restrictions
         const tenMinAgo = Date.now() - 10 * 60 * 1000;
         const filtered_initial = applyDietaryFilter(
@@ -334,7 +345,7 @@ export default function RecipeListScreen() {
           ),
           dietary
         );
-        setRecipes(filtered_initial);
+        replaceLoadedRecipes(filtered_initial, loadGeneration);
         setRatings(ratingsMap);
         setFavourites(favouritesList);
         setCookCounts(cookCountsMap);
@@ -382,7 +393,7 @@ export default function RecipeListScreen() {
 
         // Background refresh from Supabase (stale-while-revalidate)
         result.refresh.then(async (fresh) => {
-          if (cancelled || !fresh) return;
+          if (cancelled || loadGeneration !== getRecipeNavigationGeneration() || !fresh) return;
           // Filter out deleted, stuck building recipes, + apply dietary restrictions
           const filtered_fresh = applyDietaryFilter(
             fresh.filter(r =>
@@ -391,7 +402,7 @@ export default function RecipeListScreen() {
             ),
             dietary
           );
-          setRecipes(filtered_fresh);
+          replaceLoadedRecipes(filtered_fresh, loadGeneration);
           await loadDishImages(filtered_fresh);
         });
       };
@@ -423,9 +434,11 @@ export default function RecipeListScreen() {
     if (!hasBuilding) return;
 
     const interval = setInterval(async () => {
+      const loadGeneration = getRecipeNavigationGeneration();
       const allRecipes = await getAllRecipesForProtein(proteinId);
+      if (loadGeneration !== getRecipeNavigationGeneration()) return;
       const stillBuilding = allRecipes.some((r) => r.status === 'building');
-      setRecipes(allRecipes);
+      replaceLoadedRecipes(allRecipes, loadGeneration);
 
       // Reload AI dish images when recipes finish building
       if (!stillBuilding) {
@@ -701,12 +714,13 @@ export default function RecipeListScreen() {
         imagePriority={cardIndex >= 0 && cardIndex < 4 ? 'high' : 'normal'}
         isFavorite={favourites.includes(item.id)}
         onFavoriteToggle={(e) => handleToggleFavourite(item.id, e)}
-        onPress={() =>
+        onPress={() => {
+          rememberRecipeForNavigation(owner, item, recipesGeneration);
           router.push({
             pathname: '/screens/RecipeOverviewScreen',
             params: { recipeId: item.id, servings: '1' },
-          })
-        }
+          });
+        }}
         onMenuPress={() => handleRecipeMenu(item)}
         onMealPlan={() => openMealPlan(item)}
         onRatingPress={() => handleRatingPress(item.id, item.name)}
