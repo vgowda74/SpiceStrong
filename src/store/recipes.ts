@@ -202,9 +202,9 @@ function normalizeIngredients(ingredients: unknown): IngredientsByTier {
   return def;
 }
 
-export async function getRecipes(): Promise<SavedRecipe[]> {
+export async function getRecipes(proteinId?: string): Promise<SavedRecipe[]> {
   const owner = await accountId();
-  const rows = await listRecords<SavedRecipe>(owner, 'recipe');
+  const rows = await listRecords<SavedRecipe>(owner, 'recipe', { proteinId: proteinId === 'all' ? undefined : proteinId });
   return Promise.all(rows.map(({ value }) => recipePhotos(owner, { ...value, ingredients: normalizeIngredients(value.ingredients) }, false)));
 }
 
@@ -238,7 +238,7 @@ export async function getAllRecipesForProtein(proteinId: string): Promise<SavedR
   } catch {
     // Fallback to local-only if recipeService fails to load
     const dietPreference = await getDietPreference();
-    const saved = await getRecipes().catch(() => [] as SavedRecipe[]);
+    const saved = await getRecipes(proteinId).catch(() => [] as SavedRecipe[]);
     const savedForProtein = filterRecipesForPreference(saved.filter((r) => proteinId === 'all' || r.proteinId === proteinId), dietPreference);
     const builtIn = filterRecipesForPreference(proteinId === 'all' ? BUILTIN_RECIPES : getBuiltInRecipesForProtein(proteinId), dietPreference);
     const ids = new Set(builtIn.map((r) => r.id));
@@ -252,7 +252,7 @@ export async function getAllRecipesForProtein(proteinId: string): Promise<SavedR
  * Get all recipes for a protein with stale-while-revalidate support.
  * Returns cached data + a refresh promise that resolves when Supabase data is ready.
  */
-export async function getAllRecipesForProteinWithRefresh(proteinId: string): Promise<{
+async function loadProteinRecipes(proteinId: string): Promise<{
   recipes: SavedRecipe[];
   refresh: Promise<SavedRecipe[] | null>;
 }> {
@@ -263,6 +263,26 @@ export async function getAllRecipesForProteinWithRefresh(proteinId: string): Pro
     const recipes = await getAllRecipesForProtein(proteinId);
     return { recipes, refresh: Promise.resolve(null) };
   }
+}
+
+// Hand a single in-flight category load from the pressed tile to its destination.
+// A different category, account, or dietary revision always starts its own load.
+type ProteinLoad = { owner: string; proteinId: string; generation: number; startedAt: number; result: ReturnType<typeof loadProteinRecipes> };
+let pressedProtein: ProteinLoad | null = null;
+
+export function preloadProteinRecipes(owner: string, proteinId: string, generation: number) {
+  const result = loadProteinRecipes(proteinId);
+  pressedProtein = { owner, proteinId, generation, startedAt: Date.now(), result };
+  // A cancelled gesture may never mount the list to consume this request.
+  void result.catch(() => { if (pressedProtein?.result === result) pressedProtein = null; });
+}
+
+export function getAllRecipesForProteinWithRefresh(proteinId: string, owner: string | undefined, generation: number) {
+  const preload = pressedProtein;
+  pressedProtein = null;
+  if (preload && preload.owner === owner && preload.proteinId === proteinId &&
+    preload.generation === generation && Date.now() - preload.startedAt < 5000) return preload.result;
+  return loadProteinRecipes(proteinId);
 }
 
 export async function getRecipeById(recipeId: string): Promise<SavedRecipe | null> {

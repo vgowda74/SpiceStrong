@@ -102,14 +102,15 @@ export async function saveRecords(owner: string, rows: AccountRecord[], importMi
   }
 }
 
-export async function listRecords<T>(owner: string, kind: string, from?: string, through?: string) {
+export async function listRecords<T>(owner: string, kind: string, filters: { from?: string; through?: string; proteinId?: string } = {}) {
   const rows: AccountRecord<T>[] = [];
   let lastId = '';
   for (;;) {
     let query = supabase.from('account_records').select('kind,id,day,value,nutrition,consumption')
       .eq('user_id', owner).eq('kind', kind).order('id').limit(250);
-    if (from) query = query.gte('day', from);
-    if (through) query = query.lte('day', through);
+    if (filters.from) query = query.gte('day', filters.from);
+    if (filters.through) query = query.lte('day', filters.through);
+    if (filters.proteinId) query = query.eq('value->>proteinId', filters.proteinId);
     if (lastId) query = query.gt('id', lastId);
     const { data, error } = await query;
     if (error) throw new Error(error.message);

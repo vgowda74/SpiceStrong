@@ -318,6 +318,8 @@ export default function RecipeListScreen() {
 
   // Loading state for skeleton
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Community ratings cache (persists across re-renders, fetched once per recipeId)
   const communityRatingsCache = useRef<Record<string, RecipeRatings>>({});
@@ -341,6 +343,7 @@ export default function RecipeListScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
+      setLoadFailed(false);
       const cycle = ++loadCycle.current;
       nutritionLocalIds.current = null;
       nutritionRepairAttempts.current.clear();
@@ -355,7 +358,7 @@ export default function RecipeListScreen() {
       void getPantryIngredientNames().then(value => { if (isCurrent()) setPantryNames(value); }).catch(() => {});
       const load = async () => {
         const [result, dietary] = await Promise.all([
-          getAllRecipesForProteinWithRefresh(proteinId),
+          getAllRecipesForProteinWithRefresh(proteinId, owner, loadGeneration),
           getDietaryRestrictions(),
         ]);
 
@@ -376,39 +379,21 @@ export default function RecipeListScreen() {
         // Native recipes (curated): Supabase Storage → built-in static → emoji
         // AI recipes (user-generated): AI-generated → Supabase Storage → emoji
         let imageLoadVersion = 0;
-        const loadDishImages = async (allRecipes: SavedRecipe[], allowNetwork = false) => {
+        const loadDishImages = async (allRecipes: SavedRecipe[]) => {
           const version = ++imageLoadVersion;
-          const dishImgs: Record<string, string> = {};
-          const heroImgs: Record<string, string> = {};
-
-          // Helper: try loading Supabase hero image URL (expo-image caches automatically)
-          const trySupabaseHero = async (id: string, network: boolean) => {
-            try {
-              const urls = network ? await getRecipeImageUrls(id) : await getCachedRecipeImageUrls(id);
-              if (urls?.heroUrl) {
-                heroImgs[id] = urls.heroUrl;
-              }
-            } catch { /* skip */ }
-          };
-
-          // Native/curated recipes: Supabase Storage → built-in static → emoji
-          const nativeRecipes = allRecipes.filter((r) => builtInIds.has(r.id) || r.id.startsWith('spicestrong-') || r.id.startsWith('curated-'));
-          await Promise.all(nativeRecipes.map((r) => trySupabaseHero(r.id, allowNetwork)));
-
-          // AI recipes: AI-generated → Supabase Storage → emoji
-          const aiRecipes = allRecipes.filter((r) => !builtInIds.has(r.id) && !r.id.startsWith('spicestrong-') && !r.id.startsWith('curated-'));
-          await Promise.all(aiRecipes.map(async (r) => {
-            const imgs = await loadRecipeImages(r.id);
-            if (imgs?.dishImage) {
-              dishImgs[r.id] = imgs.dishImage;
-            } else {
-              await trySupabaseHero(r.id, allowNetwork);
-            }
-          }));
-
-          if (isCurrent() && version === imageLoadVersion) {
-            setAiDishImages(dishImgs);
-            setSupabaseHeroImages(heroImgs);
+          const visible = new Set(visibleCommunityIds.current);
+          const ordered = [...allRecipes.filter(item => visible.has(item.id)), ...allRecipes.filter(item => !visible.has(item.id))];
+          for (let start = 0; start < ordered.length; start += 4) {
+            if (!isCurrent() || version !== imageLoadVersion) return;
+            const batch = await Promise.all(ordered.slice(start, start + 4).map(async item => {
+              const native = builtInIds.has(item.id) || item.id.startsWith('spicestrong-') || item.id.startsWith('curated-');
+              const dish = native ? null : (await loadRecipeImages(item.id))?.dishImage;
+              const hero = dish ? null : (await getCachedRecipeImageUrls(item.id))?.heroUrl;
+              return { id: item.id, dish: dish ?? '', hero: hero ?? '' };
+            }));
+            if (!isCurrent() || version !== imageLoadVersion) return;
+            setAiDishImages(previous => ({ ...previous, ...Object.fromEntries(batch.map(item => [item.id, item.dish])) }));
+            setSupabaseHeroImages(previous => ({ ...previous, ...Object.fromEntries(batch.map(item => [item.id, item.hero])) }));
           }
         };
 
@@ -430,13 +415,16 @@ export default function RecipeListScreen() {
         }).catch(() => {});
       };
       void load().catch(error => {
-        if (isCurrent()) console.warn('[SpiceStrong] Recipe list could not load:', error);
+        if (isCurrent()) {
+          setLoadFailed(true);
+          console.warn('[SpiceStrong] Recipe list could not load:', error);
+        }
       });
       return () => {
         cancelled = true;
         if (loadCycle.current === cycle) loadCycle.current += 1;
       };
-    }, [proteinId, owner, replaceLoadedRecipes])
+    }, [proteinId, owner, replaceLoadedRecipes, loadAttempt])
   );
 
   // Repair old local recipes independently of image generation or approval.
@@ -452,7 +440,7 @@ export default function RecipeListScreen() {
     void (async () => {
       // Membership is stable while this screen stays focused. Reuse its read
       // across refreshes and nutrition updates instead of reloading the library.
-      const membership = nutritionLocalIds.current ?? getLocalNutritionRecipes().then(items => new Set(items.map(recipe => recipe.id)));
+      const membership = nutritionLocalIds.current ?? getLocalNutritionRecipes(proteinId).then(items => new Set(items.map(recipe => recipe.id)));
       nutritionLocalIds.current = membership;
       const localIds = await membership.catch(error => {
         if (nutritionLocalIds.current === membership) nutritionLocalIds.current = null;
@@ -471,7 +459,7 @@ export default function RecipeListScreen() {
       }
     })().catch(() => {});
     return () => { active = false; };
-  }, [recipes, owner, setRecipes]);
+  }, [recipes, proteinId, owner, setRecipes]);
 
   // Poll for building recipes — refresh when they become ready
   useEffect(() => {
@@ -1128,7 +1116,14 @@ export default function RecipeListScreen() {
         windowSize={5}
         removeClippedSubviews={Platform.OS === 'android'}
         ListEmptyComponent={
-          !hasLoaded ? (
+          loadFailed ? (
+            <View style={styles.emptyWrap}>
+              <Text style={styles.emptyTitle}>Couldn’t load recipes</Text>
+              <Pressable accessibilityRole="button" onPress={() => setLoadAttempt(value => value + 1)} style={{ padding: 12 }}>
+                <Text style={styles.emptySub}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : !hasLoaded ? (
             <View style={styles.skeletonWrap}>
               {[1, 2, 3].map((i) => (
                 <View key={i} style={styles.skeletonCard}>

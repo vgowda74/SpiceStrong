@@ -293,6 +293,13 @@ function repairAdminDeletedRecipeBlocklist(owner: string): Promise<void> {
   return check;
 }
 
+// Both the picker and the list use the same in-flight repair and account preference read.
+export async function getRecipeBrowseBlocklist(owner: string): Promise<string | null> {
+  await repairAdminDeletedRecipeBlocklist(owner);
+  await assertAccount(owner);
+  return accountPreferences.getItem(DELETED_RECIPES_KEY);
+}
+
 async function assertRecipeReadContext(owner: string, generation: number): Promise<void> {
   await assertAccount(owner);
   if (generation !== getRecipeNavigationGeneration()) throw new Error('Your dietary choices changed. Please reopen the recipe list.');
@@ -404,8 +411,8 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
   const [dietPreference, cached, localRecipes, blockData] = await Promise.all([
     getDietPreference(),
     repair.then(() => getImmediateRecipeCache(proteinId)),
-    getLocalRecipes(),
-    repair.then(() => accountPreferences.getItem(DELETED_RECIPES_KEY)).catch(() => null),
+    getLocalRecipes(proteinId),
+    getRecipeBrowseBlocklist(owner),
   ]);
   await assertRecipeReadContext(owner, generation);
   if (dietPreference === 'veg' && isNonVegProteinId(proteinId)) {
@@ -487,7 +494,7 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           // writes off their critical path and batch native storage operations.
           const supabaseIds = new Set(supabaseRecipes.map((r) => r.id));
           const [freshLocal, freshBlockData] = await Promise.all([
-            getLocalRecipes(),
+            getLocalRecipes(proteinId),
             accountPreferences.getItem(DELETED_RECIPES_KEY).catch(() => null),
           ]);
           await assertRecipeReadContext(owner, generation);
@@ -782,7 +789,8 @@ export async function syncPendingAIRecipes(): Promise<void> {
  */
 export async function refreshRecipeCache(): Promise<void> {
   try {
-    await repairAdminDeletedRecipeBlocklist();
+    const owner = await accountId();
+    await repairAdminDeletedRecipeBlocklist(owner);
 
     const isAvailable = await checkRecipeTableAvailable();
     if (!isAvailable) return;
@@ -808,15 +816,13 @@ export async function refreshRecipeCache(): Promise<void> {
       if (!byProtein[pid]) byProtein[pid] = [];
       byProtein[pid].push(recipe);
 
-      // Cache image URLs
-      const urls = extractImageUrls(row.recipe_images);
-      await cacheImageUrls(row.id, urls);
     }
 
-    // Write per-protein caches
-    for (const [proteinId, recipes] of Object.entries(byProtein)) {
-      await setCachedRecipes(proteinId, recipes);
-    }
+    // Make card data available before caching the individual photo URLs.
+    await Promise.all(Object.entries(byProtein).map(([id, recipes]) => setCachedRecipes(id, recipes)));
+    if (data.length) await AsyncStorage.multiSet((data as SupabaseRecipeRow[]).map(row => [
+      IMAGE_CACHE_KEY_PREFIX + row.id, JSON.stringify(extractImageUrls(row.recipe_images)),
+    ] as [string, string]));
 
     console.log(`[SpiceStrong] Recipe cache refreshed: ${data.length} recipes across ${Object.keys(byProtein).length} proteins`);
   } catch (e) {

@@ -77,7 +77,7 @@ export async function readTrackerEntry(owner: string, row: AccountRecord<MealPla
 
 export async function getMealsForRange(start: string, end: string): Promise<MealPlanEntry[]> {
   const owner = await accountId();
-  const rows = await listRecords<MealPlanEntry>(owner, 'meal', start, end);
+  const rows = await listRecords<MealPlanEntry>(owner, 'meal', { from: start, through: end });
   const entries = await Promise.all(rows.map(row => readTrackerEntry(owner, row)));
   await assertAccount(owner);
   return entries;
@@ -91,7 +91,7 @@ export async function getRecentTrackerRows(owner: string) {
   const today = new Date();
   const first = new Date(today);
   first.setDate(first.getDate() - 29);
-  const rows = await listRecords<MealPlanEntry>(owner, 'meal', trackerDateKey(first), trackerDateKey(today));
+  const rows = await listRecords<MealPlanEntry>(owner, 'meal', { from: trackerDateKey(first), through: trackerDateKey(today) });
   return rows.sort((a, b) => b.value.date.localeCompare(a.value.date) || b.id.localeCompare(a.id));
 }
 

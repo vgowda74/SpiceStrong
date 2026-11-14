@@ -23,6 +23,11 @@ import { Premium } from '../../src/theme/premium';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { FeatureTile } from '@/components/FeatureTile';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { preloadProteinRecipes } from '@/src/store/recipes';
+import { getRecipeNavigationGeneration } from '@/services/recipeNavigationCache';
+import { getRecipeBrowseBlocklist } from '@/services/recipeService';
+import { getDietaryRestrictions } from '@/services/dietaryService';
 
 /** Custom images for proteins (replaces emoji). */
 const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
@@ -117,6 +122,7 @@ function ProteinCard({
 }
 
 export default function ProteinSelectionScreen() {
+  const owner = useAuth().session?.user.id;
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const router = useRouter();
@@ -133,8 +139,14 @@ export default function ProteinSelectionScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      getDietPreference().then(setDietPreferenceState);
-    }, [])
+      let focused = true;
+      void getDietPreference().then(value => { if (focused) setDietPreferenceState(value); });
+      if (owner) {
+        void getRecipeBrowseBlocklist(owner).catch(() => {});
+        void getDietaryRestrictions().catch(() => {});
+      }
+      return () => { focused = false; };
+    }, [owner])
   );
 
   const filtered = useMemo(() => {
@@ -148,6 +160,7 @@ export default function ProteinSelectionScreen() {
   const veg = filtered.filter((p) => p.category === 'VEG');
 
   const navigateToRecipes = (item: (typeof PROTEINS)[0]) => {
+    if (owner) preloadProteinRecipes(owner, item.id, getRecipeNavigationGeneration());
     trackEvent('protein_selected', {
       screen: 'ProteinSelectionScreen',
       proteinId: item.id,
