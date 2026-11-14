@@ -100,11 +100,10 @@ export default function SocialRecipeImportScreen() {
   </>;
   const stats = draft ? getCompletionStats(draft.recipe) : null;
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
-    <RecipeCreationHeader title="Social Media Imports" />
+    <RecipeCreationHeader title="Social Media Imports" titleSize={22} />
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!draft ? <>
-          <Text accessibilityRole="header" style={[styles.importTitle, { color: color.text }]}>Import from Social Media</Text>
           <View style={[styles.platforms, { backgroundColor: color.background === '#FFFFFF' ? '#FCEADD' : '#352116' }]}>
             {([
               { label: 'Instagram', icon: 'logo-instagram', tint: '#D83F70' },
@@ -156,10 +155,9 @@ export default function SocialRecipeImportScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1 }, content: { padding: 20, gap: 14, paddingBottom: 40 },
+  screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingTop: 4, gap: 14, paddingBottom: 40 },
   heading: { fontSize: 23, fontWeight: '700', lineHeight: 30 }, body: { fontSize: 14, lineHeight: 22 },
   small: { fontSize: 12, lineHeight: 19 }, label: { fontSize: 15, fontWeight: '700', marginTop: 6 },
-  importTitle: { fontSize: 30, lineHeight: 39, marginBottom: 6, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
   platforms: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, padding: 16, borderRadius: 22, marginBottom: 12 },
   platformTile: { width: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 8, paddingVertical: 13, borderRadius: 13, borderWidth: 1 },
   platformIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

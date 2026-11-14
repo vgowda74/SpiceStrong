@@ -1,5 +1,6 @@
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useAuth } from '@/src/auth/AuthProvider';
+import { HomeButton } from '@/components/HomeButton';
 import { getRecipeNavigationGeneration, rememberRecipeForNavigation } from '@/services/recipeNavigationCache';
 import { ServingSelector } from '@/components/ServingSelector';
 import { isPremium } from '@/services/subscriptionService';
@@ -22,6 +23,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -115,6 +117,8 @@ const DISCOVERY_TABS: { key: FilterTab; label: string }[] = [
 ];
 
 export default function RecipeListScreen() {
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const stackHeader = windowWidth < 360 || fontScale > 1.25;
   const owner = useAuth().session?.user.id;
   const themeColor = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -911,26 +915,29 @@ export default function RecipeListScreen() {
       <View style={styles.container}>
       <View style={styles.screenContent}>
         <View style={[styles.header, styles.headerOrange]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-            <Text style={styles.backText}>←</Text>
-          </TouchableOpacity>
-          <View style={styles.headerHero}>
-            {!isDiscovery && <View style={styles.headerProteinIconWrap}>
-              <LinearGradient
-                colors={themeColor(['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)'])}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.headerProteinIconShine}
-              />
-              <View style={styles.headerProteinIcon}>
-                {proteinId && PROTEIN_HEADER_IMAGES[proteinId] ? (
-                  <Image source={PROTEIN_HEADER_IMAGES[proteinId]} style={styles.headerProteinImage} />
-                ) : (
-                  <Text style={styles.headerEmoji}>{proteinEmoji}</Text>
-                )}
-              </View>
-            </View>}
-            <Text style={[styles.headerProteinName, isDiscovery && { fontSize: 26 }]} numberOfLines={1} adjustsFontSizeToFit>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
+          <View style={styles.headerControls}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+              <Text style={styles.backText}>←</Text>
+            </TouchableOpacity>
+            <View style={[styles.headerHero, stackHeader && styles.headerHeroStacked]}>
+              {!isDiscovery && <View style={styles.headerProteinIconWrap}>
+                <LinearGradient
+                  colors={themeColor(['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)'])}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.headerProteinIconShine}
+                />
+                <View style={styles.headerProteinIcon}>
+                  {proteinId && PROTEIN_HEADER_IMAGES[proteinId] ? (
+                    <Image source={PROTEIN_HEADER_IMAGES[proteinId]} style={styles.headerProteinImage} />
+                  ) : (
+                    <Text style={styles.headerEmoji}>{proteinEmoji}</Text>
+                  )}
+                </View>
+              </View>}
+              <Text style={[styles.headerProteinName, isDiscovery && { fontSize: 26 }]} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.65}>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
+            </View>
+            <View style={styles.headerHome}><HomeButton /></View>
           </View>
           <Text style={styles.headerSubtitle}>{isDiscovery ? 'Recipes for your preferences' : 'High-protein recipes'}</Text>
         </View>
@@ -1247,13 +1254,13 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     zIndex: 1,
   },
+  headerControls: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  headerHome: { width: 46, flexShrink: 0 },
   backBtn: {
-    position: 'absolute',
-    top: 54,
-    left: 20,
     zIndex: 2,
     width: 46,
     height: 46,
+    flexShrink: 0,
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1281,15 +1288,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   headerHero: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 14,
-    marginBottom: 10,
+    gap: 10,
   },
+  headerHeroStacked: { flexDirection: 'column', gap: 6 },
   headerProteinIconWrap: {
     width: 68,
     height: 68,
+    flexShrink: 0,
     borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
@@ -1327,6 +1338,9 @@ const styles = StyleSheet.create({
   },
   headerEmoji: { fontSize: 40 },
   headerProteinName: {
+    flexShrink: 1,
+    minWidth: 0,
+    textAlign: 'center',
     fontSize: 34,
     color: CARD_WHITE,
     fontWeight: '800',

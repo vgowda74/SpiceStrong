@@ -18,13 +18,11 @@ import type { ImageSourcePropType } from 'react-native';
 import { Image } from 'expo-image';
 import { PROTEINS } from '../../src/theme';
 import { filterProteinsForPreference, getDietPreference, type DietPreference } from '../../src/utils/dietPreference';
-import { ProfileMenu } from '../../components/ProfileMenu';
+import { MainBrandHeader } from '@/components/MainBrandHeader';
 import { Premium } from '../../src/theme/premium';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
-import { HomeButton } from '@/components/HomeButton';
 import { FeatureTile } from '@/components/FeatureTile';
-import { BrandName } from '@/components/BrandName';
 
 /** Custom images for proteins (replaces emoji). */
 const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
@@ -181,9 +179,7 @@ export default function ProteinSelectionScreen() {
         {/* HEADER */}
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
-            <ProfileMenu />
-            <BrandName numberOfLines={1} style={styles.headerBrand} />
-            <HomeButton />
+            <MainBrandHeader showHome />
           </View>
           <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
@@ -295,9 +291,7 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
   headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
+    marginHorizontal: -24,
     marginBottom: 18,
   },
   headingLine1: {
@@ -308,13 +302,6 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
     textAlign: 'center',
     marginBottom: 18,
-  },
-  headerBrand: {
-    flex: 1,
-    fontSize: 30,
-    fontWeight: '800',
-    textAlign: 'center',
-    fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }),
   },
   headingLine2: {
     color: ORANGE,

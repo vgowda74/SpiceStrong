@@ -30,8 +30,8 @@ export function InventoryActionButton({ kind, disabled = false, onPress }: {
 const styles = StyleSheet.create({
   base: { marginBottom: 14, paddingBottom: 5, borderRadius: 20, shadowColor: '#152337', shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   pressed: { transform: [{ translateY: 3 }], paddingBottom: 2, marginBottom: 17, shadowOpacity: 0.08, elevation: 1 },
-  face: { minHeight: 68, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 19, borderWidth: 1, borderColor: '#FFFFFF44', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  emojiBubble: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 25 },
-  title: { flex: 1, color: '#FFFFFF', fontSize: 23, fontWeight: '800', textAlign: 'center', textShadowColor: '#00000033', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  face: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 19, borderWidth: 1, borderColor: '#FFFFFF44', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  emojiBubble: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 21 },
+  title: { flex: 1, flexShrink: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center', textShadowColor: '#00000033', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
 });

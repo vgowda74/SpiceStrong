@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     }),
   },
   back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  headerTitle: { flex: 1, flexShrink: 1, minWidth: 0, marginHorizontal: 12, fontSize: 22, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR, textAlign: 'center' },
 
   scroll: { paddingHorizontal: 20, paddingTop: 24 },
   stepTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', marginBottom: 6 },

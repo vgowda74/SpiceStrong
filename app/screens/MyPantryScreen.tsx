@@ -525,11 +525,11 @@ const styles = StyleSheet.create({
 
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
 
-  tabs: { flex: 1, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
-  tab: { flex: 1, minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 11 },
+  tabs: { flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
+  tab: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderRadius: 11 },
   activeTab: { backgroundColor: ORANGE },
-  tabText: { color: Premium.color.creamMuted, fontSize: 15, fontWeight: '500' },
-  activeTabText: { color: Premium.color.cream, fontWeight: '700' },
+  tabText: { color: Premium.color.creamMuted, fontSize: 19, lineHeight: 24, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
+  activeTabText: { color: Premium.color.cream, fontWeight: '800' },
   addTitle: { color: Premium.color.creamMuted, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   ingredientImage: { width: 36, height: 42 },
   container: { flex: 1, backgroundColor: Premium.color.ink },

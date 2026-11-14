@@ -3,8 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpac
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BrandLockup } from '@/components/BrandName';
-import { ProfileMenu } from '@/components/ProfileMenu';
+import { MainBrandHeader } from '@/components/MainBrandHeader';
 import { FeatureTile } from '@/components/FeatureTile';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -39,8 +38,7 @@ export default function HomeHubScreen() {
   useEffect(() => { logScreenView('HomeHubScreen'); }, []);
   return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
     <View style={[styles.header, { width: contentWidth }]}>
-      <ProfileMenu iconSize={width < 370 ? 38 : 44} buttonSize={width < 370 ? 42 : 46} />
-      <View style={styles.brand}><BrandLockup fontSize={width < 370 ? 30 : 35} logoSize={width < 370 ? 36 : 45} /></View>
+      <MainBrandHeader />
     </View>
     <ScrollView style={{ flex: 1, width: contentWidth }} onLayout={event => setGridHeight(event.nativeEvent.layout.height)}
       contentContainerStyle={[styles.grid, { width: contentWidth }]} showsVerticalScrollIndicator={false}>
@@ -74,8 +72,7 @@ export default function HomeHubScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' }, header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 22, minHeight: 88 },
-  brand: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
+  screen: { flex: 1, alignItems: 'center' }, header: { justifyContent: 'center', paddingTop: 8, paddingBottom: 22, minHeight: 88 },
   grid: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   modalRoot: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }, backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,12,6,0.5)' },
   dialog: { width: '100%', maxWidth: 420, borderRadius: 25, borderWidth: 1, paddingHorizontal: 20, paddingBottom: 10 },
