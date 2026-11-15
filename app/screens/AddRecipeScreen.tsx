@@ -331,12 +331,12 @@ export default function AddRecipeScreen() {
     if (!validateStep()) return;
     if (currentStep === 'steps') {
       const authored = steps.filter(s => s.description.trim());
-      const key = (list: CookingStep[]) => JSON.stringify([recipeName, currentIngredients, list]);
+      const key = (list: CookingStep[]) => JSON.stringify([recipeName, description, currentIngredients, list]);
       if (reviewedStepsKey.current !== key(authored)) {
         const request = ++stepRequest.current;
         setPreparingSteps(true);
         try {
-          const prepared = await prepareManualCookingSteps(recipeName, currentIngredients, authored);
+          const prepared = await prepareManualCookingSteps(recipeName, currentIngredients, authored, description);
           if (request !== stepRequest.current) return;
           setSteps(prepared);
           reviewedStepsKey.current = key(prepared);

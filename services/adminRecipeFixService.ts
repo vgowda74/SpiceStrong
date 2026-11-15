@@ -8,6 +8,7 @@ import {
 import { isAdmin } from './adminService';
 import { saveRecipe as saveLocalRecipe, type CookingStep, type SavedRecipe } from '../src/store/recipes';
 import { invokeAnthropicMessages } from './anthropicService';
+import { COOKING_SEQUENCE_STANDARD } from '../src/prompts/recipeImagePrompts';
 
 export type AdminRecipeFixMode = 'instructions' | 'ingredients' | 'image' | 'both';
 
@@ -71,6 +72,10 @@ async function fixStepWithClaude(
   const prompt = `Fix one recipe step for SpiceStrong.
 
 Recipe: ${recipe.name}
+${COOKING_SEQUENCE_STANDARD}
+Full method for context:
+${recipe.steps.map((step, index) => `${index + 1}. ${step.title}: ${step.description}`).join('\n')}
+
 Step number: ${stepIndex + 1} of ${recipe.steps.length}
 Correction target: ${mode}
 Super-admin correction request: ${issue}

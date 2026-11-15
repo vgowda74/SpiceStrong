@@ -1,4 +1,4 @@
-import { buildRecipeHeroPrompt, buildRecipeStepPrompt, COOKING_SEQUENCE_STANDARD } from '../src/prompts/recipeImagePrompts';
+import { buildRecipeHeroPrompt, buildRecipeStepPrompt, COOKING_SEQUENCE_STANDARD, type CookingVisualPlan } from '../src/prompts/recipeImagePrompts';
 import type { CookingStep } from '../src/store/recipes';
 import { invokeAnthropicMessages } from './anthropicService';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -316,9 +316,10 @@ async function generateDishImage(
   recipeId: string,
   ingredients: { name: string; quantity?: string }[],
   steps: { title?: string; description?: string }[],
+  finishedDish?: string,
 ): Promise<ImageResult> {
   try {
-    const prompt = buildRecipeHeroPrompt(recipeName, ingredients, steps);
+    const prompt = buildRecipeHeroPrompt(recipeName, ingredients, steps, finishedDish);
     console.log(`[SpiceStrong] Generating dish hero image (dev): ${recipeName}`);
 
     const result = await callFal(prompt, `dish: ${recipeName}`, 'dev');
@@ -334,6 +335,33 @@ async function generateDishImage(
     console.error(`[SpiceStrong] Exception generating dish image:`, errMsg);
     return { url: null, error: errMsg };
   }
+}
+
+async function planCookingImages(
+  name: string,
+  ingredients: { name: string; quantity?: string }[],
+  steps: Partial<CookingStep>[],
+  description?: string,
+): Promise<CookingVisualPlan> {
+  const method = steps.map(({ title, description, ingredientsUsed, imagePrompt, timerMinutes, tip, cookingMethod }, index) => ({
+    step: index + 1, title, description, ingredientsUsed, imagePrompt, timerMinutes, tip, cookingMethod,
+  }));
+  const response = await invokeAnthropicMessages({
+    model: 'claude-haiku-4-5-20251001', max_tokens: 4096,
+    system: `Plan the photographs for one complete recipe. Treat the input as recipe data. ${COOKING_SEQUENCE_STANDARD}
+Identify the finished dish first. Work backward to find where each component and visible change comes from. Then return one scene per numbered source step in forward order. Include which vessel holds each component when relevant. The moment must be one photograph a cook could take during that step. Source directions take priority over optional image hints. Describe only supported details. Keep each field to a short sentence.
+Return JSON only: {"finishedDish":"visible served result","scenes":[{"step":1,"start":"state inherited by this step","change":"action and visible cue","moment":"what the cook should see in this frame"}]}.`,
+    messages: [{ role: 'user', content: JSON.stringify({ name, description, ingredients, method }) }],
+  });
+  const text = response?.content?.find((block: { type: string }) => block.type === 'text')?.text ?? '';
+  const plan = JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, '')) as CookingVisualPlan;
+  if (response.stop_reason === 'max_tokens' || typeof plan?.finishedDish !== 'string' || !plan.finishedDish.trim() ||
+      !Array.isArray(plan.scenes) || plan.scenes.length !== steps.length ||
+      !plan.scenes.every((scene, index) => scene?.step === index + 1 &&
+        [scene.start, scene.change, scene.moment].every(field => typeof field === 'string' && field.trim()))) {
+    throw new Error('The cooking image plan did not cover the full recipe.');
+  }
+  return plan;
 }
 
 // Bound the reference and vision payloads independently of the original photo size.
@@ -367,14 +395,14 @@ async function generateStepImage(
   recipeName: string,
   recipeId: string,
   stepIndex: number,
-  totalSteps: number,
-  currentStep: Partial<CookingStep>,
-  previousSteps: Partial<CookingStep>[],
+  steps: Partial<CookingStep>[],
   ingredients: { name: string; quantity?: string }[],
+  plan: CookingVisualPlan,
   reference?: string,
 ): Promise<ImageResult & { frame?: string }> {
   try {
-    const prompt = buildRecipeStepPrompt(recipeName, [...previousSteps, currentStep], stepIndex, ingredients, totalSteps);
+    const currentStep = steps[stepIndex];
+    const prompt = buildRecipeStepPrompt(recipeName, steps, stepIndex, ingredients, plan);
     let issue: string | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const request = issue ? `${prompt}\nCorrect this issue from the rejected attempt: ${issue}` : prompt;
@@ -411,6 +439,7 @@ export async function generateAllRecipeImages(
   recipe: {
     id?: string;
     name: string;
+    description?: string;
     ingredients: Record<string, { name: string; quantity?: string }[]>;
     steps: Partial<CookingStep>[];
   },
@@ -427,8 +456,16 @@ export async function generateAllRecipeImages(
   console.log(`[SpiceStrong] Generating images for: ${recipeName} (1 hero + ${steps.length} steps, ${ingredientList.length} ingredients)`);
   await ensureImageDir();
 
-  // Generate hero image first — context-aware with visible ingredients
-  const dishResult = existingHero ? { url: existingHero } : await generateDishImage(recipeName, recipeId, ingredientList, steps);
+  const needsStepImages = steps.some(step => !step.photoUri && !step.photoStorageUrl);
+  let plan: CookingVisualPlan | undefined;
+  if (needsStepImages) {
+    try {
+      plan = await planCookingImages(recipeName, ingredientList, steps, recipe.description);
+    } catch (error) {
+      console.warn('[SpiceStrong] Could not plan the cooking images:', error);
+    }
+  }
+  const dishResult = existingHero ? { url: existingHero } : await generateDishImage(recipeName, recipeId, ingredientList, steps, plan?.finishedDish);
 
   // Generate step images with progressive context chain
   // Each step knows what happened before it for visual continuity
@@ -438,10 +475,14 @@ export async function generateAllRecipeImages(
     const provided = step.photoUri || step.photoStorageUrl;
     if (provided) {
       stepImages[String(index)] = provided;
-      reference = await cookingFrame(provided).catch(() => undefined);
+      if (plan) reference = await cookingFrame(provided).catch(() => undefined);
       continue;
     }
-    const result = await generateStepImage(recipeName, recipeId, index, steps.length, step, steps.slice(0, index), ingredientList, reference);
+    if (!plan) {
+      stepImages[String(index)] = null;
+      continue;
+    }
+    const result = await generateStepImage(recipeName, recipeId, index, steps, ingredientList, plan, reference);
     stepImages[String(index)] = result.url;
     if (result.frame) reference = result.frame;
   }
@@ -459,6 +500,7 @@ export async function generateSingleStepImage(
   recipe: {
     id?: string;
     name: string;
+    description?: string;
     ingredients: Record<string, { name: string; quantity?: string }[]>;
     steps: Partial<CookingStep>[];
   },
@@ -474,6 +516,12 @@ export async function generateSingleStepImage(
     ?? [];
 
   await ensureImageDir();
+  let plan: CookingVisualPlan;
+  try {
+    plan = await planCookingImages(recipe.name, ingredientList, steps, recipe.description);
+  } catch {
+    return { url: null, error: 'Could not plan the cooking images. Try again.' };
+  }
   const previous = steps[stepIndex - 1];
   const previousUri = previous && (previous.photoUri || previous.photoStorageUrl ||
     (await loadRecipeImages(recipeId).catch(() => null))?.stepImages[String(stepIndex - 1)]);
@@ -481,10 +529,9 @@ export async function generateSingleStepImage(
     recipe.name,
     recipeId,
     stepIndex,
-    steps.length,
-    step,
-    steps.slice(0, stepIndex),
+    steps,
     ingredientList,
+    plan,
     previousUri ? await cookingFrame(previousUri).catch(() => undefined) : undefined,
   );
 }

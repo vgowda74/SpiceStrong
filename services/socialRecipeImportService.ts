@@ -140,7 +140,7 @@ Preserve the original dish, ingredients, cooking actions, safety details and sou
 The supplied scaled ingredients are authoritative for the 2-3 serving batch. Update quantities mentioned in directions to match those supplied; do not change the ingredient list.
 Return JSON only: {"proteinId":"one of ${PROTEINS.map(p => p.id).join(',')}","description":"1-2 factual sentences", "steps":[{"title":"short title","description":"source instruction using the scaled quantities","ingredientsUsed":"comma-separated ingredient names actually used","imagePrompt":"the visible moment supported by this action and the preceding steps","timerMinutes":0}]}.
 Keep source step order; merge or split only for readable cooking actions, without adding invented actions. Only include timerMinutes when supported by the source. Choose the closest actual main protein.`,
-    messages: [{ role: 'user', content: JSON.stringify({ title: raw.title, originalServings: sourceServings, scaledIngredients: ingredients, sourceSteps: raw.steps }) }],
+    messages: [{ role: 'user', content: JSON.stringify({ title: raw.title, description: raw.description, originalServings: sourceServings, scaledIngredients: ingredients, sourceSteps: raw.steps }) }],
   }), input.signal);
   checkCancelled(input.signal);
   const text = formatted.content?.find((c: any) => c.type === 'text')?.text;
