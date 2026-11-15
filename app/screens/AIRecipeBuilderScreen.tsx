@@ -17,7 +17,7 @@ import { HomeButton } from '../../components/HomeButton';
 import { accountPreferences, assertAccount } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { QUANTITY_TIERS, getCompletionStats, type QuantityTier, type SavedRecipe, type MealType, saveRecipe as upsertRecipe } from '../../src/store/recipes';
-import { generateAllRecipeImages, loadRecipeImages, saveRecipeImages } from '../../services/imageGenerationService';
+import { generateAllRecipeImages, generateAndSaveBuilderImages, loadRecipeImages, saveRecipeImages } from '../../services/imageGenerationService';
 import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
@@ -1273,11 +1273,9 @@ Return ONLY the JSON, no explanation.`,
       (async () => {
         try {
           // Classify (non-blocking)
-          classifyAndEnrichRecipe(saved).catch(() => {});
+          classifyAndEnrichRecipe(imageRecipe).catch(() => {});
 
-          const imgResult = await generateAllRecipeImages(imageRecipe);
-          await assertAccount(owner);
-          await saveRecipeImages(imageRecipe.id, imgResult, owner);
+          const imgResult = await generateAndSaveBuilderImages(imageRecipe, owner);
           const complete = imageRecipe.steps.every((_, i) => imgResult.stepImages[String(i)]);
           setGenStep(complete ? 'Images added to your recipe.' : 'Your recipe is ready. Some step images are unavailable.');
           console.log(`[SpiceStrong] Background images done for: ${imageRecipe.name}`);

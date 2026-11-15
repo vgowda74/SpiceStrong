@@ -32,6 +32,28 @@ export interface RecipeImageResults {
   stepImages: Record<string, string | null>;   // stepIndex -> local file URI
 }
 
+type BuilderImageUpdate = { images: RecipeImageResults; pending: boolean };
+type RecipeForImages = {
+  id?: string;
+  name: string;
+  description?: string;
+  ingredients: Record<string, { name: string; quantity?: string }[]>;
+  steps: Partial<CookingStep>[];
+};
+const activeBuilderImages = new Map<string, BuilderImageUpdate>();
+const builderImageListeners = new Set<(key: string, update: BuilderImageUpdate) => void>();
+
+export function watchBuilderImages(owner: string | undefined, recipeId: string, receive: (update: BuilderImageUpdate) => void) {
+  const key = `${owner}:${recipeId}`;
+  const listener = (updatedKey: string, update: BuilderImageUpdate) => {
+    if (owner && updatedKey === key) receive(update);
+  };
+  builderImageListeners.add(listener);
+  const current = activeBuilderImages.get(key);
+  if (current) receive(current);
+  return () => { builderImageListeners.delete(listener); };
+}
+
 function getImageDirUri(): string {
   return `${FileSystem.documentDirectory}${IMAGE_DIR_NAME}/`;
 }
@@ -377,18 +399,33 @@ async function cookingFrame(uri: string): Promise<string> {
 
 async function reviewCookingFrame(prompt: string, candidate: string, previous?: string): Promise<string | null> {
   const imageBlock = (data: string) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
-  const result = await invokeAnthropicMessages({
-    model: 'claude-haiku-4-5-20251001', max_tokens: 200,
-    system: `Review a cooking guide photograph against the supplied recipe data. ${COOKING_SEQUENCE_STANDARD}
-Check stage, food cuts and doneness, visible additions, natural placement and consistent cookware. Intentional layering and transfers are valid. Judge the last photograph; any preceding photograph is a continuity reference. Return JSON {"matches":true|false,"issue":"specific visible correction if needed"}.`,
-    messages: [{ role: 'user', content: [
-      { type: 'text', text: prompt }, ...(previous ? [imageBlock(previous)] : []), imageBlock(candidate),
-    ] }],
-  });
-  const text = result?.content?.find((part: { type: string }) => part.type === 'text')?.text ?? '';
-  const review = JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
-  if (typeof review?.matches !== 'boolean') throw new Error('Could not verify the cooking image.');
-  return review.matches ? null : String(review.issue || 'Depict the specified action and cooking stage.').slice(0, 500);
+  const messages = [{ role: 'user', content: [
+    { type: 'text', text: prompt }, ...(previous ? [imageBlock(previous)] : []), imageBlock(candidate),
+  ] }];
+  const name = 'review_cooking_photo';
+  // An incomplete verdict retries the review of this photo, independently of image regeneration.
+  for (const maxTokens of [256, 512]) {
+    const result = await invokeAnthropicMessages<{
+      stop_reason?: string;
+      content?: { type: string; name?: string; input?: { matches?: unknown; issue?: unknown } }[];
+    }>({
+      model: 'claude-haiku-4-5-20251001', max_tokens: maxTokens,
+      system: `Review the last photograph against the supplied cooking step; any preceding photograph is a continuity reference. Check the cooking stage, food cuts and doneness, visible additions, natural placement and cookware. Intentional layering and transfers are valid. Record your verdict with the tool.`,
+      messages,
+      tools: [{ name, description: 'Record whether the photograph matches the cooking step.', input_schema: {
+        type: 'object', properties: {
+          matches: { type: 'boolean' },
+          issue: { type: 'string', description: 'One short visible correction if rejected, otherwise an empty string.' },
+        }, required: ['matches', 'issue'],
+      } }],
+      tool_choice: { type: 'tool', name },
+    });
+    const review = result?.content?.find(part => part.type === 'tool_use' && part.name === name)?.input;
+    if (result?.stop_reason === 'tool_use' && typeof review?.matches === 'boolean' && typeof review.issue === 'string') {
+      return review.matches ? null : review.issue.trim().slice(0, 500) || 'Depict the specified action and cooking stage.';
+    }
+  }
+  throw new Error('The photo review returned an incomplete verdict.');
 }
 
 async function generateStepImage(
@@ -426,7 +463,7 @@ async function generateStepImage(
     return { url: null, error: issue ?? 'Cooking image did not match the step.' };
   } catch (e) {
     const errMsg = e instanceof Error ? e.message : 'Unknown error';
-    console.error(`[SpiceStrong] Exception generating step image ${stepIndex + 1}:`, errMsg);
+    console.warn(`[SpiceStrong] Image unavailable for step ${stepIndex + 1}:`, errMsg);
     return { url: null, error: errMsg };
   }
 }
@@ -436,14 +473,9 @@ async function generateStepImage(
  * Generate steps in order so each can use the previous accepted photograph.
  */
 export async function generateAllRecipeImages(
-  recipe: {
-    id?: string;
-    name: string;
-    description?: string;
-    ingredients: Record<string, { name: string; quantity?: string }[]>;
-    steps: Partial<CookingStep>[];
-  },
+  recipe: RecipeForImages,
   existingHero?: string | null,
+  onProgress?: (images: RecipeImageResults) => void,
 ): Promise<RecipeImageResults> {
   const recipeId = recipe.id ?? recipe.name.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
   const recipeName = recipe.name;
@@ -470,11 +502,14 @@ export async function generateAllRecipeImages(
   // Generate step images with progressive context chain
   // Each step knows what happened before it for visual continuity
   const stepImages: Record<string, string | null> = {};
+  const reportProgress = () => onProgress?.({ dishImage: dishResult.url, ingredientImages: {}, stepImages: { ...stepImages } });
+  if (dishResult.url) reportProgress();
   let reference: string | undefined;
   for (const [index, step] of steps.entries()) {
     const provided = step.photoUri || step.photoStorageUrl;
     if (provided) {
       stepImages[String(index)] = provided;
+      reportProgress();
       if (plan) reference = await cookingFrame(provided).catch(() => undefined);
       continue;
     }
@@ -484,7 +519,10 @@ export async function generateAllRecipeImages(
     }
     const result = await generateStepImage(recipeName, recipeId, index, steps, ingredientList, plan, reference);
     stepImages[String(index)] = result.url;
-    if (result.frame) reference = result.frame;
+    if (result.frame) {
+      reference = result.frame;
+      reportProgress();
+    }
   }
 
   const stepCount = Object.values(stepImages).filter(Boolean).length;
@@ -493,17 +531,33 @@ export async function generateAllRecipeImages(
   return { dishImage: dishResult.url, ingredientImages: {}, stepImages };
 }
 
+/** Keep in-flight photos available across navigation until the account save finishes. */
+export async function generateAndSaveBuilderImages(recipe: RecipeForImages & { id: string }, owner?: string) {
+  if (!owner) throw new Error('Sign in to save recipe photos.');
+  const key = `${owner}:${recipe.id}`;
+  let latest: RecipeImageResults = { dishImage: null, ingredientImages: {}, stepImages: {} };
+  const publish = (images: RecipeImageResults, pending: boolean) => {
+    latest = images;
+    const update = { images, pending };
+    if (pending) activeBuilderImages.set(key, update);
+    else activeBuilderImages.delete(key);
+    for (const listener of builderImageListeners) listener(key, update);
+  };
+  publish(latest, true);
+  try {
+    latest = await generateAllRecipeImages(recipe, undefined, images => publish(images, true));
+    await saveRecipeImages(recipe.id, latest, owner);
+    return latest;
+  } finally {
+    publish(latest, false);
+  }
+}
+
 /**
  * Generate one replacement image for a specific recipe step.
  */
 export async function generateSingleStepImage(
-  recipe: {
-    id?: string;
-    name: string;
-    description?: string;
-    ingredients: Record<string, { name: string; quantity?: string }[]>;
-    steps: Partial<CookingStep>[];
-  },
+  recipe: RecipeForImages,
   stepIndex: number,
 ): Promise<ImageResult> {
   const steps = recipe.steps ?? [];

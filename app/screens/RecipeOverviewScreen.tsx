@@ -27,7 +27,8 @@ import { type BuiltInRecipe } from '../../src/data/builtInRecipes';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
 import { getRecipeImageUrls } from '../../services/recipeService';
 // imageCacheService no longer needed — expo-image handles caching
-import { loadRecipeImages } from '../../services/imageGenerationService';
+import { loadRecipeImages, watchBuilderImages } from '../../services/imageGenerationService';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { trackEvent } from '../../services/analyticsService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 
@@ -74,36 +75,42 @@ export default function RecipeOverviewScreen() {
   }>();
 
   const recipeId = params.recipeId ?? '';
+  const owner = useAuth().session?.user.id;
   const [requestedServings, setServings] = useState(servingsFromParams(params.servings, params.quantityTier));
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
   const { recipe, loading, error: loadError, retry, setRecipe, prepareForNavigation } = useRecipeLoad(recipeId);
   const servings = recipe?.mealPrep ? 5 : requestedServings;
   const [heroImageUri, setHeroImageUri] = useState<string | null>(null);
-  const [heroIsAI, setHeroIsAI] = useState(false);
+  const [builderHeroUri, setBuilderHeroUri] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState('');
 
   useEffect(() => {
     logScreenView('RecipeOverviewScreen');
     setCheckedIngredients({});
     setServings(servingsFromParams(params.servings, params.quantityTier));
     let active = true;
-    setHeroIsAI(false);
     setHeroImageUri(null);
-    // Load hero image from Supabase → AI → built-in fallback chain
-    (async () => {
-      // Try Supabase hero image (expo-image caches automatically)
-      try {
-        const urls = await getRecipeImageUrls(recipeId);
-        if (urls.heroUrl) { if (active) setHeroImageUri(urls.heroUrl); return; }
-      } catch { /* continue */ }
-
-      // Try AI-generated dish image
-      try {
-        const aiImgs = await loadRecipeImages(recipeId);
-        if (active && aiImgs?.dishImage) { setHeroIsAI(true); setHeroImageUri(aiImgs.dishImage); return; }
-      } catch { /* continue */ }
-    })();
-    return () => { active = false; };
-  }, [recipeId, params.quantityTier, params.servings]);
+    setBuilderHeroUri(null);
+    setPhotoStatus('');
+    if (!recipeId) return;
+    let receivedUpdate = false;
+    const stepPhotoStatus = (stepImages: Record<string, string | null>) =>
+      Object.values(stepImages).some(uri => !uri) ? 'Some step photos are unavailable.' : '';
+    const unsubscribe = watchBuilderImages(owner, recipeId, ({ images, pending }) => {
+      receivedUpdate = true;
+      setPhotoStatus(pending ? 'Preparing recipe photos…' : stepPhotoStatus(images.stepImages));
+      if (images.dishImage) setBuilderHeroUri(images.dishImage);
+    });
+    void getRecipeImageUrls(recipeId).then(urls => {
+      if (active && urls.heroUrl) setHeroImageUri(urls.heroUrl);
+    }).catch(() => {});
+    void loadRecipeImages(recipeId).then(images => {
+      if (!active || !images || receivedUpdate) return;
+      setBuilderHeroUri(images.dishImage);
+      setPhotoStatus(stepPhotoStatus(images.stepImages));
+    }).catch(() => {});
+    return () => { active = false; unsubscribe(); };
+  }, [recipeId, owner, params.quantityTier, params.servings]);
 
   useEffect(() => {
     if (!recipe) return;
@@ -129,7 +136,9 @@ export default function RecipeOverviewScreen() {
   const gradient: readonly [string, string] = (recipe as BuiltInRecipe).gradient ?? ['#8B4513', '#5D2E0C'];
   const builtInImage = getRecipeCardImage(recipe.id);
   // Image fallback: Supabase/AI URI → built-in static → null (emoji)
-  const cardImage = heroImageUri ? { uri: heroImageUri } : recipe.sourceImageUrl ? { uri: recipe.sourceImageUrl } : builtInImage;
+  const heroUri = heroImageUri || builderHeroUri || recipe.sourceImageUrl;
+  const cardImage = heroUri ? { uri: heroUri } : builtInImage;
+  const heroIsAI = !!builderHeroUri && !heroImageUri;
   const stepsCount = recipe.steps?.length ?? 0;
   const hasNutrition = stats.calories > 0;
 
@@ -163,6 +172,7 @@ export default function RecipeOverviewScreen() {
           {/* Recipe info */}
           <View style={styles.infoCard}>
             <Text style={styles.recipeName}>{recipe.name.replace(/^High-Protein\s+/i, '')}</Text>
+            {!!photoStatus && <Text accessibilityLiveRegion="polite" style={styles.description}>{photoStatus}</Text>}
             {recipe.sourceUrl && (
               <View style={{ marginBottom: 14, gap: 6 }}>
                 <Text style={styles.description}>{recipe.sourceLabel ?? 'Imported recipe'}</Text>

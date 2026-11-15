@@ -5,7 +5,11 @@ type AnthropicMessageRequest = {
   max_tokens: number;
   system?: string;
   messages: unknown[];
-  tools?: { type: 'web_search_20250305'; name: 'web_search'; max_uses: number }[];
+  tools?: Array<
+    | { type: 'web_search_20250305'; name: 'web_search'; max_uses: number }
+    | { name: string; description: string; input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] } }
+  >;
+  tool_choice?: { type: 'tool'; name: string };
 };
 
 export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessageRequest): Promise<T> {

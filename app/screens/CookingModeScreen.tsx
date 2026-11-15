@@ -38,7 +38,7 @@ import ShareableRecipeCard from '../../components/ShareableRecipeCard';
 import { recipeIngredients, recipeSteps, recipeNote, servingsFromParams, servingLabel } from '@/src/utils/recipeServings';
 import { getRecipeStepImage, getRecipeCardImage } from '../../src/data/recipeImages';
 import { getIngredientImage } from '../../src/data/ingredientImages';
-import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
+import { loadRecipeImages, watchBuilderImages, type RecipeImageResults } from '../../services/imageGenerationService';
 import { getRecipeImageUrls } from '../../services/recipeService';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { isAdmin } from '../../services/adminService';
@@ -321,7 +321,7 @@ export default function CookingModeScreen() {
       if (inFlight) return;
       inFlight = true;
       void loadRecipeImages(recipeId).then((result) => {
-        if (active && result) setAiImages(result);
+        if (active && result) setAiImages(current => current ?? result);
       }).catch(() => {}).finally(() => { inFlight = false; });
     }, 30000);
     return () => { active = false; clearInterval(poll); };
@@ -332,9 +332,10 @@ export default function CookingModeScreen() {
     setAiImages(null);
     setSupabaseStepImages({});
     if (!recipeId) return;
+    const unsubscribe = watchBuilderImages(auth.session?.user.id, recipeId, ({ images }) => setAiImages(images));
     // Image reads run independently; the cached recipe can show instructions now.
     void loadRecipeImages(recipeId).then(images => {
-      if (active) setAiImages(images);
+      if (active && images) setAiImages(current => current ?? images);
     }).catch(() => {});
     // Load Supabase step image URLs (expo-image caches automatically)
     void getRecipeImageUrls(recipeId).then((urls) => {
@@ -346,7 +347,7 @@ export default function CookingModeScreen() {
         setSupabaseStepImages(stepImgs);
       }
     }).catch(() => {});
-    return () => { active = false; };
+    return () => { active = false; unsubscribe(); };
   }, [recipeId, auth.session?.user.id]);
 
   useEffect(() => {
