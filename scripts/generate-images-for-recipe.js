@@ -17,6 +17,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const { createClient } = require('@supabase/supabase-js');
 const { fal } = require('@fal-ai/client');
+const { buildRecipeHeroPrompt, buildRecipeStepPrompt } = require('../src/prompts/recipeImagePrompts');
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -59,46 +60,8 @@ async function uploadImageBuffer(recipeId, buffer, imageType, stepIndex) {
 async function insertImageMetadata(recipeId, publicUrl, imageType, stepIndex) {
   const { error } = await supabase
     .from('recipe_images')
-    .insert({ recipe_id: recipeId, image_type: imageType, step_index: stepIndex || null, storage_url: publicUrl });
+    .insert({ recipe_id: recipeId, image_type: imageType, step_index: stepIndex ?? null, storage_url: publicUrl });
   if (error) throw new Error(`DB insert failed: ${error.message}`);
-}
-
-// ── Prompt Builders ──
-
-function buildHeroPrompt(recipe) {
-  const ingredients = recipe.ingredients?.['1 serving'] || recipe.ingredients?.['2-3 servings'] || [];
-  const topIngredients = ingredients.slice(0, 5)
-    .map(ing => ing.quantity ? `${ing.quantity} ${ing.name}` : ing.name)
-    .join(', ');
-  const cuisine = recipe.cuisine_type || 'South Indian';
-  return `Professional food photography of "${recipe.name}", authentic ${cuisine} dish beautifully plated and ready to serve. Key ingredients visible: ${topIngredients}. Warm natural lighting, shallow depth of field, overhead angle, high protein healthy meal. Realistic food textures, home-cooked feel, magazine quality. No text, no watermarks.`;
-}
-
-function buildStepPrompt(recipeName, steps, stepIndex, ingredients) {
-  const step = steps[stepIndex];
-  const allDescs = steps.slice(0, stepIndex + 1).map(s => s.description.toLowerCase()).join(' ');
-
-  let vessel = 'pan';
-  if (allDescs.includes('pot') || allDescs.includes('boil')) vessel = 'pot';
-  else if (allDescs.includes('kadai') || allDescs.includes('wok')) vessel = 'kadai (Indian wok)';
-  else if (allDescs.includes('tawa') || allDescs.includes('griddle')) vessel = 'tawa (flat griddle)';
-
-  const usedNames = (step.ingredientsUsed || '').split(',').map(s => s.trim()).filter(Boolean);
-  const resolved = usedNames.map(usedName => {
-    const target = usedName.toLowerCase();
-    const found = ingredients.find(ing => {
-      const n = (ing.name || '').toLowerCase();
-      return n === target || n.includes(target) || target.includes(n.split('(')[0].trim());
-    });
-    return found?.quantity ? `${found.quantity} ${found.name || usedName}` : usedName;
-  });
-  const ingDetail = resolved.length > 0 ? `Ingredients: ${resolved.join(', ')}.` : '';
-
-  const prevSummary = stepIndex > 0
-    ? `Previously: ${steps.slice(0, stepIndex).map((s, i) => `Step ${i + 1} ${s.title}`).join(', ')}. `
-    : '';
-
-  return `Professional food photography, close-up action shot of Step ${stepIndex + 1}/${steps.length}: "${step.title}" for "${recipeName}". ${ingDetail} ${prevSummary}Cooking in a ${vessel}, ${step.cookingMethod || 'cooking'} in progress. Realistic textures, warm natural kitchen lighting, overhead or 45-degree angle. No text, no watermarks, photorealistic style.`;
 }
 
 // ── Main ──
@@ -140,7 +103,7 @@ async function main() {
   } else {
     console.log('\n→ Generating hero image...');
     try {
-      const buffer = await generateImage(buildHeroPrompt(recipe));
+      const buffer = await generateImage(buildRecipeHeroPrompt(recipe.name, ingredients, recipe.steps));
       const publicUrl = await uploadImageBuffer(recipeId, buffer, 'hero', null);
       await insertImageMetadata(recipeId, publicUrl, 'hero', null);
       console.log(`  ✓ Hero uploaded: ${publicUrl}`);
@@ -158,7 +121,7 @@ async function main() {
     }
     console.log(`\n  Step ${i}: ${recipe.steps[i].title}`);
     try {
-      const buffer = await generateImage(buildStepPrompt(recipe.name, recipe.steps, i, ingredients));
+      const buffer = await generateImage(buildRecipeStepPrompt(recipe.name, recipe.steps, i, ingredients));
       const publicUrl = await uploadImageBuffer(recipeId, buffer, 'step', i);
       await insertImageMetadata(recipeId, publicUrl, 'step', i);
       console.log(`  ✓ Step ${i} uploaded: ${publicUrl}`);

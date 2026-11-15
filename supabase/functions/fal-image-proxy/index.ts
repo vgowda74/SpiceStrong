@@ -4,16 +4,17 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type FalModel = 'schnell' | 'dev';
+type FalModel = 'schnell' | 'dev' | 'step-edit';
 
 const FAL_MODEL_PATHS: Record<FalModel, string> = {
   schnell: 'fal-ai/flux/schnell',
   dev: 'fal-ai/flux/dev',
+  'step-edit': 'fal-ai/flux-kontext/dev',
 };
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function runFalImage(prompt: string, label: string, model: FalModel) {
+async function runFalImage(prompt: string, label: string, model: FalModel, reference?: string) {
   const falKey = Deno.env.get('FAL_KEY');
   if (!falKey) return { status: 500, body: { url: null, error: 'FAL_KEY is not configured' } };
 
@@ -30,7 +31,7 @@ async function runFalImage(prompt: string, label: string, model: FalModel) {
         },
         body: JSON.stringify({
           prompt,
-          image_size: 'square_hd',
+          ...(model === 'step-edit' ? { image_url: reference, resolution_mode: 'match_input' } : { image_size: 'square_hd' }),
           num_images: 1,
           enable_safety_checker: false,
         }),
@@ -117,7 +118,14 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
     const label = typeof body?.label === 'string' ? body.label : 'image';
-    const requestedModel = body?.model === 'dev' ? 'dev' : 'schnell';
+    const requestedModel: FalModel = body?.model === 'step-edit' ? 'step-edit' : body?.model === 'dev' ? 'dev' : 'schnell';
+    const reference = body?.reference;
+    if (requestedModel === 'step-edit' && (typeof reference !== 'string' || reference.length > 3_000_000 ||
+      !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(reference))) {
+      return new Response(JSON.stringify({ error: 'A JPEG reference frame is required.' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     if (!prompt) {
       return new Response(JSON.stringify({ url: null, error: 'Prompt is required' }), {
@@ -126,7 +134,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const result = await runFalImage(prompt, label, requestedModel);
+    const result = await runFalImage(prompt, label, requestedModel, reference);
     return new Response(JSON.stringify(result.body), {
       status: result.status,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -1,4 +1,7 @@
-import { buildRecipeHeroPrompt, buildRecipeStepPrompt } from '../src/prompts/recipeImagePrompts';
+import { buildRecipeHeroPrompt, buildRecipeStepPrompt, COOKING_SEQUENCE_STANDARD } from '../src/prompts/recipeImagePrompts';
+import type { CookingStep } from '../src/store/recipes';
+import { invokeAnthropicMessages } from './anthropicService';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildRestaurantDishImagePrompt } from '../src/prompts/restaurantImagePrompts';
 import { accountId, readRecord, saveRecords } from './accountData';
 import { recipeImageSet } from './accountFoodImages';
@@ -68,16 +71,16 @@ async function downloadImage(remoteUrl: string, localFileName: string): Promise<
  * Call fal.ai flux/schnell via queue API with polling.
  * ~$0.003 per image.
  */
-type FalModel = 'schnell' | 'dev';
+type FalModel = 'schnell' | 'dev' | 'step-edit';
 
-async function callFal(prompt: string, label: string, model: FalModel = 'schnell'): Promise<{ url: string | null; error?: string }> {
+async function callFal(prompt: string, label: string, model: FalModel = 'schnell', reference?: string): Promise<ImageResult> {
   const MAX_RETRIES = 2;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       console.log(`[SpiceStrong] fal.ai proxy request for "${label}" (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
 
       const { data, error } = await supabase.functions.invoke('fal-image-proxy', {
-        body: { prompt, label, model },
+        body: { prompt, label, model, reference: reference ? `data:image/jpeg;base64,${reference}` : undefined },
       });
 
       if (error) {
@@ -333,30 +336,66 @@ async function generateDishImage(
   }
 }
 
-/**
- * Generate a context-aware image for a single cooking step.
- */
+// Bound the reference and vision payloads independently of the original photo size.
+async function cookingFrame(uri: string): Promise<string> {
+  const frame = await manipulateAsync(uri, [{ resize: { width: 768 } }], { format: SaveFormat.JPEG, compress: 0.8, base64: true });
+  try {
+    if (!frame.base64) throw new Error('Could not read the cooking frame.');
+    return frame.base64;
+  } finally {
+    if (frame.uri !== uri) await FileSystem.deleteAsync(frame.uri, { idempotent: true }).catch(() => {});
+  }
+}
+
+async function reviewCookingFrame(prompt: string, candidate: string, previous?: string): Promise<string | null> {
+  const imageBlock = (data: string) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+  const result = await invokeAnthropicMessages({
+    model: 'claude-haiku-4-5-20251001', max_tokens: 200,
+    system: `Review a cooking guide photograph against the supplied recipe data. ${COOKING_SEQUENCE_STANDARD}
+Check stage, food cuts and doneness, visible additions, natural placement and consistent cookware. Intentional layering and transfers are valid. Judge the last photograph; any preceding photograph is a continuity reference. Return JSON {"matches":true|false,"issue":"specific visible correction if needed"}.`,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: prompt }, ...(previous ? [imageBlock(previous)] : []), imageBlock(candidate),
+    ] }],
+  });
+  const text = result?.content?.find((part: { type: string }) => part.type === 'text')?.text ?? '';
+  const review = JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+  if (typeof review?.matches !== 'boolean') throw new Error('Could not verify the cooking image.');
+  return review.matches ? null : String(review.issue || 'Depict the specified action and cooking stage.').slice(0, 500);
+}
+
 async function generateStepImage(
   recipeName: string,
   recipeId: string,
   stepIndex: number,
   totalSteps: number,
-  currentStep: { title?: string; description?: string },
-  previousSteps: { title?: string; description?: string }[],
+  currentStep: Partial<CookingStep>,
+  previousSteps: Partial<CookingStep>[],
   ingredients: { name: string; quantity?: string }[],
-): Promise<ImageResult> {
+  reference?: string,
+): Promise<ImageResult & { frame?: string }> {
   try {
     const prompt = buildRecipeStepPrompt(recipeName, [...previousSteps, currentStep], stepIndex, ingredients, totalSteps);
-    console.log(`[SpiceStrong] Generating step image (schnell): Step ${stepIndex + 1} - ${currentStep.title}`);
-
-    const result = await callFal(prompt, `step ${stepIndex + 1}: ${currentStep.title}`, 'schnell');
-    if (!result.url) return { url: null, error: result.error };
-
-    const fileName = `${recipeId}_step_${stepIndex}.jpg`;
-    const localUri = await downloadImage(result.url, fileName);
-
-    console.log(`[SpiceStrong] Step image: Step ${stepIndex + 1} -> ${localUri ? 'OK' : 'FAILED'}`);
-    return { url: localUri };
+    let issue: string | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const request = issue ? `${prompt}\nCorrect this issue from the rejected attempt: ${issue}` : prompt;
+      const result = await callFal(request, `step ${stepIndex + 1}: ${currentStep.title}`, reference ? 'step-edit' : 'schnell', reference);
+      if (!result.url) return { url: null, error: result.error };
+      // Use a new file so a rejected retry cannot overwrite an existing approved photo.
+      const localUri = await downloadImage(result.url, `${recipeId}_step_${stepIndex}_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`);
+      if (!localUri) return { url: null, error: 'Could not download the cooking image.' };
+      let accepted = false;
+      try {
+        const frame = await cookingFrame(localUri);
+        issue = await reviewCookingFrame(prompt, frame, reference);
+        if (!issue) {
+          accepted = true;
+          return { url: localUri, frame };
+        }
+      } finally {
+        if (!accepted) await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => {});
+      }
+    }
+    return { url: null, error: issue ?? 'Cooking image did not match the step.' };
   } catch (e) {
     const errMsg = e instanceof Error ? e.message : 'Unknown error';
     console.error(`[SpiceStrong] Exception generating step image ${stepIndex + 1}:`, errMsg);
@@ -366,16 +405,16 @@ async function generateStepImage(
 
 /**
  * Generate hero image + all step images for a recipe.
- * Hero uses flux/dev; steps use flux/schnell. Provider pricing differs by model.
- * Hero generated first (shown on card), steps generated in parallel batches of 3.
+ * Generate steps in order so each can use the previous accepted photograph.
  */
 export async function generateAllRecipeImages(
   recipe: {
     id?: string;
     name: string;
     ingredients: Record<string, { name: string; quantity?: string }[]>;
-    steps: { title?: string; description?: string }[];
+    steps: Partial<CookingStep>[];
   },
+  existingHero?: string | null,
 ): Promise<RecipeImageResults> {
   const recipeId = recipe.id ?? recipe.name.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
   const recipeName = recipe.name;
@@ -389,31 +428,22 @@ export async function generateAllRecipeImages(
   await ensureImageDir();
 
   // Generate hero image first — context-aware with visible ingredients
-  const dishResult = await generateDishImage(recipeName, recipeId, ingredientList, steps);
+  const dishResult = existingHero ? { url: existingHero } : await generateDishImage(recipeName, recipeId, ingredientList, steps);
 
   // Generate step images with progressive context chain
   // Each step knows what happened before it for visual continuity
   const stepImages: Record<string, string | null> = {};
-  for (let i = 0; i < steps.length; i += 3) {
-    const batch = steps.slice(i, i + 3);
-    const results = await Promise.all(
-      batch.map((step, batchIdx) => {
-        const stepIdx = i + batchIdx;
-        const previousSteps = steps.slice(0, stepIdx);
-        return generateStepImage(
-          recipeName,
-          recipeId,
-          stepIdx,
-          steps.length,
-          step,
-          previousSteps,
-          ingredientList,
-        );
-      }),
-    );
-    results.forEach((result, batchIdx) => {
-      stepImages[String(i + batchIdx)] = result.url;
-    });
+  let reference: string | undefined;
+  for (const [index, step] of steps.entries()) {
+    const provided = step.photoUri || step.photoStorageUrl;
+    if (provided) {
+      stepImages[String(index)] = provided;
+      reference = await cookingFrame(provided).catch(() => undefined);
+      continue;
+    }
+    const result = await generateStepImage(recipeName, recipeId, index, steps.length, step, steps.slice(0, index), ingredientList, reference);
+    stepImages[String(index)] = result.url;
+    if (result.frame) reference = result.frame;
   }
 
   const stepCount = Object.values(stepImages).filter(Boolean).length;
@@ -430,7 +460,7 @@ export async function generateSingleStepImage(
     id?: string;
     name: string;
     ingredients: Record<string, { name: string; quantity?: string }[]>;
-    steps: { title?: string; description?: string; imagePrompt?: string }[];
+    steps: Partial<CookingStep>[];
   },
   stepIndex: number,
 ): Promise<ImageResult> {
@@ -444,6 +474,9 @@ export async function generateSingleStepImage(
     ?? [];
 
   await ensureImageDir();
+  const previous = steps[stepIndex - 1];
+  const previousUri = previous && (previous.photoUri || previous.photoStorageUrl ||
+    (await loadRecipeImages(recipeId).catch(() => null))?.stepImages[String(stepIndex - 1)]);
   return generateStepImage(
     recipe.name,
     recipeId,
@@ -452,14 +485,15 @@ export async function generateSingleStepImage(
     step,
     steps.slice(0, stepIndex),
     ingredientList,
+    previousUri ? await cookingFrame(previousUri).catch(() => undefined) : undefined,
   );
 }
 
 /**
  * Save generated image local URIs to AsyncStorage, keyed by recipeId.
  */
-export async function saveRecipeImages(recipeId: string, images: RecipeImageResults): Promise<void> {
-  const owner = await accountId();
+export async function saveRecipeImages(recipeId: string, images: RecipeImageResults, expectedOwner?: string): Promise<void> {
+  const owner = expectedOwner ?? await accountId();
   await saveRecords(owner, [{ kind: 'recipe_images', id: recipeId, value: await recipeImageSet(owner, images, true) }]);
 }
 

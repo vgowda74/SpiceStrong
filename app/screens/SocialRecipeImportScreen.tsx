@@ -10,6 +10,9 @@ import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/Recip
 import { importSocialRecipe, normalizeRecipeUrl, type SocialRecipeDraft } from '@/services/socialRecipeImportService';
 import { checkLimit, recordUsage } from '@/services/subscriptionService';
 import { saveAIRecipe } from '@/services/recipeService';
+import { accountId, readRecord } from '@/services/accountData';
+import { generateAllRecipeImages, saveRecipeImages } from '@/services/imageGenerationService';
+import type { SavedRecipe } from '@/src/store/recipes';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 import { RecipeImportTutorial, type ImportTutorialKind } from '@/components/RecipeImportTutorial';
@@ -77,7 +80,18 @@ export default function SocialRecipeImportScreen() {
     try {
       const preference = await getDietPreference();
       if (filterRecipesForPreference([draft.recipe], preference).length === 0) throw new Error('This recipe conflicts with your diet preference. Change your Dietary Choices before saving it.');
-      await saveAIRecipe(draft.recipe);
+      const owner = await accountId();
+      const recipe = draft.recipe;
+      await saveAIRecipe(recipe);
+      void (async () => {
+        const images = await generateAllRecipeImages(recipe, recipe.sourceImageUrl);
+        const latest = await readRecord<SavedRecipe>(owner, 'recipe', recipe.id);
+        if (latest && latest.name === recipe.name && latest.steps.length === recipe.steps.length &&
+          latest.steps.every((step, i) => step.title === recipe.steps[i].title && step.description === recipe.steps[i].description &&
+            step.imagePrompt === recipe.steps[i].imagePrompt && !step.photoUri && !step.photoStorageUrl)) {
+          await saveRecipeImages(recipe.id, images, owner);
+        }
+      })().catch(error => console.warn('[SpiceStrong] Imported recipe images could not be saved:', error));
       if (!active.current) return;
       router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: draft.recipe.id, quantityTier: '2-3 servings' } });
     } catch (error) {

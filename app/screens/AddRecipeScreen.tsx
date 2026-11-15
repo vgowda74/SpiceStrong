@@ -7,7 +7,7 @@ import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppT
  * Steps: Basics → Ingredients → Cooking Steps → Hero Image → Review & Submit
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, TextInput,
   Alert, Platform, ActivityIndicator, KeyboardAvoidingView,
@@ -18,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { type QuantityTier, type IngredientsByTier, type CookingStep, type SavedRecipe, saveRecipe, getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateManualRecipeNutrition, nutritionIngredientKey } from '@/services/manualRecipeNutritionService';
+import { prepareManualCookingSteps } from '@/services/manualCookingSteps';
 import { ServingSelector } from '@/components/ServingSelector';
 import { ManualNutritionFields, emptyNutritionFields, nutritionFieldsFrom, readManualNutrition } from '@/components/ManualNutritionFields';
 import { recipeIngredients, recipeSteps, scaleIngredientQuantity, scaleRecipeInstruction } from '@/src/utils/recipeServings';
@@ -124,6 +125,10 @@ export default function AddRecipeScreen() {
   // Wizard state
   const [currentStep, setCurrentStep] = useState<WizardStep>('basics');
   const [submitting, setSubmitting] = useState(false);
+  const [preparingSteps, setPreparingSteps] = useState(false);
+  const stepRequest = useRef(0);
+  const reviewedStepsKey = useRef('');
+  useEffect(() => () => { stepRequest.current++; }, []);
 
   // Step 1: Basics
   const [recipeName, setRecipeName] = useState('');
@@ -250,9 +255,9 @@ export default function AddRecipeScreen() {
   };
 
   const updateStep = (index: number, field: string, value: string | number) => {
-    const updated = [...steps];
-    (updated[index] as any)[field] = value;
-    setSteps(updated);
+    setSteps(previous => previous.map((step, i) => i === index
+      ? { ...step, [field]: value, imagePrompt: field === 'title' || field === 'description' ? undefined : step.imagePrompt }
+      : step));
   };
 
   const removeStep = (index: number) => {
@@ -322,13 +327,34 @@ export default function AddRecipeScreen() {
     }
   };
 
-  const goNext = () => {
+  const goNext = async () => {
     if (!validateStep()) return;
+    if (currentStep === 'steps') {
+      const authored = steps.filter(s => s.description.trim());
+      const key = (list: CookingStep[]) => JSON.stringify([recipeName, currentIngredients, list]);
+      if (reviewedStepsKey.current !== key(authored)) {
+        const request = ++stepRequest.current;
+        setPreparingSteps(true);
+        try {
+          const prepared = await prepareManualCookingSteps(recipeName, currentIngredients, authored);
+          if (request !== stepRequest.current) return;
+          setSteps(prepared);
+          reviewedStepsKey.current = key(prepared);
+        } catch {
+          if (request !== stepRequest.current) return;
+          Alert.alert('Cooking directions', 'Your original steps are ready to review. Automatic formatting was unavailable.');
+        } finally {
+          if (request === stepRequest.current) setPreparingSteps(false);
+        }
+      }
+    }
     const next = WIZARD_STEPS[currentStepIndex + 1];
     if (next) setCurrentStep(next);
   };
 
   const goBack = () => {
+    stepRequest.current++;
+    setPreparingSteps(false);
     if (currentStep === 'basics') {
       router.back();
       return;
@@ -448,12 +474,7 @@ export default function AddRecipeScreen() {
         try {
           // 1. Generate AI hero + step images (context-aware)
           console.log('[SpiceStrong] Starting AI image generation for recipe:', recipeName.trim());
-          const aiImages = await generateAllRecipeImages({
-            id: recipeId,
-            name: recipeName.trim(),
-            ingredients: ingredientsByTier,
-            steps: steps.filter(s => s.description.trim()),
-          });
+          const aiImages = await generateAllRecipeImages(recipe, heroImageUri);
           await assertAccount(owner);
           const selected = await loadRecipeImages(recipeId);
           if (selected?.dishImage) aiImages.dishImage = selected.dishImage;
@@ -697,7 +718,7 @@ export default function AddRecipeScreen() {
 
           {/* ========== STEP 3: COOKING STEPS ========== */}
           {currentStep === 'steps' && (
-            <>
+            <View pointerEvents={preparingSteps ? 'none' : 'auto'}>
               <Text style={styles.sectionTitle}>Cooking Steps</Text>
 
               {steps.map((step, i) => (
@@ -795,7 +816,7 @@ export default function AddRecipeScreen() {
                 <Ionicons name="add-circle-outline" size={18} color={themeColor("#8F3A1F")} />
                 <Text style={styles.addBtnText}>Add Step</Text>
               </TouchableOpacity>
-            </>
+            </View>
           )}
 
           {/* ========== STEP 4: HERO IMAGE ========== */}
@@ -916,8 +937,8 @@ export default function AddRecipeScreen() {
               )}
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.nextBtn} onPress={goNext} activeOpacity={0.85}>
-              <Text style={styles.nextBtnText}>Continue</Text>
+            <TouchableOpacity style={styles.nextBtn} onPress={goNext} disabled={preparingSteps} activeOpacity={0.85}>
+              <Text style={styles.nextBtnText}>{preparingSteps ? 'Preparing cooking steps…' : 'Continue'}</Text>
               <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           )}

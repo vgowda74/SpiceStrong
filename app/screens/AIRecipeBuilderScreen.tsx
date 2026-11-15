@@ -17,7 +17,7 @@ import { HomeButton } from '../../components/HomeButton';
 import { accountPreferences, assertAccount } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { QUANTITY_TIERS, getCompletionStats, type QuantityTier, type SavedRecipe, type MealType, saveRecipe as upsertRecipe } from '../../src/store/recipes';
-import { generateAllRecipeImages, saveRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
+import { generateAllRecipeImages, loadRecipeImages, saveRecipeImages } from '../../services/imageGenerationService';
 import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe } from '../../services/recipeService';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
@@ -27,6 +27,7 @@ import { PROTEINS } from '../../src/theme';
 import { filterProteinsForPreference, getDietPreference, hasNonVegText, isNonVegProteinId, type DietPreference } from '../../src/utils/dietPreference';
 
 import { SPICEBUILDER_SYSTEM_PROMPT } from '../../src/prompts/spiceBuilderPrompt';
+import { COOKING_SEQUENCE_STANDARD } from '../../src/prompts/recipeImagePrompts';
 import { analyzeNutrition } from '../../services/nutritionService';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { getSavedMacroTargets } from '../../services/fitnessProfileService';
@@ -487,12 +488,14 @@ function normalizeAIIngredients(ingredients: unknown): SavedRecipe['ingredients'
 
 /** Save AI-generated recipe data, updating the placeholder with the given id. */
 async function saveRecipeFromAI(recipe: Record<string, unknown>, existingId: string): Promise<SavedRecipe> {
-  const steps = (recipe.steps as { title?: string; description?: string; emoji?: string; tip?: string; timerSeconds?: number }[]) ?? [];
+  const steps = (recipe.steps as (Partial<SavedRecipe['steps'][number]> & { timerSeconds?: number })[]) ?? [];
   const stepsNormalized = steps.map((s) => ({
     title: s.title ?? '',
     description: s.description ?? '',
     emoji: s.emoji,
     tip: s.tip,
+    ingredientsUsed: s.ingredientsUsed,
+    imagePrompt: s.imagePrompt,
     timerMinutes: typeof s.timerSeconds === 'number' ? Math.round(s.timerSeconds / 60) : undefined,
   }));
 
@@ -922,6 +925,7 @@ export default function AIRecipeBuilderScreen() {
         model: 'claude-sonnet-4-6',
         max_tokens: 2048,
         system: `You are a recipe extraction engine for a high-protein cooking app.
+${COOKING_SEQUENCE_STANDARD}
 
 STEP 1: Determine if the image contains food.
 - If the image is NOT food (person, landscape, object, text without recipe, etc.), return: {"error": "not_food"}
@@ -991,6 +995,7 @@ CRITICAL RULES:
           model: 'claude-sonnet-4-6',
           max_tokens: 2048,
           system: `You are a high-protein recipe optimizer for SpiceStrong. Fix the recipe to meet these MANDATORY requirements:
+${COOKING_SEQUENCE_STANDARD}
 
 1. PROTEIN DENSITY: proteinG / calories × 100 >= 6.4 (CRITICAL)
    - If too low: increase protein source quantity, reduce oils/carbs, add protein-rich ingredients
@@ -1072,6 +1077,8 @@ Return ONLY the JSON, no explanation.`,
           emoji: s.emoji || '🔥',
           tip: s.tip || '',
           timerSeconds: s.timerMinutes ? s.timerMinutes * 60 : 0,
+          imagePrompt: s.imagePrompt,
+          ingredientsUsed: s.ingredientsUsed,
         })),
         // Use Edamam nutrition if available, else fall back to AI values
         protein: nutritionData ? `${Math.round(nutritionData.proteinG)}g` : (parsed.protein || '0g'),
@@ -1088,17 +1095,7 @@ Return ONLY the JSON, no explanation.`,
       // ── Step 5: Generate images (hero + step) ──
       setImportStep('Creating recipe images...');
       try {
-        const stepsForImages = (parsed.steps || []).map((s: any) => ({
-          title: s.title || '', description: s.description || '',
-        }));
-        const ingredientsForImages = parsed.ingredients || { '2-3 servings': [] };
-
-        const aiImages = await generateAllRecipeImages({
-          id: saved.id,
-          name: parsed.name || 'Recipe',
-          ingredients: ingredientsForImages,
-          steps: stepsForImages,
-        });
+        const aiImages = await generateAllRecipeImages(saved);
         await assertAccount(owner);
         await saveRecipeImages(saved.id, aiImages);
 
@@ -1272,22 +1269,18 @@ Return ONLY the JSON, no explanation.`,
       setGenStep('Images will keep finishing in the background.');
 
       // All remaining work in BACKGROUND (non-blocking)
-      const bgSavedId = saved.id;
-      const bgName = String(result.name ?? '');
-      const bgIngredients = result.ingredients as Record<string, { name: string; quantity?: string }[]>;
-      const bgSteps = (result.steps as { title?: string; description?: string }[]) ?? [];
+      const imageRecipe = saved;
       (async () => {
         try {
           // Classify (non-blocking)
           classifyAndEnrichRecipe(saved).catch(() => {});
 
-          // Generate hero + step images in parallel
-          const { generateAllRecipeImages: genImages, saveRecipeImages: saveImgs } = require('../../services/imageGenerationService');
-          const imgResult = await genImages({ id: bgSavedId, name: bgName, ingredients: bgIngredients, steps: bgSteps });
+          const imgResult = await generateAllRecipeImages(imageRecipe);
           await assertAccount(owner);
-          await saveImgs(bgSavedId, imgResult);
-          setGenStep('Images added to your recipe.');
-          console.log(`[SpiceStrong] Background images done for: ${bgName}`);
+          await saveRecipeImages(imageRecipe.id, imgResult, owner);
+          const complete = imageRecipe.steps.every((_, i) => imgResult.stepImages[String(i)]);
+          setGenStep(complete ? 'Images added to your recipe.' : 'Your recipe is ready. Some step images are unavailable.');
+          console.log(`[SpiceStrong] Background images done for: ${imageRecipe.name}`);
         } catch (e) {
           setGenStep('Your recipe is ready. Images can be generated later.');
           console.warn('[SpiceStrong] Background image generation failed:', e);
@@ -1475,7 +1468,12 @@ Return ONLY the JSON, no explanation.`,
                   await assertAccount(owner);
                   await saveAIRecipe(importedRecipe);
                   try { await classifyAndEnrichRecipe(importedRecipe); } catch { /* non-fatal */ }
-                  if (importImageUri) await saveRecipeImages(importedRecipe.id, { dishImage: importImageUri, stepImages: {}, ingredientImages: {} });
+                  if (importImageUri) {
+                    const images = await loadRecipeImages(importedRecipe.id);
+                    await saveRecipeImages(importedRecipe.id, {
+                      dishImage: importImageUri, stepImages: images?.stepImages ?? {}, ingredientImages: images?.ingredientImages ?? {},
+                    }, owner);
+                  }
                   updateRecipeStatus(importedRecipe.id, 'ready').catch(() => {});
                   Alert.alert('Saved!', `"${importedRecipe.name}" is saved to your recipe library.`, [
                     { text: 'View Recipe', onPress: () => router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: importedRecipe.id, quantityTier: '2-3 servings' } }) },

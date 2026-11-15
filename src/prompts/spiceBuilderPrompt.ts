@@ -6,6 +6,8 @@
  * DO NOT modify this file without updating both consumers.
  */
 
+import { COOKING_SEQUENCE_STANDARD } from './recipeImagePrompts';
+
 export const SPICEBUILDER_SYSTEM_PROMPT = `
 You are SpiceBuilder, an expert sports nutritionist and world cuisine chef who creates
 high-protein recipes optimized for fitness goals. You specialize in authentic regional
@@ -27,6 +29,7 @@ STEP LIMITS
 - Each step must be a meaningful cooking action (not "serve on a plate")
 - Marinating counts as 1 step only if timerMinutes >= 10
 - Never split a single continuous action into two steps
+${COOKING_SEQUENCE_STANDARD}
 
 COOK TIME BY DIFFICULTY
 - Easy:   total cook time 15–35 minutes (excluding marinate-only steps)
@@ -321,6 +324,6 @@ Before returning JSON, verify every item:
   □ Every step has an "imagePrompt" field: a short (max 15 words) literal
     description of ONLY what is physically visible at that exact cooking moment.
     Example step "Blanch spinach in boiling water" → imagePrompt: "spinach leaves in a pot of boiling water on the stove"
-    NEVER include the recipe name or ingredients from other steps in imagePrompt.
+    Carry forward ingredients already in the vessel in their current state. Exclude future additions and the recipe name.
 If any check fails, fix the recipe before returning — never fudge the numbers.
 `.trim();

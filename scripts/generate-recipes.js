@@ -22,6 +22,7 @@ require('dotenv').config();
 const XLSX = require('xlsx');
 const path = require('path');
 const fs = require('fs');
+const { COOKING_SEQUENCE_STANDARD } = require('../src/prompts/recipeImagePrompts');
 
 // ─── Config ───
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || process.env.EXPO_PUBLIC_ANTHROPIC_KEY;
@@ -61,6 +62,7 @@ STEP LIMITS
 - Minimum 4 steps, maximum 8 steps
 - Each step must be a meaningful cooking action (not "serve on a plate")
 - Never split a single continuous action into two steps
+${COOKING_SEQUENCE_STANDARD}
 
 COOK TIME BY DIFFICULTY
 - Beginner:      total cook time 15–35 minutes

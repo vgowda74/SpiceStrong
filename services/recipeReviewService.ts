@@ -19,7 +19,7 @@ import { saveAIRecipe, updateRecipeStatus, classifyAndEnrichRecipe, uploadRecipe
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { invokeAnthropicMessages } from './anthropicService';
 const NOTIFICATIONS_AVAILABLE = Constants.appOwnership !== 'expo';
 

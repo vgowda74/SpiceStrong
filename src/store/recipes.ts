@@ -57,6 +57,7 @@ export interface CookingStep {
   timerMinutes?: number;
   tip?: string;
   ingredientsUsed?: string;
+  imagePrompt?: string;
   cookingMethod?: string;
   /** Local file URI for user-uploaded step photo. */
   photoUri?: string;
