@@ -1,15 +1,13 @@
 /**
- * Static image mappings for recipe ingredients.
- * 382 ingredient images from Spoonacular CDN + original curated images.
+ * Transparent thumbnails made from the existing ingredient photo library.
  */
 import { type ImageSourcePropType } from 'react-native';
-import { getIngredientImage as getFromMap } from './ingredientImageMap';
 import { getIngredientCutout } from './ingredientCutouts';
 
 /**
- * Get a real ingredient image for the given ingredient name.
- * Returns undefined if no matching image is found.
+ * Return a reliable cutout match, or let the caller use its existing icon.
+ * Never bring back an opaque original through the old fuzzy JPG lookup.
  */
 export function getIngredientImage(name: string): ImageSourcePropType | undefined {
-  return getIngredientCutout(name) ?? getFromMap(name) ?? undefined;
+  return getIngredientCutout(name);
 }

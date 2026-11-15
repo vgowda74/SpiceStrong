@@ -43,4 +43,8 @@ Carry the food state forward from the completed actions. Retain previously added
 Apply only the current action to that accumulated state. Respect quantities and partial additions: half stays half, reserved ingredients are not duplicated, evaporation reduces liquid and cooking can shrink food. Diced tomatoes become many irregular small pieces or softened sauce, never a few whole tomatoes. Minced garlic is tiny; spices mix into food rather than becoming separate piles. Browning, translucency, thickening and blending follow only the completed cooking actions. Show food in its stated vessel, not every item in the ingredient inventory. Later ingredients, garnishes and final plating remain absent until their step. For rest, heat or timing steps, show the existing food at that stage without inventing a new action. This is one coherent moment, not a before-and-after montage.`;
 }
 
-module.exports = { COOKING_SEQUENCE_STANDARD, buildRecipeHeroPrompt, buildRecipeStepPrompt };
+function withCookingSettingReference(prompt) {
+  return `${prompt}\nImage 1 shows the most recent cooking state. Advance it to the requested step. Use image 2 only for consistent lighting, work surface and equipment where still relevant. Follow any instructed transfer to new cookware.`;
+}
+
+module.exports = { COOKING_SEQUENCE_STANDARD, buildRecipeHeroPrompt, buildRecipeStepPrompt, withCookingSettingReference };

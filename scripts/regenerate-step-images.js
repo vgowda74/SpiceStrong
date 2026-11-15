@@ -24,6 +24,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const { createClient } = require('@supabase/supabase-js');
 const { fal } = require('@fal-ai/client');
+const { generateCatalogStepImage } = require('./lib/generateCatalogStepImage');
 
 // Optional: classification pipeline
 let classifyRecipe, getNutrition;
@@ -274,13 +275,13 @@ async function processRecipe(recipe) {
   if (skipExisting) {
     const { data: imgData } = await supabase
       .from('recipe_images')
-      .select('step_index')
+      .select('step_index, storage_url')
       .eq('recipe_id', id)
       .eq('image_type', 'step');
 
     if (imgData) {
       for (const img of imgData) {
-        if (img.step_index != null) existingImages[img.step_index] = true;
+        if (img.step_index != null) existingImages[img.step_index] = img.storage_url;
       }
     }
   }
@@ -310,11 +311,13 @@ async function processRecipe(recipe) {
   }
 
   // ─── Regenerate step images ───
+  const previousPhotos = [];
   for (let s = 0; s < steps.length; s++) {
     const stepNum = s + 1;
     const step = steps[s];
 
-    if (skipExisting && existingImages[s]) {
+    if (skipExisting && Object.hasOwn(existingImages, s)) {
+      if (existingImages[s]) previousPhotos.push(existingImages[s]);
       console.log(`  Step ${stepNum}: ⏭ Already has image — skipping`);
       skippedCount++;
       continue;
@@ -343,9 +346,10 @@ async function processRecipe(recipe) {
       generatedCount++;
     } else {
       try {
-        const buffer = await generateImage(prompt);
+        const buffer = await generateCatalogStepImage(prompt, previousPhotos);
         const publicUrl = await uploadImageBuffer(id, buffer, 'step', s);
         await upsertImageMetadata(id, publicUrl, 'step', s);
+        previousPhotos.push(publicUrl);
         console.log(`    ✅ Step ${stepNum} image uploaded`);
         generatedCount++;
       } catch (err) {

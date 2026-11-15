@@ -26,13 +26,11 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { getIngredientImage } from '../../src/data/ingredientImages';
 import { getIngredientCutout } from '../../src/data/ingredientCutouts';
 import {
   BUILTIN_INGREDIENT_GROUPS,
   type IngredientGroup,
 } from '../../src/store/recipes';
-import { loadRecipeImages, type RecipeImageResults } from '../../services/imageGenerationService';
 import { buildSmartShoppingList, groupByCategory, buildSmartShareMessage, openAmazonFresh } from '../../src/utils/shoppingListHelper';
 import { CATEGORY_EMOJI } from '../../src/data/ingredientMapping';
 import { getIngredientInfo } from '../../services/ingredientInfoService';
@@ -162,9 +160,6 @@ export default function IngredientChecklistScreen() {
   const recipeId = typeof params.recipeId === 'string' ? params.recipeId : Array.isArray(params.recipeId) ? params.recipeId[0] : undefined;
   const quantityTierParam = typeof params.quantityTier === 'string' ? params.quantityTier : Array.isArray(params.quantityTier) ? params.quantityTier[0] : undefined;
 
-  // AI-generated ingredient images (loaded from AsyncStorage)
-  const [aiImages, setAiImages] = useState<RecipeImageResults | null>(null);
-
   const { recipe, loading, error: loadError, retry, prepareForNavigation } = useRecipeLoad(recipeId);
   const [requestedServings, setServings] = useState(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
   const servings = recipe?.mealPrep ? 5 : requestedServings;
@@ -251,16 +246,6 @@ export default function IngredientChecklistScreen() {
     setServings(servingsFromParams(params.servings ?? params.mealPlanServings, quantityTierParam));
     setChecked({});
   }, [recipeId, params.servings, params.mealPlanServings, quantityTierParam]);
-
-  useEffect(() => {
-    let active = true;
-    setAiImages(null);
-    if (!recipeId) return;
-    void loadRecipeImages(recipeId).then(images => { if (active) setAiImages(images); }).catch(() => {});
-    return () => { active = false; };
-  }, [recipeId]);
-
-  const aiIngredientImages = aiImages?.ingredientImages ?? {};
 
   const handleStartCooking = () => {
     if (!recipe) return;
@@ -357,31 +342,18 @@ export default function IngredientChecklistScreen() {
     });
   };
 
-  // Build sections for SectionList
-  const sections = hasGroups
-    ? ingredientGroups!.map((group, gIdx) => {
-        let start = 0;
-        for (let i = 0; i < gIdx; i++) start += ingredientGroups![i].items.length;
-        return {
-          key: group.category,
-          emoji: group.emoji,
-          category: group.category,
-          data: group.items.map((item, itemIdx) => ({ ...item, flatIndex: start + itemIdx })),
-        };
-      })
-    : [{
-        key: 'all',
-        emoji: '🧂',
-        category: 'INGREDIENTS',
-        data: flatIngredients.map((item, i) => ({ ...item, flatIndex: i })),
-      }];
+  // One compact list; category labels no longer consume ingredient-row space.
+  const sections = [{
+    key: 'all',
+    emoji: '🧂',
+    category: 'INGREDIENTS',
+    data: flatIngredients.map((item, i) => ({ ...item, flatIndex: i })),
+  }];
 
   const renderIngredientRow = ({ item }: { item: { name: string; quantity: string; flatIndex: number } }) => {
     const isChecked = !!checked[`${effectiveTier}-${item.flatIndex}`];
     const emoji = getIngredientEmoji(item.name);
-    const ingredientImg = getIngredientImage(item.name);
     const cutout = getIngredientCutout(item.name);
-    const aiImgUrl = aiIngredientImages[item.name] ?? null;
     const cartKey = `${item.name}|||${item.quantity}`;
     const inCart = !!cartItems[cartKey];
     return (
@@ -392,14 +364,10 @@ export default function IngredientChecklistScreen() {
         <TouchableOpacity style={[styles.radioBtn, isChecked && styles.radioBtnChecked]} onPress={() => toggleChecked(item.flatIndex)} activeOpacity={0.7}>
           {isChecked ? <View style={styles.radioBtnInner} /> : null}
         </TouchableOpacity>
-        {/* Transparent cutouts take precedence over older rectangular images. */}
+        {/* Local transparent photos avoid older rectangular AI thumbnails. */}
         <TouchableOpacity style={[styles.ingredientIcon, isChecked && styles.ingredientIconChecked]} onPress={() => handleIngredientInfo(item.name)} activeOpacity={0.7}>
           {cutout ? (
             <Image source={cutout} style={styles.ingredientIconImage} contentFit="contain" />
-          ) : aiImgUrl ? (
-            <Image source={{ uri: aiImgUrl }} style={styles.ingredientIconImage} contentFit="contain" />
-          ) : ingredientImg ? (
-            <Image source={ingredientImg} style={styles.ingredientIconImage} contentFit="contain" />
           ) : (
             <Text style={styles.ingredientIconEmoji}>{emoji}</Text>
           )}

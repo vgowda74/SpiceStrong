@@ -245,13 +245,14 @@ const DRINK_FLAVOR_OPTIONS = [
 ];
 
 const TARGET_LIMITS = {
-  calories: { min: 100, max: 700, fallback: 450, label: 'Calories' },
-  protein: { min: 5, max: 80, fallback: 35, label: 'Protein' },
-  carbs: { min: 0, max: 80, fallback: 30, label: 'Carbs' },
-  fat: { min: 0, max: 35, fallback: 15, label: 'Fat' },
+  calories: { min: 100, max: 700, fallback: 450, label: 'Calories', unit: 'kcal', tolerance: 50, input: 'targetCal' },
+  protein: { min: 5, max: 80, fallback: 35, label: 'Protein', unit: 'g', tolerance: 10, input: 'targetProtein' },
+  carbs: { min: 0, max: 80, fallback: 30, label: 'Carbs', unit: 'g', tolerance: 10, input: 'targetCarbs' },
+  fat: { min: 0, max: 35, fallback: 15, label: 'Fat', unit: 'g', tolerance: 10, input: 'targetFat' },
 } as const;
 
 type TargetField = keyof typeof TARGET_LIMITS;
+const targetFields = Object.keys(TARGET_LIMITS) as TargetField[];
 
 function sanitizeTargetInput(value: string, field: TargetField): string {
   const digitsOnly = value.replace(/[^\d]/g, '');
@@ -265,6 +266,13 @@ function normalizeTargetInput(value: string, field: TargetField): string {
   const digitsOnly = value.replace(/[^\d]/g, '');
   const numeric = digitsOnly ? Number(digitsOnly) : limit.fallback;
   return String(Math.min(Math.max(numeric, limit.min), limit.max));
+}
+
+function servingTargetRange(field: TargetField, value: string) {
+  const { tolerance, unit } = TARGET_LIMITS[field];
+  const center = Number(normalizeTargetInput(value, field));
+  const range = `${Math.max(0, center - tolerance)}–${center + tolerance} ${unit}`;
+  return { range, hint: center < tolerance ? range : `±${tolerance} ${unit}` };
 }
 
 async function callClaudeAPI(
@@ -304,11 +312,11 @@ async function callClaudeAPI(
     parts.push(`Cuisine style: ${params.cuisine || 'Indian'}.`);
   }
 
-  // Add macro targets
-  if (params.targetCal) parts.push(`Target per serving: ~${params.targetCal} calories.`);
-  if (params.targetProtein) parts.push(`Target protein: ~${params.targetProtein}g per serving.`);
-  if (params.targetCarbs) parts.push(`Target carbs: ~${params.targetCarbs}g per serving.`);
-  if (params.targetFat) parts.push(`Target fat: ~${params.targetFat}g per serving.`);
+  for (const field of targetFields) {
+    const { label, input } = TARGET_LIMITS[field];
+    const value = params[input];
+    if (value) parts.push(`Preferred ${label.toLowerCase()} per serving: ${servingTargetRange(field, value).range}.`);
+  }
 
   const constraintsText = parts.join(' ');
 
@@ -364,7 +372,7 @@ The base recipe makes exactly ${isSnackDessert ? 1 : 2} servings. This exact yie
 
 IMPORTANT - TARGET HANDLING:
 - Always return the JSON recipe object. Never explain why targets are difficult, incompatible, or outside a fitness goal.
-- Treat target calories/macros as approximate guidance, not a reason to refuse.
+- Any value within each preferred per-serving range is equally acceptable. Use practical ingredient portions and estimate nutrition from those quantities. Report the resulting batch totals even when a preference cannot be met.
 - If requested targets conflict, choose the closest realistic high-protein meal under 700 calories per serving.
 - Keep per-serving fat at or below 35g and carbs at or below 80g unless the user's calorie target makes that impossible.
 
@@ -620,6 +628,7 @@ export default function AIRecipeBuilderScreen() {
   const [targetProtein, setTargetProtein] = useState('35');
   const [targetCarbs, setTargetCarbs] = useState('30');
   const [targetFat, setTargetFat] = useState('15');
+  const targetInputs = { targetCal, targetProtein, targetCarbs, targetFat };
 
   const updateTargetValue = (field: TargetField, value: string) => {
     const next = sanitizeTargetInput(value, field);
@@ -652,10 +661,11 @@ export default function AIRecipeBuilderScreen() {
       if (targets) {
         // Per-meal split (~30% of daily for lunch/dinner)
         const mealSplit = 0.30;
-        setTargetCal(String(Math.round(targets.calories * mealSplit)));
-        setTargetProtein(String(Math.round(targets.proteinG * mealSplit)));
-        setTargetCarbs(String(Math.round(targets.carbsG * mealSplit)));
-        setTargetFat(String(Math.round(targets.fatG * mealSplit)));
+        const perMeal = (value: number, field: TargetField) => normalizeTargetInput(String(Math.round(value * mealSplit)), field);
+        setTargetCal(perMeal(targets.calories, 'calories'));
+        setTargetProtein(perMeal(targets.proteinG, 'protein'));
+        setTargetCarbs(perMeal(targets.carbsG, 'carbs'));
+        setTargetFat(perMeal(targets.fatG, 'fat'));
       }
     })();
   }, []);
@@ -1593,22 +1603,32 @@ Return ONLY the JSON, no explanation.`,
               {/* Target per serving — macro inputs */}
               <Text style={styles.sectionLabel}>🎯 TARGET PER SERVING</Text>
               <View style={styles.macroInputRow}>
-                <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCal} onChangeText={(value) => updateTargetValue('calories', value)} onBlur={() => normalizeTargetValue('calories')} keyboardType="numeric" returnKeyType="done" placeholder="450" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
-                  <Text style={styles.macroInputUnit}>cal</Text>
-                </View>
-                <View style={styles.macroInputBox}>
-                  <TextInput style={[styles.macroInputField, { color: themeColor('#8F3A1F') }]} value={targetProtein} onChangeText={(value) => updateTargetValue('protein', value)} onBlur={() => normalizeTargetValue('protein')} keyboardType="numeric" returnKeyType="done" placeholder="35" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
-                  <Text style={[styles.macroInputUnit, { color: themeColor('#8F3A1F') }]}>g P</Text>
-                </View>
-                <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetCarbs} onChangeText={(value) => updateTargetValue('carbs', value)} onBlur={() => normalizeTargetValue('carbs')} keyboardType="numeric" returnKeyType="done" placeholder="30" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
-                  <Text style={styles.macroInputUnit}>g C</Text>
-                </View>
-                <View style={styles.macroInputBox}>
-                  <TextInput style={styles.macroInputField} value={targetFat} onChangeText={(value) => updateTargetValue('fat', value)} onBlur={() => normalizeTargetValue('fat')} keyboardType="numeric" returnKeyType="done" placeholder="15" placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor("rgba(255,255,255,0.20)")} />
-                  <Text style={styles.macroInputUnit}>g F</Text>
-                </View>
+                {targetFields.map(field => {
+                  const { label, input, fallback, unit } = TARGET_LIMITS[field];
+                  const value = targetInputs[input];
+                  const { range, hint } = servingTargetRange(field, value);
+                  const accent = field === 'protein' ? { color: themeColor('#8F3A1F') } : undefined;
+                  return (
+                    <View key={field} style={styles.macroInputColumn}>
+                      <View style={styles.macroInputBox}>
+                        <TextInput
+                          style={[styles.macroInputField, accent]}
+                          accessibilityLabel={`${label} target per serving in ${unit}`}
+                          accessibilityHint={`Preferred range ${range} per serving`}
+                          value={value}
+                          onChangeText={text => updateTargetValue(field, text)}
+                          onBlur={() => normalizeTargetValue(field)}
+                          keyboardType="numeric"
+                          returnKeyType="done"
+                          placeholder={String(fallback)}
+                          placeholderTextColor={theme === 'performance' ? '#65758A' : themeColor('rgba(255,255,255,0.20)')}
+                        />
+                        <Text style={[styles.macroInputUnit, accent]}>{label}</Text>
+                      </View>
+                      <Text style={styles.macroTolerance}>{hint}</Text>
+                    </View>
+                  );
+                })}
               </View>
 
               {/* More Options — collapsible */}
@@ -1921,8 +1941,11 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 16,
   },
-  macroInputBox: {
+  macroInputColumn: {
     flex: 1,
+    gap: 4,
+  },
+  macroInputBox: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
     borderWidth: 1,
@@ -1943,6 +1966,11 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.40)',
+  },
+  macroTolerance: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.72)',
   },
 
   // More options toggle
@@ -2256,6 +2284,7 @@ function useBuilderStyles() {
     proteinPickerText: { ...themed.proteinPickerText, color: '#526175' },
     chipText: { ...themed.chipText, color: '#526175' },
     macroInputUnit: { ...themed.macroInputUnit, color: '#526175' },
+    macroTolerance: { ...themed.macroTolerance, color: '#526175' },
     refImageLabel: { ...themed.refImageLabel, color: '#526175' },
     refImageOptional: { ...themed.refImageOptional, color: '#526175' },
     editFiltersBtnText: { ...themed.editFiltersBtnText, color: '#526175' },

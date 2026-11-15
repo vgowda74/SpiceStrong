@@ -28,6 +28,8 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const { createClient } = require('@supabase/supabase-js');
 const { fal } = require('@fal-ai/client');
+const { generateCatalogStepImage } = require('./lib/generateCatalogStepImage');
+const { buildRecipeStepPrompt } = require('../src/prompts/recipeImagePrompts');
 
 // ─── Config ───
 const INPUT_DIR = path.resolve(__dirname, '..', 'recipes', 'input');
@@ -427,6 +429,8 @@ async function processExcelFile(xlsxPath) {
 
       // 3. Find or generate step images
       const steps = safeParseJSON(row.steps, []);
+      const ingredients = safeParseJSON(row.ingredients_small, []);
+      const previousPhotos = [];
       const stepImageColumns = getStepImageColumns(row);
       const stepFileMap = {};
       for (const { index, filename } of stepImageColumns) {
@@ -443,6 +447,7 @@ async function processExcelFile(xlsxPath) {
             const stepUrl = await uploadImage(recipeId, stepPath, 'step', s);
             console.log(`  Step ${s} image uploaded: ${stepUrl}`);
             await insertImageMetadata(recipeId, stepUrl, 'step', s);
+            previousPhotos.push(stepUrl);
             processedImages.push(stepPath);
           } catch (stepErr) {
             console.warn(`  WARN: Step ${s} image upload failed: ${stepErr.message}`);
@@ -451,12 +456,12 @@ async function processExcelFile(xlsxPath) {
           try {
             const stepLabel = `${recipeName}_step_${s}.jpg`;
             console.log(`  🤖 No image found, generating via AI: ${stepLabel}`);
-            const stepDesc = steps[s].description || steps[s].title || `Step ${s + 1}`;
-            const prompt = `Professional food photography showing ${stepDesc} for ${recipeName}, Indian cuisine, warm kitchen lighting, close-up shot, magazine quality`;
-            const buffer = await generateImage(prompt);
+            const prompt = buildRecipeStepPrompt(recipeName, steps, s, ingredients);
+            const buffer = await generateCatalogStepImage(prompt, previousPhotos);
             const stepUrl = await uploadImageBuffer(recipeId, buffer, 'step', s);
             console.log(`  AI step ${s} image uploaded: ${stepUrl}`);
             await insertImageMetadata(recipeId, stepUrl, 'step', s);
+            previousPhotos.push(stepUrl);
           } catch (stepErr) {
             console.warn(`  WARN: AI step ${s} image generation failed: ${stepErr.message}`);
           }

@@ -1,4 +1,4 @@
-import { buildRecipeHeroPrompt, buildRecipeStepPrompt, COOKING_SEQUENCE_STANDARD, type CookingVisualPlan } from '../src/prompts/recipeImagePrompts';
+import { buildRecipeHeroPrompt, buildRecipeStepPrompt, COOKING_SEQUENCE_STANDARD, withCookingSettingReference, type CookingVisualPlan } from '../src/prompts/recipeImagePrompts';
 import type { CookingStep } from '../src/store/recipes';
 import { invokeAnthropicMessages } from './anthropicService';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -89,20 +89,21 @@ async function downloadImage(remoteUrl: string, localFileName: string): Promise<
   }
 }
 
-/**
- * Call fal.ai flux/schnell via queue API with polling.
- * ~$0.003 per image.
- */
 type FalModel = 'schnell' | 'dev' | 'step-edit';
 
-async function callFal(prompt: string, label: string, model: FalModel = 'schnell', reference?: string): Promise<ImageResult> {
-  const MAX_RETRIES = 2;
+async function callFal(prompt: string, label: string, model: FalModel = 'schnell', reference?: string, settingReference?: string): Promise<ImageResult> {
+  // The proxy owns the queued edit. Re-invoking after a timeout can bill for two images.
+  const MAX_RETRIES = model === 'step-edit' ? 0 : 2;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       console.log(`[SpiceStrong] fal.ai proxy request for "${label}" (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
 
       const { data, error } = await supabase.functions.invoke('fal-image-proxy', {
-        body: { prompt, label, model, reference: reference ? `data:image/jpeg;base64,${reference}` : undefined },
+        body: {
+          prompt, label, model,
+          reference: reference ? `data:image/jpeg;base64,${reference}` : undefined,
+          settingReference: settingReference ? `data:image/jpeg;base64,${settingReference}` : undefined,
+        },
       });
 
       if (error) {
@@ -436,14 +437,17 @@ async function generateStepImage(
   ingredients: { name: string; quantity?: string }[],
   plan: CookingVisualPlan,
   reference?: string,
+  firstFrame?: string,
 ): Promise<ImageResult & { frame?: string }> {
   try {
     const currentStep = steps[stepIndex];
     const prompt = buildRecipeStepPrompt(recipeName, steps, stepIndex, ingredients, plan);
+    const settingReference = reference && firstFrame !== reference ? firstFrame : undefined;
+    const editPrompt = settingReference ? withCookingSettingReference(prompt) : prompt;
     let issue: string | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const request = issue ? `${prompt}\nCorrect this issue from the rejected attempt: ${issue}` : prompt;
-      const result = await callFal(request, `step ${stepIndex + 1}: ${currentStep.title}`, reference ? 'step-edit' : 'schnell', reference);
+      const request = issue ? `${editPrompt}\nCorrect this issue from the rejected attempt: ${issue}` : editPrompt;
+      const result = await callFal(request, `step ${stepIndex + 1}: ${currentStep.title}`, reference ? 'step-edit' : 'dev', reference, settingReference);
       if (!result.url) return { url: null, error: result.error };
       // Use a new file so a rejected retry cannot overwrite an existing approved photo.
       const localUri = await downloadImage(result.url, `${recipeId}_step_${stepIndex}_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`);
@@ -505,22 +509,27 @@ export async function generateAllRecipeImages(
   const reportProgress = () => onProgress?.({ dishImage: dishResult.url, ingredientImages: {}, stepImages: { ...stepImages } });
   if (dishResult.url) reportProgress();
   let reference: string | undefined;
+  let firstFrame: string | undefined;
   for (const [index, step] of steps.entries()) {
     const provided = step.photoUri || step.photoStorageUrl;
     if (provided) {
       stepImages[String(index)] = provided;
       reportProgress();
-      if (plan) reference = await cookingFrame(provided).catch(() => undefined);
+      if (plan) {
+        reference = await cookingFrame(provided).catch(() => undefined);
+        firstFrame ??= reference;
+      }
       continue;
     }
     if (!plan) {
       stepImages[String(index)] = null;
       continue;
     }
-    const result = await generateStepImage(recipeName, recipeId, index, steps, ingredientList, plan, reference);
+    const result = await generateStepImage(recipeName, recipeId, index, steps, ingredientList, plan, reference, firstFrame);
     stepImages[String(index)] = result.url;
     if (result.frame) {
       reference = result.frame;
+      firstFrame ??= reference;
       reportProgress();
     }
   }
@@ -576,9 +585,14 @@ export async function generateSingleStepImage(
   } catch {
     return { url: null, error: 'Could not plan the cooking images. Try again.' };
   }
-  const previous = steps[stepIndex - 1];
-  const previousUri = previous && (previous.photoUri || previous.photoStorageUrl ||
-    (await loadRecipeImages(recipeId).catch(() => null))?.stepImages[String(stepIndex - 1)]);
+  const cached = stepIndex > 0 ? await loadRecipeImages(recipeId).catch(() => null) : null;
+  const stepPhoto = (index: number) => steps[index]?.photoUri || steps[index]?.photoStorageUrl || cached?.stepImages[String(index)];
+  const previousUri = stepPhoto(stepIndex - 1);
+  const firstUri = stepIndex > 1 ? stepPhoto(0) : undefined;
+  const [previousFrame, firstFrame] = await Promise.all([
+    previousUri ? cookingFrame(previousUri).catch(() => undefined) : undefined,
+    previousUri && firstUri && firstUri !== previousUri ? cookingFrame(firstUri).catch(() => undefined) : undefined,
+  ]);
   return generateStepImage(
     recipe.name,
     recipeId,
@@ -586,7 +600,8 @@ export async function generateSingleStepImage(
     steps,
     ingredientList,
     plan,
-    previousUri ? await cookingFrame(previousUri).catch(() => undefined) : undefined,
+    previousFrame,
+    firstFrame,
   );
 }
 

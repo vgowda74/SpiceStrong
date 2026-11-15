@@ -9,12 +9,17 @@ type FalModel = 'schnell' | 'dev' | 'step-edit';
 const FAL_MODEL_PATHS: Record<FalModel, string> = {
   schnell: 'fal-ai/flux/schnell',
   dev: 'fal-ai/flux/dev',
-  'step-edit': 'fal-ai/flux-kontext/dev',
+  'step-edit': 'fal-ai/flux-2-pro/edit',
 };
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function runFalImage(prompt: string, label: string, model: FalModel, reference?: string) {
+function isCookingFrame(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 3_000_000 &&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
+}
+
+async function runFalImage(prompt: string, label: string, model: FalModel, references: string[]) {
   const falKey = Deno.env.get('FAL_KEY');
   if (!falKey) return { status: 500, body: { url: null, error: 'FAL_KEY is not configured' } };
 
@@ -29,12 +34,9 @@ async function runFalImage(prompt: string, label: string, model: FalModel, refer
           'Content-Type': 'application/json',
           Authorization: `Key ${falKey}`,
         },
-        body: JSON.stringify({
-          prompt,
-          ...(model === 'step-edit' ? { image_url: reference, resolution_mode: 'match_input' } : { image_size: 'square_hd' }),
-          num_images: 1,
-          enable_safety_checker: false,
-        }),
+        body: JSON.stringify(model === 'step-edit'
+          ? { prompt, image_urls: references, image_size: 'square_hd', output_format: 'jpeg' }
+          : { prompt, image_size: 'square_hd', num_images: 1, enable_safety_checker: false }),
       });
 
       if (!submitRes.ok) {
@@ -91,7 +93,8 @@ async function runFalImage(prompt: string, label: string, model: FalModel, refer
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Network error';
       console.warn(`[SpiceStrong] fal.ai proxy error for "${label}": ${message}`);
-      if (attempt < maxRetries) {
+      // A lost connection can leave a paid edit running. Do not enqueue it again.
+      if (model !== 'step-edit' && attempt < maxRetries) {
         await delay(3000);
         continue;
       }
@@ -119,12 +122,16 @@ Deno.serve(async (req) => {
     const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
     const label = typeof body?.label === 'string' ? body.label : 'image';
     const requestedModel: FalModel = body?.model === 'step-edit' ? 'step-edit' : body?.model === 'dev' ? 'dev' : 'schnell';
-    const reference = body?.reference;
-    if (requestedModel === 'step-edit' && (typeof reference !== 'string' || reference.length > 3_000_000 ||
-      !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(reference))) {
-      return new Response(JSON.stringify({ error: 'A JPEG reference frame is required.' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const references: string[] = [];
+    if (requestedModel === 'step-edit') {
+      // Older app builds send only the previous step in `reference`.
+      if (!isCookingFrame(body.reference) || (body.settingReference !== undefined && !isCookingFrame(body.settingReference))) {
+        return new Response(JSON.stringify({ error: 'Expected JPEG cooking-step references.' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      references.push(body.reference);
+      if (body.settingReference) references.push(body.settingReference);
     }
 
     if (!prompt) {
@@ -134,7 +141,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const result = await runFalImage(prompt, label, requestedModel, reference);
+    const result = await runFalImage(prompt, label, requestedModel, references);
     return new Response(JSON.stringify(result.body), {
       status: result.status,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

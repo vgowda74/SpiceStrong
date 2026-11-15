@@ -17,6 +17,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const { createClient } = require('@supabase/supabase-js');
 const { fal } = require('@fal-ai/client');
+const { generateCatalogStepImage } = require('./lib/generateCatalogStepImage');
 const { buildRecipeHeroPrompt, buildRecipeStepPrompt } = require('../src/prompts/recipeImagePrompts');
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -89,11 +90,11 @@ async function main() {
 
   const { data: existingImages } = await supabase
     .from('recipe_images')
-    .select('image_type, step_index')
+    .select('image_type, step_index, storage_url')
     .eq('recipe_id', recipeId);
 
   const hasHero = existingImages?.some(i => i.image_type === 'hero');
-  const existingSteps = new Set((existingImages || []).filter(i => i.image_type === 'step').map(i => i.step_index));
+  const existingSteps = new Map((existingImages || []).filter(i => i.image_type === 'step').map(i => [i.step_index, i.storage_url]));
 
   const ingredients = recipe.ingredients?.['1 serving'] || recipe.ingredients?.['2-3 servings'] || [];
 
@@ -113,17 +114,20 @@ async function main() {
   }
 
   // Step images
+  const previousPhotos = [];
   console.log(`\n→ Generating ${recipe.steps.length} step images...`);
   for (let i = 0; i < recipe.steps.length; i++) {
     if (existingSteps.has(i)) {
+      if (existingSteps.get(i)) previousPhotos.push(existingSteps.get(i));
       console.log(`  ✓ Step ${i} already exists, skipping.`);
       continue;
     }
     console.log(`\n  Step ${i}: ${recipe.steps[i].title}`);
     try {
-      const buffer = await generateImage(buildRecipeStepPrompt(recipe.name, recipe.steps, i, ingredients));
+      const buffer = await generateCatalogStepImage(buildRecipeStepPrompt(recipe.name, recipe.steps, i, ingredients), previousPhotos);
       const publicUrl = await uploadImageBuffer(recipeId, buffer, 'step', i);
       await insertImageMetadata(recipeId, publicUrl, 'step', i);
+      previousPhotos.push(publicUrl);
       console.log(`  ✓ Step ${i} uploaded: ${publicUrl}`);
     } catch (err) {
       console.error(`  ✗ Step ${i} failed: ${err.message}`);

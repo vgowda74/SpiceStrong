@@ -23,6 +23,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const { createClient } = require('@supabase/supabase-js');
 const { fal } = require('@fal-ai/client');
+const { generateCatalogStepImage } = require('./lib/generateCatalogStepImage');
 const { generateRecipeFingerprint, getFingerprintInput } = require('./lib/recipeFingerprint');
 const { classifyRecipe } = require('./pipeline/classifyRecipe');
 const { getNutrition } = require('./pipeline/getNutrition');
@@ -716,6 +717,7 @@ async function processExcelFile(xlsxPath) {
   }
 
   // 8. Handle step images
+  const previousPhotos = [];
   // Check folder: recipes/input/images/steps/[recipe_slug]/step_N.jpg
   const stepImagesDir = path.join(IMAGES_DIR, 'steps', slugForImage);
 
@@ -731,6 +733,7 @@ async function processExcelFile(xlsxPath) {
         const stepUrl = await uploadImageFile(recipeId, stepPath, 'step', s);
         console.log(`  Step ${s} image uploaded: ${stepUrl}`);
         await insertImageMetadata(recipeId, stepUrl, 'step', s);
+        previousPhotos.push(stepUrl);
       } catch (err) {
         console.warn(`  WARN: Step ${s} image upload failed: ${err.message}`);
       }
@@ -739,10 +742,11 @@ async function processExcelFile(xlsxPath) {
         console.log(`  No step ${s + 1} image found, generating via AI...`);
         const prompt = buildStepImagePrompt(recipeName, steps, s, ingredientsSmall);
         console.log(`  Prompt: ${prompt.substring(0, 120)}...`);
-        const buffer = await generateImage(prompt);
+        const buffer = await generateCatalogStepImage(prompt, previousPhotos);
         const stepUrl = await uploadImageBuffer(recipeId, buffer, 'step', s);
         console.log(`  AI step ${s} image uploaded: ${stepUrl}`);
         await insertImageMetadata(recipeId, stepUrl, 'step', s);
+        previousPhotos.push(stepUrl);
       } catch (err) {
         console.warn(`  WARN: AI step ${s} image generation failed: ${err.message}`);
       }
