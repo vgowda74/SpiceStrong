@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
+import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
+import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise }: { exercise: WorkoutExercise }) {
@@ -16,9 +18,10 @@ export function WorkoutVideoSuggestions({ exercise }: { exercise: WorkoutExercis
     pending.current = true; setOpening(true); setError('');
     const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
       || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
+    const movement = [...CARDIO_EXERCISE_TEMPLATES, ...COOLDOWN_EXERCISE_TEMPLATES].find(item => item.id === exercise.libraryId);
     // Send exercise context, never the user's private notes or workout history.
     const query = [exercise.name.trim(), exercise.equipment, exercise.muscle,
-      template ? EXERCISE_INSTRUCTIONS[template.id] : '', 'exercise proper form tutorial'].filter(Boolean).join(' ');
+      template ? EXERCISE_INSTRUCTIONS[template.id] : movement?.description ?? '', `${exercise.stage} exercise proper form tutorial`].filter(Boolean).join(' ');
     try { await Linking.openURL(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`); }
     catch { if (mounted.current) setError('Could not open YouTube. Please try again.'); }
     finally { pending.current = false; if (mounted.current) setOpening(false); }

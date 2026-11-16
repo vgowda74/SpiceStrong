@@ -15,6 +15,7 @@ import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
+import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
@@ -23,7 +24,7 @@ import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from '@/src/workouts/exercises
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
-import { CARDIO_EXERCISE_TEMPLATES, getMovementProfile, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
+import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
 import { WARMUP_EXERCISES } from '@/src/workouts/warmups';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
@@ -177,6 +178,18 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       initial.equipment = primary.includes('Bodyweight') ? 'Bodyweight' : primary[0] ?? 'Bodyweight';
       initial.sets = initial.sets.map(set => ({ ...set, basis: initial.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' }));
     }
+    if (!initial.name.trim() && (initial.stage === 'cardio' || initial.stage === 'cooldown')) {
+      const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
+      const avoided = avoidedMovementTags(preferences.healthRestrictions);
+      const options = initial.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES : COOLDOWN_EXERCISE_TEMPLATES;
+      const template = !preferences.hasUnknownHealthRestrictions
+        ? options.find(item => !item.movementTags.some(tag => avoided.has(tag))) : undefined;
+      if (template) {
+        initial.libraryId = template.id; initial.name = template.name; initial.description = template.description;
+        initial.muscle = template.muscle; initial.equipment = template.equipment;
+        initial.sets = initial.sets.map(set => ({ ...set, reps: null, seconds: set.seconds ?? 30, weight: null, basis: 'bodyweight' }));
+      }
+    }
     return initial;
   });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
@@ -197,10 +210,18 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     } finally { readingClipboard.current = false; }
   };
 
-  const exerciseTemplates = (draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle)))
-    .filter(item => !availableEquipment?.length || (availableEquipment.includes(item.equipment)
-      && (getMovementProfile(item.id)?.requiredEquipment ?? []).every(required => availableEquipment.includes(required))));
-  const [error, setError] = useState(''); const [templates, setTemplates] = useState(false);
+  const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
+  const avoided = avoidedMovementTags(preferences.healthRestrictions);
+  const stageTemplates = draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES
+    : draft.stage === 'cooldown' ? COOLDOWN_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle));
+  const exerciseTemplates = stageTemplates.filter(item => {
+    const profile = getMovementProfile(item.id);
+    return !preferences.hasUnknownHealthRestrictions && profile && !profile.tags.some(tag => avoided.has(tag))
+      && (item.equipment === 'Bodyweight' || !availableEquipment?.length || availableEquipment.includes(item.equipment))
+      && (!availableEquipment?.length || (profile.requiredEquipment ?? []).every(required => availableEquipment.includes(required)));
+  });
+  const [error, setError] = useState('');
+  const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [voice, setVoice] = useState(false); const [swapping, setSwapping] = useState(false);
   const closeVoice = useRef<(() => void) | null>(null);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
@@ -225,13 +246,13 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled}
         onSwap={draft.name.trim() ? () => setSwapping(true) : undefined} />}
-      {(draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise templates' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
+      {(draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise choices' : draft.stage === 'cardio' ? 'Choose a cardio exercise' : draft.stage === 'cooldown' ? 'Choose a cooldown exercise' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
       {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
         {!exerciseTemplates.length && <Text style={s.muted}>No template matches this focus yet. Enter your exercise below.</Text>}
         {exerciseTemplates.map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
         setDraft(old => ({ ...old, libraryId: item.id, name: item.name, muscle: item.muscle, equipment: item.equipment,
           ...('description' in item && typeof item.description === 'string' ? { description: item.description } : {}),
-          sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: item.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' })) })); setTemplates(false);
+          sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || old.stage === 'cooldown' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: item.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' })) })); setTemplates(false);
       }} />)}</View>}
       {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}

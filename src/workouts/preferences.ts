@@ -1,3 +1,4 @@
+import { COOLDOWN_EXERCISE_TEMPLATES } from './cooldowns';
 import { HOME_EXERCISES } from './homeExercises';
 import type { WorkoutPlan } from './types';
 import { normalizeWarmupExerciseIds } from './warmups';
@@ -109,6 +110,8 @@ export function getMovementProfile(libraryId: string | undefined): MovementProfi
   if (Object.prototype.hasOwnProperty.call(WARMUP_MOVEMENT_PROFILES, libraryId)) return WARMUP_MOVEMENT_PROFILES[libraryId];
   const home = HOME_EXERCISES.find(exercise => exercise.id === libraryId);
   if (home) return { tags: home.tags, requiredEquipment: home.requiredEquipment };
+  const cooldown = COOLDOWN_EXERCISE_TEMPLATES.find(template => template.id === libraryId);
+  if (cooldown) return { tags: cooldown.movementTags };
   const cardio = CARDIO_EXERCISE_TEMPLATES.find(template => template.id === libraryId);
   return cardio ? { tags: cardio.movementTags }
     : Object.prototype.hasOwnProperty.call(STRENGTH_MOVEMENT_PROFILES, libraryId) ? STRENGTH_MOVEMENT_PROFILES[libraryId] : undefined;
