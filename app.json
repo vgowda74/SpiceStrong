@@ -17,8 +17,8 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSSpeechRecognitionUsageDescription": "SpiceStrong converts your spoken meals and recipe ideas into editable text.",
-        "NSMicrophoneUsageDescription": "SpiceStrong uses your microphone when you choose to describe meals or recipe ideas by voice.",
+        "NSSpeechRecognitionUsageDescription": "SpiceStrong converts your spoken meals, recipe ideas, and workout notes into editable text.",
+        "NSMicrophoneUsageDescription": "SpiceStrong uses your microphone when you choose to describe meals, recipe ideas, or completed workout sets by voice.",
         "NSCameraUsageDescription": "SpiceStrong uses the camera when you choose to scan food labels, barcodes, menus, receipts, or fridge ingredients. For example, a nutrition label photo is analyzed to estimate macros, and a fridge photo can identify ingredients for recipe suggestions.",
         "NSLocationWhenInUseUsageDescription": "SpiceStrong uses your approximate location when you choose Food Order so it can match nearby restaurants and avoid asking for city or state.",
         "NSPhotoLibraryUsageDescription": "SpiceStrong uses selected photos when you choose to upload nutrition labels, recipes, menus, receipts, or ingredient photos for AI extraction. For example, a receipt photo can be analyzed to add grocery items to your pantry.",
@@ -76,14 +76,14 @@
         "@config-plugins/react-native-webrtc",
         {
           "cameraPermission": "SpiceStrong uses the camera when you choose to scan food labels, barcodes, menus, receipts, or fridge ingredients.",
-          "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals, portions, or recipe ideas by voice."
+          "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals, recipe ideas, or workout sets by voice."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals or recipe ideas by voice.",
-          "speechRecognitionPermission": "SpiceStrong converts your spoken meals and recipe ideas into editable text."
+          "microphonePermission": "SpiceStrong uses your microphone when you choose to describe meals, recipe ideas, or workout sets by voice.",
+          "speechRecognitionPermission": "SpiceStrong converts your spoken meals, recipe ideas, and workout notes into editable text."
         }
       ],
       "@react-native-firebase/app",

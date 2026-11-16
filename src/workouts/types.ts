@@ -1,0 +1,28 @@
+export type WorkoutStage = 'warmup' | 'strength' | 'cooldown';
+export type WorkoutArea = 'full' | 'upper' | 'lower' | 'core';
+export type WeightUnit = 'lb' | 'kg';
+export type WeightBasis = 'per_hand' | 'total' | 'bodyweight' | 'unspecified';
+export type SetValues = { reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit; basis: WeightBasis };
+export type PlannedSet = SetValues & { id: string; addedDuringSession?: boolean };
+export interface WorkoutExercise {
+  id: string; libraryId?: string; name: string; description: string;
+  stage: WorkoutStage; muscle: string; equipment: string;
+  video: { source: 'external' | 'spicestrong'; url: string } | null;
+  sets: PlannedSet[]; restSeconds: number;
+}
+export interface WorkoutPlan {
+  id: string; version: 1; name: string; area: WorkoutArea;
+  weekdays: number[]; exercises: WorkoutExercise[]; updatedAt: string;
+}
+export interface LoggedSet extends SetValues {
+  exerciseId: string; setId: string; completedAt: string; source: 'manual' | 'voice';
+}
+export interface WorkoutNote { exerciseId: string; transcript: string; recordedAt: string }
+export interface WorkoutSession {
+  id: string; version: 1; plan: WorkoutPlan; startedAt: string;
+  finishedAt: string | null; status: 'active' | 'completed';
+  exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];
+  restUntil: number | null; restPausedSeconds: number | null;
+  movementUntil: number | null; movementPausedSeconds: number | null;
+}
+export interface WorkoutVoiceDraft { setNumber: number; reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit | null; basis: WeightBasis }

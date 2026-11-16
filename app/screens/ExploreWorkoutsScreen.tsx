@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FlatList, Image, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,6 +8,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUTS, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
 import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl } from '@/src/data/curatedWorkouts';
+import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 
 export default function ExploreWorkoutsScreen() {
   const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
@@ -33,6 +34,7 @@ export default function ExploreWorkoutsScreen() {
     {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <Text style={[s.heading, text]}>How will you move today?</Text>
       <Text style={{ color: p.muted, marginBottom: 20 }}>Find your next workout on YouTube.</Text>
+      <View style={{ marginBottom: 20 }}><WorkoutButton title="Build & track my strength workouts" primary onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} /></View>
       <View style={s.grid}>{WORKOUTS.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => setCategory(item)} style={[categoryStyles.card, { borderColor: p.border, backgroundColor: p.card }]}>
@@ -42,6 +44,7 @@ export default function ExploreWorkoutsScreen() {
         </TouchableOpacity>;
       })}</View>
     </ScrollView> : <>
+      {category.id === 'strength' && <View style={{ paddingHorizontal: 20, marginBottom: 12 }}><WorkoutButton title="My strength workout planner" primary onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} /></View>}
       <View style={s.searchRow}><TextInput accessibilityLabel="Search workout videos" placeholder="Search workouts" placeholderTextColor={p.muted} value={search} onChangeText={setSearch} returnKeyType="search" style={[s.search, panel, text]} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="options-outline" size={24} color={p.accent} /><Text style={{ color: p.accent }}>{activeCount || 'Filter'}</Text></TouchableOpacity></View>
       <Text style={[s.helper, { color: p.muted }]}>{shown.length} of {CURATED_WORKOUTS.filter(item => item.category === category.id).length} curated videos · Search this collection</Text>
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}

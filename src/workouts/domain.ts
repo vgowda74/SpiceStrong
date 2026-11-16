@@ -1,0 +1,94 @@
+import * as Crypto from 'expo-crypto';
+import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
+
+export const STAGES: { id: WorkoutStage; label: string }[] = [
+  { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cooldown', label: 'Cooldown' },
+];
+export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
+  { id: 'full', label: 'Full body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'] },
+  { id: 'upper', label: 'Upper body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms'] },
+  { id: 'lower', label: 'Lower body', muscles: ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Hip muscles'] },
+  { id: 'core', label: 'Core', muscles: ['Core', 'Abdominals', 'Obliques', 'Lower back'] },
+];
+export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Other'];
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const BASIS_LABELS = { per_hand: 'Per hand', total: 'Total load', bodyweight: 'Bodyweight', unspecified: 'Choose load basis' } as const;
+export function newId() { return Crypto.randomUUID(); }
+export function emptyPlan(): WorkoutPlan {
+  return { id: newId(), version: 1, name: '', area: 'full', weekdays: [], exercises: [], updatedAt: new Date().toISOString() };
+}
+export function newExercise(stage: WorkoutStage): WorkoutExercise {
+  return { id: newId(), name: '', description: '', stage, muscle: '', equipment: 'Bodyweight', video: null, restSeconds: stage === 'strength' ? 60 : 15,
+    sets: [{ id: newId(), reps: stage === 'strength' ? 10 : null, seconds: stage === 'strength' ? null : 30, weight: null, unit: 'lb', basis: 'bodyweight' }] };
+}
+export function readNumber(text: string): number | null {
+  if (!text.trim()) return null;
+  if (!/^\d+(?:[.,]\d*)?$/.test(text.trim())) return NaN;
+  return Number(text.trim().replace(',', '.'));
+}
+export function validReference(raw: string): string {
+  if (!raw.trim()) return '';
+  let url: URL;
+  try { url = new URL(raw.trim()); } catch { throw new Error('Use a complete video link beginning with https://.'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.hostname === 'localhost' || !url.hostname.includes('.')) throw new Error('Use a public HTTPS video link.');
+  return url.href;
+}
+export function validateValues(value: SetValues, actual = false): void {
+  const { reps, seconds, weight } = value;
+  if (reps !== null && (!Number.isInteger(reps) || reps < 1 || reps > 1000)) throw new Error('Reps must be a whole number from 1 to 1,000.');
+  if (seconds !== null && (!Number.isInteger(seconds) || seconds < 1 || seconds > 7200)) throw new Error('Duration must be from 1 to 7,200 seconds.');
+  if (reps === null && seconds === null) throw new Error('Enter repetitions or a duration for each set.');
+  if (weight !== null && (!Number.isFinite(weight) || weight < 0 || weight > 2000)) throw new Error('Enter a valid weight from 0 to 2,000.');
+  if (!['lb', 'kg'].includes(value.unit) || !Object.prototype.hasOwnProperty.call(BASIS_LABELS, value.basis)) throw new Error('Choose the weight unit and load basis.');
+  if (weight !== null && weight > 0 && value.basis === 'bodyweight') throw new Error('Choose per hand or total load for a weighted set.');
+  if (actual && weight !== null && weight > 0 && value.basis === 'unspecified') throw new Error('Confirm whether the weight is per hand or the total load.');
+}
+export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
+  if (!plan.name.trim() || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
+  if (!plan.exercises.length) throw new Error('Add at least one exercise.');
+  if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
+  if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
+  const exerciseIds = new Set<string>();
+  for (const exercise of plan.exercises) {
+    if (exerciseIds.has(exercise.id)) throw new Error('Each exercise must have a unique identifier.');
+    exerciseIds.add(exercise.id);
+    if (!exercise.name.trim() || exercise.name.length > 120) throw new Error('Name each exercise (up to 120 characters).');
+    if (!STAGES.some(stage => stage.id === exercise.stage)) throw new Error('Choose a workout section.');
+    if (exercise.stage === 'strength' && !exercise.muscle.trim()) throw new Error(`Choose a muscle group for ${exercise.name}.`);
+    if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
+    if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
+    if (new Set(exercise.sets.map(set => set.id)).size !== exercise.sets.length) throw new Error('Each set must have a unique identifier.');
+    exercise.sets.forEach(set => validateValues(set));
+    if (exercise.video) validReference(exercise.video.url);
+  }
+  return { ...plan, name: plan.name.trim(), weekdays: [...new Set(plan.weekdays)].sort(),
+    exercises: STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
+}
+export function createSession(plan: WorkoutPlan): WorkoutSession {
+  const snapshot = JSON.parse(JSON.stringify(validatePlan(plan))) as WorkoutPlan;
+  return { id: newId(), version: 1, plan: snapshot, startedAt: new Date().toISOString(), finishedAt: null, status: 'active',
+    exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
+}
+export function logSet(session: WorkoutSession, exerciseId: string, setId: string, values: SetValues, source: LoggedSet['source'] = 'manual'): WorkoutSession {
+  validateValues(values, true);
+  const exercise = session.plan.exercises.find(item => item.id === exerciseId);
+  if (session.status !== 'active' || !exercise?.sets.some(set => set.id === setId)) throw new Error('This set is no longer active.');
+  const entry: LoggedSet = { ...values, exerciseId, setId, source, completedAt: new Date().toISOString() };
+  return { ...session, results: [...session.results.filter(item => item.exerciseId !== exerciseId || item.setId !== setId), entry] };
+}
+export function secondsLeft(until: number | null, paused: number | null): number {
+  return paused ?? (until ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : 0);
+}
+export function clock(seconds: number): string { return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }
+export function formatSet(value: SetValues): string {
+  const effort = [value.reps !== null ? `${value.reps} reps` : '', value.seconds !== null ? `${value.seconds}s` : ''].filter(Boolean).join(' · ');
+  return `${effort}${value.weight !== null && value.weight > 0 ? ` · ${value.weight} ${value.unit} ${value.basis === 'per_hand' ? 'per hand' : value.basis === 'total' ? 'total' : '(basis not specified)'}` : value.basis === 'bodyweight' ? ' · bodyweight' : ''}`;
+}
+export function sessionTotals(session: WorkoutSession) {
+  return { sets: session.results.length, exercises: new Set(session.results.map(row => row.exerciseId)).size,
+    reps: session.results.reduce((total, row) => total + (row.reps ?? 0), 0), seconds: session.results.reduce((total, row) => total + (row.seconds ?? 0), 0) };
+}
+export function localDay(iso: string): string {
+  const day = new Date(iso);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+}

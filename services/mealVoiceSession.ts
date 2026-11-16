@@ -8,6 +8,7 @@ export function takeMealNote(
   stopSignal: AbortSignal,
   onPhase: (phase: VoicePhase) => void,
   onTranscript: (text: string) => void,
+  context: 'meal' | 'workout' = 'meal',
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     let speech: SpeechModule;
@@ -15,7 +16,7 @@ export function takeMealNote(
       speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
       if (!speech.isRecognitionAvailable()) throw new Error();
     } catch {
-      reject(new Error('Dictation is unavailable on this device. You can type your meal below.'));
+      reject(new Error(context === 'meal' ? 'Dictation is unavailable on this device. You can type your meal below.' : 'Dictation is unavailable on this device. You can type your workout note below.'));
       return;
     }
 
@@ -65,7 +66,7 @@ export function takeMealNote(
           iosTaskHint: 'dictation', recordingOptions: { persist: false },
         });
       } catch {
-        finish('Could not start dictation. You can type your meal or try again.');
+        finish(context === 'meal' ? 'Could not start dictation. You can type your meal or try again.' : 'Could not start dictation. You can type your workout note or try again.');
       }
     }
 
@@ -73,7 +74,7 @@ export function takeMealNote(
       const permission = await speech.requestPermissionsAsync();
       if (done) return;
       if (!permission.granted) {
-        finish('Allow microphone and speech recognition access in Settings to dictate your meal.');
+        finish(context === 'meal' ? 'Allow microphone and speech recognition access in Settings to dictate your meal.' : 'Allow microphone and speech recognition access in Settings to dictate your workout note.');
         return;
       }
       subscriptions.push(

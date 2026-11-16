@@ -1,0 +1,51 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { Colors } from '@/src/theme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
+import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
+import type { WorkoutSession } from '@/src/workouts/types';
+import { getWorkoutSession } from '@/services/workoutPlannerService';
+
+export default function WorkoutHistoryScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>(); const { session: auth } = useAuth(); const owner = auth?.user.id;
+  const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    if (owner && id) getWorkoutSession(owner, id).then(value => {
+      if (alive) { if (!value) setError('This session was not found.'); else setSession(value); }
+    }).catch(error => { if (alive) setError(error.message); }).finally(() => { if (alive) setLoading(false); });
+    else { setLoading(false); setError('Choose a session from your workout history.'); }
+    return () => { alive = false; };
+  }, [owner, id]);
+  const totals = session ? sessionTotals(session) : null;
+  return <View style={[s.screen, { paddingTop: insets.top }]}><View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout record</Text></View>
+    <ScrollView contentContainerStyle={s.content}>{loading && <ActivityIndicator color={color(Colors.primary)} />}
+      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      {session && totals && <>
+        <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
+        <View style={s.card}><Text style={s.text}>{totals.sets} completed sets · {totals.exercises} exercises</Text><Text style={s.text}>{totals.reps} repetitions · {totals.seconds} timed seconds logged</Text><Text style={s.muted}>This record contains the results you confirmed, not an estimate from a video or timer.</Text></View>
+        {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
+          {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
+            const actual = session.results.filter(row => row.exerciseId === exercise.id);
+            return <View key={exercise.id} style={s.card}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{exercise.muscle} · {exercise.equipment}</Text>
+              <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
+              {exercise.sets.map((planned, index) => {
+                const result = actual.find(row => row.setId === planned.id);
+                return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
+                  {!planned.addedDuringSession && <Text style={s.muted}>Target: {formatSet(planned)}</Text>}
+                  <Text style={s.text}>{result ? `Completed: ${formatSet(result)}` : 'Not logged'}</Text>
+                </View>;
+              })}
+              {session.notes.filter(note => note.exerciseId === exercise.id).map((note, index) => <View key={`${note.recordedAt}:${index}`} style={s.divider}><Text style={s.label}>Confirmed workout note</Text><Text selectable style={s.text}>{note.transcript}</Text></View>)}
+            </View>;
+          })}
+        </View>)}
+      </>}
+    </ScrollView>
+  </View>;
+}
