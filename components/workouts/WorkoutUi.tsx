@@ -18,6 +18,7 @@ export const workoutStyles = StyleSheet.create({
   title: { color: Colors.text, fontSize: 23, flex: 1, fontWeight: '700', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
   heading: { color: Colors.text, fontSize: 21, fontWeight: '700' }, label: { color: Colors.text, fontSize: 14, fontWeight: '700' },
   text: { color: Colors.text, fontSize: 15, lineHeight: 22 }, muted: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
+  section: { gap: 12 },
   card: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: Spacing.md, padding: Spacing.md, gap: Spacing.sm },
   input: { color: Colors.text, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border, borderRadius: Spacing.sm, minHeight: 46, padding: Spacing.sm, fontSize: 15 },
   note: { minHeight: 96, textAlignVertical: 'top' }, row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },
