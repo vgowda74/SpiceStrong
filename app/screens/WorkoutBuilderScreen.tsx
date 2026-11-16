@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Clipboard, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -175,6 +175,23 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     return initial;
   });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
+  const clipboardRequest = useRef(0); const readingClipboard = useRef(false);
+  useEffect(() => () => { clipboardRequest.current += 1; }, []);
+  const pasteVideoUrl = async () => {
+    if (url.trim() || readingClipboard.current) return;
+    readingClipboard.current = true;
+    const request = ++clipboardRequest.current;
+    try {
+      const copied = (await Clipboard.getString()).trim();
+      if (!copied || copied.length > 2000 || request !== clipboardRequest.current) return;
+      const link = validReference(copied);
+      setUrl(current => current.trim() ? current : link);
+    } catch {
+      // Permission denial, non-URL text and an unavailable clipboard leave
+      // the field untouched; native Paste and manual entry remain available.
+    } finally { readingClipboard.current = false; }
+  };
+
   const exerciseTemplates = (draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle)))
     .filter(item => !availableEquipment?.length || (availableEquipment.includes(item.equipment)
       && (getMovementProfile(item.id)?.requiredEquipment ?? []).every(required => availableEquipment.includes(required))));
@@ -218,7 +235,10 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       <Text style={s.label}>Paste your video URL (optional)</Text>
       <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
         value={url} maxLength={2000} placeholder="Paste your chosen video link here"
-        placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { width: '100%', minHeight: 60 }]} onChangeText={setUrl} />
+        placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { width: '100%', minHeight: 60 }]}
+        onFocus={() => void pasteVideoUrl()} onPressIn={() => void pasteVideoUrl()}
+        onBlur={() => { clipboardRequest.current += 1; }}
+        onChangeText={value => { clipboardRequest.current += 1; setUrl(value); }} />
       <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact />
       {draft.stage === 'strength' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
@@ -249,7 +269,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
     {swapping && <WorkoutSwapPicker embedded exercise={draft} availableEquipment={availableEquipment} healthRestrictions={healthRestrictions}
       onClose={() => setSwapping(false)} onSelect={replacement => {
-        setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
+        clipboardRequest.current += 1; setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
       }} />}
   </KeyboardAvoidingView></Modal>;
 }
