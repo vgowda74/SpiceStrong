@@ -137,19 +137,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       : error instanceof Error ? error.message : 'Could not log these sets. Your draft is still here.'); }
     finally { parsing.current = false; if (alive.current) setBusy(false); }
   };
-  const completeWithoutDetails = async () => {
-    if (parsing.current || !ready || phase) return;
-    parsing.current = true; setBusy(true); setError('');
-    try {
-      await assertAccount(owner);
-      if (!confirmed.current) { await onConfirm([], noteRef.current.trim()); confirmed.current = true; }
-      await clearWorkoutVoiceDraft(owner, sessionId, exercise.id);
-      if (alive.current) onClose();
-    } catch (failure) {
-      if (alive.current) setError(confirmed.current ? 'Completion was saved. Close this window to return to your workout.'
-        : failure instanceof Error ? failure.message : 'Could not save completion. Please try again.');
-    } finally { parsing.current = false; if (alive.current) setBusy(false); }
-  };
   return <Modal animationType="slide" onRequestClose={close}><View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
@@ -167,7 +154,10 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000}
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
       {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
-        disabled={!ready || busy || confirmed.current || !!phase} onPress={() => void parse()} />}
+        disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => {
+          if (recording.current) { stopInput.current?.abort(); return; }
+          void parse();
+        }} />}
       {rows && <>
         <Text style={s.label}>Review</Text>
         {rows.map((row, index) => <View key={index} style={s.card}>
@@ -198,9 +188,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
           disabled={busy || !rows.length || !!phase} onPress={() => void confirm()} />
       </>}
-      {completionMode && !rows?.length && (!note.trim() || !!error) && <WorkoutButton
-        title={note.trim() ? 'Save note only' : 'All good'} disabled={!ready || busy || confirmed.current || !!phase}
-        onPress={() => void completeWithoutDetails()} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {!!storageError && !confirmed.current && <><Text accessibilityRole="alert" style={s.error}>{storageError}</Text><WorkoutButton title="Retry saving draft" disabled={busy || !ready} onPress={() => saveLocal()} /></>}
     </ScrollView>

@@ -123,7 +123,11 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
         <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy && !phase} value={note}
           maxLength={4000} placeholder="Your words appear here. You can also type or edit them."
           placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={changeNote} />
-        {!rows && !phase && <WorkoutButton title={busy ? 'Preparing review...' : 'Review'} disabled={busy || !note.trim()} onPress={() => void interpret()} />}
+        {!rows && (note.trim() || busy) && <WorkoutButton title={busy ? 'Preparing review...' : 'Review'} primary
+          disabled={busy || !note.trim() || phase === 'finishing'} onPress={() => {
+            if (recording.current) { stopInput.current?.abort(); return; }
+            void interpret();
+          }} />}
         {rows && <View style={s.review}>
           <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
