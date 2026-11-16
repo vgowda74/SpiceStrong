@@ -6,12 +6,17 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
+import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutSession } from '@/services/workoutPlannerService';
 
 export default function WorkoutHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const { session: auth } = useAuth(); const owner = auth?.user.id;
+  return <WorkoutHistoryContent key={`${owner ?? 'signed-out'}:${id ?? ''}`} owner={owner} id={id} />;
+}
+
+function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -33,6 +38,7 @@ export default function WorkoutHistoryScreen() {
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
             return <View key={exercise.id} style={s.card}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{exercise.muscle} · {exercise.equipment}</Text>
+              {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
               {exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);

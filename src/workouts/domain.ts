@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
-import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS } from './setup';
+import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
@@ -50,6 +50,10 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   if (!plan.name.trim() || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
   if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 7, 10, 15, 25, 35 or 45 minutes.');
+  if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
+  if (plan.workoutType !== undefined && plan.workoutType !== 'strength') throw new Error('Choose Strength Training for this workout.');
+  if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
+    || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
   if (!plan.exercises.length) throw new Error('Add at least one exercise.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
@@ -68,11 +72,16 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
     if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
     if (new Set(exercise.sets.map(set => set.id)).size !== exercise.sets.length) throw new Error('Each set must have a unique identifier.');
-    exercise.sets.forEach(set => validateValues(set));
+    exercise.sets.forEach(set => {
+      validateValues(set);
+      if (set.restSeconds !== undefined && (!Number.isFinite(set.restSeconds) || !Number.isInteger(set.restSeconds)
+        || set.restSeconds < 0 || set.restSeconds > 3600)) throw new Error('Rest for each set must be from 0 to 3,600 seconds.');
+    });
     if (exercise.video) validReference(exercise.video.url);
   }
   return { ...plan, name: plan.name.trim(), weekdays: [...new Set(plan.weekdays)].sort(),
     ...(plan.targetMuscles ? { targetMuscles: [...new Set(plan.targetMuscles)] } : {}),
+    ...(plan.availableEquipment ? { availableEquipment: [...new Set(plan.availableEquipment)] } : {}),
     exercises: STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {

@@ -11,6 +11,10 @@ import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl } from '@/src/data/
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 
 export default function DiscoverWorkoutsScreen() {
+  return <WorkoutDiscovery />;
+}
+
+export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discover Workouts' }: { includeCreateWorkout?: boolean; title?: string }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
   const light = theme === 'performance';
   const p = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
@@ -19,6 +23,10 @@ export default function DiscoverWorkoutsScreen() {
   const [draft, setDraft] = useState<WorkoutFilters>({}); const [filterOpen, setFilterOpen] = useState(false);
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const [gridWidth, setGridWidth] = useState(0);
+  // Fixed half-width columns keep the ninth card the same size as every other
+  // card, including on narrow screens where percentage widths plus a gap wrap.
+  const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
   const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open YouTube. Please try again.'); } };
   const shown = category ? filterCuratedWorkouts(category.id, search, filters) : [];
@@ -30,13 +38,22 @@ export default function DiscoverWorkoutsScreen() {
   const activeCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
   const back = () => { setError(''); if (category) { setCategory(null); setSearch(''); setFilters({}); } else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? 'Discover Workouts'}</Text><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text><HomeButton /></View>
     {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <Text style={[s.heading, text]}>How will you move today?</Text>
-      <Text style={{ color: p.muted, marginBottom: 20 }}>Find your next workout on YouTube.</Text>
-      <View style={s.grid}>{WORKOUTS.map(item => {
+      <Text style={{ color: p.muted, marginBottom: 20 }}>{includeCreateWorkout ? 'Create your own routine or find your next workout on YouTube.' : 'Find your next workout on YouTube.'}</Text>
+      <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
+        {includeCreateWorkout && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create My Workout" accessibilityHint="Build your own workout routine."
+          activeOpacity={0.8} onPress={() => router.push('/screens/CreateWorkoutScreen' as Href)}
+          style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
+          <Image source={require('@/assets/images/home-hub/workouts.png')} resizeMode="cover" style={StyleSheet.absoluteFillObject} />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
+          <View style={[categoryStyles.createBadge, { backgroundColor: p.accent }]}><Ionicons name="add" size={21} color="#FFFFFF" /></View>
+          <Text style={categoryStyles.label} numberOfLines={2}>Create My Workout</Text>
+        </TouchableOpacity>}
+        {WORKOUTS.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
-        return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => setCategory(item)} style={[categoryStyles.card, { borderColor: p.border, backgroundColor: p.card }]}>
+        return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => setCategory(item)} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
           {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} resizeMode="cover" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
@@ -70,7 +87,8 @@ export default function DiscoverWorkoutsScreen() {
   </View>;
 }
 const categoryStyles = StyleSheet.create({
-  card: { width: '48%', flexGrow: 1, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
+  card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
+  createBadge: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   label: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
 const badgeStyles = StyleSheet.create({

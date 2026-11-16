@@ -10,10 +10,17 @@ import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/Work
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
+import { WORKOUT_INTENSITIES } from '@/src/workouts/setup';
 import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 export default function WorkoutPlannerScreen() {
-  const router = useRouter(); const { session } = useAuth(); const owner = session?.user.id;
+  const { session } = useAuth();
+  const owner = session?.user.id;
+  return <WorkoutPlannerContent key={owner ?? 'signed-out'} owner={owner} />;
+}
+
+function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
+  const router = useRouter();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const [plans, setPlans] = useState<WorkoutPlan[]>([]); const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
@@ -43,6 +50,7 @@ export default function WorkoutPlannerScreen() {
   });
   const card = (plan: WorkoutPlan) => <View key={plan.id} style={s.card}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
+    {plan.intensity && <Text style={s.muted}>{WORKOUT_INTENSITIES.find(option => option.value === plan.intensity)?.label} targets{plan.availableEquipment?.length ? ` · ${plan.availableEquipment.join(', ')}` : ''}</Text>}
     {!!plan.targetMuscles?.length && <Text style={s.muted}>{MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)).map(option => option.label).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
     <Text style={s.muted}>{plan.weekdays.length ? plan.weekdays.map(index => WEEKDAYS[index]).join(' · ') : 'On demand'}</Text>
@@ -57,7 +65,7 @@ export default function WorkoutPlannerScreen() {
       ])} />
     </View></View>;
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Strength planner</Text><HomeButton /></View>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>My Workouts</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
       <Choice value={tab} onChange={setTab} options={[{ value: 'plans', label: 'My workouts' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }]} />
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}

@@ -27,10 +27,10 @@ export function WorkoutButton({ title, onPress, disabled, primary = false }: { t
   return <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={[s.button, primary && s.primary, disabled && s.disabled]}><Text style={primary ? s.primaryText : s.label}>{title}</Text></TouchableOpacity>;
 }
-export function Choice<T extends string | number>({ options, value, onChange, disabled }: { options: readonly { value: T; label: string }[]; value: T; onChange: (value: T) => void; disabled?: boolean }) {
+export function Choice<T extends string | number>({ options, value, onChange, disabled }: { options: readonly { value: T; label: string; disabled?: boolean }[]; value: T; onChange: (value: T) => void; disabled?: boolean }) {
   const s = useThemedStyles(workoutStyles);
-  return <View style={s.row}>{options.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: value === option.value, disabled: !!disabled }}
-    disabled={disabled} onPress={() => onChange(option.value)} style={[s.chip, value === option.value && s.selected]}><Text style={s.label}>{option.label}</Text></TouchableOpacity>)}</View>;
+  return <View style={s.row}>{options.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: value === option.value, disabled: !!disabled || !!option.disabled }}
+    disabled={disabled || option.disabled} onPress={() => onChange(option.value)} style={[s.chip, value === option.value && s.selected, (disabled || option.disabled) && s.disabled]}><Text style={s.label}>{option.label}</Text></TouchableOpacity>)}</View>;
 }
 export function SetEditor({ value, onChange, disabled, label = 'Set', unitMissing, onUnitChange }: { value: SetValues; onChange: (value: SetValues) => void; disabled?: boolean; label?: string; unitMissing?: boolean; onUnitChange?: (unit: SetValues['unit']) => void }) {
   const s = useThemedStyles(workoutStyles);

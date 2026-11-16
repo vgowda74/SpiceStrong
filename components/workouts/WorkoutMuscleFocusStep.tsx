@@ -34,7 +34,7 @@ export function WorkoutMuscleFocusStep({ area, selectedMuscles, onAreaChange, on
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout setup" onPress={onBack} style={s.back}>
         <Ionicons name="arrow-back" size={25} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[s.headerTitle, { color: colors.text }]}>Create Your Workout</Text>
+      <Text style={[s.headerTitle, { color: colors.text }]}>Create My Workout</Text>
       <HomeButton />
     </View>
     <ScrollView contentContainerStyle={s.content}>
@@ -71,10 +71,10 @@ export function WorkoutMuscleFocusStep({ area, selectedMuscles, onAreaChange, on
       <Text accessibilityLiveRegion="polite" style={[s.summary, { color: colors.muted }]}>
         {canContinue ? `${selectedMuscles.length} muscle group${selectedMuscles.length === 1 ? '' : 's'} selected` : 'Select at least one muscle group.'}
       </Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue to choose exercises"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Review recommended workout"
         accessibilityState={{ disabled: !canContinue }} disabled={!canContinue} onPress={onContinue} activeOpacity={0.85}
         style={[s.continue, { backgroundColor: colors.accent, opacity: canContinue ? 1 : 0.45 }]}>
-        <Text style={s.continueText}>Choose Exercises</Text>
+        <Text style={s.continueText}>Review My Workout</Text>
         <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
       </TouchableOpacity>
     </View>

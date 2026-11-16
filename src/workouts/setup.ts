@@ -7,13 +7,35 @@ export type WorkoutLocation = typeof WORKOUT_LOCATIONS[number]['value'];
 
 export const WORKOUT_DURATIONS = [7, 10, 15, 25, 35, 45] as const;
 
+export const WORKOUT_INTENSITIES = [
+  { value: 'basic', label: 'Basic' },
+  { value: 'moderate', label: 'Moderate' },
+  { value: 'high', label: 'High' },
+] as const;
+export type WorkoutIntensity = typeof WORKOUT_INTENSITIES[number]['value'];
+
+// Match the exercise library's canonical equipment names.
+export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell'] as const;
+
+export interface WorkoutSetup {
+  location: WorkoutLocation;
+  targetMinutes: number;
+  intensity: WorkoutIntensity;
+  availableEquipment: string[];
+}
+
 /** Accept only supported setup values from route parameters or saved drafts. */
-export function parseWorkoutSetup(location: unknown, minutes: unknown): { location: WorkoutLocation; targetMinutes: number } {
+export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity?: unknown, equipmentCSV?: unknown): WorkoutSetup {
   const selectedLocation = WORKOUT_LOCATIONS.find(option => option.value === location)?.value ?? 'home';
   const selectedMinutes = typeof minutes === 'number' ? minutes
     : typeof minutes === 'string' && /^\d+$/.test(minutes.trim()) ? Number(minutes.trim()) : NaN;
+  const equipment = typeof equipmentCSV === 'string' ? equipmentCSV.slice(0, 250).split(',').map(value => value.trim())
+    : Array.isArray(equipmentCSV) ? equipmentCSV : [];
+  const availableEquipment = HOME_WORKOUT_EQUIPMENT.filter(value => equipment.includes(value));
   return {
     location: selectedLocation,
     targetMinutes: WORKOUT_DURATIONS.find(duration => duration === selectedMinutes) ?? 25,
+    intensity: WORKOUT_INTENSITIES.find(option => option.value === intensity)?.value ?? 'basic',
+    availableEquipment: availableEquipment.length ? availableEquipment : ['Bodyweight'],
   };
 }
