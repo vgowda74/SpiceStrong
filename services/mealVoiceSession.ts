@@ -24,6 +24,8 @@ export function takeMealNote(
     let confirmed = initialText.trim();
     let partial = '';
     let running = false;
+    let heardSpeech = false;
+    let captureTimer: ReturnType<typeof setTimeout> | undefined;
     let done = false;
     let timer: ReturnType<typeof setTimeout>;
     const transcript = () => [confirmed, partial].filter(Boolean).join(' ');
@@ -32,6 +34,7 @@ export function takeMealNote(
       if (done) return;
       done = true;
       clearTimeout(timer);
+      clearTimeout(captureTimer);
       signal.removeEventListener('abort', cancel);
       stopSignal.removeEventListener('abort', stop);
       subscriptions.forEach(subscription => subscription.remove());
@@ -50,6 +53,8 @@ export function takeMealNote(
 
     function stop() {
       if (!running) { finish(); return; }
+      clearTimeout(timer);
+      clearTimeout(captureTimer);
       onPhase('finishing');
       // Give the recognizer time to deliver the last words, even after a quick tap.
       // If the OS never sends its end event, release the mic and keep the latest text.
@@ -63,6 +68,7 @@ export function takeMealNote(
         running = true;
         speech.start({
           lang: 'en-US', continuous: true, interimResults: true, addsPunctuation: true,
+          ...(context === 'workout' ? { iosCategory: { category: 'record' as const, mode: 'measurement' as const, categoryOptions: [] } } : {}),
           iosTaskHint: 'dictation', recordingOptions: { persist: false },
         });
       } catch {
@@ -77,22 +83,31 @@ export function takeMealNote(
         finish(context === 'meal' ? 'Allow microphone and speech recognition access in Settings to dictate your meal.' : 'Allow microphone and speech recognition access in Settings to dictate your workout note.');
         return;
       }
+      if (context === 'workout') {
+        captureTimer = setTimeout(() => {
+          if (!heardSpeech) finish('No speech was captured. Check microphone access and make sure another call or recording is not using the microphone, then try again. You can also type your note.');
+        }, 15000);
+      }
       subscriptions.push(
         speech.addListener('start', () => {
+          if (done) return;
           if (stopSignal.aborted) {
             try { speech.stop(); } catch { finish(); }
           } else onPhase('listening');
         }),
         speech.addListener('result', event => {
+          if (done) return;
           const words = event.results[0]?.transcript.trim();
           if (!words) return;
+          heardSpeech = true;
+          clearTimeout(captureTimer);
           partial = words;
           const text = transcript();
           if (event.isFinal) { confirmed = text; partial = ''; }
           onTranscript(text);
         }),
         speech.addListener('end', () => {
-          if (!running) return;
+          if (done || !running) return;
           running = false;
           if (stopSignal.aborted) { finish(); return; }
           // Some recognizers close an utterance after silence even in continuous mode.
@@ -101,7 +116,13 @@ export function takeMealNote(
           timer = setTimeout(startRecognition, 100);
         }),
         speech.addListener('error', event => {
-          if (event.error === 'no-speech' || event.error === 'speech-timeout') return;
+          if (done) return;
+          if (event.error === 'no-speech' || event.error === 'speech-timeout') {
+            if (context === 'meal') return;
+            if (heardSpeech) finish();
+            else finish('No speech was detected. Check microphone access, stop any other call or recording, and try again. You can also type your note.');
+            return;
+          }
           if (stopSignal.aborted) { finish(); return; }
           finish('Dictation was interrupted. You can edit your words or tap the microphone to continue.');
         }),

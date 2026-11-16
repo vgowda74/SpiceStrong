@@ -135,8 +135,9 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
           disabled={busy || phase === 'finishing'} onPress={() => void dictate()}
           style={[s.record, (busy || phase === 'finishing') && s.disabled]}>
           <Ionicons name={phase ? 'stop-circle-outline' : 'mic-outline'} size={22} color={color(Colors.primaryLight)} />
-          <Text style={s.recordLabel}>{phase === 'finishing' ? 'Finishing…' : phase ? 'Stop recording' : 'Record voice note'}</Text>
+          <Text style={s.recordLabel}>{phase === 'starting' ? 'Starting microphone…' : phase === 'finishing' ? 'Finishing…' : phase === 'listening' ? 'Stop recording' : 'Record voice note'}</Text>
         </TouchableOpacity>
+        {phase === 'listening' && <Text accessibilityLiveRegion="polite" style={s.hint}>Listening. Your spoken words will appear below.</Text>}
         <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy && !phase} value={note}
           maxLength={4000} placeholder="Your words appear here. You can also type or edit them."
           placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={changeNote} />

@@ -210,13 +210,14 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
           ...('description' in item && typeof item.description === 'string' ? { description: item.description } : {}),
           sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' ? { reps: null, seconds: set.seconds ?? 30 } : {}), weight: null, basis: item.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' })) })); setTemplates(false);
       }} />)}</View>}
-      <Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} />
+      {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
+        : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
       <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
-      {draft.stage !== 'strength' ? <>
-      <Text style={s.label}>Video reference (optional)</Text><Choice value={source} options={[{ value: 'external', label: 'My video link' }, { value: 'spicestrong', label: availableDemos.length || draft.video?.source === 'spicestrong' ? 'SpiceStrong demo' : 'SpiceStrong demo · Coming later', disabled: !availableDemos.length && draft.video?.source !== 'spicestrong' }]} onChange={setSource} />
+      <>
+      <Text style={s.label}>Your video URL (optional)</Text><Choice value={source} options={[{ value: 'external', label: 'My video link' }, { value: 'spicestrong', label: availableDemos.length || draft.video?.source === 'spicestrong' ? 'SpiceStrong demo' : 'SpiceStrong demo · Coming later', disabled: !availableDemos.length && draft.video?.source !== 'spicestrong' }]} onChange={setSource} />
       {source === 'external' ? <><TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false} value={url} maxLength={2000} placeholder="https://youtube.com/… or another video link" placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={setUrl} /><Text style={s.muted}>Your reference opens with its original provider. A thumbnail appears when the provider supports it.</Text><WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact /></> :
         <View style={s.card}>{WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).length ? WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).map(demo => <WorkoutButton key={demo.id} title={`${draft.video?.url === demo.url ? '✓ ' : ''}${demo.title}`} onPress={() => setDraft({ ...draft, video: { source: 'spicestrong', url: demo.url } })} />) : <Text style={s.muted}>No SpiceStrong demo is available for this exercise yet. You can add your own reference link.</Text>}</View>}
-      </> : draft.video ? <WorkoutVideoReference url={draft.video.url} title={draft.name || 'Exercise video'} compact /> : null}
+      </>
       {draft.stage === 'strength' && <View style={{ alignItems: 'flex-start' }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
           onPress={() => setVoice(true)} style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 6 }]}>
