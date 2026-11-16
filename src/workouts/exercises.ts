@@ -18,6 +18,12 @@ export const EXERCISE_TEMPLATES = [
   { id: 'plank', name: 'Plank', muscle: 'Core', equipment: 'Bodyweight' },
   { id: 'dead-bug', name: 'Dead bug', muscle: 'Core', equipment: 'Bodyweight' },
   { id: 'side-plank', name: 'Side plank', muscle: 'Obliques', equipment: 'Bodyweight' },
+  { id: 'kettlebell-deadlift', name: 'Kettlebell deadlift', muscle: 'Glutes', equipment: 'Kettlebell' },
+  { id: 'band-biceps-curl', name: 'Resistance-band biceps curl', muscle: 'Biceps', equipment: 'Resistance band' },
+  { id: 'band-chest-press', name: 'Band-around-back chest press', muscle: 'Chest', equipment: 'Resistance band', description: 'This version places the band around the upper back, under the arms; it does not use an external anchor.' },
+  { id: 'barbell-curl', name: 'Barbell biceps curl', muscle: 'Biceps', equipment: 'Barbell' },
+  { id: 'barbell-row', name: 'Barbell bent-over row', muscle: 'Back', equipment: 'Barbell' },
+  { id: 'chair-sit-to-stand', name: 'Chair sit-to-stand', muscle: 'Quads', equipment: 'Chair' },
 ] as const;
 
 export interface WorkoutDemo { id: string; exerciseId: string; title: string; url: string }

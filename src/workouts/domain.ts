@@ -2,9 +2,10 @@ import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
 import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
+import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
-  { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cooldown', label: 'Cooldown' },
+  { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
 ];
 export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
   { id: 'full', label: 'Full body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'] },
@@ -13,7 +14,7 @@ export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
   { id: 'back', label: 'Back', muscles: ['Back', 'Lower back'] },
   { id: 'core', label: 'Core', muscles: ['Core', 'Abdominals', 'Obliques', 'Lower back'] },
 ];
-export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Other'];
+export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Bench', 'Chair', 'Exercise mat', 'Other'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const BASIS_LABELS = { per_hand: 'Per hand', total: 'Total load', bodyweight: 'Bodyweight', unspecified: 'Choose load basis' } as const;
 export function newId() { return Crypto.randomUUID(); }
@@ -47,6 +48,7 @@ export function validateValues(value: SetValues, actual = false): void {
   if (actual && weight !== null && weight > 0 && value.basis === 'unspecified') throw new Error('Confirm whether the weight is per hand or the total load.');
 }
 export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
+  if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
   if (!plan.name.trim() || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
   if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 7, 10, 15, 25, 35 or 45 minutes.');
@@ -54,6 +56,10 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   if (plan.workoutType !== undefined && plan.workoutType !== 'strength') throw new Error('Choose Strength Training for this workout.');
   if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
     || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
+  if (plan.cardioPreferences !== undefined && (!Array.isArray(plan.cardioPreferences) || plan.cardioPreferences.length > CARDIO_TRAINING_OPTIONS.length
+    || plan.cardioPreferences.some(id => !CARDIO_TRAINING_OPTIONS.some(option => option.id === id)))) throw new Error('Choose recognized cardio preferences.');
+  if (plan.healthRestrictions !== undefined && (!Array.isArray(plan.healthRestrictions) || plan.healthRestrictions.length > HEALTH_RESTRICTION_OPTIONS.length
+    || plan.healthRestrictions.some(id => !HEALTH_RESTRICTION_OPTIONS.some(option => option.id === id)))) throw new Error('Review the selected movement restrictions.');
   if (!plan.exercises.length) throw new Error('Add at least one exercise.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
@@ -82,6 +88,8 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   return { ...plan, name: plan.name.trim(), weekdays: [...new Set(plan.weekdays)].sort(),
     ...(plan.targetMuscles ? { targetMuscles: [...new Set(plan.targetMuscles)] } : {}),
     ...(plan.availableEquipment ? { availableEquipment: [...new Set(plan.availableEquipment)] } : {}),
+    ...(plan.cardioPreferences ? { cardioPreferences: [...new Set(plan.cardioPreferences)] } : {}),
+    ...(plan.healthRestrictions ? { healthRestrictions: [...new Set(plan.healthRestrictions)] } : {}),
     exercises: STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {

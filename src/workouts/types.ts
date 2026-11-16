@@ -1,7 +1,8 @@
 import type { WorkoutIntensity, WorkoutLocation } from './setup';
 import type { MuscleFocusId } from './muscleFocus';
+import type { CardioPreferenceId, HealthRestrictionId } from './preferences';
 
-export type WorkoutStage = 'warmup' | 'strength' | 'cooldown';
+export type WorkoutStage = 'warmup' | 'strength' | 'cardio' | 'cooldown';
 export type WorkoutArea = 'full' | 'upper' | 'lower' | 'back' | 'core';
 export type WeightUnit = 'lb' | 'kg';
 export type WeightBasis = 'per_hand' | 'total' | 'bodyweight' | 'unspecified';
@@ -18,6 +19,8 @@ export interface WorkoutPlan {
   location?: WorkoutLocation; targetMinutes?: number;
   intensity?: WorkoutIntensity; availableEquipment?: string[]; workoutType?: 'strength';
   targetMuscles?: MuscleFocusId[];
+  cardioPreferences?: CardioPreferenceId[]; healthRestrictions?: HealthRestrictionId[];
+  hasUnknownHealthRestrictions?: true;
   weekdays: number[]; exercises: WorkoutExercise[]; updatedAt: string;
 }
 export interface LoggedSet extends SetValues {

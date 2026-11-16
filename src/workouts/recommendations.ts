@@ -1,7 +1,9 @@
-import { emptyPlan, newId } from './domain';
+import { STAGES, emptyPlan, newId } from './domain';
 import { EXERCISE_TEMPLATES } from './exercises';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus, type MuscleFocusId } from './muscleFocus';
 import { parseWorkoutSetup, type WorkoutIntensity, type WorkoutLocation } from './setup';
+import { CARDIO_EXERCISE_TEMPLATES, CARDIO_TRAINING_OPTIONS, avoidedMovementTags, getMovementProfile,
+  type CardioExerciseTemplate, type CardioPreferenceId, type HealthRestrictionId } from './preferences';
 import type { PlannedSet, WorkoutArea, WorkoutExercise, WorkoutPlan } from './types';
 
 export interface WorkoutRecommendationOptions {
@@ -11,6 +13,9 @@ export interface WorkoutRecommendationOptions {
   availableEquipment: readonly string[];
   area: WorkoutArea;
   targetMuscles: readonly MuscleFocusId[];
+  cardioPreferences?: readonly CardioPreferenceId[];
+  healthRestrictions?: readonly HealthRestrictionId[];
+  hasUnknownHealthRestrictions?: true;
 }
 
 // Product defaults for an editable draft, not a personalized load prescription.
@@ -42,12 +47,14 @@ const TIMED_TEMPLATES = new Set(['plank', 'side-plank']);
  */
 export function estimateWorkoutMinutes(plan: Pick<WorkoutPlan, 'exercises'>): number {
   if (!plan.exercises.length) return 0;
-  const workAndRest = plan.exercises.reduce((total, exercise, exerciseIndex) => total
+  // The builder renders and validatePlan saves in this same stage order.
+  const ordered = STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id));
+  const workAndRest = ordered.reduce((total, exercise, exerciseIndex) => total
     + exercise.sets.reduce((sum, set) => sum + (set.seconds ?? (set.reps ?? 0) * 3), 0)
     + exercise.sets.reduce((sum, set, setIndex) => sum
-      + (exerciseIndex === plan.exercises.length - 1 && setIndex === exercise.sets.length - 1
+      + (exerciseIndex === ordered.length - 1 && setIndex === exercise.sets.length - 1
         ? 0 : set.restSeconds ?? exercise.restSeconds), 0), 0);
-  const seconds = 60 + workAndRest + Math.max(0, plan.exercises.length - 1) * 30;
+  const seconds = 60 + workAndRest + Math.max(0, ordered.length - 1) * 30;
   return Math.round(seconds / 60 * 10) / 10;
 }
 
@@ -56,17 +63,36 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   plan: WorkoutPlan;
   uncoveredMuscles: string[];
   estimatedMinutes: number;
+  notes: string[];
 } {
-  const setup = parseWorkoutSetup(options.location, options.targetMinutes, options.intensity, options.availableEquipment);
+  const setup = {
+    ...parseWorkoutSetup(options.location, options.targetMinutes, options.intensity, options.availableEquipment, options.cardioPreferences, options.healthRestrictions),
+    ...(options.hasUnknownHealthRestrictions ? { hasUnknownHealthRestrictions: true as const } : {}),
+  };
   const focus = parseWorkoutFocus(options.area, options.targetMuscles.join(','));
+  const notes: string[] = [];
+  const base: WorkoutPlan = { ...emptyPlan(), ...setup, ...focus, workoutType: 'strength',
+    name: `${setup.targetMinutes} min ${setup.location === 'home' ? 'Home' : 'Gym'} Strength`, exercises: [] };
+  if (setup.hasUnknownHealthRestrictions) {
+    return { plan: base, estimatedMinutes: 0,
+      uncoveredMuscles: MUSCLE_FOCUS_OPTIONS.filter(option => focus.targetMuscles.includes(option.id)).map(option => option.label),
+      notes: ['Some movement restrictions were not recognized. No movements were recommended. Return to workout setup and review your restrictions.'],
+    };
+  }
   const targets = INTENSITY_TARGETS[setup.intensity];
+  const avoided = avoidedMovementTags(setup.healthRestrictions);
+  const passesMovementFilters = (id: string) => {
+    const profile = getMovementProfile(id);
+    // An unreviewed identity cannot bypass an active movement preference.
+    return (!avoided.size || !!profile) && !profile?.tags.some(tag => avoided.has(tag));
+  };
+  const hasEquipment = (id: string, primary: string) => setup.availableEquipment.includes(primary)
+    && (getMovementProfile(id)?.requiredEquipment ?? []).every(item => setup.availableEquipment.includes(item));
   const selectedGroups = GROUP_ORDER.filter(id => focus.targetMuscles.includes(id));
   const groups = selectedGroups.map(id => {
     const names = MUSCLE_FOCUS_OPTIONS.find(option => option.id === id)!.muscles as readonly string[];
     return EXERCISE_TEMPLATES.filter(template => names.includes(template.muscle)
-      && setup.availableEquipment.includes(template.equipment)
-      // Dumbbells alone do not imply that the user owns a weight bench.
-      && template.id !== 'bench-press');
+      && hasEquipment(template.id, template.equipment) && passesMovementFilters(template.id));
   });
   const ordered: (typeof EXERCISE_TEMPLATES)[number][] = [];
   const seen = new Set<string>();
@@ -77,20 +103,36 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
     });
   }
 
+  const requestedCardio = CARDIO_TRAINING_OPTIONS.filter(option => setup.cardioPreferences.includes(option.id));
+  const cardioTemplates = requestedCardio.map(option => CARDIO_EXERCISE_TEMPLATES.find(template => template.id === option.exerciseId)!)
+    .filter(template => hasEquipment(template.id, template.equipment) && passesMovementFilters(template.id));
+  const excludedCardio = requestedCardio.filter(option => !cardioTemplates.some(template => template.id === option.exerciseId));
+  if (excludedCardio.length) notes.push(`Cardio excluded by your equipment or movement choices: ${excludedCardio.map(option => option.label).join(', ')}.`);
+  if (requestedCardio.length && !setup.availableEquipment.includes('Bodyweight')) notes.push('Select Bodyweight equipment to include these no-equipment cardio movements.');
+
   const exercises: WorkoutExercise[] = [];
-  // Start with one set per movement so the draft reaches distinct selected
-  // groups before spending its budget on more sets of an earlier movement.
-  for (const template of ordered) {
+  type RecommendationTemplate = (typeof EXERCISE_TEMPLATES)[number] | CardioExerciseTemplate;
+  const combined: RecommendationTemplate[] = [];
+  // Alternate strength and explicitly selected cardio identities for variety;
+  // use only real choices that fit, never substitute a filtered preference.
+  for (let index = 0; index < Math.max(ordered.length, cardioTemplates.length); index += 1) {
+    if (ordered[index]) combined.push(ordered[index]);
+    if (cardioTemplates[index]) combined.push(cardioTemplates[index]);
+  }
+  for (const template of combined) {
     if (exercises.length >= MAX_RECOMMENDED_MOVEMENTS) break;
-    const timed = TIMED_TEMPLATES.has(template.id);
+    const cardio = 'stage' in template && template.stage === 'cardio';
+    const timed = cardio || TIMED_TEMPLATES.has(template.id);
+    const description = 'description' in template ? `${template.description} ` : '';
     const exercise: WorkoutExercise = {
       id: newId(), libraryId: template.id, name: template.name, muscle: template.muscle,
-      equipment: template.equipment, stage: 'strength', video: null,
-      description: 'Suggested starting targets. Adjust your sets and repetitions or duration, and choose your own load before starting.',
-      restSeconds: targets.restSeconds,
+      equipment: template.equipment, stage: cardio ? 'cardio' : 'strength', video: null,
+      description: cardio ? `${description}Adjust the duration and rest before starting.`
+        : `${description}Suggested starting targets. Adjust your sets and repetitions or duration, and choose your own load before starting.`,
+      restSeconds: cardio ? 30 : targets.restSeconds,
       sets: Array.from({ length: 1 }, (): PlannedSet => ({
-        id: newId(), reps: timed ? null : targets.reps, seconds: timed ? targets.holdSeconds : null,
-        weight: null, unit: 'lb', basis: template.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified',
+        id: newId(), reps: timed ? null : targets.reps, seconds: cardio ? 30 : timed ? targets.holdSeconds : null,
+        weight: null, unit: 'lb', basis: template.equipment === 'Bodyweight' || template.equipment === 'Chair' ? 'bodyweight' : 'unspecified',
       })),
     };
     if (estimateWorkoutMinutes({ exercises: [...exercises, exercise] }) <= setup.targetMinutes) exercises.push(exercise);
@@ -114,13 +156,20 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
     if (!added) break;
   }
 
-  const plan: WorkoutPlan = {
-    ...emptyPlan(), ...setup, ...focus, workoutType: 'strength', exercises,
-    name: `${setup.targetMinutes} min ${setup.location === 'home' ? 'Home' : 'Gym'} Strength`,
-  };
+  const plan: WorkoutPlan = { ...base, exercises: STAGES.flatMap(stage => exercises.filter(exercise => exercise.stage === stage.id)) };
   // These groups have no primary-muscle template in the returned draft, either
   // because of available equipment/catalog coverage or the time budget.
   const uncoveredMuscles = MUSCLE_FOCUS_OPTIONS.filter(option => focus.targetMuscles.includes(option.id)
-    && !exercises.some(exercise => (option.muscles as readonly string[]).includes(exercise.muscle))).map(option => option.label);
-  return { plan, uncoveredMuscles, estimatedMinutes: estimateWorkoutMinutes(plan) };
+    && !exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option => option.label);
+  const budgetOmitted = cardioTemplates.filter(template => !exercises.some(exercise => exercise.libraryId === template.id));
+  if (budgetOmitted.length) notes.push(`Cardio not included within this time or movement budget: ${budgetOmitted.map(template => template.name).join(', ')}.`);
+  const unusedEquipment = setup.availableEquipment.filter(item => !['Bench', 'Exercise mat'].includes(item)
+    && !ordered.some(template => template.equipment === item) && !cardioTemplates.some(template => template.equipment === item));
+  if (unusedEquipment.length) notes.push(`No reviewed movements match this equipment with your focus and filters: ${unusedEquipment.join(', ')}.`);
+  if (setup.availableEquipment.includes('Bench') && !setup.availableEquipment.includes('Dumbbells')) notes.push('The catalog bench press also requires Dumbbells.');
+  if (setup.availableEquipment.includes('Exercise mat') && !setup.availableEquipment.includes('Bodyweight')) notes.push('An exercise mat is an accessory. Select Bodyweight too to include bodyweight floor movements.');
+  if (setup.healthRestrictions.length) notes.push('Your movement filters were kept during generation. Review exercises you add or change; these filters do not assess medical suitability.');
+  if (!ordered.length) notes.push('No strength movements matched your focus, equipment and movement filters. Your choices were kept.');
+  if (!exercises.length) notes.push('No catalog movements matched these selections. Adjust your choices or add your own exercises.');
+  return { plan, uncoveredMuscles, estimatedMinutes: estimateWorkoutMinutes(plan), notes };
 }

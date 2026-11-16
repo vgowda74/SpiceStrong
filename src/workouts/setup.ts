@@ -1,3 +1,5 @@
+import { parseWorkoutPreferences, type CardioPreferenceId, type HealthRestrictionId } from './preferences';
+
 export const WORKOUT_LOCATIONS = [
   { value: 'gym', label: 'Gym' },
   { value: 'home', label: 'Home' },
@@ -15,17 +17,20 @@ export const WORKOUT_INTENSITIES = [
 export type WorkoutIntensity = typeof WORKOUT_INTENSITIES[number]['value'];
 
 // Match the exercise library's canonical equipment names.
-export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell'] as const;
+export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell', 'Bench', 'Chair', 'Exercise mat'] as const;
 
 export interface WorkoutSetup {
   location: WorkoutLocation;
   targetMinutes: number;
   intensity: WorkoutIntensity;
   availableEquipment: string[];
+  cardioPreferences: CardioPreferenceId[];
+  healthRestrictions: HealthRestrictionId[];
+  hasUnknownHealthRestrictions?: true;
 }
 
 /** Accept only supported setup values from route parameters or saved drafts. */
-export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity?: unknown, equipmentCSV?: unknown): WorkoutSetup {
+export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity?: unknown, equipmentCSV?: unknown, cardioCSV?: unknown, restrictionsCSV?: unknown): WorkoutSetup {
   const selectedLocation = WORKOUT_LOCATIONS.find(option => option.value === location)?.value ?? 'home';
   const selectedMinutes = typeof minutes === 'number' ? minutes
     : typeof minutes === 'string' && /^\d+$/.test(minutes.trim()) ? Number(minutes.trim()) : NaN;
@@ -37,5 +42,6 @@ export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity
     targetMinutes: WORKOUT_DURATIONS.find(duration => duration === selectedMinutes) ?? 25,
     intensity: WORKOUT_INTENSITIES.find(option => option.value === intensity)?.value ?? 'basic',
     availableEquipment: availableEquipment.length ? availableEquipment : ['Bodyweight'],
+    ...parseWorkoutPreferences(cardioCSV, restrictionsCSV),
   };
 }

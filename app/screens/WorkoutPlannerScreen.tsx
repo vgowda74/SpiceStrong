@@ -51,6 +51,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const card = (plan: WorkoutPlan) => <View key={plan.id} style={s.card}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     {plan.intensity && <Text style={s.muted}>{WORKOUT_INTENSITIES.find(option => option.value === plan.intensity)?.label} targets{plan.availableEquipment?.length ? ` · ${plan.availableEquipment.join(', ')}` : ''}</Text>}
+    {!!plan.cardioPreferences?.length && <Text style={s.muted}>{plan.cardioPreferences.length} cardio choice{plan.cardioPreferences.length === 1 ? '' : 's'}</Text>}
+    {!!plan.healthRestrictions?.length && <Text style={s.muted}>{plan.healthRestrictions.length} movement restriction{plan.healthRestrictions.length === 1 ? '' : 's'} saved with this plan</Text>}
     {!!plan.targetMuscles?.length && <Text style={s.muted}>{MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)).map(option => option.label).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
     <Text style={s.muted}>{plan.weekdays.length ? plan.weekdays.map(index => WEEKDAYS[index]).join(' · ') : 'On demand'}</Text>

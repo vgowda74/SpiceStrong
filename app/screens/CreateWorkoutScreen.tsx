@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { HOME_WORKOUT_EQUIPMENT, WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WorkoutMuscleFocusStep } from '@/components/workouts/WorkoutMuscleFocusStep';
 import type { WorkoutArea } from '@/src/workouts/types';
@@ -22,6 +23,8 @@ export default function CreateWorkoutScreen() {
   const [minutes, setMinutes] = useState(25);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
+  const [cardioPreferences, setCardioPreferences] = useState<CardioPreferenceId[]>([]);
+  const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [step, setStep] = useState<'setup' | 'muscles'>('setup');
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
   useFocusEffect(useCallback(() => {
@@ -40,6 +43,7 @@ export default function CreateWorkoutScreen() {
   const startCreating = () => router.replace({
     pathname: '/screens/WorkoutBuilderScreen',
     params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
+      cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
       area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1', recommend: '1' },
   });
 
@@ -48,6 +52,9 @@ export default function CreateWorkoutScreen() {
     targetMuscles: current.targetMuscles.includes(muscle) ? current.targetMuscles.filter(id => id !== muscle) : [...current.targetMuscles, muscle],
   }));
   if (step === 'muscles') return <WorkoutMuscleFocusStep area={focus.area} selectedMuscles={focus.targetMuscles}
+    intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={setEquipment}
+    cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
+    healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
     onAreaChange={changeArea} onToggleMuscle={toggleMuscle} onBack={() => setStep('setup')} onContinue={startCreating} />;
 
   return <View style={[s.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -92,36 +99,6 @@ export default function CreateWorkoutScreen() {
       </View>
 
       <View style={s.section}>
-        <Text style={[s.sectionTitle, { color: colors.text }]}>Intensity</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Workout intensity" style={[s.row, s.timeGrid]}>
-          {WORKOUT_INTENSITIES.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio"
-            accessibilityState={{ checked: intensity === option.value }} onPress={() => setIntensity(option.value)}
-            style={[...choiceStyle(intensity === option.value), { width: timeWidth }]}>
-            <Text style={[s.choiceText, { color: intensity === option.value ? '#FFFFFF' : colors.text }]}>{option.label}</Text>
-          </TouchableOpacity>)}
-        </View>
-        <Text style={[s.helper, { color: colors.muted }]}>Changes suggested reps and hold times. Sets adapt to your target time. You choose your own weight and can edit every target.</Text>
-      </View>
-
-      <View style={s.section}>
-        <Text style={[s.sectionTitle, { color: colors.text }]}>Available Equipment</Text>
-        <View style={[s.row, s.timeGrid]}>
-          {HOME_WORKOUT_EQUIPMENT.filter(value => value === 'Bodyweight' || value === 'Dumbbells').map(value => {
-            const checked = equipment.includes(value);
-            const disabled = checked && equipment.length === 1;
-            return <TouchableOpacity key={value} accessibilityRole="checkbox" accessibilityLabel={value}
-              accessibilityState={{ checked, disabled }} disabled={disabled}
-              onPress={() => setEquipment(current => checked ? current.filter(item => item !== value) : [...current, value])}
-              style={choiceStyle(checked)}>
-              <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={21} color={checked ? '#FFFFFF' : colors.muted} />
-              <Text style={[s.choiceText, { color: checked ? '#FFFFFF' : colors.text }]}>{value}</Text>
-            </TouchableOpacity>;
-          })}
-        </View>
-        <Text style={[s.helper, { color: colors.muted }]}>Choose at least one. Recommendations currently support bodyweight and dumbbells.</Text>
-      </View>
-
-      <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Target Time</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Target workout duration" style={[s.row, s.timeGrid]}>
           {WORKOUT_DURATIONS.map(value => <TouchableOpacity key={value} accessibilityRole="radio"
@@ -135,7 +112,7 @@ export default function CreateWorkoutScreen() {
       </View>
     </ScrollView>
     <View style={[s.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 14 }]}>
-      <Text style={[s.next, { color: colors.muted }]}>Next: choose your muscle focus.</Text>
+      <Text style={[s.next, { color: colors.muted }]}>Next: muscle focus, intensity and preferences.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue to muscle focus" onPress={() => setStep('muscles')} activeOpacity={0.85}
         style={[s.create, { backgroundColor: colors.selected }]}>
         <Text style={s.createText}>Continue</Text>
