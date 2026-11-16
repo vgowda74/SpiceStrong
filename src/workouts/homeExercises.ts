@@ -822,5 +822,778 @@ export const HOME_EXERCISES: readonly HomeExercise[] = [
       "balance"
     ],
     "description": "Stand tall near stable support and lift one leg sideways without leaning."
+  },
+  {
+    "id": "barbell-drag-curl",
+    "name": "Barbell drag curl",
+    "muscle": "Biceps",
+    "equipment": "Barbell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Slide the bar close to your torso as you curl, allowing elbows to move slightly backward."
+  },
+  {
+    "id": "kettlebell-hammer-curl",
+    "name": "Kettlebell hammer curl",
+    "muscle": "Biceps",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Hold the bell by its horns with palms inward and curl without swinging."
+  },
+  {
+    "id": "seated-kettlebell-curl",
+    "name": "Seated kettlebell curl",
+    "muscle": "Biceps",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit on a stable chair and curl a light bell with both hands, keeping elbows steady.",
+    "requiredEquipment": [
+      "Chair"
+    ]
+  },
+  {
+    "id": "band-hammer-curl",
+    "name": "Band hammer curl",
+    "muscle": "Biceps",
+    "equipment": "Resistance band",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Stand on the band, keep palms facing inward and curl its ends upward."
+  },
+  {
+    "id": "band-concentration-curl",
+    "name": "Band concentration curl",
+    "muscle": "Biceps",
+    "equipment": "Resistance band",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit with the band under one foot, support an elbow on your thigh and curl.",
+    "requiredEquipment": [
+      "Chair"
+    ]
+  },
+  {
+    "id": "barbell-reverse-lunge",
+    "name": "Barbell front-rack reverse lunge",
+    "muscle": "Quads",
+    "equipment": "Barbell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold a manageable bar at your front shoulders, step back and lower into a lunge."
+  },
+  {
+    "id": "barbell-split-squat",
+    "name": "Barbell front-rack split squat",
+    "muscle": "Quads",
+    "equipment": "Barbell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold a manageable bar at your front shoulders in a split stance and lower straight down."
+  },
+  {
+    "id": "kettlebell-front-squat",
+    "name": "Kettlebell front-rack squat",
+    "muscle": "Quads",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Rack the bell at one shoulder, brace your torso and squat with control."
+  },
+  {
+    "id": "kettlebell-reverse-lunge",
+    "name": "Kettlebell reverse lunge",
+    "muscle": "Quads",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at your chest, step backward and lower into a controlled lunge."
+  },
+  {
+    "id": "band-split-squat",
+    "name": "Band split squat",
+    "muscle": "Quads",
+    "equipment": "Resistance band",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Stand on the band with your front foot, hold its ends and lower in a split stance."
+  },
+  {
+    "id": "band-front-squat",
+    "name": "Band front squat",
+    "muscle": "Quads",
+    "equipment": "Resistance band",
+    "tags": [
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Stand on the band with ends held at shoulder height, squat down and stand."
+  },
+  {
+    "id": "chair-supported-squat",
+    "name": "Chair-supported squat",
+    "muscle": "Quads",
+    "equipment": "Chair",
+    "tags": [
+      "knee_bend"
+    ],
+    "description": "Hold the back of a stable chair for support as you squat down and stand."
+  },
+  {
+    "id": "chair-supported-split-squat",
+    "name": "Chair-supported split squat",
+    "muscle": "Quads",
+    "equipment": "Chair",
+    "tags": [
+      "knee_bend",
+      "balance"
+    ],
+    "description": "Hold a stable chair, take a split stance and bend both knees to lower then rise."
+  },
+  {
+    "id": "barbell-good-morning",
+    "name": "Barbell front-held good morning",
+    "muscle": "Hamstrings",
+    "equipment": "Barbell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Hold a light bar in front against your torso and hinge your hips back without rounding."
+  },
+  {
+    "id": "barbell-staggered-rdl",
+    "name": "Barbell staggered-stance Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Barbell",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Use a staggered stance with rear toes supporting balance, hinge back and stand."
+  },
+  {
+    "id": "dumbbell-staggered-rdl",
+    "name": "Dumbbell staggered-stance Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Dumbbells",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Use rear toes for support, hinge over your front leg with weights near your thighs."
+  },
+  {
+    "id": "dumbbell-single-leg-rdl",
+    "name": "Dumbbell single-leg Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Dumbbells",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Balance on one leg, hinge forward as the other leg reaches back, then stand."
+  },
+  {
+    "id": "kettlebell-staggered-rdl",
+    "name": "Kettlebell staggered-stance Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell in front with rear toes supporting balance and hinge over your front leg."
+  },
+  {
+    "id": "kettlebell-single-leg-rdl",
+    "name": "Kettlebell single-leg Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell near your standing leg and hinge as the other leg extends back."
+  },
+  {
+    "id": "band-staggered-rdl",
+    "name": "Band staggered-stance Romanian deadlift",
+    "muscle": "Hamstrings",
+    "equipment": "Resistance band",
+    "tags": [
+      "hip_hinge",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Stand on the band with the front foot and hinge back using rear toes for support."
+  },
+  {
+    "id": "band-good-morning",
+    "name": "Band front-held good morning",
+    "muscle": "Hamstrings",
+    "equipment": "Resistance band",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Stand on the band, hold ends close to your chest and hinge your hips back."
+  },
+  {
+    "id": "bridge-walkout",
+    "name": "Glute bridge heel walkout",
+    "muscle": "Hamstrings",
+    "equipment": "Bodyweight",
+    "tags": [
+      "floor"
+    ],
+    "description": "Raise your hips from a bridge and take small heel steps out and back with control."
+  },
+  {
+    "id": "dumbbell-frog-pump",
+    "name": "Dumbbell frog pump",
+    "muscle": "Glutes",
+    "equipment": "Dumbbells",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie with soles together and knees open, secure a weight at your hips and lift gently."
+  },
+  {
+    "id": "dumbbell-sumo-deadlift",
+    "name": "Dumbbell sumo deadlift",
+    "muscle": "Glutes",
+    "equipment": "Dumbbells",
+    "tags": [
+      "hip_hinge",
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Hold weights between your legs in a wide stance and stand by extending your hips."
+  },
+  {
+    "id": "kettlebell-glute-bridge",
+    "name": "Kettlebell glute bridge",
+    "muscle": "Glutes",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie with knees bent, secure the bell across your hips and raise them with control."
+  },
+  {
+    "id": "band-standing-kickback",
+    "name": "Band standing kickback",
+    "muscle": "Glutes",
+    "equipment": "Resistance band",
+    "tags": [
+      "balance"
+    ],
+    "description": "Place a loop band around your ankles and move one leg back without arching your back."
+  },
+  {
+    "id": "band-quadruped-kickback",
+    "name": "Band quadruped kickback",
+    "muscle": "Glutes",
+    "equipment": "Resistance band",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "With a loop band above your knees, extend one bent leg backward from hands and knees."
+  },
+  {
+    "id": "chair-single-leg-calf-raise",
+    "name": "Chair-supported single-leg calf raise",
+    "muscle": "Calves",
+    "equipment": "Chair",
+    "tags": [
+      "balance"
+    ],
+    "description": "Hold a stable chair, lift one foot and raise then lower the heel of your standing leg."
+  },
+  {
+    "id": "chair-standing-calf-raise",
+    "name": "Chair-supported standing calf raise",
+    "muscle": "Calves",
+    "equipment": "Chair",
+    "tags": [
+      "balance"
+    ],
+    "description": "Hold a stable chair with both feet planted and raise then lower both heels."
+  },
+  {
+    "id": "single-leg-dumbbell-calf-raise",
+    "name": "Single-leg dumbbell calf raise",
+    "muscle": "Calves",
+    "equipment": "Dumbbells",
+    "tags": [
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold a dumbbell and raise then lower the heel of one foot near stable support."
+  },
+  {
+    "id": "seated-kettlebell-calf-raise",
+    "name": "Seated kettlebell calf raise",
+    "muscle": "Calves",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit on a stable chair, secure a bell on your thigh and raise then lower your heel.",
+    "requiredEquipment": [
+      "Chair"
+    ]
+  },
+  {
+    "id": "single-leg-kettlebell-calf-raise",
+    "name": "Single-leg kettlebell calf raise",
+    "muscle": "Calves",
+    "equipment": "Kettlebell",
+    "tags": [
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at your side and raise then lower one heel near stable support."
+  },
+  {
+    "id": "single-leg-bodyweight-calf-raise-bent-knee",
+    "name": "Bent-knee calf raise",
+    "muscle": "Calves",
+    "equipment": "Bodyweight",
+    "tags": [
+      "knee_bend",
+      "balance"
+    ],
+    "description": "Keep knees slightly bent and raise both heels before lowering with control."
+  },
+  {
+    "id": "kettlebell-two-hand-floor-press",
+    "name": "Two-hand kettlebell floor press",
+    "muscle": "Chest",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie on the floor, grip the bell securely with both hands and press above your chest."
+  },
+  {
+    "id": "kettlebell-floor-pullover",
+    "name": "Kettlebell floor pullover",
+    "muscle": "Chest",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "overhead",
+      "wrist_load"
+    ],
+    "description": "Lie on the floor and guide a light bell from above your chest toward overhead and back."
+  },
+  {
+    "id": "band-floor-press",
+    "name": "Band floor press",
+    "muscle": "Chest",
+    "equipment": "Resistance band",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie with the band across your upper back under your arms and press its ends upward."
+  },
+  {
+    "id": "band-around-back-fly",
+    "name": "Band-around-back chest fly",
+    "muscle": "Chest",
+    "equipment": "Resistance band",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Loop the band around your upper back and bring softly bent arms together in front."
+  },
+  {
+    "id": "barbell-underhand-row",
+    "name": "Underhand barbell row",
+    "muscle": "Back",
+    "equipment": "Barbell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Hinge forward holding the bar palms up and pull toward your lower ribs."
+  },
+  {
+    "id": "barbell-wide-grip-row",
+    "name": "Wide-grip barbell row",
+    "muscle": "Back",
+    "equipment": "Barbell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Use a wider grip, hinge with a flat back and pull the bar toward your upper abdomen."
+  },
+  {
+    "id": "prone-t-raise",
+    "name": "Prone T raise",
+    "muscle": "Back",
+    "equipment": "Bodyweight",
+    "tags": [
+      "floor"
+    ],
+    "description": "Lie face down with arms out to the sides and gently lift your arms without shrugging."
+  },
+  {
+    "id": "prone-reverse-snow-angel",
+    "name": "Prone reverse snow angel",
+    "muscle": "Back",
+    "equipment": "Bodyweight",
+    "tags": [
+      "floor",
+      "overhead"
+    ],
+    "description": "Lie face down and sweep your arms slowly from your sides toward overhead."
+  },
+  {
+    "id": "chest-supported-dumbbell-row",
+    "name": "Chest-supported dumbbell row",
+    "muscle": "Back",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Lie chest down on a stable incline bench, pull weights toward your ribs and lower.",
+    "requiredEquipment": [
+      "Bench"
+    ]
+  },
+  {
+    "id": "chair-supported-kettlebell-row",
+    "name": "Chair-supported kettlebell row",
+    "muscle": "Back",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Brace one hand on a stable chair, hinge forward and pull the bell toward your hip.",
+    "requiredEquipment": [
+      "Chair"
+    ]
+  },
+  {
+    "id": "kettlebell-elbows-out-row",
+    "name": "Kettlebell elbows-out row",
+    "muscle": "Back",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Hinge forward, grip the bell with both hands and pull toward your upper abdomen."
+  },
+  {
+    "id": "band-seated-row",
+    "name": "Seated band row",
+    "muscle": "Back",
+    "equipment": "Resistance band",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Sit with the band securely looped around your feet and pull ends toward your ribs."
+  },
+  {
+    "id": "kettlebell-seated-press",
+    "name": "Seated kettlebell shoulder press",
+    "muscle": "Shoulders",
+    "equipment": "Kettlebell",
+    "tags": [
+      "overhead",
+      "wrist_load"
+    ],
+    "description": "Sit upright on a stable chair and press the bell from your shoulder overhead.",
+    "requiredEquipment": [
+      "Chair"
+    ]
+  },
+  {
+    "id": "kettlebell-front-raise",
+    "name": "Two-hand kettlebell front raise",
+    "muscle": "Shoulders",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Hold a light bell with both hands and raise it to shoulder height without swinging."
+  },
+  {
+    "id": "band-front-raise",
+    "name": "Band front raise",
+    "muscle": "Shoulders",
+    "equipment": "Resistance band",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Stand on the band and raise your arms in front to shoulder height, then lower."
+  },
+  {
+    "id": "knee-close-grip-push-up",
+    "name": "Kneeling close-grip push-up",
+    "muscle": "Triceps",
+    "equipment": "Bodyweight",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Support yourself on knees with hands close together and lower then press up."
+  },
+  {
+    "id": "wall-close-grip-push-up",
+    "name": "Wall close-grip push-up",
+    "muscle": "Triceps",
+    "equipment": "Bodyweight",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Place hands close together on a wall and bend then straighten your elbows."
+  },
+  {
+    "id": "kettlebell-lying-triceps-extension",
+    "name": "Lying kettlebell triceps extension",
+    "muscle": "Triceps",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie on the floor holding a light bell with both hands and bend then extend elbows."
+  },
+  {
+    "id": "kettlebell-triceps-kickback",
+    "name": "Kettlebell triceps kickback",
+    "muscle": "Triceps",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Hinge forward, keep your upper arm beside your torso and straighten your elbow."
+  },
+  {
+    "id": "band-triceps-kickback",
+    "name": "Band triceps kickback",
+    "muscle": "Triceps",
+    "equipment": "Resistance band",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Stand on the band, hinge forward and extend your elbow with the upper arm still."
+  },
+  {
+    "id": "band-lying-triceps-extension",
+    "name": "Lying band triceps extension",
+    "muscle": "Triceps",
+    "equipment": "Resistance band",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie with the band secured across your upper back and extend elbows above your chest."
+  },
+  {
+    "id": "barbell-reverse-wrist-curl",
+    "name": "Barbell reverse wrist curl",
+    "muscle": "Forearms",
+    "equipment": "Barbell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Support forearms palms down and raise then lower your wrists with a light bar."
+  },
+  {
+    "id": "barbell-static-hold",
+    "name": "Barbell static hold",
+    "muscle": "Forearms",
+    "equipment": "Barbell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Stand tall holding a manageable bar at thigh height with wrists steady.",
+    "timed": true
+  },
+  {
+    "id": "kettlebell-farmer-hold",
+    "name": "Two-hand kettlebell hold",
+    "muscle": "Forearms",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Stand tall gripping the bell in both hands in front of your thighs.",
+    "timed": true
+  },
+  {
+    "id": "kettlebell-single-arm-rack-hold",
+    "name": "Kettlebell front-rack hold",
+    "muscle": "Forearms",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Hold the bell securely at your shoulder, keeping your wrist straight and torso tall.",
+    "timed": true
+  },
+  {
+    "id": "dumbbell-suitcase-march",
+    "name": "Dumbbell suitcase march",
+    "muscle": "Core",
+    "equipment": "Dumbbells",
+    "tags": [
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold a dumbbell at one side and march slowly without leaning sideways."
+  },
+  {
+    "id": "dumbbell-plank-drag",
+    "name": "Dumbbell plank drag",
+    "muscle": "Core",
+    "equipment": "Dumbbells",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "From a stable high plank, drag a dumbbell across underneath you without twisting."
+  },
+  {
+    "id": "kettlebell-front-rack-march",
+    "name": "Kettlebell front-rack march",
+    "muscle": "Core",
+    "equipment": "Kettlebell",
+    "tags": [
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at one shoulder and march slowly while keeping your ribs down."
+  },
+  {
+    "id": "kettlebell-seated-hold",
+    "name": "Seated kettlebell anti-rotation hold",
+    "muscle": "Core",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit upright on a stable chair, hold a light bell in front and keep your trunk steady.",
+    "requiredEquipment": [
+      "Chair"
+    ],
+    "timed": true
+  },
+  {
+    "id": "chair-seated-crunch",
+    "name": "Chair seated crunch",
+    "muscle": "Abdominals",
+    "equipment": "Chair",
+    "tags": [],
+    "description": "Sit on a stable chair and gently curl your ribs toward your pelvis, then sit tall."
+  },
+  {
+    "id": "chair-alternating-knee-lift",
+    "name": "Chair alternating knee lift",
+    "muscle": "Abdominals",
+    "equipment": "Chair",
+    "tags": [
+      "knee_bend"
+    ],
+    "description": "Sit upright on a stable chair and lift one bent knee at a time without rocking."
+  },
+  {
+    "id": "dumbbell-side-plank-hold",
+    "name": "Dumbbell side plank hold",
+    "muscle": "Obliques",
+    "equipment": "Dumbbells",
+    "tags": [
+      "floor",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "From a forearm side plank, secure a light dumbbell on your top hip and hold.",
+    "timed": true
+  },
+  {
+    "id": "dumbbell-seated-rotation",
+    "name": "Seated dumbbell rotation",
+    "muscle": "Obliques",
+    "equipment": "Dumbbells",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Sit with feet planted and slowly turn your torso side to side holding a light weight."
+  },
+  {
+    "id": "kettlebell-side-plank-hold",
+    "name": "Kettlebell side plank hold",
+    "muscle": "Obliques",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "From a forearm side plank, secure a light bell on your top hip and keep hips lifted.",
+    "timed": true
+  },
+  {
+    "id": "kettlebell-seated-rotation",
+    "name": "Seated kettlebell rotation",
+    "muscle": "Obliques",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Sit with feet planted and turn your torso side to side with a light bell held close."
+  },
+  {
+    "id": "band-standing-hip-abduction",
+    "name": "Band standing hip abduction",
+    "muscle": "Hip muscles",
+    "equipment": "Resistance band",
+    "tags": [
+      "balance"
+    ],
+    "description": "Place a loop band around your ankles and move one leg sideways without leaning."
   }
 ];
