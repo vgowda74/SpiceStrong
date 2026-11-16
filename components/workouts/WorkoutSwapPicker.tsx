@@ -29,13 +29,15 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const equipmentChoices: string[] = [ALL_SWAP_EQUIPMENT, ...HOME_WORKOUT_EQUIPMENT];
   // The user can select additional equipment here without rebuilding the plan.
   // Only home equipment is eligible, so cable-machine exercises stay excluded.
   const homeEquipment = [...HOME_WORKOUT_EQUIPMENT];
+  const eligible = getSwapOptions(exercise, homeEquipment, healthRestrictions);
+  const matchingEquipment = new Set(eligible.map(option => option.equipment));
+  const equipmentChoices: string[] = eligible.length
+    ? [ALL_SWAP_EQUIPMENT, ...HOME_WORKOUT_EQUIPMENT.filter(item => matchingEquipment.has(item))] : [];
   const effectiveFilter = filter !== null && equipmentChoices.includes(filter) ? filter : null;
   const options = effectiveFilter === null ? [] : getSwapOptions(exercise, homeEquipment, healthRestrictions, effectiveFilter);
-  const eligible = getSwapOptions(exercise, homeEquipment, healthRestrictions);
 
   const select = (id: string) => {
     try {
@@ -68,8 +70,8 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
       <Choice value="home" options={[{ value: 'home', label: 'Home' }, { value: 'gym', label: 'Gym - Coming soon', disabled: true }]} onChange={() => {}} />
       <Text style={w.label}>Home workout equipment</Text>
       <Text style={w.muted}>Choose the equipment you want to use. Alternatives stay within the same muscle group.</Text>
-      <Choice value={effectiveFilter ?? ''} options={equipmentChoices.map(value => ({ value, label: value === ALL_SWAP_EQUIPMENT ? 'All home equipment' : value }))}
-        onChange={value => { setFilter(value); setError(''); }} />
+      {!!equipmentChoices.length && <Choice value={effectiveFilter ?? ''} options={equipmentChoices.map(value => ({ value, label: value === ALL_SWAP_EQUIPMENT ? 'All home equipment' : value }))}
+        onChange={value => { setFilter(value); setError(''); }} />}
       {effectiveFilter !== null && <Text accessibilityLiveRegion="polite" style={w.muted}>{options.length} {options.length === 1 ? 'alternative' : 'alternatives'} for {exercise.muscle}</Text>}
       {options.map(option => <View key={option.id} style={[w.card, s.option]}>
         <View style={s.optionText}>
@@ -79,8 +81,8 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
         </View>
         <WorkoutButton title="Swap" onPress={() => select(option.id)} />
       </View>)}
-      {effectiveFilter === null && <Text style={w.muted}>Select equipment above to see alternatives for {exercise.muscle}.</Text>}
-      {effectiveFilter !== null && !options.length && <View style={w.card}>
+      {!!eligible.length && effectiveFilter === null && <Text style={w.muted}>Select equipment above to see alternatives for {exercise.muscle}.</Text>}
+      {(!eligible.length || (effectiveFilter !== null && !options.length)) && <View style={w.card}>
         <Text style={w.text}>{eligible.length
           ? `No alternatives for ${exercise.muscle} use this equipment.`
           : `No other catalog exercises for ${exercise.muscle} match home equipment and your movement restrictions.`}</Text>
