@@ -72,6 +72,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     }
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); openSession(started.id); }
   });
+  const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
+  const trash = (name: string, onPress: () => void) => <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress}
+    style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, paddingHorizontal: 0, paddingVertical: 0 }, busy && s.disabled]}><Ionicons accessible={false} name="trash-outline" size={19} color={color(Colors.primary)} /></TouchableOpacity>;
   const card = (plan: WorkoutPlan, manage = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 44, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
@@ -83,9 +86,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         if (!owner) return;
         await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
       })} />}
-      {manage && <WorkoutButton title="Delete" disabled={busy} onPress={() => Alert.alert('Delete this workout plan?', 'Your completed sessions and active session snapshot will be kept.', [
+      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Your completed sessions and active workout will be kept.`, [
         { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
-      ])} />}
+      ]))}
     </View></View>;
   const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
     <WorkoutVideoReference url={video.url} title={video.title} compact disabled={busy} />
@@ -93,8 +96,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     {editingVideo === video.id ? <>
       <WorkoutWeekdayPicker value={videoDays} onChange={setVideoDays} disabled={busy} />
       <View style={s.actions}><WorkoutButton title="Save days" disabled={busy || !videoDays.length} primary onPress={() => void perform(async () => { if (owner) { await updateScheduledWorkoutVideoDays(owner, video.id, videoDays); if (visible.current) setEditingVideo(null); await load(); } })} /><WorkoutButton title="Cancel" disabled={busy} onPress={() => setEditingVideo(null)} /></View>
-    </> : <WorkoutButton title="Repeat days" disabled={busy} onPress={() => { setEditingVideo(video.id); setVideoDays([...video.weekdays]); }} />}
-    <WorkoutButton title="Remove from schedule" disabled={busy} onPress={() => Alert.alert('Remove this video?', 'The original video will still be available in Explore Workouts.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeScheduledWorkoutVideo(owner, video.id); await load(); } }) }])} />
+    </> : null}
+    <View style={s.actions}>{editingVideo !== video.id && <WorkoutButton title="Edit" disabled={busy} onPress={() => { setEditingVideo(video.id); setVideoDays([...video.weekdays]); }} />}
+      {trash(video.title, () => Alert.alert('Delete this scheduled video?', `Remove “${video.title}” from all scheduled days? The video will still be available in Explore Workouts.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeScheduledWorkoutVideo(owner, video.id); await load(); } }) }]))}
+    </View>
   </View>;
   return <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>My Workout</Text><HomeButton /></View>
@@ -106,15 +111,14 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       <Choice value={tab} onChange={setTab} options={[{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }]} />
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
-        {active && <View style={s.card}><Text style={s.heading}>Continue where you left off</Text><Text style={s.text}>{active.plan.name}</Text><Text style={s.muted}>{active.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(active.id)} /></View>}
         {tab === 'plans' && <>
           <WorkoutWeekdayPicker value={[day]} multiple={false} onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>
           {plans.filter(plan => plan.weekdays.includes(day)).map(plan => card(plan))}
           {videos.filter(video => video.weekdays.includes(day)).map(videoCard)}
           {!plans.some(plan => plan.weekdays.includes(day)) && !videos.some(video => video.weekdays.includes(day)) && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showAll }} onPress={() => setShowAll(value => !value)} style={[s.button, { flexDirection: 'row', gap: 8 }]}><Ionicons name={showAll ? 'chevron-down' : 'chevron-forward'} size={18} color={color(Colors.text)} /><Text style={s.label}>All workouts ({plans.length + videos.length})</Text></TouchableOpacity>
-          {showAll && (plans.length + videos.length ? <>{plans.map(plan => card(plan, true))}{videos.map(videoCard)}</> : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Create a plan and choose repeat days to add it to your week.</Text></View>)}
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showAll }} onPress={() => setShowAll(value => !value)} style={[s.button, { flexDirection: 'row', gap: 8 }]}><Ionicons name={showAll ? 'chevron-down' : 'chevron-forward'} size={18} color={color(Colors.text)} /><Text style={s.label}>All workouts ({plans.length + videos.length + (orphan ? 1 : 0)})</Text></TouchableOpacity>
+          {showAll && (plans.length + videos.length + (orphan ? 1 : 0) ? <>{plans.map(plan => card(plan, true))}{videos.map(videoCard)}{orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}</> : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Create a plan and choose repeat days to add it to your week.</Text></View>)}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text>{history.length ? history.map(item => {
           const totals = sessionTotals(item);

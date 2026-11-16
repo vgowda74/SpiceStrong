@@ -10,6 +10,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
+import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { AREAS, EQUIPMENT, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, WORKOUT_DEMOS } from '@/src/workouts/exercises';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
@@ -108,11 +109,14 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
       {STAGES.map(stage => <View key={stage.id} style={s.card}><Text style={s.heading}>{stage.label}</Text>
-        <Text style={s.muted}>{stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
+        <Text style={s.muted}>{stage.id === 'warmup' ? 'Choose your warm-up exercises.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index, all) => <View key={exercise.id} style={[s.card, { backgroundColor: color(Colors.background) }]}>
-          <Text style={s.label}>{index + 1}. {exercise.name}</Text><Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets · {exercise.restSeconds}s default rest</Text>
-          <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
-          <Text style={s.muted}>{exercise.sets.map((set, index) => `Set ${index + 1}: ${set.restSeconds ?? exercise.restSeconds}s rest`).join(' · ')}</Text>
+          <Text style={s.label}>{index + 1}. {exercise.name}</Text>
+          {stage.id === 'warmup' ? <Text style={s.muted}>{exercise.restSeconds}s rest</Text> : <>
+            <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets · {exercise.restSeconds}s default rest</Text>
+            <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
+            <Text style={s.muted}>{exercise.sets.map((set, index) => `Set ${index + 1}: ${set.restSeconds ?? exercise.restSeconds}s rest`).join(' · ')}</Text>
+          </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}
           <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
             <WorkoutButton title="Move up" disabled={busy || index === 0} onPress={() => {
@@ -134,7 +138,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
-    {editing && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles}
+    {editing?.stage === 'warmup' && <WarmupExerciseEditor key={editing.id} exercise={editing}
+      onCancel={() => setEditing(null)} onSave={exercise => {
+        change({ ...plan, exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value) }); setEditing(null);
+      }} />}
+    {editing && editing.stage !== 'warmup' && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles}
       onCancel={() => setEditing(null)} onSave={exercise => {
         change({ ...plan, exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value) }); setEditing(null);
       }} />}

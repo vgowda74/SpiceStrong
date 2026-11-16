@@ -83,8 +83,28 @@ const STRENGTH_MOVEMENT_PROFILES: Partial<Record<string, MovementProfile>> = {
   'chair-sit-to-stand': { tags: ['knee_bend'], requiredEquipment: ['Chair'] },
 };
 
+// These describe the specific picker variants in warmups.ts, not every variation
+// of each name. They are literal movement filters, not suitability guarantees.
+// https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/
+// https://hw.qld.gov.au/physical-activity/arm-circles/
+const WARMUP_MOVEMENT_PROFILES: Partial<Record<string, MovementProfile>> = {
+  'warmup-jumping-jacks': { tags: ['impact', 'knee_bend', 'overhead'] },
+  'warmup-burpees': { tags: ['floor', 'wrist_load', 'knee_bend', 'impact', 'overhead'] },
+  'warmup-push-ups': { tags: ['floor', 'wrist_load'] },
+  'warmup-sit-ups': { tags: ['floor', 'knee_bend'] },
+  'warmup-arm-swings': { tags: [] },
+  'warmup-arm-circles-forward': { tags: ['overhead'] },
+  'warmup-arm-circles-backward': { tags: ['overhead'] },
+  'warmup-shoulder-rolls': { tags: [] },
+  'warmup-standing-knee-raises': { tags: ['knee_bend', 'balance'] },
+  'warmup-march-in-place': { tags: ['balance'] },
+  'warmup-torso-rotations': { tags: [] },
+  'warmup-butt-kicks': { tags: ['impact', 'knee_bend', 'balance'] },
+};
+
 export function getMovementProfile(libraryId: string | undefined): MovementProfile | undefined {
   if (!libraryId) return undefined;
+  if (Object.prototype.hasOwnProperty.call(WARMUP_MOVEMENT_PROFILES, libraryId)) return WARMUP_MOVEMENT_PROFILES[libraryId];
   const cardio = CARDIO_EXERCISE_TEMPLATES.find(template => template.id === libraryId);
   return cardio ? { tags: cardio.movementTags }
     : Object.prototype.hasOwnProperty.call(STRENGTH_MOVEMENT_PROFILES, libraryId) ? STRENGTH_MOVEMENT_PROFILES[libraryId] : undefined;
