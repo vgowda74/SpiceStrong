@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
@@ -12,6 +11,7 @@ import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/wo
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
+import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { AREAS, EQUIPMENT, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, WORKOUT_DEMOS } from '@/src/workouts/exercises';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
@@ -124,27 +124,18 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}
           <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
             {all.length > 1 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Move ${exercise.name} up`} accessibilityState={{ disabled: busy || index === 0 }} disabled={busy || index === 0}
-                style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, padding: 0 }, (busy || index === 0) && s.disabled]} onPress={() => {
+              <WorkoutIconButton icon="arrow-up" label={`Move ${exercise.name} up`} disabled={busy || index === 0} onPress={() => {
                   const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index - 1].id);
                   [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
-                }}>
-                <Ionicons accessible={false} name="arrow-up" size={19} color={color(Colors.text)} />
-              </TouchableOpacity>
+                }} />
               <Text style={s.label}>Move</Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Move ${exercise.name} down`} accessibilityState={{ disabled: busy || index === all.length - 1 }} disabled={busy || index === all.length - 1}
-                style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, padding: 0 }, (busy || index === all.length - 1) && s.disabled]} onPress={() => {
+              <WorkoutIconButton icon="arrow-down" label={`Move ${exercise.name} down`} disabled={busy || index === all.length - 1} onPress={() => {
                   const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index + 1].id);
                   [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
-                }}>
-                <Ionicons accessible={false} name="arrow-down" size={19} color={color(Colors.text)} />
-              </TouchableOpacity>
+                }} />
             </View>}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} accessibilityState={{ disabled: busy }} disabled={busy}
-              style={[s.button, { width: 44, minHeight: 44, height: 44, borderRadius: 22, padding: 0 }, busy && s.disabled]}
-              onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])}>
-              <Ionicons accessible={false} name="trash-outline" size={19} color={color(Colors.primary)} />
-            </TouchableOpacity>
+            <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
+              onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />
           </View>
         </View>)}
         {(stage.id !== 'warmup' || !plan.exercises.some(exercise => exercise.stage === 'warmup')) &&

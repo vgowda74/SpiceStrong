@@ -10,6 +10,7 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
+import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WORKOUT_CALENDAR_DAYS, type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
@@ -73,8 +74,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); openSession(started.id); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
-  const trash = (name: string, onPress: () => void) => <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress}
-    style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, paddingHorizontal: 0, paddingVertical: 0 }, busy && s.disabled]}><Ionicons accessible={false} name="trash-outline" size={19} color={color(Colors.primary)} /></TouchableOpacity>;
+  const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
   const card = (plan: WorkoutPlan, manage = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 44, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
