@@ -1,6 +1,6 @@
 import React from 'react';
-import { WorkoutDiscovery } from './DiscoverWorkoutsScreen';
+import { Redirect } from 'expo-router';
 
 export default function ExploreWorkoutsScreen() {
-  return <WorkoutDiscovery title="Explore Workouts" includeCreateWorkout />;
+  return <Redirect href="/screens/WorkoutPlannerScreen" />;
 }

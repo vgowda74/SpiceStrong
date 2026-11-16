@@ -1,21 +1,32 @@
-import React, { useState } from 'react';
-import { FlatList, Image, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, FlatList, Image, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUTS, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
-import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl } from '@/src/data/curatedWorkouts';
+import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl, type CuratedWorkout } from '@/src/data/curatedWorkouts';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
+import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { getScheduledWorkoutVideos, scheduleCuratedWorkout } from '@/services/workoutCalendarService';
+import type { ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 
 export default function DiscoverWorkoutsScreen() {
   return <WorkoutDiscovery />;
 }
 
-export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discover Workouts' }: { includeCreateWorkout?: boolean; title?: string }) {
+export function WorkoutDiscovery({ title = 'Discover Workouts' }: { title?: string }) {
+  const owner = useAuth().session?.user.id;
+  return <WorkoutDiscoveryContent key={owner ?? 'signed-out'} owner={owner} title={title} />;
+}
+
+function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; title: string }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
+  const { day } = useLocalSearchParams<{ day?: string }>();
+  const requestedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : null;
   const light = theme === 'performance';
   const p = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
   const [category, setCategory] = useState<WorkoutCategory | null>(null);
@@ -24,8 +35,77 @@ export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discov
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [gridWidth, setGridWidth] = useState(0);
-  // Fixed half-width columns keep the ninth card the same size as every other
-  // card, including on narrow screens where percentage widths plus a gap wrap.
+  const [scheduled, setScheduled] = useState<Map<string, ScheduledWorkoutVideo>>(new Map());
+  const [schedulesReady, setSchedulesReady] = useState(false);
+  const [loadingSchedules, setLoadingSchedules] = useState(false);
+  const [scheduleVideo, setScheduleVideo] = useState<CuratedWorkout | null>(null);
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [scheduleError, setScheduleError] = useState('');
+  const scheduleLock = useRef(false);
+  const mounted = useRef(true);
+  const pendingSchedules = useRef<Promise<ScheduledWorkoutVideo[]> | null>(null);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const readSchedules = useCallback(() => {
+    if (!owner) return Promise.reject(new Error('Sign in to schedule your workouts.'));
+    if (pendingSchedules.current) return pendingSchedules.current;
+    const request = getScheduledWorkoutVideos(owner);
+    pendingSchedules.current = request;
+    const release = () => { if (pendingSchedules.current === request) pendingSchedules.current = null; };
+    void request.then(release, release);
+    return request;
+  }, [owner]);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setSchedulesReady(false);
+    setLoadingSchedules(true);
+    void readSchedules().then(items => {
+      if (active) { setScheduled(new Map(items.map(item => [item.videoId, item]))); setSchedulesReady(true); }
+    }).catch(() => { /* The plus button retries before choosing defaults. */ })
+      .finally(() => { if (active) setLoadingSchedules(false); });
+    return () => { active = false; };
+  }, [readSchedules]));
+  useFocusEffect(useCallback(() => {
+    if (!category) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      setCategory(null); setSearch(''); setFilters({}); setError(''); return true;
+    });
+    return () => listener.remove();
+  }, [category]));
+  const openSchedule = async (video: CuratedWorkout) => {
+    Keyboard.dismiss(); setError(''); setScheduleError('');
+    try {
+      let saved = scheduled.get(video.id);
+      if (!schedulesReady) {
+        setLoadingSchedules(true);
+        const items = await readSchedules();
+        if (!mounted.current) return;
+        setScheduled(new Map(items.map(item => [item.videoId, item]))); setSchedulesReady(true);
+        saved = items.find(item => item.videoId === video.id);
+      }
+      if (mounted.current) { setSelectedDays(saved?.weekdays.slice() ?? [requestedDay ?? new Date().getDay()]); setScheduleVideo(video); }
+    } catch (failure) {
+      if (mounted.current) setError(failure instanceof Error ? failure.message : 'Could not load scheduled days. Please try again.');
+    } finally { if (mounted.current) setLoadingSchedules(false); }
+  };
+  const closeSchedule = () => { if (!scheduleLock.current) setScheduleVideo(null); };
+  const saveSchedule = async () => {
+    if (!owner || !scheduleVideo || scheduleLock.current || !selectedDays.length) return;
+    scheduleLock.current = true; setSavingSchedule(true); setScheduleError('');
+    try {
+      const entry = await scheduleCuratedWorkout(owner, scheduleVideo.id, selectedDays);
+      if (!mounted.current) return;
+      setScheduled(previous => new Map(previous).set(entry.videoId, entry));
+      setScheduleVideo(null);
+      router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDays[0]), selection: String(Date.now()) } });
+    } catch (failure) {
+      if (mounted.current) setScheduleError(failure instanceof Error ? failure.message : 'Could not save your workout days. Please try again.');
+    } finally {
+      scheduleLock.current = false;
+      if (mounted.current) setSavingSchedule(false);
+    }
+  };
+  // Keep the original eight categories in equal-width columns.
   const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
   const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open YouTube. Please try again.'); } };
@@ -38,19 +118,11 @@ export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discov
   const activeCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
   const back = () => { setError(''); if (category) { setCategory(null); setSearch(''); setFilters({}); } else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workout calendar" style={s.icon} onPress={() => router.dismissTo('/screens/WorkoutPlannerScreen')}><Ionicons name="calendar-outline" size={25} color={p.accent} /></TouchableOpacity><HomeButton /></View>
     {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <Text style={[s.heading, text]}>How will you move today?</Text>
-      <Text style={{ color: p.muted, marginBottom: 20 }}>{includeCreateWorkout ? 'Create your own routine or find your next workout on YouTube.' : 'Find your next workout on YouTube.'}</Text>
+      <Text style={{ color: p.muted, marginBottom: 20 }}>Find a workout, then use + to add it to your week.</Text>
       <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
-        {includeCreateWorkout && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create My Workout" accessibilityHint="Build your own workout routine."
-          activeOpacity={0.8} onPress={() => router.push('/screens/CreateWorkoutScreen' as Href)}
-          style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
-          <Image source={require('@/assets/images/home-hub/workouts.png')} resizeMode="cover" style={StyleSheet.absoluteFillObject} />
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
-          <View style={[categoryStyles.createBadge, { backgroundColor: p.accent }]}><Ionicons name="add" size={21} color="#FFFFFF" /></View>
-          <Text style={categoryStyles.label} numberOfLines={2}>Create My Workout</Text>
-        </TouchableOpacity>}
         {WORKOUTS.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => setCategory(item)} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
@@ -60,11 +132,10 @@ export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discov
         </TouchableOpacity>;
       })}</View>
     </ScrollView> : <>
-      {category.id === 'strength' && <View style={{ paddingHorizontal: 20, marginBottom: 12 }}><WorkoutButton title="My strength workout planner" primary onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} /></View>}
       <View style={s.searchRow}><TextInput accessibilityLabel="Search workout videos" placeholder="Search workouts" placeholderTextColor={p.muted} value={search} onChangeText={setSearch} returnKeyType="search" style={[s.search, panel, text]} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="options-outline" size={24} color={p.accent} /><Text style={{ color: p.accent }}>{activeCount || 'Filter'}</Text></TouchableOpacity></View>
       <Text style={[s.helper, { color: p.muted }]}>{shown.length} of {CURATED_WORKOUTS.filter(item => item.category === category.id).length} curated videos · Search this collection</Text>
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
-      <FlatList key={category.id} data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} by ${item.creator} on YouTube`} onPress={() => { setError(''); void openUrl(workoutUrl(item.id)); }} style={[s.video, panel]}>
+      <FlatList key={category.id} data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} by ${item.creator} on YouTube`} onPress={() => { setError(''); void openUrl(workoutUrl(item.id)); }} style={s.videoLink}>
         <View style={s.photo}>
           {failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}
           <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>
@@ -79,16 +150,33 @@ export function WorkoutDiscovery({ includeCreateWorkout = false, title = 'Discov
           <Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text>
           <Text style={{ color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
         </View>
-      </TouchableOpacity>}
+      </TouchableOpacity><View style={s.scheduleAction}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Schedule ${item.title}`}
+        accessibilityHint="Choose the days this video appears in My Workout" accessibilityState={{ disabled: loadingSchedules || savingSchedule }}
+        disabled={loadingSchedules || savingSchedule} onPress={() => { void openSchedule(item); }}
+        style={[s.schedulePlus, { backgroundColor: p.accent, opacity: loadingSchedules || savingSchedule ? 0.5 : 1 }]}>
+        <Ionicons name="add" size={26} color="#FFFFFF" />
+      </TouchableOpacity>{scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}</View></View>}
         ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
     </>}
+    <Modal visible={!!scheduleVideo} transparent animationType="slide" onRequestClose={closeSchedule}>
+      <View style={s.scheduleBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={StyleSheet.absoluteFillObject} />
+        <View style={[s.scheduleSheet, { backgroundColor: p.bg, paddingBottom: insets.bottom + 20 }]}>
+          <View style={s.scheduleHeader}><Text style={[s.heading, text, { flex: 1, marginBottom: 0 }]}>Add to My Workout</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={s.icon}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity></View>
+          <ScrollView contentContainerStyle={{ gap: 14 }}><Text style={[s.videoTitle, text]}>{scheduleVideo?.title}</Text>
+            <Text style={{ color: p.muted }}>Choose the days to repeat this video each week.</Text>
+            <WorkoutWeekdayPicker value={selectedDays} onChange={setSelectedDays} disabled={savingSchedule} />
+            {!!scheduleError && <Text accessibilityRole="alert" style={{ color: p.accent }}>{scheduleError}</Text>}
+            <WorkoutButton title={savingSchedule ? 'Saving…' : 'Save to My Workout'} primary disabled={savingSchedule || !selectedDays.length} onPress={() => { void saveSchedule(); }} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
     <Modal visible={filterOpen} animationType="slide" onRequestClose={() => setFilterOpen(false)}><View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}><View style={s.header}><Text style={[s.title, text]}>Workout filters</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close filters" onPress={() => setFilterOpen(false)} style={s.icon}><Ionicons name="close" size={26} color={p.ink} /></TouchableOpacity></View><ScrollView contentContainerStyle={s.content}><Text style={{ color: p.muted, marginBottom: 20 }}>Search this curated collection. Multiple selections in a group match any selected option. Different groups combine. Duration uses approximate session lengths; videos without a stated length are excluded when a duration is selected.</Text>{Object.entries(availableGroups).map(([group, options]) => <View key={group} style={{ marginBottom: 22 }}><Text style={[s.categoryName, text]}>{group}</Text>{options.map(option => { const checked = draft[group]?.includes(option) ?? false; return <TouchableOpacity key={option} accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setDraft(old => ({ ...old, [group]: checked ? (old[group] || []).filter(value => value !== option) : [...(old[group] || []), option] }))} style={[s.option, { borderColor: p.border }]}><Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? p.accent : p.muted} /><Text style={text}>{option}</Text></TouchableOpacity>; })}</View>)}</ScrollView><View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}><TouchableOpacity accessibilityRole="button" onPress={() => setDraft({})} style={[s.action, panel]}><Text style={{ color: p.accent }}>Reset</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => { setFilters(draft); setFilterOpen(false); }} style={[s.action, { backgroundColor: p.accent, flex: 1 }]}><Text style={s.playText}>Apply filters{category ? ` (${filterCuratedWorkouts(category.id, search, draft).length})` : ''}</Text></TouchableOpacity></View></View></Modal>
   </View>;
 }
 const categoryStyles = StyleSheet.create({
   card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
-  createBadge: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   label: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
 const badgeStyles = StyleSheet.create({
@@ -96,4 +184,12 @@ const badgeStyles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6 },
   label: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
 });
-const s = StyleSheet.create({ screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontSize: 22, fontWeight: '800' }, content: { padding: 20 }, heading: { fontSize: 26, fontWeight: '800', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontSize: 17, fontWeight: '800', marginBottom: 4 }, caption: { fontSize: 12, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 10 }, search: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontSize: 12, lineHeight: 17, marginHorizontal: 20, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontSize: 15, fontWeight: '800', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });
+const s = StyleSheet.create({
+  videoLink: { flex: 1, minWidth: 0, flexDirection: 'row' },
+  scheduleAction: { width: 60, paddingVertical: 12, gap: 5, alignItems: 'center', justifyContent: 'center' },
+  schedulePlus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  scheduledDays: { fontSize: 11, textAlign: 'center' },
+  scheduleBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+  scheduleSheet: { width: '100%', maxWidth: 720, maxHeight: '75%', alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 18 },
+  scheduleHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontSize: 22, fontWeight: '800' }, content: { padding: 20 }, heading: { fontSize: 26, fontWeight: '800', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontSize: 17, fontWeight: '800', marginBottom: 4 }, caption: { fontSize: 12, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 10 }, search: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontSize: 12, lineHeight: 17, marginHorizontal: 20, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontSize: 15, fontWeight: '800', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });

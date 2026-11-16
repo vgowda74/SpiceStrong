@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
@@ -9,17 +9,18 @@ import { Colors, Spacing } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
-import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
+import { AREAS, EQUIPMENT, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, WORKOUT_DEMOS } from '@/src/workouts/exercises';
-import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS, parseWorkoutSetup, type WorkoutLocation } from '@/src/workouts/setup';
-import { createRecommendedWorkout, estimateWorkoutMinutes } from '@/src/workouts/recommendations';
-import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
-import { CARDIO_EXERCISE_TEMPLATES, CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
+import { parseWorkoutSetup } from '@/src/workouts/setup';
+import { createRecommendedWorkout } from '@/src/workouts/recommendations';
+import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
+import { CARDIO_EXERCISE_TEMPLATES, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
 
 type WorkoutBuilderParams = {
-  id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string;
+  id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
   recommend?: string; fromSetup?: string; area?: string; muscles?: string;
 };
 
@@ -33,21 +34,24 @@ export default function WorkoutBuilderScreen() {
 }
 
 function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; params: WorkoutBuilderParams }) {
-  const { id, location, minutes, intensity, equipment, cardio, restrictions, recommend, fromSetup, area: setupArea, muscles: setupMuscles } = params;
+  const { id, location, minutes, intensity, equipment, cardio, restrictions, day, recommend, area: setupArea, muscles: setupMuscles } = params;
   const router = useRouter(); const navigation = useNavigation();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   // Generate a new draft once. Editing a saved plan or re-rendering never
   // regenerates exercises, identities, set targets, or the user's video links.
-  const [initialDraft] = useState<{ plan: WorkoutPlan; notes: string[] }>(() => {
-    if (id) return { plan: emptyPlan(), notes: [] };
+  const [plan, setPlan] = useState<WorkoutPlan>(() => {
+    if (id) return emptyPlan();
     const setup = { ...parseWorkoutSetup(location, minutes, intensity, equipment, cardio, restrictions), ...parseWorkoutFocus(setupArea, setupMuscles) };
-    return recommend === '1' ? createRecommendedWorkout(setup) : { plan: { ...emptyPlan(), ...setup }, notes: [] };
+    const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : new Date().getDay();
+    const name = `${setup.targetMinutes} min ${setup.location === 'gym' ? 'Gym' : 'Home'} · ${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout`;
+    const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
+    return { ...draft, name, weekdays: [selectedDay] };
   });
-  const [plan, setPlan] = useState<WorkoutPlan>(initialDraft.plan);
   const [loading, setLoading] = useState(!!id);
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
+  const [showExerciseNotes, setShowExerciseNotes] = useState(false);
   const saving = useRef(false);
   const allowLeave = useRef(false);
   const mounted = useRef(true);
@@ -67,25 +71,20 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     ]);
   });
   const change = (next: WorkoutPlan) => { setPlan(next); setDirty(true); setError(''); };
-  const focusPreset = WORKOUT_FOCUS_PRESETS.find(preset => preset.area === plan.area) ?? WORKOUT_FOCUS_PRESETS[0];
   const selectedMuscles = plan.targetMuscles ?? [];
-  const focusOptions = MUSCLE_FOCUS_OPTIONS.filter(option => focusPreset.muscleIds.includes(option.id));
-  const uncoveredMuscles = MUSCLE_FOCUS_OPTIONS.filter(option => selectedMuscles.includes(option.id)
-    && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option => option.label);
-  const estimatedMinutes = estimateWorkoutMinutes(plan);
   const preferenceConflicts = plan.hasUnknownHealthRestrictions ? [] : getWorkoutPreferenceConflicts(plan);
   const exerciseMuscles = selectedMuscles.length
     ? [...new Set(MUSCLE_FOCUS_OPTIONS.filter(option => selectedMuscles.includes(option.id)).flatMap(option => [...option.muscles]))]
     : AREAS.find(area => area.id === plan.area)!.muscles;
   const save = async () => {
     if (!owner || saving.current || !loaded || (id && plan.id !== id)) return;
+    if (!id && !plan.weekdays.length) { setError('Choose at least one day for your plan.'); return; }
     saving.current = true; setBusy(true); setError('');
     try {
       await saveWorkoutPlan(owner, plan);
       if (!mounted.current) return;
       allowLeave.current = true; setDirty(false);
-      if (!id && fromSetup === '1') router.dismissTo('/screens/WorkoutPlannerScreen');
-      else router.back();
+      router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(plan.weekdays[0] ?? new Date().getDay()), selection: String(Date.now()) } });
     }
     catch (error) { if (mounted.current) setError(error instanceof Error ? error.message : 'Could not save your workout.'); }
     finally { if (mounted.current) setBusy(false); saving.current = false; }
@@ -97,39 +96,17 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       : !loaded ? <View style={s.content}><Text accessibilityRole="alert" style={s.error}>{error || 'Could not load this workout.'}</Text>
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
       </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      {!id && recommend === '1' && <View style={s.card}><Text style={s.heading}>Your suggested workout</Text>
-        <Text style={s.text}>Exercises selected for your focus, equipment and target time. Edit the suggestions before saving.</Text>
-        <Text style={s.muted}>No weight is prescribed. Review your own load, technique and rest needs.</Text>
-        {!!uncoveredMuscles.length && <Text style={s.muted}>Not covered in this draft: {uncoveredMuscles.join(', ')}. The current library, selected equipment or time limit may leave gaps. You can add your own exercises.</Text>}
-        {!plan.exercises.length && <Text style={s.text}>No matching exercises yet. Add an exercise below to build your workout.</Text>}
-        {!!initialDraft.notes.length && <><Text style={s.label}>Generation notes</Text>{initialDraft.notes.map((note, index) => <Text key={index} style={s.muted}>{note}</Text>)}</>}
-      </View>}
+      <View style={s.card}>
+        <Text style={s.muted}>{id ? 'Your workout plan' : 'Here are your suggested workouts.'}</Text>
+        <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
+          placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
+          style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
+      </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
-      <Text style={s.label}>Workout name</Text><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} placeholder="My upper-body session" placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={name => change({ ...plan, name })} />
-      <Text style={s.label}>Workout location</Text><Choice<string> disabled={busy} value={plan.location ?? ''} options={WORKOUT_LOCATIONS.map(option => ({ ...option, label: option.value === 'gym' ? 'Gym · Coming soon' : option.label, disabled: option.value === 'gym' }))} onChange={value => change({ ...plan, location: value as WorkoutLocation })} />
-      <Text style={s.label}>Target duration</Text><Choice<number> disabled={busy} value={plan.targetMinutes ?? 0} options={WORKOUT_DURATIONS.map(value => ({ value, label: `${value} min` }))} onChange={targetMinutes => change({ ...plan, targetMinutes })} />
-      <Text style={s.muted}>{Number.isFinite(estimatedMinutes) && estimatedMinutes > 0 ? `Rough estimate: ${estimatedMinutes} min for the current exercises and rests. ` : ''}Actual pace and pauses vary. Editing setup choices here keeps your exercises; edit or add movements below.</Text>
-      {plan.intensity && <Text style={s.muted}>{WORKOUT_INTENSITIES.find(option => option.value === plan.intensity)?.label} starting targets · {(plan.availableEquipment ?? []).join(', ')}. Sets and reps remain editable.</Text>}
-      {!!plan.cardioPreferences?.length && <Text style={s.muted}>Cardio selected: {CARDIO_TRAINING_OPTIONS.filter(option => plan.cardioPreferences?.includes(option.id)).map(option => option.label).join(', ')}</Text>}
-      {!!plan.healthRestrictions?.length && <View style={s.card}><Text style={s.label}>Health Restrictions</Text>
-        <Text style={s.text}>{HEALTH_RESTRICTION_OPTIONS.filter(option => plan.healthRestrictions?.includes(option.id)).map(option => option.label).join('\n')}</Text>
-        <Text style={s.muted}>Selected filters exclude matching catalog movements from generated suggestions. Custom movements need your review.</Text>
-      </View>}
-      {!!preferenceConflicts.length && <View style={s.card}><Text style={s.label}>Review your exercise choices</Text>{preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}</View>}
-      <Text style={s.label}>Body focus</Text><Choice disabled={busy} value={plan.area} options={AREAS.map(area => ({ value: area.id, label: area.label }))} onChange={area => { if (area !== plan.area) change({ ...plan, ...parseWorkoutFocus(area, undefined) }); }} />
-      <Text style={s.label}>Muscle focus</Text><Text style={s.muted}>Choose at least one group to filter exercise templates. Existing exercises stay in your workout.</Text>
-      <View style={s.row}>{focusOptions.map(option => {
-        const checked = selectedMuscles.includes(option.id);
-        const disabled = busy || (checked && selectedMuscles.length === 1);
-        return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label}
-          accessibilityState={{ checked, disabled }} disabled={disabled} style={[s.chip, checked && s.selected, busy && s.disabled]}
-          onPress={() => change({ ...plan, targetMuscles: checked ? selectedMuscles.filter(id => id !== option.id) : [...selectedMuscles, option.id] })}>
-          <Text style={s.label}>{checked ? '✓ ' : ''}{option.label}</Text>
-        </TouchableOpacity>;
-      })}</View>
-      <Text style={s.label}>Repeat on these days</Text><Text style={s.muted}>Choose days for your weekly schedule, or leave them empty for an on-demand workout.</Text>
-      <View style={s.row}>{WEEKDAYS.map((day, index) => <WorkoutButton key={day} title={`${plan.weekdays.includes(index) ? '✓ ' : ''}${day}`} disabled={busy}
-        onPress={() => change({ ...plan, weekdays: plan.weekdays.includes(index) ? plan.weekdays.filter(value => value !== index) : [...plan.weekdays, index] })} />)}</View>
+      <Text style={s.label}>Repeat on these days</Text>
+      <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
+      {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
+      {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
       {STAGES.map(stage => <View key={stage.id} style={s.card}><Text style={s.heading}>{stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index, all) => <View key={exercise.id} style={[s.card, { backgroundColor: color(Colors.background) }]}>
@@ -151,8 +128,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         </View>)}
         <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />
       </View>)}
+      {!!preferenceConflicts.length && <View style={s.card}><WorkoutButton title={`${showExerciseNotes ? 'Hide' : 'Review'} exercise notes (${preferenceConflicts.length})`} disabled={busy} onPress={() => setShowExerciseNotes(value => !value)} />
+        {showExerciseNotes && preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
+      </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      <WorkoutButton title={busy ? 'Saving…' : 'Save workout'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions} onPress={() => void save()} />
+      <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {editing && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles}
       onCancel={() => setEditing(null)} onSave={exercise => {

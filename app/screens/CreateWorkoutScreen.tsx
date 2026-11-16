@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
-import { BackHandler, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeButton } from '@/components/HomeButton';
@@ -8,11 +8,13 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
-import { WorkoutMuscleFocusStep } from '@/components/workouts/WorkoutMuscleFocusStep';
+import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFocusStep';
 import type { WorkoutArea } from '@/src/workouts/types';
 
 export default function CreateWorkoutScreen() {
   const router = useRouter();
+  const { day } = useLocalSearchParams<{ day?: string }>();
+  const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? day : undefined;
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { theme } = useAppTheme();
@@ -25,56 +27,41 @@ export default function CreateWorkoutScreen() {
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
   const [cardioPreferences, setCardioPreferences] = useState<CardioPreferenceId[]>([]);
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
-  const [step, setStep] = useState<'setup' | 'muscles'>('setup');
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
-  useFocusEffect(useCallback(() => {
-    if (step !== 'muscles') return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { setStep('setup'); return true; });
-    return () => subscription.remove();
-  }, [step]));
-  const contentWidth = Math.min(width, 720) - 40;
+  const canCreate = focus.targetMuscles.length > 0 && equipment.length > 0;
+  const contentWidth = Math.min(width, 720) - 32;
   const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
-  const timeWidth = (contentWidth - 12 * (columns - 1)) / columns;
+  const timeWidth = (contentWidth - 10 * (columns - 1)) / columns;
   const choiceStyle = (selected: boolean) => [
     s.choice, { backgroundColor: selected ? colors.selected : colors.surface, borderColor: selected ? colors.selected : colors.border },
   ];
-  // Replacing setup keeps Save/Back from
-  // returning to a stale setup form after the new routine opens in My Workouts.
-  const startCreating = () => router.replace({
-    pathname: '/screens/WorkoutBuilderScreen',
-    params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
-      cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
-      area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1', recommend: '1' },
-  });
+  // Back from review keeps these choices. Saving dismisses both screens to the calendar.
+  const startCreating = () => {
+    if (!canCreate) return;
+    router.push({
+      pathname: '/screens/WorkoutBuilderScreen',
+      params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
+        cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
+        ...(selectedDay !== undefined ? { day: selectedDay } : {}),
+        area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1', recommend: '1' },
+    });
+  };
 
   const changeArea = (area: WorkoutArea) => setFocus(current => current.area === area ? current : parseWorkoutFocus(area, undefined));
   const toggleMuscle = (muscle: MuscleFocusId) => setFocus(current => ({ ...current,
     targetMuscles: current.targetMuscles.includes(muscle) ? current.targetMuscles.filter(id => id !== muscle) : [...current.targetMuscles, muscle],
   }));
-  if (step === 'muscles') return <WorkoutMuscleFocusStep area={focus.area} selectedMuscles={focus.targetMuscles}
-    intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={setEquipment}
-    cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
-    healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
-    onAreaChange={changeArea} onToggleMuscle={toggleMuscle} onBack={() => setStep('setup')} onContinue={startCreating} />;
-
   return <View style={[s.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close workout setup" onPress={() => router.back()}
         style={[s.close, { backgroundColor: colors.surface }]}>
-        <Ionicons name="close" size={25} color={colors.text} />
+        <Ionicons name="close" size={22} color={colors.text} />
       </TouchableOpacity>
+      <Text accessibilityRole="header" style={[s.title, { color: colors.text }]}>Create My Workout</Text>
       <HomeButton />
     </View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
-      <Text style={[s.title, { color: colors.text }]}>Create My Workout</Text>
       <Text style={[s.subtitle, { color: colors.muted }]}>Set up your strength workout.</Text>
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/WorkoutPlannerScreen')}
-        style={[s.saved, { borderColor: colors.border }]}>
-        <Ionicons name="calendar-outline" size={20} color={colors.selected} />
-        <Text style={[s.savedText, { color: colors.text }]}>My Workouts, History & Progress</Text>
-        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-      </TouchableOpacity>
-
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Location</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Workout location" style={s.row}>
@@ -91,9 +78,9 @@ export default function CreateWorkoutScreen() {
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Workout Type</Text>
         <View accessibilityRole="text" accessibilityLabel="Workout type: Strength Training" style={choiceStyle(true)}>
-          <Ionicons name="barbell-outline" size={23} color="#FFFFFF" />
+          <Ionicons name="barbell-outline" size={20} color="#FFFFFF" />
           <Text style={[s.choiceText, { color: '#FFFFFF' }]}>Strength Training</Text>
-          <Ionicons name="checkmark-circle" size={21} color="#FFFFFF" />
+          <Ionicons name="checkmark-circle" size={19} color="#FFFFFF" />
         </View>
         <Text style={[s.helper, { color: colors.muted }]}>HIIT, Calisthenics, Stretching and Recovery are coming later.</Text>
       </View>
@@ -110,13 +97,21 @@ export default function CreateWorkoutScreen() {
         </View>
         <Text style={[s.helper, { color: colors.muted }]}>Your target time helps you plan. Session length depends on your exercises and rest.</Text>
       </View>
+      <WorkoutMuscleFocusFields area={focus.area} selectedMuscles={focus.targetMuscles}
+        intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={setEquipment}
+        cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
+        healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
+        onAreaChange={changeArea} onToggleMuscle={toggleMuscle} />
     </ScrollView>
     <View style={[s.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 14 }]}>
-      <Text style={[s.next, { color: colors.muted }]}>Next: muscle focus, intensity and preferences.</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue to muscle focus" onPress={() => setStep('muscles')} activeOpacity={0.85}
-        style={[s.create, { backgroundColor: colors.selected }]}>
-        <Text style={s.createText}>Continue</Text>
-        <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+      <Text accessibilityLiveRegion="polite" style={[s.summary, { color: colors.muted }]}>{!focus.targetMuscles.length
+        ? 'Select at least one muscle group.' : !equipment.length ? 'Select at least one equipment option.'
+          : `${focus.targetMuscles.length} muscle group${focus.targetMuscles.length === 1 ? '' : 's'} · ${minutes} min target`}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create My Workout" accessibilityHint="Generate an editable workout to review."
+        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={startCreating} activeOpacity={0.85}
+        style={[s.create, { backgroundColor: colors.selected, opacity: canCreate ? 1 : 0.45 }]}>
+        <Text style={s.createText}>Create My Workout</Text>
+        <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
       </TouchableOpacity>
     </View>
   </View>;
@@ -124,22 +119,20 @@ export default function CreateWorkoutScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  close: { width: 46, height: 46, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 14, gap: 28 },
-  title: { fontSize: 31, lineHeight: 39, fontWeight: '800', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
-  subtitle: { fontSize: 16, lineHeight: 23, marginTop: -14 },
-  section: { gap: 14 },
-  sectionTitle: { fontSize: 23, fontWeight: '800' },
-  row: { flexDirection: 'row', gap: 12 },
+  header: { paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
+  close: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 20 },
+  title: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 26, fontWeight: '800', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  subtitle: { fontSize: 14, lineHeight: 20 },
+  section: { gap: 10 },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  row: { flexDirection: 'row', gap: 10 },
   timeGrid: { flexWrap: 'wrap' },
-  choice: { minHeight: 60, borderRadius: 19, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 16, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center' },
-  choiceText: { fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  helper: { fontSize: 13, lineHeight: 19 },
-  saved: { minHeight: 48, paddingVertical: 10, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  savedText: { flex: 1, fontSize: 14, fontWeight: '700' },
-  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, gap: 10 },
-  next: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
-  create: { minHeight: 58, borderRadius: 19, padding: 16, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  createText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
+  choice: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
+  choiceText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  helper: { fontSize: 12, lineHeight: 18 },
+  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 8 },
+  summary: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  create: { minHeight: 50, borderRadius: 15, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  createText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
 });
