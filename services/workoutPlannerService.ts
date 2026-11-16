@@ -14,6 +14,10 @@ export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan) {
 }
 export async function removeWorkoutPlan(owner: string, id: string) {
   await assertAccount(owner);
+  const active = await getActiveWorkout(owner);
+  // End the session snapshot before removing its plan. Confirmed sets remain
+  // in history; unlogged targets are never converted to completed results.
+  if (active?.plan.id === id) await finishWorkout(owner, active);
   await deleteRecord(owner, 'workout_plan', id);
   await assertAccount(owner);
 }

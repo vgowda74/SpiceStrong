@@ -15,7 +15,7 @@ import { WORKOUT_CALENDAR_DAYS, type ScheduledWorkoutVideo } from '@/src/workout
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const repeatDays = (days: number[]) => WORKOUT_CALENDAR_DAYS.filter(option => days.includes(option.value)).map(option => option.label).join(' · ');
@@ -66,9 +66,27 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const openSession = (id: string) => router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
   const begin = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;
-    if (active) {
-      if (active.plan.id === plan.id) openSession(active.id);
-      else Alert.alert('A workout is already in progress', `“${active.plan.name}” is your active workout. Resume or finish it before starting “${plan.name}”.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Resume workout', onPress: () => { if (visible.current) openSession(active.id); } }]);
+    // Refresh the active pointer so another screen's completion is respected.
+    const current = await getActiveWorkout(owner);
+    if (!visible.current) return;
+    setActive(current);
+    if (current) {
+      if (current.plan.id === plan.id) openSession(current.id);
+      else Alert.alert('A workout is already in progress', `“${current.plan.name}” still has an active session. Resume it, or end it and start “${plan.name}”. Only the sets you logged will be kept in history.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Resume workout', onPress: () => { if (visible.current) openSession(current.id); } },
+        { text: 'End previous & start', onPress: () => void perform(async () => {
+          if (!visible.current) return;
+          const latest = await getActiveWorkout(owner);
+          if (latest && latest.id !== current.id) {
+            await load(); throw new Error('Your active workout changed. Please try starting again.');
+          }
+          if (latest) await finishWorkout(owner, latest);
+          if (visible.current) setActive(null);
+          const started = await startWorkout(owner, plan);
+          if (visible.current) { setActive(started); openSession(started.id); }
+        }) },
+      ]);
       return;
     }
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); openSession(started.id); }
@@ -86,7 +104,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         if (!owner) return;
         await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
       })} />}
-      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Your completed sessions and active workout will be kept.`, [
+      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Any in-progress session for this plan will end. Your logged sets and completed session history will be kept.`, [
         { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
       ]))}
     </View></View>;
