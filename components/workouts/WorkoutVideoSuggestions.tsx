@@ -29,12 +29,11 @@ export function WorkoutVideoSuggestions({ exercise }: { exercise: WorkoutExercis
       accessibilityState={{ disabled: opening || !exercise.name.trim(), busy: opening }}
       disabled={opening || !exercise.name.trim()} activeOpacity={0.8} onPress={() => void open()}
       style={[s.button, (opening || !exercise.name.trim()) && s.disabled]}>
-      <Ionicons accessible={false} name="logo-youtube" size={36} color="#FFFFFF" />
+      <Ionicons accessible={false} name="play" size={38} color="#FFFFFF" />
       <View style={s.copy}>
         <Text style={s.title}>{opening ? 'Opening YouTube...' : 'Suggested YouTube videos'}</Text>
         <Text style={s.buttonHint}>Find a demonstration for this exercise</Text>
       </View>
-      <Ionicons accessible={false} name="open-outline" size={22} color="#FFFFFF" />
     </TouchableOpacity>
     <Text style={s.hint}>Copy your favorite video URL and paste it below.</Text>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
@@ -45,7 +44,7 @@ const styles = StyleSheet.create({
   section: { alignSelf: 'stretch', gap: 8 },
   button: { width: '100%', minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingHorizontal: 18, paddingVertical: 20, borderRadius: 16, borderWidth: 1,
-    borderColor: '#C40000', backgroundColor: '#C40000' },
+    borderColor: '#FF0000', backgroundColor: '#FF0000' },
   copy: { flex: 1, gap: 5 },
   title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   buttonHint: { color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
