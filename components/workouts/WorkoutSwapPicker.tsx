@@ -55,7 +55,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
   const screen = <View accessibilityViewIsModal onAccessibilityEscape={onClose}
     style={[s.screen, { paddingTop: embedded ? 0 : insets.top }, embedded && s.overlay]}>
     <View style={w.header}>
-      <WorkoutButton title="Close" onPress={onClose} />
+      <WorkoutButton title="Cancel" onPress={onClose} />
       <Text accessibilityRole="header" style={w.title}>Swap exercise</Text>
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
@@ -91,6 +91,9 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
       {!!error && <Text accessibilityRole="alert" style={w.error}>{error}</Text>}
       <Text style={w.muted}>Choosing an alternative adds its listed equipment to your plan. Review sets after swapping; weights and video links are cleared.</Text>
     </ScrollView>
+    <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <WorkoutButton title="Cancel - keep current exercise" onPress={onClose} />
+    </View>
   </View>;
 
   return embedded ? screen : <Modal animationType="slide" onRequestClose={onClose}>{screen}</Modal>;
@@ -99,6 +102,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, elevation: 20 },
+  footer: { flexShrink: 0, paddingTop: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, backgroundColor: Colors.background },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
   current: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 },
   nameBlock: { flex: 1, minWidth: 0, gap: 5 },
