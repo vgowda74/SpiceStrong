@@ -13,3 +13,17 @@ export const WARMUP_EXERCISES = [
   { id: 'warmup-torso-rotations', name: 'Torso rotations', muscle: 'Core', equipment: 'Bodyweight', description: 'Standing torso turns with both feet planted and arms below shoulder height.' },
   { id: 'warmup-butt-kicks', name: 'Heel / butt kicks', muscle: 'Hamstrings', equipment: 'Bodyweight', description: 'Jogging heel kicks in place, alternating heels toward the buttocks.' },
 ] as const;
+
+export type WarmupExerciseId = typeof WARMUP_EXERCISES[number]['id'];
+
+/** Validate the complete selection before normalizing; never drop unknown moves. */
+export function normalizeWarmupExerciseIds(value: unknown): WarmupExerciseId[] {
+  if (!Array.isArray(value) || !value.length || value.length > WARMUP_EXERCISES.length) {
+    throw new Error(`Choose between 1 and ${WARMUP_EXERCISES.length} warm-up movements.`);
+  }
+  const ids = Array.from(value);
+  if (ids.some(id => typeof id !== 'string' || !WARMUP_EXERCISES.some(option => option.id === id))) {
+    throw new Error('Choose recognized warm-up movements.');
+  }
+  return [...new Set(ids)] as WarmupExerciseId[];
+}

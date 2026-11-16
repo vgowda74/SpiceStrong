@@ -3,6 +3,7 @@ import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, W
 import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
+import { normalizeWarmupExerciseIds } from './warmups';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -69,11 +70,17 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
       || plan.targetMuscles.some(id => !allowed.includes(id))) throw new Error('Choose at least one valid muscle group for your body focus.');
   }
   const exerciseIds = new Set<string>();
+  const normalizedExercises: WorkoutExercise[] = [];
   for (const exercise of plan.exercises) {
     if (exerciseIds.has(exercise.id)) throw new Error('Each exercise must have a unique identifier.');
     exerciseIds.add(exercise.id);
-    if (!exercise.name.trim() || exercise.name.length > 120) throw new Error('Name each exercise (up to 120 characters).');
     if (!STAGES.some(stage => stage.id === exercise.stage)) throw new Error('Choose a workout section.');
+    let normalizedExercise = exercise;
+    if (exercise.warmupExerciseIds !== undefined) {
+      if (exercise.stage !== 'warmup') throw new Error('Warm-up movements belong in the Warm-up section.');
+      normalizedExercise = { ...exercise, name: 'Warm-up', warmupExerciseIds: normalizeWarmupExerciseIds(exercise.warmupExerciseIds) };
+    }
+    if (!normalizedExercise.name.trim() || normalizedExercise.name.length > 120) throw new Error('Name each exercise (up to 120 characters).');
     if (exercise.stage === 'strength' && !exercise.muscle.trim()) throw new Error(`Choose a muscle group for ${exercise.name}.`);
     if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
     if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
@@ -84,13 +91,14 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
         || set.restSeconds < 0 || set.restSeconds > 3600)) throw new Error('Rest for each set must be from 0 to 3,600 seconds.');
     });
     if (exercise.video) validReference(exercise.video.url);
+    normalizedExercises.push(normalizedExercise);
   }
   return { ...plan, name: plan.name.trim(), weekdays: [...new Set(plan.weekdays)].sort(),
     ...(plan.targetMuscles ? { targetMuscles: [...new Set(plan.targetMuscles)] } : {}),
     ...(plan.availableEquipment ? { availableEquipment: [...new Set(plan.availableEquipment)] } : {}),
     ...(plan.cardioPreferences ? { cardioPreferences: [...new Set(plan.cardioPreferences)] } : {}),
     ...(plan.healthRestrictions ? { healthRestrictions: [...new Set(plan.healthRestrictions)] } : {}),
-    exercises: STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
+    exercises: STAGES.flatMap(stage => normalizedExercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {
   const snapshot = JSON.parse(JSON.stringify(validatePlan(plan))) as WorkoutPlan;

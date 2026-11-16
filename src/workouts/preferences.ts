@@ -1,4 +1,5 @@
 import type { WorkoutPlan } from './types';
+import { normalizeWarmupExerciseIds } from './warmups';
 
 export type MovementTag = 'impact' | 'floor' | 'knee_bend' | 'overhead' | 'wrist_load' | 'hip_hinge' | 'balance';
 
@@ -145,7 +146,21 @@ export function getWorkoutPreferenceConflicts(plan: Pick<WorkoutPlan, 'exercises
   const avoided = avoidedMovementTags(preferences.healthRestrictions);
   const messages: string[] = [];
   for (const exercise of plan.exercises) {
-    const profile = getMovementProfile(exercise.libraryId);
+    let profile: MovementProfile | undefined;
+    if (exercise.warmupExerciseIds !== undefined) {
+      // A bundle has no single library ID. Check every selected movement, and
+      // leave malformed or unreviewed selections unknown rather than dropping them.
+      if (exercise.stage === 'warmup') {
+        try {
+          const selectedProfiles = normalizeWarmupExerciseIds(exercise.warmupExerciseIds).map(getMovementProfile);
+          if (selectedProfiles.every((item): item is MovementProfile => item !== undefined)) {
+            profile = { tags: [...new Set(selectedProfiles.flatMap(item => [...item.tags]))], requiredEquipment: ['Bodyweight'] };
+          }
+        } catch { /* Validation blocks saving; active movement filters warn below. */ }
+      }
+    } else {
+      profile = getMovementProfile(exercise.libraryId);
+    }
     if (avoided.size && !profile) {
       messages.push(`${exercise.name}: this custom or unreviewed movement has not been checked against your movement filters.`);
     } else if (profile?.tags.some(tag => avoided.has(tag))) {

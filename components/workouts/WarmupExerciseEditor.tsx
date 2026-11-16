@@ -6,7 +6,7 @@ import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { emptyPlan, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
-import { WARMUP_EXERCISES } from '@/src/workouts/warmups';
+import { WARMUP_EXERCISES, type WarmupExerciseId } from '@/src/workouts/warmups';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 
 export type WarmupExerciseEditorProps = {
@@ -15,10 +15,13 @@ export type WarmupExerciseEditorProps = {
   onCancel: () => void;
 };
 
-/** Mount for one warm-up. Hidden set targets are retained rather than reset by a choice. */
+/** Mount for one warm-up bundle. Choices never reset its hidden set targets. */
 export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
-  const [draft, setDraft] = useState<WorkoutExercise>(() => ({ ...exercise }));
+  const [selectedIds, setSelectedIds] = useState<WarmupExerciseId[]>(() => {
+    const initialIds = exercise.warmupExerciseIds ?? (exercise.libraryId ? [exercise.libraryId] : []);
+    return WARMUP_EXERCISES.filter(item => initialIds.includes(item.id)).map(item => item.id);
+  });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
   const [rest, setRest] = useState(String(exercise.restSeconds));
   const [restEdited, setRestEdited] = useState(false);
@@ -40,6 +43,8 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
   const save = () => {
     if (submitted.current) return;
     try {
+      const selected = WARMUP_EXERCISES.filter(item => selectedIds.includes(item.id));
+      if (!selected.length) throw new Error('Select at least one warm-up.');
       const trimmedUrl = url.trim();
       const video: WorkoutExercise['video'] = !trimmedUrl ? null
         : trimmedUrl === original.video?.url.trim() ? original.video
@@ -52,7 +57,9 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
         return inherited;
       }) : original.sets;
       const result: WorkoutExercise = {
-        ...draft, name: draft.name.trim(), video, sets,
+        ...original, name: 'Warm-up', stage: 'warmup', muscle: 'Full body', equipment: 'Bodyweight',
+        libraryId: undefined, description: selected.map(item => item.name).join(', '),
+        warmupExerciseIds: selected.map(item => item.id), video, sets,
         restSeconds: rest.trim() ? readNumber(rest) ?? NaN : 0,
       };
       validatePlan({ ...emptyPlan(), name: 'Warm-up validation', exercises: [result] });
@@ -69,27 +76,25 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <WorkoutButton title="Cancel" onPress={close} />
-        <Text accessibilityRole="header" style={[s.title, local.title]}>Warm-up exercise</Text>
+        <Text accessibilityRole="header" style={[s.title, local.title]}>Warm-up</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={s.label}>Choose a warm-up</Text>
-        <View accessibilityRole="radiogroup" style={local.choices}>
+        <Text style={s.label}>Choose your warm-ups</Text>
+        <View style={local.choices}>
           {WARMUP_EXERCISES.map(item => {
-            const selected = draft.libraryId === item.id;
-            return <TouchableOpacity key={item.id} accessibilityRole="radio" accessibilityLabel={item.name}
+            const selected = selectedIds.includes(item.id);
+            return <TouchableOpacity key={item.id} accessibilityRole="checkbox" accessibilityLabel={item.name}
               accessibilityState={{ checked: selected }} activeOpacity={0.7}
               style={[s.chip, local.choice, selected && s.selected]} onPress={() => {
-                setDraft(current => ({ ...current, name: item.name, libraryId: item.id, description: item.description, muscle: item.muscle, equipment: 'Bodyweight' }));
+                setSelectedIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]);
                 setDirty(true); setError('');
               }}>
-              <Ionicons accessible={false} name={selected ? 'radio-button-on' : 'radio-button-off'} size={20} color={color(Colors.text)} />
+              <Ionicons accessible={false} name={selected ? 'checkbox' : 'square-outline'} size={20} color={color(Colors.text)} />
               <Text style={[s.label, local.choiceLabel]}>{item.name}</Text>
             </TouchableOpacity>;
           })}
         </View>
-        <Text style={s.label}>Exercise name</Text>
-        <TextInput accessibilityLabel="Warm-up exercise name" value={draft.name} maxLength={120} style={s.input}
-          onChangeText={name => { setDraft(current => ({ ...current, name, libraryId: undefined })); setDirty(true); setError(''); }} />
+        {!selectedIds.length && <Text accessibilityLiveRegion="polite" style={s.muted}>Select at least one warm-up.</Text>}
         <Text style={s.label}>Video link (optional)</Text>
         <TextInput accessibilityLabel="Warm-up video link, optional" value={url} maxLength={2000} keyboardType="url"
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
@@ -99,7 +104,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
           placeholder="0" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setRest(value); setRestEdited(true); setDirty(true); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-        <WorkoutButton title="Apply warm-up" primary onPress={save} />
+        <WorkoutButton title="Apply warm-up" primary disabled={!selectedIds.length} onPress={save} />
       </ScrollView>
     </KeyboardAvoidingView>
   </Modal>;

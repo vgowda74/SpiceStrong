@@ -1,6 +1,7 @@
 import type { WorkoutIntensity, WorkoutLocation } from './setup';
 import type { MuscleFocusId } from './muscleFocus';
 import type { CardioPreferenceId, HealthRestrictionId } from './preferences';
+import type { WarmupExerciseId } from './warmups';
 
 export type WorkoutStage = 'warmup' | 'strength' | 'cardio' | 'cooldown';
 export type WorkoutArea = 'full' | 'upper' | 'lower' | 'back' | 'core';
@@ -13,6 +14,7 @@ export interface WorkoutExercise {
   stage: WorkoutStage; muscle: string; equipment: string;
   video: { source: 'external' | 'spicestrong'; url: string } | null;
   sets: PlannedSet[]; restSeconds: number;
+  warmupExerciseIds?: WarmupExerciseId[];
 }
 export interface WorkoutPlan {
   id: string; version: 1; name: string; area: WorkoutArea;

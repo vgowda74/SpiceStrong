@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
@@ -17,6 +18,7 @@ import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
 import { CARDIO_EXERCISE_TEMPLATES, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
+import { WARMUP_EXERCISES } from '@/src/workouts/warmups';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
 
@@ -111,7 +113,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {STAGES.map(stage => <View key={stage.id} style={s.card}><Text style={s.heading}>{stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'warmup' ? 'Choose your warm-up exercises.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index, all) => <View key={exercise.id} style={[s.card, { backgroundColor: color(Colors.background) }]}>
-          <Text style={s.label}>{index + 1}. {exercise.name}</Text>
+          <Text style={s.label}>{stage.id === 'warmup'
+            ? exercise.warmupExerciseIds?.length ? WARMUP_EXERCISES.filter(option => exercise.warmupExerciseIds?.includes(option.id)).map(option => option.name).join(' · ') : exercise.name
+            : `${index + 1}. ${exercise.name}`}</Text>
           {stage.id === 'warmup' ? <Text style={s.muted}>{exercise.restSeconds}s rest</Text> : <>
             <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets · {exercise.restSeconds}s default rest</Text>
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
@@ -119,18 +123,32 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}
           <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
-            <WorkoutButton title="Move up" disabled={busy || index === 0} onPress={() => {
-              const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index - 1].id);
-              [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
-            }} />
-            <WorkoutButton title="Move down" disabled={busy || index === all.length - 1} onPress={() => {
-              const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index + 1].id);
-              [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
-            }} />
-            <WorkoutButton title="Remove" disabled={busy} onPress={() => Alert.alert('Remove exercise?', exercise.name, [{ text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />
+            {all.length > 1 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Move ${exercise.name} up`} accessibilityState={{ disabled: busy || index === 0 }} disabled={busy || index === 0}
+                style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, padding: 0 }, (busy || index === 0) && s.disabled]} onPress={() => {
+                  const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index - 1].id);
+                  [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
+                }}>
+                <Ionicons accessible={false} name="arrow-up" size={19} color={color(Colors.text)} />
+              </TouchableOpacity>
+              <Text style={s.label}>Move</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Move ${exercise.name} down`} accessibilityState={{ disabled: busy || index === all.length - 1 }} disabled={busy || index === all.length - 1}
+                style={[s.button, { width: 44, height: 44, minHeight: 44, borderRadius: 22, padding: 0 }, (busy || index === all.length - 1) && s.disabled]} onPress={() => {
+                  const items = [...plan.exercises]; const from = items.findIndex(value => value.id === exercise.id); const to = items.findIndex(value => value.id === all[index + 1].id);
+                  [items[from], items[to]] = [items[to], items[from]]; change({ ...plan, exercises: items });
+                }}>
+                <Ionicons accessible={false} name="arrow-down" size={19} color={color(Colors.text)} />
+              </TouchableOpacity>
+            </View>}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} accessibilityState={{ disabled: busy }} disabled={busy}
+              style={[s.button, { width: 44, minHeight: 44, height: 44, borderRadius: 22, padding: 0 }, busy && s.disabled]}
+              onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])}>
+              <Ionicons accessible={false} name="trash-outline" size={19} color={color(Colors.primary)} />
+            </TouchableOpacity>
           </View>
         </View>)}
-        <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />
+        {(stage.id !== 'warmup' || !plan.exercises.some(exercise => exercise.stage === 'warmup')) &&
+          <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />}
       </View>)}
       {!!preferenceConflicts.length && <View style={s.card}><WorkoutButton title={`${showExerciseNotes ? 'Hide' : 'Review'} exercise notes (${preferenceConflicts.length})`} disabled={busy} onPress={() => setShowExerciseNotes(value => !value)} />
         {showExerciseNotes && preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
