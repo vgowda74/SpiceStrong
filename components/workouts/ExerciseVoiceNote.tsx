@@ -10,6 +10,7 @@ import { applyPlannedVoiceDrafts, type PlannedSetVoiceDraft } from '@/src/workou
 import type { PlannedSet, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutButton } from './WorkoutUi';
+import { WorkoutSetReviewRow } from './WorkoutSetReviewRow';
 
 /** Inline dictation updates the editor draft, never completed workout records. */
 export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
@@ -131,26 +132,11 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
         {rows && <View style={s.review}>
           <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
-          {rows.map(row => <View key={row.setNumber} style={s.set}>
-            <Text style={s.values}><Text style={s.setTitle}>Set {row.setNumber}</Text>{' · '}{[
-              row.reps !== null ? `${row.reps} reps` : null,
-              row.weight !== null ? `${row.weight}${row.unit ? ` ${row.unit}` : ' · choose unit'}` : null,
-              row.weight === null && row.unit !== null ? `Weight unit: ${row.unit} (existing load converted)` : null,
-              row.basis === 'bodyweight' && row.weight === null ? 'No added weight' : null,
-              row.seconds !== null ? `${row.seconds} s` : null,
-              row.restSeconds !== null ? `${row.restSeconds} s rest` : null,
-            ].filter(Boolean).join(' · ') || 'Keep existing values'}</Text>
-            {row.weight !== null && row.weight > 0 && row.unit === null && <View style={s.units}>
-              <Text style={s.hint}>Weight unit:</Text>
-              {(['lb', 'kg'] as const).map(unit => <TouchableOpacity key={unit} accessibilityRole="button"
-                accessibilityLabel={`Set ${row.setNumber} weight unit ${unit}`} disabled={busy}
-                onPress={() => {
-                  const next = rows.map(value => value.setNumber === row.setNumber ? { ...value, unit } : value);
-                  setRows(next); previewRows(next);
-                }}
-                style={s.unit}><Text style={s.recordLabel}>{unit.toUpperCase()}</Text></TouchableOpacity>)}
-            </View>}
-          </View>)}
+          {rows.map(row => <WorkoutSetReviewRow key={row.setNumber} row={row} disabled={busy}
+            onChange={patch => {
+              const next = rows.map(value => value.setNumber === row.setNumber ? { ...value, ...patch } : value);
+              setRows(next); previewRows(next);
+            }} />)}
           {missingUnits && <Text style={s.hint}>Choose lb or kg for the weights you did not specify.</Text>}
         </View>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}

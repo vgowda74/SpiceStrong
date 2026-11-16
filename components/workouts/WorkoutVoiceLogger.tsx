@@ -10,7 +10,8 @@ import { clearWorkoutVoiceDraft, readWorkoutVoiceDraft, saveWorkoutVoiceDraft } 
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { validateValues } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutVoiceDraft } from '@/src/workouts/types';
-import { SetEditor, WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutSetReviewRow } from './WorkoutSetReviewRow';
 
 export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConfirm, completionMode = false }: {
   completionMode?: boolean; owner: string; sessionId: string; exercise: WorkoutExercise; onClose: () => void; onConfirm: (rows: WorkoutVoiceDraft[], transcript: string) => Promise<void>;
@@ -18,7 +19,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const [editingRow, setEditingRow] = useState<number | null>(null);
   const [ready, setReady] = useState(false); const [storageError, setStorageError] = useState('');
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
   const alive = useRef(true); const parsing = useRef(false);
@@ -111,7 +111,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       await assertAccount(owner);
       const result = await Promise.race([interpretWorkoutNote(source, exercise), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('This took too long. Your note is still here; please try again.')), 50000); })]);
       await assertAccount(owner);
-      if (alive.current && revision.current === atRevision) { changeDraft(source, result); setEditingRow(null); }
+      if (alive.current && revision.current === atRevision) { changeDraft(source, result); }
     } catch (error) { if (alive.current) setError(error instanceof Error ? error.message : 'Could not interpret the note.'); }
     finally { clearTimeout(timer); parsing.current = false; if (alive.current) setBusy(false); }
   };
@@ -160,31 +160,8 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         }} />}
       {rows && <>
         <Text style={s.label}>Review</Text>
-        {rows.map((row, index) => <View key={index} style={s.card}>
-          <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={s.label}>Set {row.setNumber}</Text>
-            <WorkoutButton title={editingRow === index ? 'Done' : 'Edit'} disabled={busy || confirmed.current}
-              onPress={() => setEditingRow(current => current === index ? null : index)} />
-          </View>
-          <Text style={s.text}>{[
-            row.reps !== null ? `${row.reps} reps` : null,
-            row.seconds !== null ? `${row.seconds} seconds` : null,
-            row.weight !== null ? `${row.weight} ${row.unit ?? '(choose lb or kg)'}` : null,
-            row.basis === 'per_hand' ? 'per hand' : row.basis === 'total' ? 'total load' : row.basis === 'bodyweight' ? 'bodyweight' : null,
-          ].filter(Boolean).join(' - ')}</Text>
-          {editingRow === index && <>
-            <TextInput accessibilityLabel={`Draft row ${index + 1} set number`} editable={!busy && !confirmed.current} keyboardType="number-pad" maxLength={2}
-              value={Number.isFinite(row.setNumber) ? String(row.setNumber) : ''} style={s.input}
-              onChangeText={text => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, setNumber: text.trim() ? Number(text) : NaN } : item))} />
-            <SetEditor label={`Voice set ${row.setNumber}`} disabled={busy || confirmed.current} value={{ ...row, unit: row.unit ?? 'lb' }}
-              unitMissing={row.unit === null && row.weight !== null && row.weight > 0}
-              showSeconds={exercise.stage !== 'strength' || row.seconds !== null}
-              onUnitChange={unit => changeDraft(noteRef.current, rows.map((value, i) => i === index ? { ...value, unit } : value))}
-              onChange={value => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...value, unit: item.unit } : item))} />
-            <WorkoutButton title="Remove set" disabled={busy || confirmed.current}
-              onPress={() => { changeDraft(noteRef.current, rows.filter((_, i) => i !== index)); setEditingRow(null); }} />
-          </>}
-        </View>)}
+        {rows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current}
+          onChange={patch => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
         <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
           disabled={busy || !rows.length || !!phase} onPress={() => void confirm()} />
       </>}

@@ -1,0 +1,70 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Colors } from '@/src/theme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { readNumber } from '@/src/workouts/domain';
+import type { WeightBasis, WeightUnit } from '@/src/workouts/types';
+
+export interface ReviewSetValues {
+  setNumber: number; reps: number | null; weight: number | null; seconds: number | null;
+  unit: WeightUnit | null; basis?: WeightBasis | null; restSeconds?: number | null;
+}
+
+export type ReviewSetPatch = Partial<Pick<ReviewSetValues, 'reps' | 'weight' | 'seconds' | 'unit' | 'restSeconds'>>;
+
+function NumberBox({ value, label, placeholder, disabled, onChange }: {
+  value: number | null; label: string; placeholder: string; disabled: boolean; onChange: (value: number | null) => void;
+}) {
+  const s = useThemedStyles(styles); const color = useAppThemeColor();
+  const [text, setText] = useState(value !== null && Number.isFinite(value) ? String(value) : '');
+  useEffect(() => {
+    if (!Object.is(readNumber(text), value)) setText(value !== null && Number.isFinite(value) ? String(value) : '');
+  }, [value]);
+  return <TextInput accessibilityLabel={label} keyboardType="decimal-pad" editable={!disabled} maxLength={8}
+    value={text} placeholder={placeholder} placeholderTextColor={color(Colors.textSecondary)} style={s.input}
+    onChangeText={next => { setText(next); onChange(readNumber(next)); }} />;
+}
+
+/** One editable row per reviewed set, with no separate edit screen. */
+export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
+  row: ReviewSetValues; disabled?: boolean; onChange: (patch: ReviewSetPatch) => void;
+}) {
+  const s = useThemedStyles(styles);
+  const timed = row.reps === null && row.seconds !== null;
+  return <View style={s.row}>
+    <Text style={s.label}>Set {row.setNumber}</Text>
+    <View style={s.field}>
+      <NumberBox value={timed ? row.seconds : row.reps} label={`Set ${row.setNumber} ${timed ? 'seconds' : 'reps'}`}
+        placeholder={timed ? 'Seconds' : 'Reps'} disabled={disabled} onChange={value => onChange(timed ? { seconds: value } : { reps: value })} />
+      <Text style={s.suffix}>{timed ? 'sec' : 'reps'}</Text>
+    </View>
+    <View style={s.field}>
+      <NumberBox value={row.weight} label={`Set ${row.setNumber} weight`} placeholder="Weight" disabled={disabled} onChange={weight => onChange({ weight })} />
+      {row.unit ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Set ${row.setNumber} unit ${row.unit}. Change unit`}
+        disabled={disabled} onPress={() => onChange({ unit: row.unit === 'lb' ? 'kg' : 'lb' })} style={s.unit}>
+        <Text style={s.suffix}>{row.unit}{row.basis === 'per_hand' ? ' each' : row.basis === 'total' ? ' total' : ''}</Text>
+      </TouchableOpacity> : <View style={s.units}>{(['lb', 'kg'] as const).map(unit => <TouchableOpacity key={unit}
+        accessibilityRole="button" accessibilityLabel={`Set ${row.setNumber} use ${unit}`} disabled={disabled}
+        onPress={() => onChange({ unit })} style={s.unit}><Text style={s.suffix}>{unit}</Text></TouchableOpacity>)}</View>}
+    </View>
+    {row.reps !== null && row.seconds !== null && <View style={s.field}>
+      <NumberBox value={row.seconds} label={`Set ${row.setNumber} seconds`} placeholder="Seconds" disabled={disabled} onChange={seconds => onChange({ seconds })} />
+      <Text style={s.suffix}>sec</Text>
+    </View>}
+    {row.restSeconds !== undefined && row.restSeconds !== null && <View style={s.field}>
+      <NumberBox value={row.restSeconds} label={`Set ${row.setNumber} rest seconds`} placeholder="Rest" disabled={disabled} onChange={restSeconds => onChange({ restSeconds })} />
+      <Text style={s.suffix}>rest sec</Text>
+    </View>}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
+  label: { color: Colors.text, fontSize: 13, fontWeight: '700', minWidth: 40 },
+  field: { flex: 1, flexBasis: 90, minWidth: 80, flexDirection: 'row', alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.border, borderRadius: 9, backgroundColor: Colors.background },
+  input: { color: Colors.text, minHeight: 46, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 8, fontSize: 15 },
+  suffix: { color: Colors.textSecondary, fontSize: 12, paddingRight: 6 },
+  unit: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  units: { flexDirection: 'row' },
+});
