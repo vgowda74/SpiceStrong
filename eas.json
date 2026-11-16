@@ -42,7 +42,9 @@
       "autoIncrement": true,
       "environment": "production",
       "distribution": "store",
-      "android": { "buildType": "app-bundle" },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "credentialsSource": "remote",
       "resourceClass": "large",
       "channel": "production",
@@ -50,7 +52,8 @@
         "EXPO_PUBLIC_ENABLE_ADMIN_TOOLS": "false",
         "RNFB_SUPPRESS_NEW_ARCHITECTURE_WARNING": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://dqghnktxrhsvdkgcjsmc.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxZ2hua3R4cmhzdmRrZ2Nqc21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0OTg4MjEsImV4cCI6MjA4OTA3NDgyMX0.EEgckXvrnHv-Y4-b79uWmpfbPUZZZ-WOKNyeuc-Vf8s"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxZ2hua3R4cmhzdmRrZ2Nqc21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0OTg4MjEsImV4cCI6MjA4OTA3NDgyMX0.EEgckXvrnHv-Y4-b79uWmpfbPUZZZ-WOKNyeuc-Vf8s",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_snrgBFAKudjoTLJJBeQhlDuCekT"
       }
     }
   },

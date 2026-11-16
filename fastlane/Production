@@ -78,11 +78,17 @@ platform :android do
   desc "Build with EAS and submit a new AAB to production; optional build_id resumes"
   lane :production do |options|
     production_environment
-    prepare_release_screenshots
+    skip_assets = options[:skip_assets].to_s == "true"
+    prepare_release_screenshots unless skip_assets
     key = release_file("GOOGLE_PLAY_SERVICE_ACCOUNT")
     credentials = JSON.parse(File.read(key))
     UI.user_error!("Use a Google Play service-account JSON key.") unless credentials["type"] == "service_account" && credentials["private_key"] && credentials["client_email"]
     build = production_build("android", options[:build_id])
+    unless options[:release_notes].to_s.strip.empty?
+      notes_path = File.join(PROJECT_ROOT, "fastlane/android-metadata/en-US/changelogs", build.fetch("appBuildVersion") + ".txt")
+      FileUtils.mkdir_p(File.dirname(notes_path))
+      File.write(notes_path, options[:release_notes].to_s.strip + "\n")
+    end
     # Preserve the transaction ID if Google accepts uploads but rejects commit.
     # A permission fix can then be followed by commit_pending without re-uploading.
     require "supply/client"
@@ -112,7 +118,7 @@ platform :android do
         changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false,
         skip_upload_metadata: true, skip_upload_images: true,
         metadata_path: File.join(PROJECT_ROOT, "fastlane/android-metadata"),
-        skip_upload_screenshots: false, skip_upload_changelogs: false,
+        skip_upload_screenshots: skip_assets, skip_upload_changelogs: false,
         version_code: build.fetch("appBuildVersion").to_i
       )
     end
