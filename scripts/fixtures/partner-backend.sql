@@ -32,7 +32,7 @@ BEGIN
   PERFORM partner_record_event(event_base);
   PERFORM partner_record_event(event_base);
  END LOOP;
- IF (SELECT count(*) FROM partner_transactions)<>3 THEN RAISE EXCEPTION 'Webhook idempotency failed'; END IF;
+ IF (SELECT count(*) FROM partner_transactions WHERE transaction_id LIKE 'APP_STORE:fixture-%')<>3 THEN RAISE EXCEPTION 'Webhook idempotency failed'; END IF;
  summary:=partner_summary(pid);
  IF (summary->>'eligible_usd')::numeric<>0 OR (summary->>'pending_usd')::numeric<>5.79 THEN RAISE EXCEPTION 'Unverified proceeds became payable or estimates incorrect: %',summary; END IF;
  FOR i IN 1..3 LOOP

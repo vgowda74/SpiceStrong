@@ -185,7 +185,15 @@ export async function purchasePremium(plan: 'yearly' | 'monthly' = 'yearly'): Pr
     } else if (!await Purchases.isAnonymous()) {
       await Purchases.logOut();
     }
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
+    let selectedOffer: string | null = null;
+    if (Platform.OS === 'android' && plan === 'monthly' && userId) {
+      const promotion = await supabase.functions.invoke('partner-portal', { body: { action: 'checkout_offer' } });
+      if (promotion.error) return { success: false, error: 'Could not verify your saved promotion. Please try again before purchasing.' };
+      selectedOffer = promotion.data?.offer_id ?? null;
+    }
+    const option = selectedOffer ? pkg.product.subscriptionOptions?.find(item => item.id === `monthly:${selectedOffer}` && item.productId === 'premium_monthly' && item.storeProductId === 'premium_monthly:monthly' && !item.isBasePlan) : null;
+    if (selectedOffer && !option) return { success: false, error: 'Your promotion is not available in this store session. Please reopen the app and try again. No purchase was made.' };
+    const { customerInfo } = option ? await Purchases.purchaseSubscriptionOption(option) : await Purchases.purchasePackage(pkg);
     const isPremium = customerInfo.entitlements.active[ENTITLEMENT_ID] !== undefined;
 
     if (isPremium) {

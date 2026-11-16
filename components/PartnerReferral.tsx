@@ -10,21 +10,21 @@ export default function PartnerReferral({ disabled, onBusyChange }: { disabled: 
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [redemption, setRedemption] = useState<{ code: string; url: string } | null>(null);
+  const [redemption, setRedemption] = useState<{ code: string; url: string; kind: 'half_price' | 'free_month' } | null>(null);
   const apply = async () => {
     if (busy || disabled) return;
     setBusy(true); onBusyChange(true); setMessage('');
     try {
       const result = await claimPartnerReferral(code);
       setMessage(result.message);
-      setRedemption(result.redemption_code && result.redemption_url ? { code: result.redemption_code, url: result.redemption_url } : null);
+      setRedemption(result.redemption_code && result.redemption_url ? { code: result.redemption_code, url: result.redemption_url, kind: result.discount_kind ?? 'free_month' } : null);
     }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save this code.'); }
     finally { setBusy(false); onBusyChange(false); }
   };
   return <View style={styles.card}>
-    <Text style={styles.title}>Have a partner referral or free-month code?</Text>
-    <Text style={styles.body}>For new monthly subscribers. Apply before checkout. Referral codes track purchases. A free-month code reserves a place and provides your personal store redemption code.</Text>
+    <Text style={styles.title}>Have a partner coupon or referral code?</Text>
+    <Text style={styles.body}>For new monthly subscribers. Apply before checkout. Coupon codes provide the stated store offer; a tracking-only referral code provides no discount.</Text>
     <TextInput accessibilityLabel="Partner referral code" placeholder="SS-…" placeholderTextColor={Colors.textSecondary}
       autoCapitalize="characters" autoCorrect={false} value={code} onChangeText={setCode} maxLength={24}
       editable={!disabled && !busy} style={styles.input} />
@@ -39,7 +39,7 @@ export default function PartnerReferral({ disabled, onBusyChange }: { disabled: 
         try { await identifySignedInPurchaser(); await Linking.openURL(redemption.url); }
         catch (error) { setMessage(error instanceof Error ? error.message : 'Could not open store redemption.'); }
         finally { setBusy(false); onBusyChange(false); }
-      }}><Text style={styles.link}>Redeem your reserved free month</Text></TouchableOpacity>
+      }}><Text style={styles.link}>{redemption.kind === 'half_price' ? 'Redeem 50% off the first month' : 'Redeem your reserved free month'}</Text></TouchableOpacity>
       <Text style={styles.body}>Redeem this code before making a regular-price purchase. The store confirms your eligibility and renewal price.</Text>
     </>}
     {Platform.OS === 'ios' && <TouchableOpacity accessibilityRole="button" disabled={disabled || busy} onPress={async () => {

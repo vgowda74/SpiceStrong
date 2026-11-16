@@ -2,12 +2,12 @@ import { supabase } from './supabase';
 import { Platform } from 'react-native';
 import { identifySignedInPurchaser } from './purchaseService';
 
-export interface PartnerClaim { message: string; redemption_code?: string; redemption_url?: string }
+export interface PartnerClaim { message: string; redemption_code?: string; redemption_url?: string; offer_id?: string; discount_kind?: 'half_price' | 'free_month' }
 
 /** Save attribution on the authenticated account before opening store checkout. */
 export async function claimPartnerReferral(code: string): Promise<PartnerClaim> {
   const normalized = code.trim().toUpperCase();
-  if (!/^SS-(?:FREE-)?[A-Z0-9]{16}$/.test(normalized)) throw new Error('Enter a valid SpiceStrong referral or free-month code.');
+  if (!/^(?:SS-(?:FREE-)?[A-Z0-9]{16}|SS50[A-Z0-9]{8})$/.test(normalized)) throw new Error('Enter a valid SpiceStrong partner code.');
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session) throw new Error('Sign in to SpiceStrong before applying a referral code.');
   // Bind identity before issuing a code that can be redeemed outside app checkout.

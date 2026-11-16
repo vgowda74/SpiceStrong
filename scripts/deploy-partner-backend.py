@@ -67,6 +67,7 @@ MIGRATIONS = [
     ('202611150002', 'partner_admin_login'),
     ('202611150003', 'shared_free_month'),
     ('202611160001', 'partner_admin_lookup'),
+    ('202611160002', 'automatic_partner_offers'),
 ]
 
 def main():
@@ -134,7 +135,7 @@ def main():
         print('Added partner redirects while retaining existing mobile callback.', flush=True)
     elif mode == 'verify':
         print(json.dumps(query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name LIKE 'partner_%' ORDER BY table_name")))
-        print(json.dumps(query("SELECT version,name FROM supabase_migrations.schema_migrations WHERE version IN ('202611150001','202611150002','202611150003','202611160001') ORDER BY version")))
+        print(json.dumps(query("SELECT version,name FROM supabase_migrations.schema_migrations WHERE version IN ('202611150001','202611150002','202611150003','202611160001','202611160002') ORDER BY version")))
         print(json.dumps([{'slug': f['slug'], 'status': f['status'], 'verify_jwt': f.get('verify_jwt')} for f in api('/projects/' + REF + '/functions') if f['slug'].startswith('partner-')]))
         print('Secret names:', json.dumps([s['name'] for s in api('/projects/' + REF + '/secrets') if s['name'].startswith('PARTNER_') or s['name'] == 'RESEND_API_KEY']))
     else:
