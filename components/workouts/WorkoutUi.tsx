@@ -6,6 +6,13 @@ import { readNumber } from '@/src/workouts/domain';
 import type { SetValues } from '@/src/workouts/types';
 
 export const workoutStyles = StyleSheet.create({
+  voiceNoteButton: { alignSelf: 'stretch', width: '100%', minHeight: 92, flexDirection: 'row', alignItems: 'center',
+    gap: 14, paddingHorizontal: 18, paddingVertical: 18, borderRadius: 16, backgroundColor: Colors.primary,
+    borderWidth: 1, borderColor: Colors.primaryLight },
+  voiceNoteIcon: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  voiceNoteCopy: { flex: 1, gap: 4 },
+  voiceNoteTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  voiceNoteHint: { color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
   screen: { flex: 1, backgroundColor: Colors.background }, content: { padding: Spacing.lg, paddingBottom: Spacing.xl * 2, gap: Spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', padding: Spacing.md, gap: Spacing.sm },
   title: { color: Colors.text, fontSize: 23, flex: 1, fontWeight: '700', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },

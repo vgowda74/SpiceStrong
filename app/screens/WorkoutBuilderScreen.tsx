@@ -218,13 +218,15 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       {source === 'external' ? <><TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false} value={url} maxLength={2000} placeholder="https://youtube.com/… or another video link" placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={setUrl} /><Text style={s.muted}>Your reference opens with its original provider. A thumbnail appears when the provider supports it.</Text><WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact /></> :
         <View style={s.card}>{WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).length ? WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).map(demo => <WorkoutButton key={demo.id} title={`${draft.video?.url === demo.url ? '✓ ' : ''}${demo.title}`} onPress={() => setDraft({ ...draft, video: { source: 'spicestrong', url: demo.url } })} />) : <Text style={s.muted}>No SpiceStrong demo is available for this exercise yet. You can add your own reference link.</Text>}</View>}
       </>
-      {draft.stage === 'strength' && <View style={{ alignItems: 'flex-start' }}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
-          onPress={() => setVoice(true)} style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 6 }]}>
-          <Ionicons accessible={false} name="mic-outline" size={18} color={color(Colors.primaryLight)} />
-          <Text style={[s.label, { fontSize: 13 }]}>Voice Notes</Text>
-        </TouchableOpacity>
-      </View>}
+      {draft.stage === 'strength' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
+        activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
+        <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>
+        <View style={s.voiceNoteCopy}>
+          <Text style={s.voiceNoteTitle}>Voice Notes</Text>
+          <Text style={s.voiceNoteHint}>Describe your sets, reps and weight</Text>
+        </View>
+        <Ionicons accessible={false} name="chevron-forward" size={22} color="#FFFFFF" />
+      </TouchableOpacity>}
       {draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} onChange={sets => setDraft({ ...draft, sets })} /> : <>
       <Text style={s.heading}>Planned sets</Text>
       {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
