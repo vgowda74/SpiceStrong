@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
 import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS } from './setup';
+import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cooldown', label: 'Cooldown' },
@@ -9,6 +10,7 @@ export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
   { id: 'full', label: 'Full body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'] },
   { id: 'upper', label: 'Upper body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms'] },
   { id: 'lower', label: 'Lower body', muscles: ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Hip muscles'] },
+  { id: 'back', label: 'Back', muscles: ['Back', 'Lower back'] },
   { id: 'core', label: 'Core', muscles: ['Core', 'Abdominals', 'Obliques', 'Lower back'] },
 ];
 export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Other'];
@@ -51,6 +53,11 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   if (!plan.exercises.length) throw new Error('Add at least one exercise.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
+  if (plan.targetMuscles !== undefined) {
+    const allowed = WORKOUT_FOCUS_PRESETS.find(preset => preset.area === plan.area)!.muscleIds;
+    if (!Array.isArray(plan.targetMuscles) || !plan.targetMuscles.length || plan.targetMuscles.length > allowed.length
+      || plan.targetMuscles.some(id => !allowed.includes(id))) throw new Error('Choose at least one valid muscle group for your body focus.');
+  }
   const exerciseIds = new Set<string>();
   for (const exercise of plan.exercises) {
     if (exerciseIds.has(exercise.id)) throw new Error('Each exercise must have a unique identifier.');
@@ -65,6 +72,7 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     if (exercise.video) validReference(exercise.video.url);
   }
   return { ...plan, name: plan.name.trim(), weekdays: [...new Set(plan.weekdays)].sort(),
+    ...(plan.targetMuscles ? { targetMuscles: [...new Set(plan.targetMuscles)] } : {}),
     exercises: STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {

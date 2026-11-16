@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
@@ -11,15 +11,20 @@ import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/wo
 import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, WORKOUT_DEMOS } from '@/src/workouts/exercises';
 import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, parseWorkoutSetup, type WorkoutLocation } from '@/src/workouts/setup';
+import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
 
 export default function WorkoutBuilderScreen() {
-  const { id, location, minutes, fromSetup } = useLocalSearchParams<{ id?: string; location?: string; minutes?: string; fromSetup?: string }>();
+  const { id, location, minutes, fromSetup, area: setupArea, muscles: setupMuscles } = useLocalSearchParams<{
+    id?: string; location?: string; minutes?: string; fromSetup?: string; area?: string; muscles?: string;
+  }>();
   const router = useRouter(); const navigation = useNavigation();
   const { session } = useAuth(); const owner = session?.user.id;
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const [plan, setPlan] = useState<WorkoutPlan>(() => ({ ...emptyPlan(), ...(!id ? parseWorkoutSetup(location, minutes) : {}) }));
+  const [plan, setPlan] = useState<WorkoutPlan>(() => ({ ...emptyPlan(),
+    ...(!id ? { ...parseWorkoutSetup(location, minutes), ...parseWorkoutFocus(setupArea, setupMuscles) } : {}),
+  }));
   const [loading, setLoading] = useState(!!id);
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(false); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
@@ -40,6 +45,12 @@ export default function WorkoutBuilderScreen() {
     ]);
   });
   const change = (next: WorkoutPlan) => { setPlan(next); setDirty(true); setError(''); };
+  const focusPreset = WORKOUT_FOCUS_PRESETS.find(preset => preset.area === plan.area) ?? WORKOUT_FOCUS_PRESETS[0];
+  const selectedMuscles = plan.targetMuscles ?? [];
+  const focusOptions = MUSCLE_FOCUS_OPTIONS.filter(option => focusPreset.muscleIds.includes(option.id));
+  const exerciseMuscles = selectedMuscles.length
+    ? [...new Set(MUSCLE_FOCUS_OPTIONS.filter(option => selectedMuscles.includes(option.id)).flatMap(option => [...option.muscles]))]
+    : AREAS.find(area => area.id === plan.area)!.muscles;
   const save = async () => {
     if (!owner || saving.current) return;
     saving.current = true; setBusy(true); setError('');
@@ -58,7 +69,17 @@ export default function WorkoutBuilderScreen() {
       <Text style={s.label}>Workout location</Text><Choice<string> disabled={busy} value={plan.location ?? ''} options={WORKOUT_LOCATIONS} onChange={value => change({ ...plan, location: value as WorkoutLocation })} />
       <Text style={s.label}>Target duration</Text><Choice<number> disabled={busy} value={plan.targetMinutes ?? 0} options={WORKOUT_DURATIONS.map(value => ({ value, label: `${value} min` }))} onChange={targetMinutes => change({ ...plan, targetMinutes })} />
       <Text style={s.muted}>This is a planning target. Your exercises, sets and rests determine the session length.</Text>
-      <Text style={s.label}>Body focus</Text><Choice disabled={busy} value={plan.area} options={AREAS.map(area => ({ value: area.id, label: area.label }))} onChange={area => change({ ...plan, area })} />
+      <Text style={s.label}>Body focus</Text><Choice disabled={busy} value={plan.area} options={AREAS.map(area => ({ value: area.id, label: area.label }))} onChange={area => change({ ...plan, ...parseWorkoutFocus(area, undefined) })} />
+      <Text style={s.label}>Muscle focus</Text><Text style={s.muted}>Choose at least one group to filter exercise templates. Existing exercises stay in your workout.</Text>
+      <View style={s.row}>{focusOptions.map(option => {
+        const checked = selectedMuscles.includes(option.id);
+        const disabled = busy || (checked && selectedMuscles.length === 1);
+        return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label}
+          accessibilityState={{ checked, disabled }} disabled={disabled} style={[s.chip, checked && s.selected, busy && s.disabled]}
+          onPress={() => change({ ...plan, targetMuscles: checked ? selectedMuscles.filter(id => id !== option.id) : [...selectedMuscles, option.id] })}>
+          <Text style={s.label}>{checked ? '✓ ' : ''}{option.label}</Text>
+        </TouchableOpacity>;
+      })}</View>
       <Text style={s.label}>Repeat on these days</Text><Text style={s.muted}>Choose days for your weekly schedule, or leave them empty for an on-demand workout.</Text>
       <View style={s.row}>{WEEKDAYS.map((day, index) => <WorkoutButton key={day} title={`${plan.weekdays.includes(index) ? '✓ ' : ''}${day}`} disabled={busy}
         onPress={() => change({ ...plan, weekdays: plan.weekdays.includes(index) ? plan.weekdays.filter(value => value !== index) : [...plan.weekdays, index] })} />)}</View>
@@ -84,7 +105,7 @@ export default function WorkoutBuilderScreen() {
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save workout'} primary disabled={busy} onPress={() => void save()} />
     </ScrollView>}
-    {editing && <ExerciseEditor key={editing.id} exercise={editing} muscles={AREAS.find(area => area.id === plan.area)!.muscles}
+    {editing && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles}
       onCancel={() => setEditing(null)} onSave={exercise => {
         change({ ...plan, exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value) }); setEditing(null);
       }} />}
@@ -109,7 +130,9 @@ function ExerciseEditor({ exercise, muscles, onSave, onCancel }: { exercise: Wor
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <WorkoutButton title={templates ? 'Hide exercise templates' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />
-      {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>{EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle) || draft.stage !== 'strength').map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
+      {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
+        {!EXERCISE_TEMPLATES.some(item => muscles.includes(item.muscle)) && <Text style={s.muted}>No template matches this focus yet. Enter your exercise below.</Text>}
+        {EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle)).map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
         setDraft(old => ({ ...old, libraryId: item.id, name: item.name, muscle: item.muscle, equipment: item.equipment,
           sets: old.sets.map(set => ({ ...set, weight: null, basis: item.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' })) })); setTemplates(false);
       }} />)}</View>}

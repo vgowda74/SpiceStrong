@@ -1,7 +1,8 @@
 import type { WorkoutLocation } from './setup';
+import type { MuscleFocusId } from './muscleFocus';
 
 export type WorkoutStage = 'warmup' | 'strength' | 'cooldown';
-export type WorkoutArea = 'full' | 'upper' | 'lower' | 'core';
+export type WorkoutArea = 'full' | 'upper' | 'lower' | 'back' | 'core';
 export type WeightUnit = 'lb' | 'kg';
 export type WeightBasis = 'per_hand' | 'total' | 'bodyweight' | 'unspecified';
 export type SetValues = { reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit; basis: WeightBasis };
@@ -15,6 +16,7 @@ export interface WorkoutExercise {
 export interface WorkoutPlan {
   id: string; version: 1; name: string; area: WorkoutArea;
   location?: WorkoutLocation; targetMinutes?: number;
+  targetMuscles?: MuscleFocusId[];
   weekdays: number[]; exercises: WorkoutExercise[]; updatedAt: string;
 }
 export interface LoggedSet extends SetValues {

@@ -9,6 +9,7 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
+import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 export default function WorkoutPlannerScreen() {
@@ -42,6 +43,7 @@ export default function WorkoutPlannerScreen() {
   });
   const card = (plan: WorkoutPlan) => <View key={plan.id} style={s.card}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
+    {!!plan.targetMuscles?.length && <Text style={s.muted}>{MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)).map(option => option.label).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
     <Text style={s.muted}>{plan.weekdays.length ? plan.weekdays.map(index => WEEKDAYS[index]).join(' · ') : 'On demand'}</Text>
     <View style={s.actions}><WorkoutButton title={active ? 'Resume current session' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />

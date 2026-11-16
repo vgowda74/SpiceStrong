@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { BackHandler, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutLocation } from '@/src/workouts/setup';
+import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
+import { WorkoutMuscleFocusStep } from '@/components/workouts/WorkoutMuscleFocusStep';
+import type { WorkoutArea } from '@/src/workouts/types';
 
 export default function CreateWorkoutScreen() {
   const router = useRouter();
@@ -18,6 +21,13 @@ export default function CreateWorkoutScreen() {
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', selected: '#A94724' };
   const [location, setLocation] = useState<WorkoutLocation>('home');
   const [minutes, setMinutes] = useState(25);
+  const [step, setStep] = useState<'setup' | 'muscles'>('setup');
+  const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
+  useFocusEffect(useCallback(() => {
+    if (step !== 'muscles') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { setStep('setup'); return true; });
+    return () => subscription.remove();
+  }, [step]));
   const contentWidth = Math.min(width, 720) - 40;
   const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
   const timeWidth = (contentWidth - 12 * (columns - 1)) / columns;
@@ -28,8 +38,15 @@ export default function CreateWorkoutScreen() {
   // returning to a stale setup form after the new routine opens in My Workouts.
   const startCreating = () => router.replace({
     pathname: '/screens/WorkoutBuilderScreen',
-    params: { location, minutes: String(minutes), fromSetup: '1' },
+    params: { location, minutes: String(minutes), area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1' },
   });
+
+  const changeArea = (area: WorkoutArea) => setFocus(parseWorkoutFocus(area, undefined));
+  const toggleMuscle = (muscle: MuscleFocusId) => setFocus(current => ({ ...current,
+    targetMuscles: current.targetMuscles.includes(muscle) ? current.targetMuscles.filter(id => id !== muscle) : [...current.targetMuscles, muscle],
+  }));
+  if (step === 'muscles') return <WorkoutMuscleFocusStep area={focus.area} selectedMuscles={focus.targetMuscles}
+    onAreaChange={changeArea} onToggleMuscle={toggleMuscle} onBack={() => setStep('setup')} onContinue={startCreating} />;
 
   return <View style={[s.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
     <View style={s.header}>
@@ -78,10 +95,10 @@ export default function CreateWorkoutScreen() {
       </View>
     </ScrollView>
     <View style={[s.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 14 }]}>
-      <Text style={[s.next, { color: colors.muted }]}>Next: choose exercises, sets, and repeat days.</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create strength workout" onPress={startCreating} activeOpacity={0.85}
+      <Text style={[s.next, { color: colors.muted }]}>Next: choose your muscle focus.</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue to muscle focus" onPress={() => setStep('muscles')} activeOpacity={0.85}
         style={[s.create, { backgroundColor: colors.selected }]}>
-        <Text style={s.createText}>Create Workout</Text>
+        <Text style={s.createText}>Continue</Text>
         <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
       </TouchableOpacity>
     </View>
