@@ -11,6 +11,6 @@ const args = ['exec', 'fastlane', 'android', 'production', 'skip_assets:true',
   'release_notes:Apply eligible partner offers before monthly checkout, including one month free or 50% off the first month. Improved account-based referral tracking.'];
 const existing = process.argv.find(arg => arg.startsWith('--build-id='));
 if (existing) args.push('build_id:' + existing.slice('--build-id='.length));
-const child = spawn('bundle.bat', args, { cwd: root, env, stdio: 'inherit', shell: true, windowsHide: true });
+const child = spawn('C:/Ruby33-x64/bin/ruby.exe', ['C:/Ruby33-x64/bin/bundle', ...args], { cwd: root, env, stdio: 'inherit', windowsHide: true });
 child.on('error', error => { console.error('Could not start Fastlane:', error.message); process.exitCode = 1; });
 child.on('exit', code => { process.exitCode = code ?? 1; });
