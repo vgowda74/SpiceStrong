@@ -1487,7 +1487,7 @@ ${cookTimeInstruction}
             const slotEntries = grouped[slot];
             const slotMeta = SLOT_META[slot];
             return (
-              <View key={slot} style={[styles.slotSection, { backgroundColor: theme === 'performance' ? '#FFFFFF' : '#1D1814', borderColor: theme === 'performance' ? '#E1E6EE' : '#44352B' }]}>
+              <View key={slot} style={styles.slotSection}>
                 <View style={styles.slotHeader}>
                   <View style={styles.slotTitleWrap}>
                     <View style={[styles.slotIconBadge, { backgroundColor: themeColor('rgba(232,168,124,0.10)'), borderColor: themeColor('rgba(232,168,124,0.30)') }]}>
@@ -2528,7 +2528,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(248,241,232,0.08)',
@@ -2567,7 +2567,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(248,241,232,0.08)',
@@ -2734,7 +2734,7 @@ const styles = StyleSheet.create({
   },
   calTodayBtnText: { fontSize: 14, fontWeight: '700', color: ORANGE },
 
-  scroll: { paddingHorizontal: 18, paddingTop: 16 },
+  scroll: { paddingHorizontal: 12, paddingTop: 16 },
 
   dailyHero: {
     borderRadius: 26,
@@ -2905,7 +2905,7 @@ const styles = StyleSheet.create({
   },
 
   // Slot sections
-  slotSection: { marginBottom: 16, borderWidth: 1, borderRadius: 18, padding: 12 },
+  slotSection: { marginBottom: 16 },
   slotHeader: {
     flexDirection: 'row',
     alignItems: 'center',
