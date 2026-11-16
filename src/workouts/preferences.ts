@@ -170,7 +170,8 @@ export function getWorkoutPreferenceConflicts(plan: Pick<WorkoutPlan, 'exercises
       messages.push(`${exercise.name}: includes a movement feature you chose to avoid.`);
     }
     const required = [...new Set([exercise.equipment, ...(profile?.requiredEquipment ?? [])])];
-    const missing = required.filter(item => !plan.availableEquipment?.includes(item));
+    // Bodyweight requires no physical equipment, including for warm-ups.
+    const missing = required.filter(item => item !== 'Bodyweight' && !plan.availableEquipment?.includes(item));
     if (plan.availableEquipment && missing.length) messages.push(`${exercise.name}: also needs ${missing.join(', ')}, which is not selected.`);
   }
   return messages;

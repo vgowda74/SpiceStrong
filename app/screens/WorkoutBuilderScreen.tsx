@@ -62,7 +62,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
   const [swapping, setSwapping] = useState<WorkoutExercise | null>(null);
-  const [showExerciseNotes, setShowExerciseNotes] = useState(false);
   const saving = useRef(false);
   const allowLeave = useRef(false);
   const mounted = useRef(true);
@@ -138,8 +137,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {(stage.id !== 'warmup' || !plan.exercises.some(exercise => exercise.stage === 'warmup')) &&
           <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />}
       </View>)}
-      {!!preferenceConflicts.length && <View style={s.card}><WorkoutButton title={`${showExerciseNotes ? 'Hide' : 'Review'} exercise notes (${preferenceConflicts.length})`} disabled={busy} onPress={() => setShowExerciseNotes(value => !value)} />
-        {showExerciseNotes && preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
+      {!!preferenceConflicts.length && <View style={s.card}>
+        {preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
