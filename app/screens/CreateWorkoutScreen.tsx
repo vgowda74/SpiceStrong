@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { getSavedWorkoutEquipment, saveWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
@@ -12,6 +14,12 @@ import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFoc
 import type { WorkoutArea } from '@/src/workouts/types';
 
 export default function CreateWorkoutScreen() {
+  const { session } = useAuth();
+  const owner = session?.user.id;
+  return <CreateWorkoutContent key={owner ?? 'signed-out'} owner={owner} />;
+}
+
+function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const router = useRouter();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? day : undefined;
@@ -25,10 +33,37 @@ export default function CreateWorkoutScreen() {
   const [minutes, setMinutes] = useState(25);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
+  const [equipmentLoading, setEquipmentLoading] = useState(!!owner);
+  const [equipmentError, setEquipmentError] = useState('');
+  const equipmentEdited = useRef(false); const mounted = useRef(false);
+  const equipmentWrites = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    mounted.current = true;
+    let active = true;
+    if (owner) {
+      void getSavedWorkoutEquipment(owner).then(saved => {
+        if (active && !equipmentEdited.current && saved) setEquipment(saved);
+      }).catch(() => {
+        if (active && !equipmentEdited.current) setEquipmentError('Could not load saved equipment. Select your equipment below.');
+      }).finally(() => { if (active) setEquipmentLoading(false); });
+    }
+    return () => { active = false; mounted.current = false; };
+  }, [owner]);
+  const changeEquipment = (values: string[]) => {
+    equipmentEdited.current = true; setEquipment(values); setEquipmentError('');
+    if (!owner) return;
+    // Serialize Done selections so an older write cannot overwrite a newer one.
+    const write = equipmentWrites.current.then(() => saveWorkoutEquipment(owner, [...values]));
+    equipmentWrites.current = write.catch(() => {});
+    void write.catch(() => {
+      if (mounted.current) setEquipmentError('Could not remember this equipment selection. Select your equipment again to retry.');
+    });
+  };
+
   const [cardioPreferences, setCardioPreferences] = useState<CardioPreferenceId[]>([]);
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
-  const canCreate = focus.targetMuscles.length > 0 && equipment.length > 0;
+  const canCreate = !equipmentLoading && focus.targetMuscles.length > 0 && equipment.length > 0;
   const contentWidth = Math.min(width, 720) - 32;
   const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
   const timeWidth = (contentWidth - 10 * (columns - 1)) / columns;
@@ -97,8 +132,10 @@ export default function CreateWorkoutScreen() {
         </View>
         <Text style={[s.helper, { color: colors.muted }]}>Your target time helps you plan. Session length depends on your exercises and rest.</Text>
       </View>
+      {equipmentLoading && <Text accessibilityLiveRegion="polite" style={[s.helper, { color: colors.muted }]}>Loading your saved equipment...</Text>}
+      {!!equipmentError && <Text accessibilityRole="alert" style={[s.helper, { color: colors.text }]}>{equipmentError}</Text>}
       <WorkoutMuscleFocusFields area={focus.area} selectedMuscles={focus.targetMuscles}
-        intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={setEquipment}
+        intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={changeEquipment}
         cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
         healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
         onAreaChange={changeArea} onToggleMuscle={toggleMuscle} />
