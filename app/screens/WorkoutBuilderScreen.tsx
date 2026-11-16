@@ -121,12 +121,12 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {STAGES.map(stage => <View key={stage.id} style={s.card}><Text style={s.heading}>{stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'warmup' ? 'Choose your warm-up exercises.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, { backgroundColor: color(Colors.background) }]}>
-          {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} disabled={busy || !!plan.hasUnknownHealthRestrictions}
+          {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
             ? exercise.warmupExerciseIds?.length ? WARMUP_EXERCISES.filter(option => exercise.warmupExerciseIds?.includes(option.id)).map(option => option.name).join(' · ') : exercise.name
             : `${index + 1}. ${exercise.name}`}</Text>}
-          {stage.id !== 'warmup' && <>
-            <Text style={s.muted}>{stage.id === 'strength' ? exercise.equipment : exercise.muscle} · {exercise.sets.length} sets</Text>
+          {stage.id !== 'warmup' && stage.id !== 'strength' && <>
+            <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets</Text>
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
           </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}

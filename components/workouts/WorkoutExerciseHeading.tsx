@@ -3,12 +3,13 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { formatSet } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 
-export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, editDisabled = false, disabled = false }: {
-  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; editDisabled?: boolean; disabled?: boolean;
+export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, showSetDetails = false, editDisabled = false, disabled = false }: {
+  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
@@ -19,6 +20,10 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, editD
       <Text accessibilityRole="header" style={s.title}>{number === undefined ? '' : `${number}. `}{exercise.name || 'New exercise'}</Text>
       <Text style={s.muscle}>Muscle group: {exercise.muscle || 'Not selected'}</Text>
       {!!instruction && <Text style={s.instruction}>{instruction}</Text>}
+      {showSetDetails && <View style={s.setDetails}>
+        <Text style={s.details}>{exercise.equipment} · {exercise.sets.length} sets</Text>
+        <Text style={s.details}>{exercise.sets.map(formatSet).join('\n')}</Text>
+      </View>}
     </View>
     <View style={s.controls}>
       <WorkoutMuscleImage muscle={exercise.muscle} size={56} decorative />
@@ -43,8 +48,10 @@ const styles = StyleSheet.create({
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
   title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
   muscle: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  setDetails: { marginTop: 4, gap: 4 },
+  details: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   instruction: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  controls: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, flexShrink: 0 },
+  controls: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'flex-start', gap: 8, flexShrink: 0 },
   swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
     borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
   swapLabel: { color: Colors.text, fontSize: 11, fontWeight: '700' },
