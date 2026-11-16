@@ -1,82 +1,67 @@
-import React, { useState } from 'react';
-import { FlatList, Image, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { FeatureTile } from '@/components/FeatureTile';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { WORKOUTS, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
-import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl } from '@/src/data/curatedWorkouts';
-import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 
 export default function ExploreWorkoutsScreen() {
-  const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const { theme } = useAppTheme();
   const light = theme === 'performance';
-  const p = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
-  const [category, setCategory] = useState<WorkoutCategory | null>(null);
-  const [search, setSearch] = useState(''); const [filters, setFilters] = useState<WorkoutFilters>({});
-  const [draft, setDraft] = useState<WorkoutFilters>({}); const [filterOpen, setFilterOpen] = useState(false);
-  const [error, setError] = useState('');
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
-  const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
-  const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open YouTube. Please try again.'); } };
-  const shown = category ? filterCuratedWorkouts(category.id, search, filters) : [];
-  const availableGroups = category ? Object.entries(workoutGroups(category)).reduce<Record<string, readonly string[]>>((groups, [group, options]) => {
-    const available = options.filter(option => filterCuratedWorkouts(category.id, '', { [group]: [option] }).length > 0);
-    if (available.length) groups[group] = available;
-    return groups;
-  }, {}) : {};
-  const activeCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
-  const back = () => { setError(''); if (category) { setCategory(null); setSearch(''); setFilters({}); } else router.back(); };
-  return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? 'Explore Workouts'}</Text><HomeButton /></View>
-    {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
-      <Text style={[s.heading, text]}>How will you move today?</Text>
-      <Text style={{ color: p.muted, marginBottom: 20 }}>Find your next workout on YouTube.</Text>
-      <View style={{ marginBottom: 20 }}><WorkoutButton title="Build & track my strength workouts" primary onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} /></View>
-      <View style={s.grid}>{WORKOUTS.map(item => {
-        const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
-        return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => setCategory(item)} style={[categoryStyles.card, { borderColor: p.border, backgroundColor: p.card }]}>
-          {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} resizeMode="cover" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
-          <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
-        </TouchableOpacity>;
-      })}</View>
-    </ScrollView> : <>
-      {category.id === 'strength' && <View style={{ paddingHorizontal: 20, marginBottom: 12 }}><WorkoutButton title="My strength workout planner" primary onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} /></View>}
-      <View style={s.searchRow}><TextInput accessibilityLabel="Search workout videos" placeholder="Search workouts" placeholderTextColor={p.muted} value={search} onChangeText={setSearch} returnKeyType="search" style={[s.search, panel, text]} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="options-outline" size={24} color={p.accent} /><Text style={{ color: p.accent }}>{activeCount || 'Filter'}</Text></TouchableOpacity></View>
-      <Text style={[s.helper, { color: p.muted }]}>{shown.length} of {CURATED_WORKOUTS.filter(item => item.category === category.id).length} curated videos · Search this collection</Text>
-      {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
-      <FlatList key={category.id} data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} by ${item.creator} on YouTube`} onPress={() => { setError(''); void openUrl(workoutUrl(item.id)); }} style={[s.video, panel]}>
-        <View style={s.photo}>
-          {failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}
-          <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>
+  const colors = light
+    ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', accent: '#1664D9' }
+    : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', accent: '#E8A87C' };
+  const stackCards = width < 350 || fontScale > 1.25;
+  const available = Math.min(width, 720) - 40;
+  const cardWidth = stackCards ? available : (available - 14) / 2;
+
+  return <View style={[s.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View style={s.header}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}>
+        <Ionicons name="arrow-back" size={26} color={colors.text} />
+      </TouchableOpacity>
+      <Text style={[s.title, { color: colors.text }]}>Explore Workouts</Text>
+      <HomeButton />
+    </View>
+    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      <Text style={[s.heading, { color: colors.text }]}>How will you move today?</Text>
+      <View style={[s.cards, { flexDirection: stackCards ? 'column' : 'row' }]}>
+        <FeatureTile title="Create Your Workout" image={require('@/assets/images/home-hub/profile.png')}
+          width={cardWidth} height={136} tone="plum" accent={light ? '#1664D9' : undefined}
+          onPress={() => router.push('/screens/CreateWorkoutScreen' as Href)} />
+        <FeatureTile title="Discover Workouts" image={require('@/assets/images/home-hub/workouts.png')}
+          width={cardWidth} height={136} tone="teal" accent={light ? '#1B7770' : undefined}
+          onPress={() => router.push('/screens/DiscoverWorkoutsScreen' as Href)} />
+      </View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open my saved workouts and weekly schedule"
+        onPress={() => router.push('/screens/WorkoutPlannerScreen' as Href)} activeOpacity={0.8}
+        style={[s.saved, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Ionicons name="calendar-outline" size={25} color={colors.accent} />
+        <View style={s.savedText}>
+          <Text style={[s.savedTitle, { color: colors.text }]}>My Workouts & Schedule</Text>
+          <Text style={[s.savedHint, { color: colors.muted }]}>Your routines, history, and progress</Text>
         </View>
-        <View style={s.details}>
-          <Text numberOfLines={3} style={[s.videoTitle, text]}>{item.title}</Text>
-          <Text numberOfLines={1} style={{ color: p.muted, fontSize: 12 }}>{item.creator}</Text>
-          <View style={badgeStyles.row}>
-            {item.tags.filter(tag => ['Beginner', 'Intermediate', 'Advanced'].includes(tag)).map(level => <View key={level} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Text style={badgeStyles.label}>{level}</Text></View>)}
-            {item.minutes !== null && <View accessibilityLabel={`Approximately ${item.minutes} minutes`} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Ionicons name="time-outline" size={13} color="#FFFFFF" /><Text style={badgeStyles.label}>~{item.minutes} min</Text></View>}
-          </View>
-          <Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text>
-          <Text style={{ color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
-        </View>
-      </TouchableOpacity>}
-        ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
-        ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
-    </>}
-    <Modal visible={filterOpen} animationType="slide" onRequestClose={() => setFilterOpen(false)}><View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}><View style={s.header}><Text style={[s.title, text]}>Workout filters</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close filters" onPress={() => setFilterOpen(false)} style={s.icon}><Ionicons name="close" size={26} color={p.ink} /></TouchableOpacity></View><ScrollView contentContainerStyle={s.content}><Text style={{ color: p.muted, marginBottom: 20 }}>Search this curated collection. Multiple selections in a group match any selected option. Different groups combine. Duration uses approximate session lengths; videos without a stated length are excluded when a duration is selected.</Text>{Object.entries(availableGroups).map(([group, options]) => <View key={group} style={{ marginBottom: 22 }}><Text style={[s.categoryName, text]}>{group}</Text>{options.map(option => { const checked = draft[group]?.includes(option) ?? false; return <TouchableOpacity key={option} accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setDraft(old => ({ ...old, [group]: checked ? (old[group] || []).filter(value => value !== option) : [...(old[group] || []), option] }))} style={[s.option, { borderColor: p.border }]}><Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? p.accent : p.muted} /><Text style={text}>{option}</Text></TouchableOpacity>; })}</View>)}</ScrollView><View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}><TouchableOpacity accessibilityRole="button" onPress={() => setDraft({})} style={[s.action, panel]}><Text style={{ color: p.accent }}>Reset</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => { setFilters(draft); setFilterOpen(false); }} style={[s.action, { backgroundColor: p.accent, flex: 1 }]}><Text style={s.playText}>Apply filters{category ? ` (${filterCuratedWorkouts(category.id, search, draft).length})` : ''}</Text></TouchableOpacity></View></View></Modal>
+        <Ionicons name="chevron-forward" size={22} color={colors.accent} />
+      </TouchableOpacity>
+    </ScrollView>
   </View>;
 }
-const categoryStyles = StyleSheet.create({
-  card: { width: '48%', flexGrow: 1, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
-  label: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+
+const s = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 10 },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, fontSize: 22, fontWeight: '800', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 20, gap: 22 },
+  heading: { fontSize: 26, lineHeight: 34, fontWeight: '800' },
+  cards: { gap: 14 },
+  saved: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderRadius: 19, minHeight: 78, padding: 16 },
+  savedText: { flex: 1, gap: 4 },
+  savedTitle: { fontSize: 16, fontWeight: '800' },
+  savedHint: { fontSize: 13, lineHeight: 18 },
 });
-const badgeStyles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6 },
-  label: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-});
-const s = StyleSheet.create({ screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontSize: 22, fontWeight: '800' }, content: { padding: 20 }, heading: { fontSize: 26, fontWeight: '800', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontSize: 17, fontWeight: '800', marginBottom: 4 }, caption: { fontSize: 12, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 10 }, search: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontSize: 12, lineHeight: 17, marginHorizontal: 20, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontSize: 15, fontWeight: '800', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });

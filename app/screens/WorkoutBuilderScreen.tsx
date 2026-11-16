@@ -6,17 +6,21 @@ import { usePreventRemove, useNavigation } from '@react-navigation/native';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors, Spacing } from '@/src/theme';
+import { HomeButton } from '@/components/HomeButton';
 import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, WORKOUT_DEMOS } from '@/src/workouts/exercises';
+import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, parseWorkoutSetup, type WorkoutLocation } from '@/src/workouts/setup';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
 
 export default function WorkoutBuilderScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>(); const router = useRouter(); const navigation = useNavigation();
+  const { id, location, minutes, fromSetup } = useLocalSearchParams<{ id?: string; location?: string; minutes?: string; fromSetup?: string }>();
+  const router = useRouter(); const navigation = useNavigation();
   const { session } = useAuth(); const owner = session?.user.id;
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const [plan, setPlan] = useState<WorkoutPlan>(emptyPlan); const [loading, setLoading] = useState(!!id);
+  const [plan, setPlan] = useState<WorkoutPlan>(() => ({ ...emptyPlan(), ...(!id ? parseWorkoutSetup(location, minutes) : {}) }));
+  const [loading, setLoading] = useState(!!id);
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(false); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
   const saving = useRef(false);
@@ -39,14 +43,21 @@ export default function WorkoutBuilderScreen() {
   const save = async () => {
     if (!owner || saving.current) return;
     saving.current = true; setBusy(true); setError('');
-    try { await saveWorkoutPlan(owner, plan); allowLeave.current = true; setDirty(false); router.back(); }
+    try {
+      await saveWorkoutPlan(owner, plan); allowLeave.current = true; setDirty(false);
+      if (!id && fromSetup === '1') router.dismissTo('/screens/WorkoutPlannerScreen');
+      else router.back();
+    }
     catch (error) { setError(error instanceof Error ? error.message : 'Could not save your workout.'); }
     finally { setBusy(false); saving.current = false; }
   };
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : 'Create workout'}</Text></View>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : 'Create workout'}</Text><HomeButton /></View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <Text style={s.label}>Workout name</Text><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} placeholder="My upper-body session" placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={name => change({ ...plan, name })} />
+      <Text style={s.label}>Workout location</Text><Choice<string> disabled={busy} value={plan.location ?? ''} options={WORKOUT_LOCATIONS} onChange={value => change({ ...plan, location: value as WorkoutLocation })} />
+      <Text style={s.label}>Target duration</Text><Choice<number> disabled={busy} value={plan.targetMinutes ?? 0} options={WORKOUT_DURATIONS.map(value => ({ value, label: `${value} min` }))} onChange={targetMinutes => change({ ...plan, targetMinutes })} />
+      <Text style={s.muted}>This is a planning target. Your exercises, sets and rests determine the session length.</Text>
       <Text style={s.label}>Body focus</Text><Choice disabled={busy} value={plan.area} options={AREAS.map(area => ({ value: area.id, label: area.label }))} onChange={area => change({ ...plan, area })} />
       <Text style={s.label}>Repeat on these days</Text><Text style={s.muted}>Choose days for your weekly schedule, or leave them empty for an on-demand workout.</Text>
       <View style={s.row}>{WEEKDAYS.map((day, index) => <WorkoutButton key={day} title={`${plan.weekdays.includes(index) ? '✓ ' : ''}${day}`} disabled={busy}

@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
+import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS } from './setup';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cooldown', label: 'Cooldown' },
@@ -45,6 +46,8 @@ export function validateValues(value: SetValues, actual = false): void {
 }
 export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   if (!plan.name.trim() || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
+  if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
+  if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 7, 10, 15, 25, 35 or 45 minutes.');
   if (!plan.exercises.length) throw new Error('Add at least one exercise.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');

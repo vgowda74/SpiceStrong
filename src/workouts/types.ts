@@ -1,3 +1,5 @@
+import type { WorkoutLocation } from './setup';
+
 export type WorkoutStage = 'warmup' | 'strength' | 'cooldown';
 export type WorkoutArea = 'full' | 'upper' | 'lower' | 'core';
 export type WeightUnit = 'lb' | 'kg';
@@ -12,6 +14,7 @@ export interface WorkoutExercise {
 }
 export interface WorkoutPlan {
   id: string; version: 1; name: string; area: WorkoutArea;
+  location?: WorkoutLocation; targetMinutes?: number;
   weekdays: number[]; exercises: WorkoutExercise[]; updatedAt: string;
 }
 export interface LoggedSet extends SetValues {

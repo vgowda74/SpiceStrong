@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
+import { HomeButton } from '@/components/HomeButton';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
@@ -40,6 +41,7 @@ export default function WorkoutPlannerScreen() {
     const started = await startWorkout(owner, plan); setActive(started); openSession(started.id);
   });
   const card = (plan: WorkoutPlan) => <View key={plan.id} style={s.card}><Text style={s.heading}>{plan.name}</Text>
+    {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
     <Text style={s.muted}>{plan.weekdays.length ? plan.weekdays.map(index => WEEKDAYS[index]).join(' · ') : 'On demand'}</Text>
     <View style={s.actions}><WorkoutButton title={active ? 'Resume current session' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />
@@ -53,7 +55,7 @@ export default function WorkoutPlannerScreen() {
       ])} />
     </View></View>;
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Strength planner</Text></View>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Strength planner</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
       <Choice value={tab} onChange={setTab} options={[{ value: 'plans', label: 'My workouts' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }]} />
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
@@ -61,7 +63,7 @@ export default function WorkoutPlannerScreen() {
         {active && <View style={s.card}><Text style={s.heading}>Continue where you left off</Text><Text style={s.text}>{active.plan.name}</Text><Text style={s.muted}>{active.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(active.id)} /></View>}
         {tab === 'plans' && <>
           <Text style={s.muted}>Build your own sessions with warm-ups, muscle groups, video references and individual set targets.</Text>
-          <WorkoutButton title="Create workout" primary disabled={busy} onPress={() => router.push('/screens/WorkoutBuilderScreen' as Href)} />
+          <WorkoutButton title="Create workout" primary disabled={busy} onPress={() => router.push('/screens/CreateWorkoutScreen' as Href)} />
           <Text style={s.heading}>Your weekly schedule</Text><Choice value={day} onChange={setDay} options={WEEKDAYS.map((label, value) => ({ value, label }))} />
           {plans.filter(plan => plan.weekdays.includes(day)).length ? plans.filter(plan => plan.weekdays.includes(day)).map(card) : <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Set repeat days when creating or editing a workout.</Text>}
           <Text style={s.heading}>All workouts</Text>{plans.length ? plans.map(card) : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Add your own exercises and YouTube, Instagram or other video references. Warm-up and cooldown sections are optional.</Text></View>}
