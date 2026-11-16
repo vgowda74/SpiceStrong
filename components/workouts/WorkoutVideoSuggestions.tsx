@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise }: { exercise: WorkoutExercise }) {
-  const s = useThemedStyles(styles); const color = useAppThemeColor();
+  const s = useThemedStyles(styles);
   const [opening, setOpening] = useState(false); const [error, setError] = useState('');
   const mounted = useRef(false); const pending = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -29,12 +29,12 @@ export function WorkoutVideoSuggestions({ exercise }: { exercise: WorkoutExercis
       accessibilityState={{ disabled: opening || !exercise.name.trim(), busy: opening }}
       disabled={opening || !exercise.name.trim()} activeOpacity={0.8} onPress={() => void open()}
       style={[s.button, (opening || !exercise.name.trim()) && s.disabled]}>
-      <Ionicons accessible={false} name="logo-youtube" size={36} color={color(Colors.primaryLight)} />
+      <Ionicons accessible={false} name="logo-youtube" size={36} color="#FFFFFF" />
       <View style={s.copy}>
         <Text style={s.title}>{opening ? 'Opening YouTube...' : 'Suggested YouTube videos'}</Text>
-        <Text style={s.hint}>Find a demonstration for this exercise</Text>
+        <Text style={s.buttonHint}>Find a demonstration for this exercise</Text>
       </View>
-      <Ionicons accessible={false} name="open-outline" size={22} color={color(Colors.text)} />
+      <Ionicons accessible={false} name="open-outline" size={22} color="#FFFFFF" />
     </TouchableOpacity>
     <Text style={s.hint}>Copy your favorite video URL and paste it below.</Text>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
@@ -45,9 +45,10 @@ const styles = StyleSheet.create({
   section: { alignSelf: 'stretch', gap: 8 },
   button: { width: '100%', minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingHorizontal: 18, paddingVertical: 20, borderRadius: 16, borderWidth: 1,
-    borderColor: Colors.primaryLight, backgroundColor: Colors.surfaceLight },
+    borderColor: '#C40000', backgroundColor: '#C40000' },
   copy: { flex: 1, gap: 5 },
-  title: { color: Colors.text, fontSize: 18, fontWeight: '700' },
+  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  buttonHint: { color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
   hint: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
   error: { color: Colors.primaryLight, fontSize: 13, lineHeight: 19 },
   disabled: { opacity: 0.5 },
