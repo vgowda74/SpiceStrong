@@ -10,6 +10,7 @@ import { Colors, Spacing } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
+import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
@@ -18,7 +19,7 @@ import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { AREAS, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
-import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, WORKOUT_DEMOS } from '@/src/workouts/exercises';
+import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from '@/src/workouts/exercises';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
@@ -173,9 +174,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     }
     return initial;
   });
-  const [url, setUrl] = useState(exercise.video?.source === 'external' ? exercise.video.url : '');
-  const [source, setSource] = useState<'external' | 'spicestrong'>(exercise.video?.source ?? 'external');
-  const availableDemos = WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId);
+  const [url, setUrl] = useState(exercise.video?.url ?? '');
   const exerciseTemplates = (draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle)))
     .filter(item => !availableEquipment?.length || (availableEquipment.includes(item.equipment)
       && (getMovementProfile(item.id)?.requiredEquipment ?? []).every(required => availableEquipment.includes(required))));
@@ -190,8 +189,10 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
   };
   const save = () => {
     try {
-      if (source === 'spicestrong' && draft.video?.source !== 'spicestrong') throw new Error('Choose an available demo or use your own video link.');
-      const video = source === 'external' ? (url.trim() ? { source, url: validReference(url) } : null) : draft.video?.source === 'spicestrong' ? draft.video : null;
+      const video = url.trim() ? {
+        source: draft.video?.url === url.trim() ? draft.video.source : 'external' as const,
+        url: validReference(url),
+      } : null;
       const result = { ...draft, video, name: draft.name.trim(), description: draft.description.trim() };
       validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] }); onSave(result);
     } catch (error) { setError(error instanceof Error ? error.message : 'Check the exercise details.'); }
@@ -213,11 +214,12 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
       <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
-      <>
-      <Text style={s.label}>Your video URL (optional)</Text><Choice value={source} options={[{ value: 'external', label: 'My video link' }, { value: 'spicestrong', label: availableDemos.length || draft.video?.source === 'spicestrong' ? 'SpiceStrong demo' : 'SpiceStrong demo · Coming later', disabled: !availableDemos.length && draft.video?.source !== 'spicestrong' }]} onChange={setSource} />
-      {source === 'external' ? <><TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false} value={url} maxLength={2000} placeholder="https://youtube.com/… or another video link" placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={setUrl} /><Text style={s.muted}>Your reference opens with its original provider. A thumbnail appears when the provider supports it.</Text><WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact /></> :
-        <View style={s.card}>{WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).length ? WORKOUT_DEMOS.filter(demo => demo.exerciseId === draft.libraryId).map(demo => <WorkoutButton key={demo.id} title={`${draft.video?.url === demo.url ? '✓ ' : ''}${demo.title}`} onPress={() => setDraft({ ...draft, video: { source: 'spicestrong', url: demo.url } })} />) : <Text style={s.muted}>No SpiceStrong demo is available for this exercise yet. You can add your own reference link.</Text>}</View>}
-      </>
+      <WorkoutVideoSuggestions exercise={draft} />
+      <Text style={s.label}>Paste your video URL (optional)</Text>
+      <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
+        value={url} maxLength={2000} placeholder="Paste your chosen video link here"
+        placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { width: '100%', minHeight: 60 }]} onChangeText={setUrl} />
+      <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact />
       {draft.stage === 'strength' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
         <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>
@@ -247,7 +249,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
     {swapping && <WorkoutSwapPicker embedded exercise={draft} availableEquipment={availableEquipment} healthRestrictions={healthRestrictions}
       onClose={() => setSwapping(false)} onSelect={replacement => {
-        setDraft(replacement); setSource('external'); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
+        setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
       }} />}
   </KeyboardAvoidingView></Modal>;
 }

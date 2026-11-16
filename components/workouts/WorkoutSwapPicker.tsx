@@ -70,7 +70,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
       <Choice value="home" options={[{ value: 'home', label: 'Home' }, { value: 'gym', label: 'Gym - Coming soon', disabled: true }]} onChange={() => {}} />
       <Text style={w.label}>Home workout equipment</Text>
       <Text style={w.muted}>Choose the equipment you want to use. Alternatives stay within the same muscle group.</Text>
-      {!!equipmentChoices.length && <Choice value={effectiveFilter ?? ''} options={equipmentChoices.map(value => ({ value, label: value === ALL_SWAP_EQUIPMENT ? 'All home equipment' : value }))}
+      {!!equipmentChoices.length && <Choice value={effectiveFilter ?? ''} options={equipmentChoices.map(value => ({ value, label: value === ALL_SWAP_EQUIPMENT ? 'All equipment' : value }))}
         onChange={value => { setFilter(value); setError(''); }} />}
       {effectiveFilter !== null && <Text accessibilityLiveRegion="polite" style={w.muted}>{options.length} {options.length === 1 ? 'alternative' : 'alternatives'} for {exercise.muscle}</Text>}
       {options.map(option => <View key={option.id} style={[w.card, s.option]}>
