@@ -174,11 +174,11 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
 }
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: 'rgba(0,0,0,0.65)', padding: 16, justifyContent: 'center' },
+  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: 'rgba(0,0,0,0.65)', padding: 12, justifyContent: 'center' },
   dialog: { maxHeight: '92%', borderRadius: 20, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
   title: { color: Colors.text, fontSize: 20, fontWeight: '700' },
-  content: { padding: 14, gap: 12 },
+  content: { padding: 12, gap: 12 },
   exercise: { color: Colors.text, fontSize: 16, fontWeight: '700' },
   hint: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
   record: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, paddingHorizontal: 10 },

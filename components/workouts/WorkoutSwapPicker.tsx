@@ -102,8 +102,8 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, elevation: 20 },
-  footer: { flexShrink: 0, paddingTop: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, backgroundColor: Colors.background },
-  content: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
+  footer: { flexShrink: 0, paddingTop: 12, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, backgroundColor: Colors.background },
+  content: { paddingHorizontal: 12, paddingTop: 8, gap: 12 },
   current: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 },
   nameBlock: { flex: 1, minWidth: 0, gap: 5 },
   currentName: { color: Colors.text, fontSize: 21, lineHeight: 27, fontWeight: '700' },

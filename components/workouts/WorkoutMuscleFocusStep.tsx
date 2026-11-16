@@ -32,7 +32,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', accent: '#1664D9', accentText: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', accent: '#A94724', accentText: '#E8A87C' };
   const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
-  const tileWidth = (Math.min(width, 720) - 32 - 10 * (columns - 1)) / columns;
+  const tileWidth = (Math.min(width, 720) - 24 - 10 * (columns - 1)) / columns;
   const preset = WORKOUT_FOCUS_PRESETS.find(option => option.area === area) ?? WORKOUT_FOCUS_PRESETS[0];
   const muscles = MUSCLE_FOCUS_OPTIONS.filter(option => preset.muscleIds.some(id => id === option.id));
   const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);

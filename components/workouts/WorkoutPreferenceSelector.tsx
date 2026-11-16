@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   title: { flex: 1, minWidth: 0, fontSize: 21, lineHeight: 28, fontWeight: '800' },
   done: { minWidth: 60, minHeight: 44, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   doneText: { fontSize: 16, lineHeight: 23, fontWeight: '800' },
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 20 },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 20 },
   description: { fontSize: 15, lineHeight: 23, marginBottom: 16 },
   summary: { fontSize: 13, lineHeight: 20, marginBottom: 12 },
   option: { minHeight: 64, paddingHorizontal: 12, paddingVertical: 16, flexDirection: 'row', gap: 16, alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },

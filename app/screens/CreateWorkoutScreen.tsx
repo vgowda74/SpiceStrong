@@ -64,7 +64,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
   const canCreate = !equipmentLoading && focus.targetMuscles.length > 0 && equipment.length > 0;
-  const contentWidth = Math.min(width, 720) - 32;
+  const contentWidth = Math.min(width, 720) - 24;
   const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
   const timeWidth = (contentWidth - 10 * (columns - 1)) / columns;
   const choiceStyle = (selected: boolean) => [
@@ -156,9 +156,9 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
+  header: { paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
   close: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 20 },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 20 },
   title: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 26, fontWeight: '800', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
   subtitle: { fontSize: 14, lineHeight: 20 },
   section: { gap: 10 },
@@ -168,7 +168,7 @@ const s = StyleSheet.create({
   choice: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
   choiceText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   helper: { fontSize: 12, lineHeight: 18 },
-  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 8 },
+  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 8 },
   summary: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
   create: { minHeight: 50, borderRadius: 15, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   createText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
