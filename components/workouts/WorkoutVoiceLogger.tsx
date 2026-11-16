@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { takeMealNote, type VoicePhase } from '@/services/mealVoiceSession';
 import { interpretWorkoutNote } from '@/services/workoutVoiceService';
@@ -17,6 +18,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const [editingRow, setEditingRow] = useState<number | null>(null);
   const [ready, setReady] = useState(false); const [storageError, setStorageError] = useState('');
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
   const alive = useRef(true); const parsing = useRef(false);
@@ -84,26 +86,32 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     if (recording.current) { stopInput.current?.abort(); return; }
     const session = new AbortController(), end = new AbortController(); recording.current = session; stopInput.current = end;
     changeDraft(noteRef.current, null); setError(''); setPhase('starting');
+    let completedTranscript: string | undefined;
     try {
       await assertAccount(owner);
       if (!alive.current || recording.current !== session) return;
       const result = await takeMealNote(noteRef.current, session.signal, end.signal, value => { if (alive.current) setPhase(value); }, value => {
         if (alive.current && recording.current === session) changeDraft(value, null);
       }, 'workout');
-      if (alive.current && recording.current === session) changeDraft(result, null);
+      if (alive.current && recording.current === session) { changeDraft(result, null); completedTranscript = result; }
     } catch (error) { if (alive.current && recording.current === session) setError(error instanceof Error ? error.message : 'Could not record your note.'); }
-    finally { if (recording.current === session) { recording.current = null; stopInput.current = null; if (alive.current) setPhase(null); } }
+    finally {
+      if (recording.current === session) {
+        recording.current = null; stopInput.current = null;
+        if (alive.current) { setPhase(null); if (completedTranscript?.trim()) void parse(completedTranscript); }
+      }
+    }
   };
-  const parse = async () => {
-    if (parsing.current || !ready || confirmed.current) return;
+  const parse = async (transcript?: string) => {
+    if (parsing.current || !ready || confirmed.current || recording.current) return;
     parsing.current = true; setBusy(true); setError('');
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const atRevision = revision.current; const source = noteRef.current;
+    const atRevision = revision.current; const source = transcript ?? noteRef.current;
     try {
       await assertAccount(owner);
       const result = await Promise.race([interpretWorkoutNote(source, exercise), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('This took too long. Your note is still here; please try again.')), 50000); })]);
       await assertAccount(owner);
-      if (alive.current && revision.current === atRevision) changeDraft(source, result);
+      if (alive.current && revision.current === atRevision) { changeDraft(source, result); setEditingRow(null); }
     } catch (error) { if (alive.current) setError(error instanceof Error ? error.message : 'Could not interpret the note.'); }
     finally { clearTimeout(timer); parsing.current = false; if (alive.current) setBusy(false); }
   };
@@ -145,33 +153,56 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   return <Modal animationType="slide" onRequestClose={close}><View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      <Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>Describe the sets you completed. For example: “First set, 12 reps with 20 pounds. Second set, 10 reps with 15 pounds.”</Text>
-      {completionMode && <Text style={s.muted}>Record or type what you did, then review your sets. You can also mark this exercise complete without entering set details.</Text>}
-      {!ready && <Text style={s.muted}>Restoring your saved draft…</Text>}
-      <WorkoutButton title={phase === 'finishing' ? 'Finishing dictation…' : phase ? 'Stop dictation' : 'Dictate completed sets'} disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => void dictate()} />
-      <TextInput accessibilityLabel="Completed workout note" multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000} style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
-      {completionMode && <>
-        <WorkoutButton title={note.trim() ? 'Save note & complete without set details' : 'All good - complete without set details'}
-          disabled={!ready || busy || confirmed.current || !!phase || !!rows?.length} onPress={() => void completeWithoutDetails()} />
-        <Text style={s.muted}>Completing without details does not copy planned reps or weights into your record.</Text>
-      </>}
-      <WorkoutButton title={busy ? 'Working…' : 'Interpret note'} disabled={!ready || busy || confirmed.current || !!phase || !note.trim()} onPress={() => void parse()} />
-      {rows && <><Text style={s.heading}>Review before logging</Text><Text style={s.muted}>Check the set numbers, repetitions, weights and units. Confirming logs these sets as completed and replaces any existing values for the same set numbers.</Text>
-        {rows.map((row, index) => <View key={index} style={s.card}><Text style={s.label}>Set number</Text>
-          <TextInput accessibilityLabel={`Draft row ${index + 1} set number`} editable={!busy && !confirmed.current} keyboardType="number-pad" maxLength={2}
-            value={Number.isFinite(row.setNumber) ? String(row.setNumber) : ''} style={s.input}
-            onChangeText={text => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, setNumber: text.trim() ? Number(text) : NaN } : item))} />
-          <SetEditor label={`Voice set ${row.setNumber}`} disabled={busy || confirmed.current} value={{ ...row, unit: row.unit ?? 'lb' }} unitMissing={row.unit === null && row.weight !== null && row.weight > 0}
-            showSeconds={exercise.stage !== 'strength' || row.seconds !== null}
-            onUnitChange={unit => changeDraft(noteRef.current, rows.map((value, i) => i === index ? { ...value, unit } : value))}
-            onChange={value => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...value, unit: item.unit } : item))} />
-          <WorkoutButton title="Remove from draft" disabled={busy || confirmed.current} onPress={() => changeDraft(noteRef.current, rows.filter((_, i) => i !== index))} />
+      <Text style={s.heading}>{exercise.name}</Text>
+      <Text style={s.text}>Describe the sets you completed.</Text>
+      {!ready && <Text style={s.muted}>Loading...</Text>}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
+        accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
+        disabled={!ready || busy || confirmed.current || phase === 'finishing'}
+        activeOpacity={0.8} onPress={() => void dictate()} style={[s.voiceNoteButton, (!ready || busy || confirmed.current) && s.disabled]}>
+        <View style={s.voiceNoteIcon}><Ionicons accessible={false} name={phase ? 'stop' : 'mic'} size={30} color="#FFFFFF" /></View>
+        <Text style={s.voiceNoteTitle}>{phase === 'starting' ? 'Starting...' : phase === 'finishing' ? 'Finishing...' : phase ? 'Stop recording' : 'Voice Notes'}</Text>
+      </TouchableOpacity>
+      <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."
+        multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000}
+        style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
+      {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review sets'} primary
+        disabled={!ready || busy || confirmed.current || !!phase} onPress={() => void parse()} />}
+      {rows && <>
+        <Text style={s.label}>Review sets</Text>
+        {rows.map((row, index) => <View key={index} style={s.card}>
+          <View style={[s.row, { justifyContent: 'space-between' }]}>
+            <Text style={s.label}>Set {row.setNumber}</Text>
+            <WorkoutButton title={editingRow === index ? 'Done' : 'Edit'} disabled={busy || confirmed.current}
+              onPress={() => setEditingRow(current => current === index ? null : index)} />
+          </View>
+          <Text style={s.text}>{[
+            row.reps !== null ? `${row.reps} reps` : null,
+            row.seconds !== null ? `${row.seconds} seconds` : null,
+            row.weight !== null ? `${row.weight} ${row.unit ?? '(choose lb or kg)'}` : null,
+            row.basis === 'per_hand' ? 'per hand' : row.basis === 'total' ? 'total load' : row.basis === 'bodyweight' ? 'bodyweight' : null,
+          ].filter(Boolean).join(' - ')}</Text>
+          {editingRow === index && <>
+            <TextInput accessibilityLabel={`Draft row ${index + 1} set number`} editable={!busy && !confirmed.current} keyboardType="number-pad" maxLength={2}
+              value={Number.isFinite(row.setNumber) ? String(row.setNumber) : ''} style={s.input}
+              onChangeText={text => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, setNumber: text.trim() ? Number(text) : NaN } : item))} />
+            <SetEditor label={`Voice set ${row.setNumber}`} disabled={busy || confirmed.current} value={{ ...row, unit: row.unit ?? 'lb' }}
+              unitMissing={row.unit === null && row.weight !== null && row.weight > 0}
+              showSeconds={exercise.stage !== 'strength' || row.seconds !== null}
+              onUnitChange={unit => changeDraft(noteRef.current, rows.map((value, i) => i === index ? { ...value, unit } : value))}
+              onChange={value => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...value, unit: item.unit } : item))} />
+            <WorkoutButton title="Remove set" disabled={busy || confirmed.current}
+              onPress={() => { changeDraft(noteRef.current, rows.filter((_, i) => i !== index)); setEditingRow(null); }} />
+          </>}
         </View>)}
-        <WorkoutButton title={confirmed.current ? 'Retry closing saved note' : 'Confirm and log these sets'} primary disabled={busy || !rows.length} onPress={() => void confirm()} />
+        <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
+          disabled={busy || !rows.length || !!phase} onPress={() => void confirm()} />
       </>}
+      {completionMode && !rows?.length && (!note.trim() || !!error) && <WorkoutButton
+        title={note.trim() ? 'Save note only' : 'All good'} disabled={!ready || busy || confirmed.current || !!phase}
+        onPress={() => void completeWithoutDetails()} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {!!storageError && !confirmed.current && <><Text accessibilityRole="alert" style={s.error}>{storageError}</Text><WorkoutButton title="Retry saving draft" disabled={busy || !ready} onPress={() => saveLocal()} /></>}
-      <Text style={s.muted}>Dictation becomes text. Your pending draft is kept on this device for this account, workout and exercise. The note is added to your account workout record only when you confirm.</Text>
     </ScrollView>
   </View></Modal>;
 }
