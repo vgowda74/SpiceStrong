@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import type { LimitCheck } from '../services/subscriptionService';
 import { trackEvent } from '../services/analyticsService';
+import PartnerReferral from './PartnerReferral';
 
 const ORANGE = '#8F3A1F';
 const GREEN = '#22C55E';
@@ -53,6 +54,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
   const styles = useThemedStyles(baseStyles);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [applyingReferral, setApplyingReferral] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>('yearly');
   const features = BASE_FEATURES;
 
@@ -118,6 +120,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
             <View style={styles.planToggle}>
               <TouchableOpacity
                 style={[styles.planTab, selectedPlan === 'monthly' && styles.planTabActive]}
+                disabled={purchasing || restoring || applyingReferral}
                 onPress={() => setSelectedPlan('monthly')}
                 activeOpacity={0.8}
               >
@@ -126,6 +129,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.planTab, selectedPlan === 'yearly' && styles.planTabActive]}
+                disabled={purchasing || restoring || applyingReferral}
                 onPress={() => setSelectedPlan('yearly')}
                 activeOpacity={0.8}
               >
@@ -154,11 +158,13 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
               ))}
             </View>
 
+            {selectedPlan === 'monthly' && <PartnerReferral disabled={purchasing || restoring} onBusyChange={setApplyingReferral} />}
+
             {/* CTA */}
             <TouchableOpacity
               style={[styles.upgradeBtn, purchasing && { opacity: 0.6 }]}
               onPress={handlePurchase}
-              disabled={purchasing || restoring}
+              disabled={purchasing || restoring || applyingReferral}
               activeOpacity={0.85}
             >
               {purchasing ? (
@@ -174,7 +180,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
             <TouchableOpacity
               style={styles.restoreBtn}
               onPress={handleRestore}
-              disabled={purchasing || restoring}
+              disabled={purchasing || restoring || applyingReferral}
               activeOpacity={0.75}
             >
               {restoring ? (

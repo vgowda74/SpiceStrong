@@ -14,6 +14,7 @@
 
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { supabase } from './supabase';
 import type {
   CustomerInfo,
   PurchasesPackage,
@@ -71,7 +72,8 @@ async function initPurchasesInternal(): Promise<void> {
   try {
     const { Purchases, LOG_LEVEL } = getPurchasesModule();
     if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-    Purchases.configure({ apiKey: RC_API_KEY });
+    const { data } = await supabase.auth.getSession();
+    Purchases.configure({ apiKey: RC_API_KEY, ...(data.session?.user.id ? { appUserID: data.session.user.id } : {}) });
     initialized = true;
     console.log('[SpiceStrong] RevenueCat initialized');
   } catch (e) {
@@ -170,10 +172,19 @@ export async function purchasePremium(plan: 'yearly' | 'monthly' = 'yearly'): Pr
   if (!initialized) return { success: false, error: unavailableReason ?? `Store not available on ${Platform.OS}` };
   try {
     const { annual, monthly } = await getAllOfferings();
-    const pkg = plan === 'monthly' ? (monthly ?? annual) : (annual ?? monthly);
+    const pkg = plan === 'monthly' ? monthly : annual;
     if (!pkg) return { success: false, error: 'No subscription package available' };
 
     const { Purchases } = getPurchasesModule();
+    // The webhook uses this stable ID to attach the claim and later renewals.
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return { success: false, error: 'Unable to verify your account. Please try again.' };
+    const userId = data.session?.user.id;
+    if (userId) {
+      if (await Purchases.getAppUserID() !== userId) await Purchases.logIn(userId);
+    } else if (!await Purchases.isAnonymous()) {
+      await Purchases.logOut();
+    }
     const { customerInfo } = await Purchases.purchasePackage(pkg);
     const isPremium = customerInfo.entitlements.active[ENTITLEMENT_ID] !== undefined;
 
@@ -189,6 +200,24 @@ export async function purchasePremium(plan: 'yearly' | 'monthly' = 'yearly'): Pr
     console.error('[SpiceStrong] Purchase failed:', e);
     return { success: false, error: e.message || 'Purchase failed' };
   }
+}
+
+/** Discounts remain store-controlled, separately from referral attribution. */
+export async function identifySignedInPurchaser(): Promise<void> {
+  if (isRunningInExpoGo()) throw new Error('Referral offers require the installed SpiceStrong app.');
+  if (!initialized) await initPurchases();
+  if (!initialized) throw new Error('The subscription store is unavailable. Please try again.');
+  const { Purchases } = getPurchasesModule();
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session) throw new Error('Sign in before applying or redeeming an offer.');
+  if (await Purchases.getAppUserID() !== data.session.user.id) await Purchases.logIn(data.session.user.id);
+}
+
+export async function redeemStoreOffer(): Promise<void> {
+  if (Platform.OS !== 'ios' || isRunningInExpoGo()) throw new Error('Offer redemption requires the iOS app.');
+  await identifySignedInPurchaser();
+  const { Purchases } = getPurchasesModule();
+  await Purchases.presentCodeRedemptionSheet();
 }
 
 /**

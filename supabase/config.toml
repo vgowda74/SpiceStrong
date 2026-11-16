@@ -1,0 +1,5 @@
+[functions.partner-portal]
+verify_jwt = false
+
+[functions.partner-rewards-webhook]
+verify_jwt = false
