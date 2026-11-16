@@ -7,8 +7,8 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 
-export function WorkoutExerciseHeading({ exercise, number, onSwap, disabled = false }: {
-  exercise: WorkoutExercise; number?: number; onSwap?: () => void; disabled?: boolean;
+export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, editDisabled = false, disabled = false }: {
+  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; editDisabled?: boolean; disabled?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
@@ -27,6 +27,12 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, disabled = fa
         accessibilityState={{ disabled }} disabled={disabled} onPress={onSwap} style={[s.swap, disabled && s.disabled]}>
         <Ionicons accessible={false} name="swap-horizontal" size={22} color={color(Colors.primaryLight)} />
         <Text style={s.swapLabel}>Swap</Text>
+      </TouchableOpacity>}
+      {onEdit && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${exercise.name || 'exercise'}`}
+        accessibilityState={{ disabled: editDisabled }} disabled={editDisabled} onPress={onEdit}
+        style={[s.swap, editDisabled && s.disabled]}>
+        <Ionicons accessible={false} name="create-outline" size={22} color={color(Colors.primaryLight)} />
+        <Text style={s.swapLabel}>Edit</Text>
       </TouchableOpacity>}
     </View>
   </View>;
