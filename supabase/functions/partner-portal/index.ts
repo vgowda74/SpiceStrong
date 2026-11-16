@@ -39,24 +39,25 @@ async function limited(key: string, max: number) {
   const hashed = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
   if (!await rpc('partner_rate_limit', { p_key: hashed, p_limit: max })) throw new RequestError('Please try again later', 429);
 }
-async function sendApproval(address: string) {
+async function sendApproval(address: string, purpose: 'approval' | 'login' | 'admin_login' = 'approval') {
+  const key = Deno.env.get('RESEND_API_KEY');
+  const from = Deno.env.get('PARTNER_EMAIL_FROM');
+  if (!key || !from) throw new RequestError('Email delivery is not configured; configure the sender and request a new sign-in link.', 503);
+  const destination = purpose === 'admin_login' ? '/admin' : '/partner';
   const result = await db.auth.admin.generateLink({ type: 'magiclink', email: address,
-    options: { redirectTo: `${allowedOrigin}/partner` } });
+    options: { redirectTo: `${allowedOrigin}${destination}` } });
   check(result);
   const properties = result.data.properties;
   if (!properties?.hashed_token) throw new Error('Could not create sign-in link');
   const token = properties.hashed_token;
   // Verify the token on the same origin, without exposing a service credential.
   const type = properties.verification_type;
-  const link = `${allowedOrigin}/partner#${new URLSearchParams({ token_hash: token, type }).toString()}`;
-  const key = Deno.env.get('RESEND_API_KEY');
-  const from = Deno.env.get('PARTNER_EMAIL_FROM');
-  if (!key || !from) throw new RequestError('Approval saved. Email delivery is not configured; configure the sender and resend the invitation.', 503);
+  const link = `${allowedOrigin}${destination}#${new URLSearchParams({ token_hash: token, type }).toString()}`;
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(15000),
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [address], subject: 'Your SpiceStrong partner dashboard is ready',
-      text: `Your SpiceStrong promotion partner application is approved.\n\nSign in securely to view your referral code, offers, earnings and payout details:\n${link}\n\nThis single-use link expires. Request a fresh link at ${allowedOrigin}/partner.` }),
+    body: JSON.stringify({ from, to: [address], subject: purpose === 'admin_login' ? 'Sign in to SpiceStrong Administration' : purpose === 'approval' ? 'Your SpiceStrong partner dashboard is ready' : 'Sign in to SpiceStrong Partners',
+      text: `${purpose === 'admin_login' ? 'Use this secure link to sign in to SpiceStrong administration and manage partner applications.' : purpose === 'approval' ? 'Your SpiceStrong promotion partner application is approved.' : 'Use this secure link to sign in to your SpiceStrong partner dashboard.'}\n\n${link}\n\nThis single-use link expires. Request a fresh link at ${allowedOrigin}${destination}.` }),
   });
   if (!response.ok) throw new RequestError('Approval saved, but the email provider could not send the invitation. Check the sender settings and resend.', 502);
 }
@@ -100,7 +101,10 @@ Deno.serve(async req => {
       }
       const account = await rows(db.from('partner_accounts').select('id').eq('email', address).eq('status', 'active').maybeSingle());
       const adminUser = await rows(db.from('partner_admin_emails').select('email').eq('email', address).maybeSingle());
-      if (account || adminUser) await sendApproval(address);
+      if (input.portal === 'admin') {
+        if (adminUser) await sendApproval(address, 'admin_login');
+      } else if (account) await sendApproval(address, 'login');
+      else if (adminUser && input.portal === undefined) await sendApproval(address, 'admin_login');
       return reply({ message: 'If this email has access, a sign-in link has been sent. Check your inbox.' });
     }
     const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || '';

@@ -1,19 +1,19 @@
 # SpiceStrong promotion partners
 
-Local implementation based on SpiceChef's promotion partner flow. Website source lives in the nested `spicestrong-website` Git repository. The sibling checkout with the same name is a separate checkout and has not been changed.
+Implementation based on SpiceChef's promotion partner flow. Website source lives in the nested `spicestrong-website` Git repository and is published at https://spicestrong.app. The sibling checkout with the same name is a separate checkout and has not been changed.
 
 ## Routes and behavior
 
 - `/partners`: public partner application, reward terms and email sign-in.
 - `/partner`: approved partner dashboard with store coupon cards, referral code, full-history totals, editable PayPal email/country, latest 100 purchases and latest 100 payments.
-- `/admin`: server-authorized application approval/decline, resend invitation, account suspension, store offer configuration, proceeds reconciliation and completed-payment recording.
+- `/admin`: separate administrator sign-in and server-authorized application approval/decline, resend invitation, account suspension, store offer configuration, proceeds reconciliation and completed-payment recording. Administrator emails point to `/admin`; partner emails point to `/partner`. Signing in never grants an administrator role.
 - The monthly mobile paywall accepts a referral code before purchase. RevenueCat is identified with the signed-in Supabase user ID before checkout or iOS code redemption. The selected billing period never silently falls back to another period.
 
 One referral code works on both platforms. A separate shared free-month campaign code atomically reserves a maximum of 100 places across both platforms, issuing one private single-use store code to each eligible account. Offer codes are separate from attribution codes. An offer is shown only after an administrator confirms and activates its real store configuration. This implementation does not automatically create Apple or Google offers.
 
 ## Activation
 
-1. Review and apply `202611150001_partner_program.sql`, `202611150002_partner_admin_login.sql` and `202611150003_shared_free_month.sql` to **SpiceStrong's** Supabase project. Do not apply SpiceChef migrations here.
+1. Review and apply `202611150001_partner_program.sql`, `202611150002_partner_admin_login.sql`, `202611150003_shared_free_month.sql`, and `202611160001_partner_admin_lookup.sql` to **SpiceStrong's** Supabase project. These are already applied and recorded in migration history. The admin email view executes with its owner's access, exposing only administrator email addresses to the portal server; the service role is not granted unrestricted access to `auth.users`. Do not apply SpiceChef migrations here.
 2. Create/sign in the desired administrator in Supabase Auth. Add its UUID to `public.partner_admins` using trusted SQL. Mobile device-admin flags do not authorize this portal.
 
    ```sql
@@ -45,6 +45,10 @@ Refunds are retained even when they arrive before the purchase event. Webhook ev
 
 ## Verification status and release checks
 
-Repository session instructions prohibit builds, compilation, browsers and screenshots, and require confirmation from updated source contents. No runtime, database or end-to-end validation was performed in this session; migrations and Edge Functions have not been deployed.
+The user authorized backend deployment and website publication. All four migrations are deployed to SpiceStrong (`dqghnktxrhsvdkgcjsmc`), both Edge Functions are active, `vgowda@gmail.com` is registered as an administrator, and the website is published through the existing Netlify/GitHub integration. The Resend sender is configured as `SpiceStrong Partners <partners@spicestrong.app>`. Credentials remain server-side or outside the repository.
+
+RevenueCat project `proj61ac6818` has one production webhook covering the Apple and Google apps, filtered to initial purchases, renewals and cancellations. The webhook rejects unauthorized requests and accepts authorized no-op probes without creating earnings. Apple monthly product `com.spicestrong.premium.month` is allowlisted. The retrieved RevenueCat catalog contained no Google monthly product; Google rewards remain disabled until its exact monthly/base-plan identifier is configured. Real store discount campaigns and single-use coupon inventory still require provisioning; the portal does not advertise unconfigured offer codes. Mobile source has not been built or released.
+
+Validation performed: JavaScript syntax parsing, HTTP 200/content checks for public/admin/partner routes and assets, transactional PostgreSQL fixtures rolled back after testing approval idempotency, self-referral rejection, duplicate webhook handling, proceeds calculations, payout permissions/duplicate rejection, refund ordering, sandbox exclusion, shared 100-place allocation and private privileges. A real administrator authentication session could read the application list; unauthenticated requests were rejected. The test session was logged out locally. A live sign-in email request was accepted by the configured provider. Browser rendering and on-device mobile checks have not been performed.
 
 Before production activation, validate against a dedicated Supabase project and store sandbox: apply/approve/resend, expired and replayed magic links, partner isolation and admin authorization, monthly referral entry, trials/renewals/refunds arriving out of order, excluded annual products, proceeds verification, duplicate payout attempts, payout-detail editing and both static-host route forms. Sandbox purchases are intentionally ignored by the production earnings function; use an isolated test fixture with production-shaped events rather than changing that filter in production.

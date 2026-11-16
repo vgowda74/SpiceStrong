@@ -24,6 +24,11 @@ fs.writeFileSync(path.join(site, 'partner-config.js'), '// Public Supabase brows
 for (const route of ['partners', 'partner', 'admin']) {
   const folder = path.join(site, route);
   fs.mkdirSync(folder, { recursive: true });
-  fs.copyFileSync(path.join(site, 'partners.html'), path.join(folder, 'index.html'));
+  let html = fs.readFileSync(path.join(site, 'partners.html'), 'utf8');
+  if (route === 'admin') html = html.replace('<title>Promotion Partners · SpiceStrong</title>', '<title>Partner Administration · SpiceStrong</title>')
+    .replace('Loading partner portal…', 'Loading administration…')
+    .replace('<a href="/partner" id="dashboard-link">Dashboard</a>', '<a href="/admin" id="dashboard-link">Partner administration</a>')
+    .replace('<a href="/partners" id="refer-link">', '<a href="/partners" id="refer-link" hidden>');
+  fs.writeFileSync(path.join(folder, 'index.html'), html);
 }
 console.log('Updated public partner configuration and static route source files.');
