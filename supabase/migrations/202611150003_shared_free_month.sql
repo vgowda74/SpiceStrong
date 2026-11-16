@@ -33,7 +33,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM partner_offers WHERE partner_id=a.id AND store=p_store AND kind='free_month' AND active)
  THEN RAISE EXCEPTION 'This free-month store offer is not active'; END IF;
  IF (SELECT count(*) FROM partner_free_claims WHERE partner_id=a.id)>=100
- THEN RAISE EXCEPTION 'All 100 free-month places are claimed. Use the 50% off offer instead'; END IF;
+ THEN RAISE EXCEPTION 'All 100 free-month places are claimed. Use the 50%% off offer instead'; END IF;
  SELECT * INTO ticket FROM partner_free_inventory WHERE partner_id=a.id AND store=p_store
  AND assigned_user IS NULL AND expires_at>now()+interval '1 day' ORDER BY expires_at,code LIMIT 1 FOR UPDATE SKIP LOCKED;
  IF NOT FOUND THEN RAISE EXCEPTION 'Free-month codes are being refreshed; please try again later'; END IF;
