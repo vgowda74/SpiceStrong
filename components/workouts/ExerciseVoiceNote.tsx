@@ -141,13 +141,12 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
         <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy && !phase} value={note}
           maxLength={4000} placeholder="Your words appear here. You can also type or edit them."
           placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={changeNote} />
-        <WorkoutButton title={busy ? 'Working…' : 'Review sets'} disabled={busy || !!phase || !note.trim()} onPress={() => void interpret()} />
+        <WorkoutButton title={busy ? 'Working…' : 'Review'} disabled={busy || !!phase || !note.trim()} onPress={() => void interpret()} />
         {rows && <View style={s.review}>
-          <Text style={s.reviewTitle}>Review changes</Text>
+          <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
           {rows.map(row => <View key={row.setNumber} style={s.set}>
-            <Text style={s.setTitle}>Set {row.setNumber}</Text>
-            <Text style={s.values}>{[
+            <Text style={s.values}><Text style={s.setTitle}>Set {row.setNumber}</Text>{' · '}{[
               row.reps !== null ? `${row.reps} reps` : null,
               row.weight !== null ? `${row.weight}${row.unit ? ` ${row.unit}` : ' · choose unit'}` : null,
               row.weight === null && row.unit !== null ? `Weight unit: ${row.unit} (existing load converted)` : null,

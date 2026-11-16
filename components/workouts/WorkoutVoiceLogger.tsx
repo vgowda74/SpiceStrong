@@ -166,10 +166,10 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."
         multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000}
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
-      {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review sets'} primary
+      {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
         disabled={!ready || busy || confirmed.current || !!phase} onPress={() => void parse()} />}
       {rows && <>
-        <Text style={s.label}>Review sets</Text>
+        <Text style={s.label}>Review</Text>
         {rows.map((row, index) => <View key={index} style={s.card}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
             <Text style={s.label}>Set {row.setNumber}</Text>
