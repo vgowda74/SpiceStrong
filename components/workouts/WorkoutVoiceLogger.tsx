@@ -159,8 +159,8 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
         accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
         disabled={!ready || busy || confirmed.current || phase === 'finishing'}
-        activeOpacity={0.8} onPress={() => void dictate()} style={[s.voiceNoteButton, (!ready || busy || confirmed.current) && s.disabled]}>
-        <View style={s.voiceNoteIcon}><Ionicons accessible={false} name={phase ? 'stop' : 'mic'} size={30} color="#FFFFFF" /></View>
+        activeOpacity={0.8} onPress={() => void dictate()} style={[s.voiceNoteButton, s.voiceNoteCompact, (!ready || busy || confirmed.current) && s.disabled]}>
+        <View style={[s.voiceNoteIcon, s.voiceNoteCompactIcon]}><Ionicons accessible={false} name={phase ? 'stop' : 'mic'} size={23} color="#FFFFFF" /></View>
         <Text style={s.voiceNoteTitle}>{phase === 'starting' ? 'Starting...' : phase === 'finishing' ? 'Finishing...' : phase ? 'Stop recording' : 'Voice Notes'}</Text>
       </TouchableOpacity>
       <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."

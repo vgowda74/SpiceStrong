@@ -9,6 +9,8 @@ export const workoutStyles = StyleSheet.create({
   voiceNoteButton: { alignSelf: 'stretch', width: '100%', minHeight: 92, flexDirection: 'row', alignItems: 'center',
     gap: 14, paddingHorizontal: 18, paddingVertical: 18, borderRadius: 16, backgroundColor: Colors.primary,
     borderWidth: 1, borderColor: Colors.primaryLight },
+  voiceNoteCompact: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, gap: 10 },
+  voiceNoteCompactIcon: { width: 36, height: 36, borderRadius: 18 },
   voiceNoteIcon: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   voiceNoteCopy: { flex: 1, gap: 4 },
   voiceNoteTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },

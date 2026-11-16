@@ -223,10 +223,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
   const [error, setError] = useState('');
   const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [voice, setVoice] = useState(false); const [swapping, setSwapping] = useState(false);
-  const closeVoice = useRef<(() => void) | null>(null);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
   const close = () => {
-    if (voice) { closeVoice.current?.(); return; }
     if (swapping) { setSwapping(false); return; }
     Alert.alert('Discard exercise edits?', 'Return to your workout without applying these edits.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onCancel }]);
   };
@@ -244,7 +242,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Check the exercise details.'); }
   };
   return <Modal animationType="slide" onRequestClose={close}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={{ flex: 1 }} accessibilityElementsHidden={voice || swapping} importantForAccessibility={voice || swapping ? 'no-hide-descendants' : 'auto'}>
+    <View style={{ flex: 1 }} accessibilityElementsHidden={swapping} importantForAccessibility={swapping ? 'no-hide-descendants' : 'auto'}>
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled}
@@ -269,7 +267,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
         onBlur={() => { clipboardRequest.current += 1; }}
         onChangeText={value => { clipboardRequest.current += 1; setUrl(value); }} />
       <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact />
-      {draft.stage === 'strength' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
+      {draft.stage === 'strength' && !voice && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
         <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>
         <View style={s.voiceNoteCopy}>
@@ -278,6 +276,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
         </View>
         <Ionicons accessible={false} name="chevron-forward" size={22} color="#FFFFFF" />
       </TouchableOpacity>}
+      {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft}
+        onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
       {draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} onChange={sets => setDraft({ ...draft, sets })} /> : <>
       <Text style={s.heading}>Planned sets</Text>
       {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
@@ -299,8 +299,6 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       <View style={{ height: Spacing.md }} />
     </ScrollView>
     </View>
-    {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft} closeRequestRef={closeVoice}
-      onApply={sets => applyExerciseDraft({ ...draft, sets })} onClose={() => setVoice(false)} />}
     {swapping && <WorkoutSwapPicker embedded exercise={draft} availableEquipment={availableEquipment} healthRestrictions={healthRestrictions}
       onClose={() => setSwapping(false)} onSelect={replacement => {
         clipboardRequest.current += 1; setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
