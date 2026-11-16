@@ -1,12 +1,12 @@
 import { newId, validateValues } from './domain';
-import { EXERCISE_TEMPLATES } from './exercises';
+import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
 import { avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
 import type { PlannedSet, WorkoutExercise } from './types';
 
 export type ExerciseSwapOption = (typeof EXERCISE_TEMPLATES)[number];
 export const ALL_SWAP_EQUIPMENT = 'all';
 
-const TIMED_TEMPLATES = new Set<string>(['plank', 'side-plank']);
+const TIMED_TEMPLATES = TIMED_EXERCISE_IDS;
 const identityName = (name: string) => name.trim().toLocaleLowerCase().replace(/[\s_-]+/g, ' ');
 
 /**

@@ -1,3 +1,5 @@
+import { HOME_EXERCISES } from './homeExercises';
+
 /** Exercise identities are stable so edited plans can share comparable history. */
 export const EXERCISE_TEMPLATES = [
   { id: 'squat', name: 'Squat', muscle: 'Quads', equipment: 'Bodyweight' },
@@ -24,6 +26,7 @@ export const EXERCISE_TEMPLATES = [
   { id: 'barbell-curl', name: 'Barbell biceps curl', muscle: 'Biceps', equipment: 'Barbell' },
   { id: 'barbell-row', name: 'Barbell bent-over row', muscle: 'Back', equipment: 'Barbell' },
   { id: 'chair-sit-to-stand', name: 'Chair sit-to-stand', muscle: 'Quads', equipment: 'Chair' },
+  ...HOME_EXERCISES,
 ] as const;
 
 export interface WorkoutDemo { id: string; exerciseId: string; title: string; url: string }
@@ -32,6 +35,7 @@ export const WORKOUT_DEMOS: readonly WorkoutDemo[] = [];
 
 /** Short technique cues shown for both existing and newly created plans. */
 export const EXERCISE_INSTRUCTIONS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(HOME_EXERCISES.map(exercise => [exercise.id, exercise.description])),
   squat: 'Sit your hips back and bend your knees, then stand tall with your feet planted.',
   'goblet-squat': 'Hold a weight at your chest, squat down with your chest lifted, then stand tall.',
   lunge: 'Step forward, bend both knees to lower your body, then push back to standing.',
@@ -57,3 +61,7 @@ export const EXERCISE_INSTRUCTIONS: Readonly<Record<string, string>> = {
   'barbell-row': 'Hinge forward with a flat back, pull the bar toward your lower ribs, then lower slowly.',
   'chair-sit-to-stand': 'Sit on a stable chair with feet flat, lean slightly forward, then stand and sit with control.',
 };
+
+export const TIMED_EXERCISE_IDS: ReadonlySet<string> = new Set([
+  'plank', 'side-plank', ...HOME_EXERCISES.filter(exercise => exercise.timed).map(exercise => exercise.id),
+]);

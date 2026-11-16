@@ -1,5 +1,5 @@
 import { STAGES, emptyPlan, newId } from './domain';
-import { EXERCISE_TEMPLATES } from './exercises';
+import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus, type MuscleFocusId } from './muscleFocus';
 import { parseWorkoutSetup, type WorkoutIntensity, type WorkoutLocation } from './setup';
 import { CARDIO_EXERCISE_TEMPLATES, CARDIO_TRAINING_OPTIONS, avoidedMovementTags, getMovementProfile,
@@ -36,7 +36,7 @@ const MAX_RECOMMENDED_SETS = 3;
 // Alternate lower- and upper-body choices before adding a second movement for a
 // group. This is variety in the draft, not a claim about physiological balance.
 const GROUP_ORDER: readonly MuscleFocusId[] = ['quads', 'back', 'chest', 'hamstrings', 'shoulders', 'glutes', 'abs', 'biceps', 'triceps', 'calves', 'forearms', 'lower_back'];
-const TIMED_TEMPLATES = new Set(['plank', 'side-plank']);
+const TIMED_TEMPLATES = TIMED_EXERCISE_IDS;
 
 /**
  * Rough planning estimate: three seconds per repetition when no set duration is
