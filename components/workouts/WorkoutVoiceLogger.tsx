@@ -11,8 +11,8 @@ import { validateValues } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { SetEditor, WorkoutButton, workoutStyles } from './WorkoutUi';
 
-export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConfirm }: {
-  owner: string; sessionId: string; exercise: WorkoutExercise; onClose: () => void; onConfirm: (rows: WorkoutVoiceDraft[], transcript: string) => Promise<void>;
+export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConfirm, completionMode = false }: {
+  completionMode?: boolean; owner: string; sessionId: string; exercise: WorkoutExercise; onClose: () => void; onConfirm: (rows: WorkoutVoiceDraft[], transcript: string) => Promise<void>;
 }) {
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
@@ -76,7 +76,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   useFocusEffect(useCallback(() => {
     alive.current = true;
     const stop = () => { recording.current?.abort(); recording.current = null; stopInput.current = null; if (alive.current) setPhase(null); };
-    const listener = AppState.addEventListener('change', state => { if (state !== 'active') stop(); });
+    const listener = AppState.addEventListener('change', state => { if (state === 'background') stop(); });
     return () => { alive.current = false; listener.remove(); stop(); };
   }, []));
   const dictate = async () => {
@@ -129,13 +129,32 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       : error instanceof Error ? error.message : 'Could not log these sets. Your draft is still here.'); }
     finally { parsing.current = false; if (alive.current) setBusy(false); }
   };
+  const completeWithoutDetails = async () => {
+    if (parsing.current || !ready || phase) return;
+    parsing.current = true; setBusy(true); setError('');
+    try {
+      await assertAccount(owner);
+      if (!confirmed.current) { await onConfirm([], noteRef.current.trim()); confirmed.current = true; }
+      await clearWorkoutVoiceDraft(owner, sessionId, exercise.id);
+      if (alive.current) onClose();
+    } catch (failure) {
+      if (alive.current) setError(confirmed.current ? 'Completion was saved. Close this window to return to your workout.'
+        : failure instanceof Error ? failure.message : 'Could not save completion. Please try again.');
+    } finally { parsing.current = false; if (alive.current) setBusy(false); }
+  };
   return <Modal animationType="slide" onRequestClose={close}><View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>Log by voice</Text></View>
+    <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>Describe the sets you completed. For example: “First set, 12 reps with 20 pounds. Second set, 10 reps with 15 pounds.”</Text>
+      {completionMode && <Text style={s.muted}>Record or type what you did, then review your sets. You can also mark this exercise complete without entering set details.</Text>}
       {!ready && <Text style={s.muted}>Restoring your saved draft…</Text>}
       <WorkoutButton title={phase === 'finishing' ? 'Finishing dictation…' : phase ? 'Stop dictation' : 'Dictate completed sets'} disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => void dictate()} />
       <TextInput accessibilityLabel="Completed workout note" multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000} style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
+      {completionMode && <>
+        <WorkoutButton title={note.trim() ? 'Save note & complete without set details' : 'All good - complete without set details'}
+          disabled={!ready || busy || confirmed.current || !!phase || !!rows?.length} onPress={() => void completeWithoutDetails()} />
+        <Text style={s.muted}>Completing without details does not copy planned reps or weights into your record.</Text>
+      </>}
       <WorkoutButton title={busy ? 'Working…' : 'Interpret note'} disabled={!ready || busy || confirmed.current || !!phase || !note.trim()} onPress={() => void parse()} />
       {rows && <><Text style={s.heading}>Review before logging</Text><Text style={s.muted}>Check the set numbers, repetitions, weights and units. Confirming logs these sets as completed and replaces any existing values for the same set numbers.</Text>
         {rows.map((row, index) => <View key={index} style={s.card}><Text style={s.label}>Set number</Text>

@@ -33,12 +33,13 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && totals && <>
         <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
-        <View style={s.card}><Text style={s.text}>{totals.sets} completed sets · {totals.exercises} exercises</Text><Text style={s.text}>{totals.reps} repetitions · {totals.seconds} timed seconds logged</Text><Text style={s.muted}>This record contains the results you confirmed, not an estimate from a video or timer.</Text></View>
+        <View style={s.card}><Text style={s.text}>{totals.sets} recorded sets · {totals.exercises} exercises with set details</Text><Text style={s.text}>{session.plan.exercises.filter(exercise => session.completedExercises?.some(item => item.exerciseId === exercise.id) || exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))).length} exercises completed</Text><Text style={s.text}>{totals.reps} repetitions · {totals.seconds} timed seconds logged</Text><Text style={s.muted}>This record contains the results you confirmed, not an estimate from a video or timer.</Text></View>
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
             return <View key={exercise.id} style={s.card}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{exercise.muscle} · {exercise.equipment}</Text>
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
+              {session.completedExercises?.some(item => item.exerciseId === exercise.id) && <Text style={s.text}>{actual.length ? 'Exercise marked completed' : 'Exercise completed without recording set details'}</Text>}
               <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
               {exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
