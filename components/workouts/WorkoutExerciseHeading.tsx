@@ -5,15 +5,20 @@ import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 
 export function WorkoutExerciseHeading({ exercise, number, onSwap, disabled = false }: {
   exercise: WorkoutExercise; number?: number; onSwap?: () => void; disabled?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
+  const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
+    || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
+  const instruction = template ? EXERCISE_INSTRUCTIONS[template.id] : exercise.description.trim();
   return <View style={s.row}>
     <View style={s.name}>
       <Text accessibilityRole="header" style={s.title}>{number === undefined ? '' : `${number}. `}{exercise.name || 'New exercise'}</Text>
       <Text style={s.muscle}>Muscle group: {exercise.muscle || 'Not selected'}</Text>
+      {!!instruction && <Text style={s.instruction}>{instruction}</Text>}
     </View>
     <View style={s.controls}>
       <WorkoutMuscleImage muscle={exercise.muscle} size={56} decorative />
@@ -28,11 +33,12 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, disabled = fa
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
   title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
   muscle: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  instruction: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  controls: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, flexShrink: 0 },
   swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
     borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
   swapLabel: { color: Colors.text, fontSize: 11, fontWeight: '700' },
