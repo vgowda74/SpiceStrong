@@ -38,15 +38,21 @@ export function validReference(raw: string): string {
   if (url.protocol !== 'https:' || url.username || url.password || url.hostname === 'localhost' || !url.hostname.includes('.')) throw new Error('Use a public HTTPS video link.');
   return url.href;
 }
-export function validateValues(value: SetValues, actual = false): void {
+/** Added load is not bodyweight-only; keep the stated load without guessing its basis. */
+export function normalizeActualSetValues(value: SetValues): SetValues {
+  return value.weight !== null && value.weight > 0 && value.basis === 'bodyweight'
+    ? { ...value, basis: 'unspecified' } : value;
+}
+export function validateValues(input: SetValues, actual = false): void {
+  const value = actual ? normalizeActualSetValues(input) : input;
   const { reps, seconds, weight } = value;
   if (reps !== null && (!Number.isInteger(reps) || reps < 1 || reps > 1000)) throw new Error('Reps must be a whole number from 1 to 1,000.');
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 1 || seconds > 7200)) throw new Error('Duration must be from 1 to 7,200 seconds.');
   if (reps === null && seconds === null) throw new Error('Enter repetitions or a duration for each set.');
   if (weight !== null && (!Number.isFinite(weight) || weight < 0 || weight > 2000)) throw new Error('Enter a valid weight from 0 to 2,000.');
-  if (!['lb', 'kg'].includes(value.unit) || !Object.prototype.hasOwnProperty.call(BASIS_LABELS, value.basis)) throw new Error('Choose the weight unit and load basis.');
-  if (weight !== null && weight > 0 && value.basis === 'bodyweight') throw new Error('Choose per hand or total load for a weighted set.');
-  if (actual && weight !== null && weight > 0 && value.basis === 'unspecified') throw new Error('Confirm whether the weight is per hand or the total load.');
+  if (!['lb', 'kg'].includes(value.unit)) throw new Error('Choose lb or kg for the weight unit.');
+  if (!Object.prototype.hasOwnProperty.call(BASIS_LABELS, value.basis)) throw new Error('This set has an unrecognized load format. Re-enter the set.');
+  if (weight !== null && weight > 0 && value.basis === 'bodyweight') throw new Error('A weighted set cannot use bodyweight-only metadata. Re-enter its weight.');
 }
 export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
   if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
@@ -106,10 +112,11 @@ export function createSession(plan: WorkoutPlan): WorkoutSession {
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
 }
 export function logSet(session: WorkoutSession, exerciseId: string, setId: string, values: SetValues, source: LoggedSet['source'] = 'manual'): WorkoutSession {
-  validateValues(values, true);
+  const normalizedValues = normalizeActualSetValues(values);
+  validateValues(normalizedValues, true);
   const exercise = session.plan.exercises.find(item => item.id === exerciseId);
   if (session.status !== 'active' || !exercise?.sets.some(set => set.id === setId)) throw new Error('This set is no longer active.');
-  const entry: LoggedSet = { ...values, exerciseId, setId, source, completedAt: new Date().toISOString() };
+  const entry: LoggedSet = { ...normalizedValues, exerciseId, setId, source, completedAt: new Date().toISOString() };
   return { ...session, results: [...session.results.filter(item => item.exerciseId !== exerciseId || item.setId !== setId), entry] };
 }
 export function secondsLeft(until: number | null, paused: number | null): number {
@@ -118,7 +125,7 @@ export function secondsLeft(until: number | null, paused: number | null): number
 export function clock(seconds: number): string { return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }
 export function formatSet(value: SetValues): string {
   const effort = [value.reps !== null ? `${value.reps} reps` : '', value.seconds !== null ? `${value.seconds}s` : ''].filter(Boolean).join(' · ');
-  return `${effort}${value.weight !== null && value.weight > 0 ? ` · ${value.weight} ${value.unit} ${value.basis === 'per_hand' ? 'per hand' : value.basis === 'total' ? 'total' : '(basis not specified)'}` : value.basis === 'bodyweight' ? ' · bodyweight' : ''}`;
+  return `${effort}${value.weight !== null && value.weight > 0 ? ` · ${value.weight} ${value.unit}${value.basis === 'per_hand' ? ' per hand' : value.basis === 'total' ? ' total' : ''}` : value.basis === 'bodyweight' ? ' · bodyweight' : ''}`;
 }
 export function sessionTotals(session: WorkoutSession) {
   return { sets: session.results.length, exercises: new Set(session.results.map(row => row.exerciseId)).size,

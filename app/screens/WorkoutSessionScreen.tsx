@@ -130,7 +130,8 @@ export default function WorkoutSessionScreen() {
         </View>}
         <View style={s.card}><Text style={s.label}>{planned.addedDuringSession ? 'Additional set · no planned target' : `Planned: ${formatSet(planned)}`}</Text>
           {completed && <Text style={s.muted}>Already logged: {formatSet(completed)}. Logging again updates this set.</Text>}
-          <Text style={s.heading}>What you completed</Text><SetEditor key={currentKey} value={values} disabled={busy} onChange={setValues} label={`Actual set ${session.setIndex + 1}`} />
+          <Text style={s.heading}>What you completed</Text><SetEditor key={currentKey} value={values} disabled={busy} onChange={setValues} label={`Actual set ${session.setIndex + 1}`}
+            showSeconds={exercise.stage !== 'strength' || planned.seconds !== null && planned.reps === null} />
           {planned.seconds !== null && <View style={s.card}><Text style={s.label}>Movement timer</Text><Text style={s.timer}>{clock(movementActive ? secondsLeft(session.movementUntil, session.movementPausedSeconds) : planned.seconds)}</Text>
             <View style={s.actions}><WorkoutButton title={!movementActive ? 'Start timer' : session.movementPausedSeconds !== null ? 'Resume timer' : 'Pause timer'} disabled={busy || !!restActive} onPress={() => void perform(() => commit({ ...session,
               ...(!movementActive ? { movementUntil: Date.now() + planned.seconds! * 1000, movementPausedSeconds: null } : session.movementPausedSeconds !== null ? { movementUntil: Date.now() + session.movementPausedSeconds * 1000, movementPausedSeconds: null } : { movementUntil: null, movementPausedSeconds: secondsLeft(session.movementUntil, null) }) }))} />

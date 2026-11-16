@@ -132,7 +132,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   return <Modal animationType="slide" onRequestClose={close}><View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>Log by voice</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      <Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>Describe the sets you completed. For example: “First set, 12 reps with 20 pounds per hand. Second set, 10 reps with 15 pounds per hand.”</Text>
+      <Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>Describe the sets you completed. For example: “First set, 12 reps with 20 pounds. Second set, 10 reps with 15 pounds.”</Text>
       {!ready && <Text style={s.muted}>Restoring your saved draft…</Text>}
       <WorkoutButton title={phase === 'finishing' ? 'Finishing dictation…' : phase ? 'Stop dictation' : 'Dictate completed sets'} disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => void dictate()} />
       <TextInput accessibilityLabel="Completed workout note" multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000} style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
@@ -143,6 +143,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
             value={Number.isFinite(row.setNumber) ? String(row.setNumber) : ''} style={s.input}
             onChangeText={text => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, setNumber: text.trim() ? Number(text) : NaN } : item))} />
           <SetEditor label={`Voice set ${row.setNumber}`} disabled={busy || confirmed.current} value={{ ...row, unit: row.unit ?? 'lb' }} unitMissing={row.unit === null && row.weight !== null && row.weight > 0}
+            showSeconds={exercise.stage !== 'strength' || row.seconds !== null}
             onUnitChange={unit => changeDraft(noteRef.current, rows.map((value, i) => i === index ? { ...value, unit } : value))}
             onChange={value => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...value, unit: item.unit } : item))} />
           <WorkoutButton title="Remove from draft" disabled={busy || confirmed.current} onPress={() => changeDraft(noteRef.current, rows.filter((_, i) => i !== index))} />

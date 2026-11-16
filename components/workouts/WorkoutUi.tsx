@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors, Spacing } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
-import { BASIS_LABELS, readNumber } from '@/src/workouts/domain';
+import { readNumber } from '@/src/workouts/domain';
 import type { SetValues } from '@/src/workouts/types';
 
 export const workoutStyles = StyleSheet.create({
@@ -32,17 +32,17 @@ export function Choice<T extends string | number>({ options, value, onChange, di
   return <View style={s.row}>{options.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: value === option.value, disabled: !!disabled || !!option.disabled }}
     disabled={disabled || option.disabled} onPress={() => onChange(option.value)} style={[s.chip, value === option.value && s.selected, (disabled || option.disabled) && s.disabled]}><Text style={s.label}>{option.label}</Text></TouchableOpacity>)}</View>;
 }
-export function SetEditor({ value, onChange, disabled, label = 'Set', unitMissing, onUnitChange }: { value: SetValues; onChange: (value: SetValues) => void; disabled?: boolean; label?: string; unitMissing?: boolean; onUnitChange?: (unit: SetValues['unit']) => void }) {
+export function SetEditor({ value, onChange, disabled, label = 'Set', unitMissing, onUnitChange, showSeconds = true }: { value: SetValues; onChange: (value: SetValues) => void; disabled?: boolean; label?: string; unitMissing?: boolean; onUnitChange?: (unit: SetValues['unit']) => void; showSeconds?: boolean }) {
   const s = useThemedStyles(workoutStyles);
   return <View style={{ gap: Spacing.sm }}>
-    <View style={s.row}>{([{ key: 'reps', label: 'Reps' }, { key: 'seconds', label: 'Seconds' }, { key: 'weight', label: 'Weight' }] as const).map(field => <View key={field.key} style={s.numberField}>
-      <Text style={s.muted}>{field.label}</Text><WorkoutNumber label={`${label} ${field.label}`} disabled={disabled} value={value[field.key]} onChange={number => onChange({ ...value, [field.key]: number })} />
+    <View style={s.row}>{([{ key: 'reps', label: 'Reps' }, { key: 'seconds', label: 'Seconds' }, { key: 'weight', label: 'Weight' }] as const).filter(field => showSeconds || field.key !== 'seconds').map(field => <View key={field.key} style={s.numberField}>
+      <Text style={s.muted}>{field.label}</Text><WorkoutNumber label={`${label} ${field.label}`} disabled={disabled} value={value[field.key]} onChange={number => onChange({ ...value, [field.key]: number,
+        ...(field.key === 'weight' && number !== null && number > 0 && value.basis === 'bodyweight' ? { basis: 'unspecified' as const } : {}) })} />
     </View>)}</View>
     {unitMissing && <Text style={s.error}>Weight unit was not stated. Choose lb or kg before saving a weighted set.</Text>}
     <Choice<string> disabled={disabled} value={unitMissing ? '' : value.unit} options={[{ value: 'lb', label: 'lb' }, { value: 'kg', label: 'kg' }]} onChange={unit => {
       const next = unit as SetValues['unit']; if (onUnitChange) onUnitChange(next); else onChange({ ...value, unit: next });
     }} />
-    <Choice disabled={disabled} value={value.basis} options={Object.entries(BASIS_LABELS).map(([basis, label]) => ({ value: basis as SetValues['basis'], label }))} onChange={basis => onChange({ ...value, basis })} />
   </View>;
 }
 function WorkoutNumber({ value, onChange, label, disabled }: { value: number | null; onChange: (value: number | null) => void; label: string; disabled?: boolean }) {
