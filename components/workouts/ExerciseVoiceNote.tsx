@@ -13,7 +13,7 @@ import { WorkoutButton } from './WorkoutUi';
 
 /** Render at the editor root, inside its existing native Modal. */
 export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequestRef }: {
-  owner: string; exercise: WorkoutExercise; onApply: (sets: PlannedSet[]) => void; onClose: () => void;
+  owner: string; exercise: WorkoutExercise; onApply: (sets: PlannedSet[]) => void | Promise<void>; onClose: () => void;
   closeRequestRef?: React.MutableRefObject<(() => void) | null>;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
@@ -71,17 +71,21 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
     if (recording.current) { stopInput.current?.abort(); return; }
     const session = new AbortController(); const end = new AbortController();
     recording.current = session; stopInput.current = end; setPhase('starting'); setRows(null); setError('');
+    let captured: string | undefined;
     try {
       await assertAccount(owner);
       if (!alive.current || recording.current !== session) return;
       const result = await takeMealNote(noteRef.current, session.signal, end.signal,
         next => { if (alive.current && recording.current === session) setPhase(next); },
         next => { if (alive.current && recording.current === session) changeNote(next); }, 'workout');
-      if (alive.current && recording.current === session) changeNote(result);
+      if (alive.current && recording.current === session) { changeNote(result); captured = result; }
     } catch (failure) {
       if (alive.current && recording.current === session) setError(failure instanceof Error ? failure.message : 'Could not record this note. You can type it below.');
     } finally {
-      if (recording.current === session) { recording.current = null; stopInput.current = null; if (alive.current) setPhase(null); }
+      if (recording.current === session) {
+        recording.current = null; stopInput.current = null;
+        if (alive.current) { setPhase(null); if (captured?.trim()) void interpret(); }
+      }
     }
   };
   const interpret = async () => {
@@ -105,6 +109,12 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
       if (request.current === current) { working.current = false; if (alive.current) setBusy(false); }
     }
   };
+  // Opening Voice Notes is the user's recording gesture. Delay until mount so
+  // strict-effect cleanup can cancel an initial invocation before mic access.
+  useEffect(() => {
+    const start = setTimeout(() => void dictate(), 0);
+    return () => clearTimeout(start);
+  }, []);
   const apply = async () => {
     if (working.current || !rows?.length || recording.current) return;
     working.current = true; setBusy(true); setError('');
@@ -113,8 +123,8 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
       await assertAccount(owner);
       if (!alive.current || request.current !== current) return;
       const sets = applyPlannedVoiceDrafts(exercise.sets, rows);
-      onApply(sets);
-      onClose();
+      await onApply(sets);
+      if (alive.current) onClose();
     } catch (failure) {
       if (alive.current && request.current === current) setError(failure instanceof Error ? failure.message : 'Check the set values before applying.');
     } finally {
@@ -141,7 +151,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
         <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy && !phase} value={note}
           maxLength={4000} placeholder="Your words appear here. You can also type or edit them."
           placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={changeNote} />
-        <WorkoutButton title={busy ? 'Working…' : 'Review'} disabled={busy || !!phase || !note.trim()} onPress={() => void interpret()} />
+        {!rows && !phase && <WorkoutButton title={busy ? 'Preparing review...' : 'Review'} disabled={busy || !note.trim()} onPress={() => void interpret()} />}
         {rows && <View style={s.review}>
           <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
@@ -163,10 +173,10 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose, closeRequ
             </View>}
           </View>)}
           {missingUnits && <Text style={s.hint}>Choose lb or kg for the weights you did not specify.</Text>}
-          <WorkoutButton title="Apply to sets" primary disabled={busy || !!phase || !rows.length || missingUnits} onPress={() => void apply()} />
+          <WorkoutButton title="Save & return" primary disabled={busy || !!phase || !rows.length || missingUnits} onPress={() => void apply()} />
         </View>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-        <Text style={s.hint}>Applies to planned set rows. Save the exercise and plan to keep your changes.</Text>
+        <Text style={s.hint}>Updates this exercise in your plan. Save the plan when you finish editing.</Text>
       </ScrollView>
     </View>
   </View>;

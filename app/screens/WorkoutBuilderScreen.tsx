@@ -230,15 +230,18 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     if (swapping) { setSwapping(false); return; }
     Alert.alert('Discard exercise edits?', 'Return to your workout without applying these edits.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onCancel }]);
   };
+  const applyExerciseDraft = (candidate: WorkoutExercise) => {
+    const video = url.trim() ? {
+      source: candidate.video?.url === url.trim() ? candidate.video.source : 'external' as const,
+      url: validReference(url),
+    } : null;
+    const result = { ...candidate, video, name: candidate.name.trim(), description: candidate.description.trim() };
+    validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] });
+    onSave(result);
+  };
   const save = () => {
-    try {
-      const video = url.trim() ? {
-        source: draft.video?.url === url.trim() ? draft.video.source : 'external' as const,
-        url: validReference(url),
-      } : null;
-      const result = { ...draft, video, name: draft.name.trim(), description: draft.description.trim() };
-      validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] }); onSave(result);
-    } catch (error) { setError(error instanceof Error ? error.message : 'Check the exercise details.'); }
+    try { applyExerciseDraft(draft); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Check the exercise details.'); }
   };
   return <Modal animationType="slide" onRequestClose={close}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
     <View style={{ flex: 1 }} accessibilityElementsHidden={voice || swapping} importantForAccessibility={voice || swapping ? 'no-hide-descendants' : 'auto'}>
@@ -297,7 +300,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     </ScrollView>
     </View>
     {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft} closeRequestRef={closeVoice}
-      onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
+      onApply={sets => applyExerciseDraft({ ...draft, sets })} onClose={() => setVoice(false)} />}
     {swapping && <WorkoutSwapPicker embedded exercise={draft} availableEquipment={availableEquipment} healthRestrictions={healthRestrictions}
       onClose={() => setSwapping(false)} onSelect={replacement => {
         clipboardRequest.current += 1; setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
