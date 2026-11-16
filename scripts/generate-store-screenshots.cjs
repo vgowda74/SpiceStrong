@@ -16,7 +16,8 @@ const manifestPath=path.join(root,'fastlane/store-screenshots/manifest.json');
 const manifest=process.argv[2]&&fs.existsSync(manifestPath)?JSON.parse(fs.readFileSync(manifestPath)):{source:'Current SpiceStrong React Native components rendered with React Native Web',sample_data:true,files:[]};
 manifest.files=manifest.files.filter(f=>!devices.some(d=>d.name===f.device));
 try{await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});
-for(const device of devices)for(const [name,screen,theme]of scenes){
+for(const device of devices)for(const [name,scene,theme]of scenes){
+const screen=device.name==='android'&&scene==='protein'?'home':scene;
 if(device.name==='android'&&['checklist','fitness'].includes(screen))continue;
 const page=await browser.newPage({viewport:{width:device.width,height:device.height},deviceScaleFactor:device.scale});const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
@@ -31,7 +32,7 @@ if(screen==='fitness'){
 // React Native Web does not implement native Text.adjustsFontSizeToFit.
 await page.evaluate(()=>{for(const el of document.querySelectorAll('div')){if(el.textContent?.startsWith("What's Your ")&&el.children.length===1&&el.scrollWidth>el.clientWidth){let size=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&size>20){size-=0.5;el.style.fontSize=size+'px';}}}});
 if(errors.length)throw Error(name+': '+errors.join('; '));
-if(await page.getByText('Recipe not found.',{exact:true}).count())throw Error(name+': recipe fixture missing');
+if(await page.getByText(/Recipe not found|recipe could not be opened|could not load recipe|recipe is unavailable/i).count())throw Error(name+': recipe fixture missing');
 const directory=path.join(root,'fastlane/store-screenshots',device.name,'en-US');fs.mkdirSync(directory,{recursive:true});
 const file=path.join(directory,name+'.png');await sharp(await page.screenshot()).removeAlpha().png().toFile(file);
 const meta=await sharp(file).metadata();manifest.files.push({file:path.relative(root,file).replaceAll('\\','/'),device:device.name,screen,theme,width:meta.width,height:meta.height,sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')});

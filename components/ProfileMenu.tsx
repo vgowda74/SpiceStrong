@@ -11,6 +11,7 @@ import {
   Animated,
   Alert,
   Dimensions,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -25,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import PaywallModal from './PaywallModal';
 import { type LimitCheck } from '../services/subscriptionService';
+import { getProSubscription, type ProSubscription } from '@/services/purchaseService';
 import { supabase } from '@/services/supabase';
 import { signOut } from '@/services/authService';
 import type { User } from '@supabase/supabase-js';
@@ -59,6 +61,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [proSubscription, setProSubscription] = useState<ProSubscription | null>();
   const [accountUser, setAccountUser] = useState<User | null>(null);
   const loggingOut = useRef(false);
   useEffect(() => {
@@ -67,12 +70,21 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
     void supabase.auth.getSession().then(({ data }) => { if (active && !changed) setAccountUser(data.session?.user ?? null); }).catch(() => {});
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    void getProSubscription().then(subscription => {
+      if (current) setProSubscription(subscription);
+    });
+    return () => { current = false; };
+  }, [open, accountUser?.id]);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const toggleGroup = (title: string) => setExpandedGroups(current => ({ ...current, [title]: !current[title] }));
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const openMenu = () => {
+    setProSubscription(undefined);
     setOpen(true);
     Animated.parallel([
       Animated.spring(slideAnim, { toValue: 0, useNativeDriver: true, tension: 65, friction: 11 }),
@@ -99,9 +111,25 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   const handleMyPantry = () => closeMenu(() => router.push('/screens/MyPantryScreen'));
   const handleAutoMealPlan = () => closeMenu(() => router.push('/screens/AutoMealPlanScreen'));
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const handleUpgradePro = () => closeMenu(() => {
-    setPaywallVisible(true);
+  const handleSubscription = () => closeMenu(async () => {
+    const subscription = await getProSubscription();
+    if (subscription === null) {
+      setPaywallVisible(true);
+    } else if (!subscription) {
+      Alert.alert('Could not check subscription', 'Please try again in a moment.');
+    } else if (subscription.managementURL) {
+      try {
+        await Linking.openURL(subscription.managementURL);
+      } catch {
+        Alert.alert('Could not open subscriptions', 'Open subscription settings in the store where you purchased Pro.');
+      }
+    } else {
+      Alert.alert('Pro is active', 'The store hasn’t provided a subscription management link for this plan.');
+    }
   });
+  let subscriptionLabel = 'Subscription';
+  if (proSubscription === null) subscriptionLabel = 'Upgrade to Pro';
+  if (proSubscription) subscriptionLabel = 'Manage Subscription';
   const handleCreateRecipe = () => closeMenu(() => router.push('/screens/CreateRecipeScreen'));
   const handleFitnessProfile = () => closeMenu(() => router.push('/screens/FitnessProfileScreen'));
   const handleBodyScan = () => closeMenu(() => router.push('/screens/BodyScanScreen'));
@@ -145,7 +173,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
     {
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
-        { icon: 'star-outline', label: 'Upgrade to Pro', onPress: handleUpgradePro },
+        { icon: 'star-outline', label: subscriptionLabel, onPress: handleSubscription },
         { icon: 'log-out-outline', label: 'Logout', onPress: handleLogout },
       ],
     },

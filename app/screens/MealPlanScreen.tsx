@@ -65,7 +65,7 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { logScreenView } from '../../services/firebaseAnalytics';
-import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { invokeAnthropicMessages, requestFoodPhotoAnalysis } from '../../services/anthropicService';
 
 
 function detectMediaType(base64: string): string {
@@ -209,9 +209,7 @@ async function analyzeFoodPhotosDirect(
     ? '\n\nREVISION: User says the previous estimate was too LOW. Look harder for hidden calories — denser portions, extra oil/sauce, or items initially missed. Revise meaningfully upward.'
     : '';
 
-  const data = await invokeAnthropicMessages({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 700,
+  const text = await requestFoodPhotoAnalysis({
       system: `You are an expert nutritionist and visual portion estimator for a high-protein fitness app.
 Analyze food photos and estimate nutrition accurately using visual cues, like Cal AI.
 
@@ -283,7 +281,6 @@ CONFIDENCE: "high" = label or single obvious item; "medium" = recognizable dish;
         ],
       }],
   });
-  const text = data.content?.[0]?.text || '';
   console.log('[SpiceStrong] Cal AI vision response:', text);
 
   const parsed = extractFirstJson(text);

@@ -275,11 +275,11 @@
     {
       "file": "fastlane/store-screenshots/android/en-US/01-discover.png",
       "device": "android",
-      "screen": "protein",
+      "screen": "home",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "f54ee2f39d170bf263a6498394453cf6cf2e5ef5aa23bc44638436193c2f9daf"
+      "sha256": "40153e5bb564a93e8bece04f2e10308cf639895c2f7e72cfc9d7ac426692efc9"
     },
     {
       "file": "fastlane/store-screenshots/android/en-US/02-recipes.png",
@@ -288,7 +288,7 @@
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "1d1171da040331c552b92aaa500091904d6473c4d3815237031be5e34e9e6016"
+      "sha256": "c4e89d54513594ef32fc6207aefc399a763e21ca38d758540774ac66db734ff9"
     },
     {
       "file": "fastlane/store-screenshots/android/en-US/03-recipe-details.png",
@@ -315,7 +315,7 @@
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "ece304a27ef644d52f23b68a03f5b4857e26c826f932c73f490625f56d3d2968"
+      "sha256": "fe2e45946f9cfadbdbff5cca312f693eb4bad3624d52611fce03acd008427dce"
     },
     {
       "file": "fastlane/store-screenshots/android/en-US/07-spicebuilder.png",
@@ -324,7 +324,7 @@
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "fc8542bceda07d542c0914310374ccb165f0d501cf472d6ed9adfdf31a36b80e"
+      "sha256": "7828de7c91c6027b831d3043ad9840412ea03d6ad7a9519142a32c429970cfa0"
     },
     {
       "file": "fastlane/store-screenshots/android/en-US/09-pantry.png",
@@ -333,7 +333,7 @@
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "b5e8e97f0472f3938614977743c57c43c806de883aa577822002ee29c3163621"
+      "sha256": "a2049986e5f16d96dec34418c25e8dbddf7fed04b886321c105913a4756db440"
     },
     {
       "file": "fastlane/store-screenshots/android/en-US/10-groceries.png",
@@ -342,7 +342,7 @@
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "879b19fe445f1cbb31f03620b6d9d75c31d4b63325e673a20362e9a46ef7326e"
+      "sha256": "e38db5093a0b61b49e0cdade47a98c541a812ee0c00821fca8223c7fa32eea95"
     }
   ]
 }

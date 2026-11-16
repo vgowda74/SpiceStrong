@@ -1,5 +1,6 @@
 import React from 'react';import {createRoot} from 'react-dom/client';
 import Theme from '../../app/screens/ThemeScreen';
+import Home from '../../app/screens/HomeHubScreen';
 import Protein from '../../app/screens/ProteinSelectionScreen';
 import Overview from '../../app/screens/RecipeOverviewScreen';
 import Cook from '../../app/screens/CookingModeScreen';
@@ -16,6 +17,6 @@ import iconFont from '../../node_modules/@expo/vector-icons/build/vendor/react-n
 const iconStyle=document.createElement('style');iconStyle.textContent=`@font-face{font-family:Ionicons;src:url('${iconFont}')}`;document.head.append(iconStyle);
 const query=new URLSearchParams(location.search),screen=query.get('screen')||'protein',blue=query.get('theme')==='performance';
 document.documentElement.style.background=blue?'#fff':'#0D0B09';
-const screens:any={themes:<Theme/>,protein:<Protein/>,recipes:<RecipeList/>,recipe:<Overview/>,cook:<Cook/>,checklist:<Checklist/>,mealplan:<MealPlan/>,builder:<Builder/>,fitness:<Fitness/>,pantry:<Pantry/>,grocery:<Grocery/>};
+const screens:any={themes:<Theme/>,home:<Home/>,protein:<Protein/>,recipes:<RecipeList/>,recipe:<Overview/>,cook:<Cook/>,checklist:<Checklist/>,mealplan:<MealPlan/>,builder:<Builder/>,fitness:<Fitness/>,pantry:<Pantry/>,grocery:<Grocery/>};
 createRoot(document.getElementById('root')!).render(<AppThemeProvider><div className={'status '+(blue?'blue':'')}><b>9:41</b><svg width="68" height="16" viewBox="0 0 68 16" aria-hidden="true"><path fill="currentColor" d="M0 12h3v3H0zm5-3h3v6H5zm5-4h3v10h-3zm5-4h3v14h-3z"/><path d="M25 5q8-7 16 0M28 8q5-4 10 0M31 11q2-2 4 0" fill="none" stroke="currentColor" strokeWidth="2"/><rect x="46" y="2" width="18" height="12" rx="3" fill="none" stroke="currentColor"/><rect x="48" y="4" width="14" height="8" rx="1" fill="currentColor"/><path d="M66 6v4" stroke="currentColor" strokeWidth="2"/></svg></div><div className="screen">{screens[screen]}</div><div className={'home '+(blue?'blue':'')}><i/></div></AppThemeProvider>);
 (window as any).previewReady=true;

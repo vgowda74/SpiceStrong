@@ -80,23 +80,38 @@ async function initPurchasesInternal(): Promise<void> {
   }
 }
 
-/**
- * Check if the current user has an active premium subscription.
- */
-export async function checkSubscription(): Promise<boolean> {
-  if (isRunningInExpoGo()) return false;
+export interface ProSubscription {
+  managementURL: string | null;
+}
+
+/** null means verified free; undefined means the store status is unavailable. */
+export async function getProSubscription(): Promise<ProSubscription | null | undefined> {
+  if (isRunningInExpoGo()) return undefined;
   if (!initialized) await initPurchases();
-  if (!initialized) return false;
+  if (!initialized) return undefined;
   try {
     const { Purchases } = getPurchasesModule();
     const info: CustomerInfo = await Purchases.getCustomerInfo();
-    const isPremium = info.entitlements.active[ENTITLEMENT_ID] !== undefined;
-    console.log(`[SpiceStrong] Subscription check: ${isPremium ? 'PREMIUM' : 'FREE'}`);
-    return isPremium;
+    const entitlement = info.entitlements.active[ENTITLEMENT_ID];
+    if (!entitlement) return null;
+
+    let managementURL = info.managementURL;
+    if (!managementURL) {
+      if (entitlement.store === 'APP_STORE' || entitlement.store === 'MAC_APP_STORE') {
+        managementURL = 'https://apps.apple.com/account/subscriptions';
+      } else if (entitlement.store === 'PLAY_STORE') {
+        managementURL = 'https://play.google.com/store/account/subscriptions';
+      }
+    }
+    return { managementURL };
   } catch (e) {
     console.error('[SpiceStrong] Subscription check failed:', e);
-    return false;
+    return undefined;
   }
+}
+
+export async function checkSubscription(): Promise<boolean> {
+  return Boolean(await getProSubscription());
 }
 
 /**

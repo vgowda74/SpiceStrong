@@ -30,6 +30,20 @@ export async function invokeAnthropicMessages<T = any>(payload: AnthropicMessage
   return data as T;
 }
 
+export async function requestFoodPhotoAnalysis(
+  request: Pick<AnthropicMessageRequest, 'system' | 'messages'>,
+): Promise<string> {
+  const response = await invokeAnthropicMessages<{
+    content: { type: string; text?: string }[];
+  }>({
+    ...request,
+    model: 'claude-haiku-5-5',
+    // The budget includes reasoning tokens as well as the nutrition JSON.
+    max_tokens: 3200,
+  });
+  return response.content.filter(block => block.type === 'text').map(block => block.text).join('');
+}
+
 function getApiErrorMessage(data: any, fallback: string): string {
   if (typeof data?.error === 'string') return data.error;
   if (typeof data?.error?.message === 'string') return data.error.message;

@@ -35,7 +35,7 @@ import { requireFeatureAccess, recordUsage } from '@/services/subscriptionServic
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { logScreenView } from '../../services/firebaseAnalytics';
 import { INGREDIENT_EDIT_IN, INGREDIENT_EDIT_OUT } from './EditIngredientScreen';
-import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { requestFoodPhotoAnalysis } from '../../services/anthropicService';
 import { PORTIONS, ScanPortionPicker, type ScanPortion } from '@/components/ScanPortionPicker';
 import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 
@@ -120,9 +120,7 @@ function getFoodAnalysisErrorMessage(err: any): string {
 }
 
 async function analyzeFoodPhoto(base64: string, portion: ScanPortion, labelPhoto: boolean): Promise<FoodPhotoAnalysis> {
-  const data = await invokeAnthropicMessages({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1200,
+  const text = await requestFoodPhotoAnalysis({
     system: `You are a Cal AI-style nutrition estimator for SpiceStrong.
 
 Return ONLY this JSON:
@@ -162,7 +160,7 @@ Ingredient rules:
       ],
     }],
   });
-  const parsed = extractFirstJson(data.content?.[0]?.text || '');
+  const parsed = extractFirstJson(text);
   if (parsed.error || !['meal', 'label'].includes(parsed.basis) || (labelPhoto && parsed.basis !== 'label') ||
       ['calories', 'proteinG', 'carbsG', 'fatG'].some(key => typeof parsed[key] !== 'number' || !Number.isFinite(parsed[key]) || parsed[key] < 0)) {
     throw new Error(labelPhoto || parsed.basis === 'label' ? 'Retake the label with the serving size and nutrition values visible.' : 'Could not read the nutrition. Try a clearer photo.');

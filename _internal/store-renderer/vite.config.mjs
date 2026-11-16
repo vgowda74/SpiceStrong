@@ -6,7 +6,7 @@ resolve:{alias:[{find:'@',replacement:root},{find:/^react-native$/,replacement:p
 plugins:[{name:'mobile-source-renderer',enforce:'pre',
 resolveId(id,importer){
 if(id.startsWith('\0service:'))return id;
-if(/\/(pantryService|fitnessProfileService|dietaryService)(?:\.ts)?$/.test(id))return;
+if(/\/(pantryService|fitnessProfileService|dietaryService|recipeNavigationCache|trackerMealCards)(?:\.ts)?$/.test(id))return;
 if(importer&&importer.replaceAll('\\','/').includes('/services/')&&id.startsWith('./'))return '\0service:'+path.resolve(path.dirname(importer),id);
 if(id==='@react-native-async-storage/async-storage')return path.join(here,'storage.ts');
 if(id==='react-native-svg')return path.join(here,'svg.tsx');
@@ -16,7 +16,13 @@ if((id.includes('/services/')||id.startsWith('../../services/')||id.startsWith('
 },
 load(id){if(!id.startsWith('\0service:'))return;let file=id.slice(9);if(!path.extname(file))file+='.ts';const source=fs.existsSync(file)?fs.readFileSync(file,'utf8'):'';const names=new Set([...source.matchAll(/export\s+(?:async\s+)?(?:function|const|class)\s+(\w+)/g)].map(m=>m[1]));
 let code=`import imageUrls from '${path.join(here,'recipe-image-map.json').replaceAll('\\','/')}';import {BUILTIN_RECIPES} from '${path.join(root,'src/data/builtInRecipes.ts').replaceAll('\\','/')}';`;for(const name of names){if(name==='supabase')code+=`export const supabase={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};`;
-else if(name==='fetchRecipeById')code+=`export const ${name}=async()=>{throw Error('Offline screenshot fixture')};`;
+else if(name==='accountPreferences')code+="export {default as accountPreferences} from '/storage.ts';";
+else if(name==='accountId')code+="export const accountId=async()=>'store-preview';";
+else if(name==='watchBuilderImages')code+="export const watchBuilderImages=()=>()=>{};";
+else if(name==='listRecords')code+="export const listRecords=async()=>[];";
+else if(name==='readRecord')code+="import fixtureStorage from '/storage.ts';export const readRecord=async(owner,kind,id)=>kind==='profile' && id==='fitness' ? JSON.parse(await fixtureStorage.getItem('spicestrong_fitness_profile')) : null;";
+else if(name==='trackerDateKey')code+="export const trackerDateKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');";
+else if(name==='fetchRecipeById')code+=`export const ${name}=async(id)=>BUILTIN_RECIPES.find(recipe=>recipe.id===id)??null;`;
 else if(name==='fetchRecipesByProtein')code+=`export const ${name}=async(proteinId)=>({recipes:BUILTIN_RECIPES.filter(r=>imageUrls[r.id]&&(proteinId==='all'||r.proteinId===proteinId)),refresh:Promise.resolve(null)});`;
 else if(name==='getRecipeImageUrls'||name==='getCachedRecipeImageUrls')code+=`export const ${name}=async(id)=>({heroUrl:imageUrls[id]||null,stepUrls:{}});`;
 else if(name==='isAdmin')code+=`export const ${name}=async()=>false;`;
@@ -30,5 +36,7 @@ else if(name==='getDietaryRestrictions')code+=`export const ${name}=async()=>[];
 else if(name==='getCuratedRecipeCount')code+=`export const ${name}=async()=>225;`;
 else code+=`export const ${name}=async()=>null;`;}
 return code+'export default {};';},
-transform(code,id){if(!id.replaceAll('\\','/').startsWith(root.replaceAll('\\','/'))||id.includes('node_modules')||! /\.[tj]sx?$/.test(id))return;let imports='',n=0;code=code.replace(/require\(['"]([^'"]+\.(?:png|jpg|jpeg|webp|ttf|mp4))['"]\)/g,(_,asset)=>{const key='previewAsset'+n++;imports+=`import ${key} from '${asset}';\n`;return `{uri:${key}}`});return imports?{code:imports+code,map:null}:null;}
+transform(code,id){
+if(id.replaceAll('\\','/').endsWith('/src/prompts/recipeImagePrompts.js'))return {code:code.replace('module.exports = {','export {'),map:null};
+if(!id.replaceAll('\\','/').startsWith(root.replaceAll('\\','/'))||id.includes('node_modules')||! /\.[tj]sx?$/.test(id))return;let imports='',n=0;code=code.replace(/require\(['"]([^'"]+\.(?:png|jpg|jpeg|webp|ttf|mp4))['"]\)/g,(_,asset)=>{const key='previewAsset'+n++;imports+=`import ${key} from '${asset}';\n`;return `{uri:${key}}`});return imports?{code:imports+code,map:null}:null;}
 }]};
