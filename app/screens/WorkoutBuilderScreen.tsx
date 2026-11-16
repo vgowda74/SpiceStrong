@@ -145,16 +145,16 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     </ScrollView>}
     {editing?.stage === 'warmup' && <WarmupExerciseEditor key={editing.id} exercise={editing}
       onCancel={() => setEditing(null)} onSave={exercise => {
-        change({ ...plan, exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value) }); setEditing(null);
+        change({ ...plan, ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}), exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === editing.id ? exercise : value) }); setEditing(null);
       }} />}
     {swapping && <WorkoutSwapPicker exercise={swapping} availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
       onClose={() => setSwapping(null)} onSelect={replacement => {
-        change({ ...plan, exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
+        change({ ...plan, availableEquipment: [...new Set([...(plan.availableEquipment ?? []), replacement.equipment, ...(getMovementProfile(replacement.libraryId)?.requiredEquipment ?? [])])], exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
       }} />}
     {editing && editing.stage !== 'warmup' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
       onCancel={() => setEditing(null)} onSave={exercise => {
-        change({ ...plan, exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value) }); setEditing(null);
+        change({ ...plan, ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}), exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === editing.id ? exercise : value) }); setEditing(null);
       }} />}
   </View>;
 }
