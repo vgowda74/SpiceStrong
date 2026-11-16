@@ -1,0 +1,40 @@
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors } from '@/src/theme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import type { WorkoutExercise } from '@/src/workouts/types';
+import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+
+export function WorkoutExerciseHeading({ exercise, number, onSwap, disabled = false }: {
+  exercise: WorkoutExercise; number?: number; onSwap?: () => void; disabled?: boolean;
+}) {
+  const s = useThemedStyles(styles); const color = useAppThemeColor();
+  return <View style={s.row}>
+    <View style={s.name}>
+      <Text accessibilityRole="header" style={s.title}>{number === undefined ? '' : `${number}. `}{exercise.name || 'New exercise'}</Text>
+      <Text style={s.muscle}>Muscle group: {exercise.muscle || 'Not selected'}</Text>
+    </View>
+    <View style={s.controls}>
+      <WorkoutMuscleImage muscle={exercise.muscle} size={56} decorative />
+      {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
+        accessibilityHint="Choose another exercise for the same muscle group."
+        accessibilityState={{ disabled }} disabled={disabled} onPress={onSwap} style={[s.swap, disabled && s.disabled]}>
+        <Ionicons accessible={false} name="swap-horizontal" size={22} color={color(Colors.primaryLight)} />
+        <Text style={s.swapLabel}>Swap</Text>
+      </TouchableOpacity>}
+    </View>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
+  title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
+  muscle: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
+    borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
+  swapLabel: { color: Colors.text, fontSize: 11, fontWeight: '700' },
+  disabled: { opacity: 0.45 },
+});

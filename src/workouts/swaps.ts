@@ -1,0 +1,86 @@
+import { newId, validateValues } from './domain';
+import { EXERCISE_TEMPLATES } from './exercises';
+import { avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
+import type { PlannedSet, WorkoutExercise } from './types';
+
+export type ExerciseSwapOption = (typeof EXERCISE_TEMPLATES)[number];
+export const ALL_SWAP_EQUIPMENT = 'all';
+
+const TIMED_TEMPLATES = new Set<string>(['plank', 'side-plank']);
+const identityName = (name: string) => name.trim().toLocaleLowerCase().replace(/[\s_-]+/g, ' ');
+
+/**
+ * Return existing, reviewed strength identities for this exact primary muscle.
+ * An absent equipment selection supports legacy plans; an explicit empty list
+ * permits no equipment. Unknown movement restrictions fail closed.
+ */
+export function getSwapOptions(
+  exercise: WorkoutExercise,
+  availableEquipment?: readonly string[],
+  healthRestrictions?: readonly HealthRestrictionId[],
+  equipmentFilter: string = ALL_SWAP_EQUIPMENT,
+): ExerciseSwapOption[] {
+  if (exercise.stage !== 'strength') return [];
+  const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
+  if (preferences.hasUnknownHealthRestrictions) return [];
+  const avoided = avoidedMovementTags(preferences.healthRestrictions);
+  return EXERCISE_TEMPLATES.filter(template => {
+    if (template.muscle !== exercise.muscle || template.id === exercise.libraryId
+      || identityName(template.name) === identityName(exercise.name)) return false;
+    if (equipmentFilter !== ALL_SWAP_EQUIPMENT && template.equipment !== equipmentFilter) return false;
+    const profile = getMovementProfile(template.id);
+    if (!profile || profile.tags.some(tag => avoided.has(tag))) return false;
+    const required = [template.equipment, ...(profile.requiredEquipment ?? [])];
+    return availableEquipment === undefined || required.every(item => availableEquipment.includes(item));
+  });
+}
+
+/** Equipment chips come from eligible alternatives, never from a second catalog. */
+export function getSwapEquipmentChoices(
+  exercise: WorkoutExercise,
+  availableEquipment?: readonly string[],
+  healthRestrictions?: readonly HealthRestrictionId[],
+): string[] {
+  return [ALL_SWAP_EQUIPMENT, ...new Set(getSwapOptions(exercise, availableEquipment, healthRestrictions).map(template => template.equipment))];
+}
+
+/**
+ * Replace an exercise with a different reviewed identity in the same muscle
+ * group. Callers choose from getSwapOptions with the plan's current filters.
+ * New IDs keep old session results tied to the old exercise. Loads and video
+ * references never carry over to a different movement.
+ *
+ * Moving between repetition-based and hold-based exercises uses editable
+ * starting targets (10 reps / 20 seconds), never a reps-to-seconds conversion.
+ */
+export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string): WorkoutExercise {
+  const template = getSwapOptions(exercise).find(candidate => candidate.id === templateId);
+  if (!template) throw new Error('Choose a different reviewed exercise for this muscle group.');
+  if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
+  if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) {
+    throw new Error('Rest must be from 0 to 1,800 seconds.');
+  }
+  const timed = TIMED_TEMPLATES.has(template.id);
+  const bodyweight = template.equipment === 'Bodyweight' || template.equipment === 'Chair';
+  const sets = exercise.sets.map((set): PlannedSet => {
+    if (set.restSeconds !== undefined && (!Number.isInteger(set.restSeconds) || set.restSeconds < 0 || set.restSeconds > 3600)) {
+      throw new Error('Rest for each set must be from 0 to 3,600 seconds.');
+    }
+    const validReps = set.reps !== null && Number.isInteger(set.reps) && set.reps >= 1 && set.reps <= 1000;
+    const validSeconds = set.seconds !== null && Number.isInteger(set.seconds) && set.seconds >= 1 && set.seconds <= 7200;
+    const next: PlannedSet = {
+      id: newId(), reps: timed ? null : validReps ? set.reps : 10,
+      seconds: timed ? validSeconds ? set.seconds : 20 : null,
+      weight: null, unit: set.unit, basis: bodyweight ? 'bodyweight' : 'unspecified',
+      ...(set.restSeconds !== undefined ? { restSeconds: set.restSeconds } : {}),
+    };
+    validateValues(next);
+    return next;
+  });
+  return {
+    id: newId(), libraryId: template.id, name: template.name, stage: 'strength',
+    muscle: template.muscle, equipment: template.equipment,
+    description: 'description' in template ? template.description : '',
+    video: null, restSeconds: exercise.restSeconds, sets,
+  };
+}
