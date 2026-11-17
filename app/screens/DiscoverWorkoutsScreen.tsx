@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, Image, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -118,7 +118,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   const activeCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
   const back = () => { setError(''); if (category) { setCategory(null); setSearch(''); setFilters({}); } else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="My Workouts" accessibilityHint="View your schedule and start or resume a workout" style={[s.icon, { borderRadius: 22, borderWidth: 1, borderColor: p.accent }]} onPress={() => router.dismissTo('/screens/WorkoutPlannerScreen')}><MaterialCommunityIcons name="weight-lifter" size={27} color={p.accent} /></TouchableOpacity><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text><HomeButton /></View>
     {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <Text style={[s.heading, text]}>How will you move today?</Text>
       <Text style={{ color: p.muted, marginBottom: 20 }}>Find a workout, then use + to add it to your week.</Text>
