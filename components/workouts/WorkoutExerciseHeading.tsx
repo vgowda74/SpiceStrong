@@ -40,11 +40,11 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
         <Text style={s.swapLabel}>Edit</Text>
       </TouchableOpacity>}
       {onComplete && <TouchableOpacity accessibilityRole="button"
-        accessibilityLabel={`${isComplete ? 'Review completed' : 'Complete'} ${exercise.name}`}
+        accessibilityLabel={`${isComplete ? 'Review completed' : 'Record completion for planned'} ${exercise.name}`}
         accessibilityState={{ disabled }} disabled={disabled} onPress={onComplete}
         style={[s.swap, s.completeButton, disabled && s.disabled]}>
-        <Ionicons accessible={false} name={isComplete ? 'checkmark-circle' : 'checkmark-circle-outline'} size={24} color={color(isComplete ? Colors.success : Colors.primaryLight)} />
-        <Text style={s.swapLabel}>{isComplete ? 'Recorded' : 'Completed'}</Text>
+        <Ionicons accessible={false} name={isComplete ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={color(isComplete ? Colors.success : Colors.primaryLight)} />
+        <Text style={s.swapLabel}>{isComplete ? 'Completed' : 'Planned'}</Text>
       </TouchableOpacity>}
     </View>
   </View>;
