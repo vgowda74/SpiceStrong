@@ -126,7 +126,13 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
           </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
-          {stage.id !== 'strength' && <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
+          {stage.id !== 'strength' && <View style={[s.actions, ['warmup', 'cooldown'].includes(stage.id) && { justifyContent: 'flex-end' }]}>
+            {['warmup', 'cooldown'].includes(stage.id) ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${stage.id === 'warmup' ? 'warm-up' : 'cool-down'}`}
+              accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }}
+              style={[s.exerciseEdit, busy && s.disabled]}>
+              <Ionicons accessible={false} name="create-outline" size={22} color={color(Colors.primaryLight)} />
+              <Text style={s.exerciseEditLabel}>Edit</Text>
+            </TouchableOpacity> : <WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />}
             {!['warmup', 'cooldown'].includes(stage.id) && <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
               onPress={() => Alert.alert('Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />}
           </View>}
