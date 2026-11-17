@@ -11,9 +11,10 @@ import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/Work
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
+import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
-import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
+import { WEEKDAYS, formatSet, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
@@ -136,10 +137,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showAll }} onPress={() => setShowAll(value => !value)} style={[s.button, { flexDirection: 'row', gap: 8 }]}><Ionicons name={showAll ? 'chevron-down' : 'chevron-forward'} size={18} color={color(Colors.text)} /><Text style={s.label}>All workouts ({plans.length + videos.length + (orphan ? 1 : 0)})</Text></TouchableOpacity>
           {showAll && (plans.length + videos.length + (orphan ? 1 : 0) ? <>{plans.map(plan => card(plan, true))}{videos.map(videoCard)}{orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}</> : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Create a plan and choose repeat days to add it to your week.</Text></View>)}
         </>}
-        {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text>{history.length ? history.map(item => {
-          const totals = sessionTotals(item);
-          return <View key={item.id} style={s.card}><Text style={s.heading}>{item.plan.name}</Text><Text style={s.muted}>{new Date(item.startedAt).toLocaleString()}</Text><Text style={s.text}>{totals.sets} logged sets · {totals.exercises} exercises · {totals.reps} reps</Text><WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} /></View>;
-        }) : <Text style={s.muted}>Finish a session to see the sets you actually logged.</Text>}</>}
+        {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} /></>}
         {tab === 'progress' && <WorkoutProgress history={history} />}
       </>}
     </ScrollView>
