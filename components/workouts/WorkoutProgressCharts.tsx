@@ -10,6 +10,50 @@ import { workoutStyles } from './WorkoutUi';
 type Entry = { id: string; date: string; value: number; sets: string[] };
 type Series = { name: string; equipment: string; metric: string; basis: string; entries: Entry[] };
 
+function OverallProgress({ series }: { series: Series[] }) {
+  const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const [expanded, setExpanded] = useState(false);
+  const comparable = series.map(item => ({ ...item, entries: [...item.entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()) }))
+    .filter(item => item.entries.length >= 2 && item.entries[0].value > 0);
+  const dates = [...new Set(comparable.flatMap(item => item.entries.map(entry => entry.date)))].sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  // Equal-weight relative changes avoid adding incompatible kilograms, reps and seconds.
+  // Use a fixed exercise cohort; an exercise not yet started contributes its baseline.
+  const entries = dates.map(date => ({ date, value: comparable.reduce((sum, item) => {
+    const latest = item.entries.filter(entry => new Date(entry.date).getTime() <= new Date(date).getTime()).at(-1);
+    return sum + (latest ? latest.value / item.entries[0].value : 1);
+  }, 0) / comparable.length * 100 }));
+  const first = entries[0], last = entries.at(-1);
+  const change = last ? last.value - 100 : 0;
+  const trend = !last ? 'More sessions needed' : Math.abs(change) < 1 ? 'Steady' : change > 0 ? 'Upward' : 'Downward';
+  const maximum = Math.max(100, ...entries.map(entry => entry.value));
+  const minimum = Math.min(100, ...entries.map(entry => entry.value));
+  const padding = Math.max((maximum - minimum) * 0.2, 5);
+  const y = (value: number) => 88 - (value - minimum + padding) / (maximum - minimum + padding * 2) * 72;
+  const start = first ? new Date(first.date).getTime() : 0;
+  const span = last ? new Date(last.date).getTime() - start : 0;
+  const points = entries.map((entry, index) => ({ x: entries.length === 1 ? 150 : span ? 12 + (new Date(entry.date).getTime() - start) / span * 276 : 12 + index / (entries.length - 1) * 276, y: y(entry.value) }));
+  return <View style={s.card}>
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`Overall progress, ${trend}. Show dated summary`}
+      onPress={() => setExpanded(value => !value)} style={{ gap: 8 }}>
+      <Text style={s.heading}>Overall progress</Text>
+      <Text style={s.label}>{trend}{last ? ` · ${change > 0 ? '+' : ''}${change.toFixed(1)}%` : ''}</Text>
+      <Text style={s.muted}>{last ? `Across ${comparable.length} comparable exercise trends. Includes weight, reps and recorded sets.` : 'Record the same exercise in at least two sessions.'}</Text>
+      {!!last && <>
+        <Svg width="100%" height={120} viewBox="0 0 300 100" accessible={false}>
+          <Line x1={12} x2={288} y1={y(100)} y2={y(100)} stroke={color(Colors.border)} strokeDasharray="4 4" />
+          <Polyline points={points.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke={color(Colors.primaryLight)} strokeWidth={3} />
+          {points.map((point, index) => <Circle key={index} cx={point.x} cy={point.y} r={3} fill={color(Colors.primaryLight)} />)}
+        </Svg>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={s.muted}>{new Date(first.date).toLocaleDateString()}</Text><Text style={s.muted}>{new Date(last.date).toLocaleDateString()}</Text></View>
+      </>}
+    </TouchableOpacity>
+    {!!last && <Text style={s.muted}>Average workload change from each exercise’s first recorded session. Different exercises count equally; unrecorded sessions are not treated as zero.</Text>}
+    {expanded && entries.map(entry => <View key={entry.date} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingTop: 6 }}>
+      <Text style={s.text}>{new Date(entry.date).toLocaleString()}</Text><Text style={s.label}>{(entry.value - 100).toFixed(1)}%</Text>
+    </View>)}
+  </View>;
+}
+
 export function WorkoutProgressCharts({ history }: { history: WorkoutSession[] }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -35,6 +79,8 @@ export function WorkoutProgressCharts({ history }: { history: WorkoutSession[] }
   }
   return <View style={s.section}>
     <Text style={s.heading}>Your progress</Text>
+    <OverallProgress series={[...series.values()]} />
+    <Text style={s.heading}>Each exercise</Text>
     <Text style={s.muted}>Trends show recorded workload, not a fitness score. Tap a chart for dated records.</Text>
     {[...series.entries()].map(([key, item]) => {
       const entries = item.entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
