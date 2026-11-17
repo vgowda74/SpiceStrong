@@ -17,7 +17,7 @@ export const WORKOUT_INTENSITIES = [
 export type WorkoutIntensity = typeof WORKOUT_INTENSITIES[number]['value'];
 
 // Match the exercise library's canonical equipment names.
-export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell', 'Bench', 'Chair', 'Exercise mat'] as const;
+export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell', 'Bench', 'Adjustable bench', 'Chair', 'Exercise mat'] as const;
 
 export interface WorkoutSetup {
   location: WorkoutLocation;

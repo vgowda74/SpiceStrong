@@ -96,11 +96,28 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   });
   const ordered: (typeof EXERCISE_TEMPLATES)[number][] = [];
   const seen = new Set<string>();
+  const equipmentUses = new Map<string, number>();
+  const equipmentFor = (template: (typeof EXERCISE_TEMPLATES)[number]) => [...new Set([
+    template.equipment, ...(getMovementProfile(template.id)?.requiredEquipment ?? []),
+  ])].filter(item => item !== 'Exercise mat');
+  // Keep muscle-group round-robin order while preferring equipment not yet used.
+  // Supporting equipment (for example Bench + Dumbbells) counts too.
   for (let round = 0; round < Math.max(0, ...groups.map(group => group.length)); round += 1) {
-    groups.forEach(group => {
-      const template = group[round];
-      if (template && !seen.has(template.id)) { seen.add(template.id); ordered.push(template); }
-    });
+    for (const group of groups) {
+      const candidates = group.filter(template => !seen.has(template.id));
+      candidates.sort((left, right) => {
+        const leftEquipment = equipmentFor(left), rightEquipment = equipmentFor(right);
+        const newLeft = leftEquipment.filter(item => !equipmentUses.has(item)).length;
+        const newRight = rightEquipment.filter(item => !equipmentUses.has(item)).length;
+        return newRight - newLeft
+          || leftEquipment.reduce((sum, item) => sum + (equipmentUses.get(item) ?? 0), 0)
+            - rightEquipment.reduce((sum, item) => sum + (equipmentUses.get(item) ?? 0), 0);
+      });
+      const template = candidates[0];
+      if (!template) continue;
+      seen.add(template.id); ordered.push(template);
+      equipmentFor(template).forEach(item => equipmentUses.set(item, (equipmentUses.get(item) ?? 0) + 1));
+    }
   }
 
   const requestedCardio = CARDIO_TRAINING_OPTIONS.filter(option => setup.cardioPreferences.includes(option.id));
@@ -132,7 +149,7 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
       restSeconds: cardio ? 30 : targets.restSeconds,
       sets: Array.from({ length: 1 }, (): PlannedSet => ({
         id: newId(), reps: timed ? null : targets.reps, seconds: cardio ? 30 : timed ? targets.holdSeconds : null,
-        weight: null, unit: 'lb', basis: template.equipment === 'Bodyweight' || template.equipment === 'Chair' ? 'bodyweight' : 'unspecified',
+        weight: null, unit: 'lb', basis: ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(template.equipment) ? 'bodyweight' : 'unspecified',
       })),
     };
     if (estimateWorkoutMinutes({ exercises: [...exercises, exercise] }) <= setup.targetMinutes) exercises.push(exercise);
@@ -166,7 +183,7 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   const unusedEquipment = setup.availableEquipment.filter(item => !['Bench', 'Exercise mat'].includes(item)
     && !ordered.some(template => template.equipment === item) && !cardioTemplates.some(template => template.equipment === item));
   if (unusedEquipment.length) notes.push(`No reviewed movements match this equipment with your focus and filters: ${unusedEquipment.join(', ')}.`);
-  if (setup.availableEquipment.includes('Bench') && !setup.availableEquipment.includes('Dumbbells')) notes.push('The catalog bench press also requires Dumbbells.');
+  if (setup.availableEquipment.includes('Bench') && !setup.availableEquipment.includes('Dumbbells')) notes.push('Weighted bench presses, seated presses and rows also require Dumbbells; bodyweight bench movements remain available.');
   if (setup.availableEquipment.includes('Exercise mat') && !setup.availableEquipment.includes('Bodyweight')) notes.push('An exercise mat is an accessory. Select Bodyweight too to include bodyweight floor movements.');
   if (setup.healthRestrictions.length) notes.push('Your movement filters were kept during generation. Review exercises you add or change; these filters do not assess medical suitability.');
   if (!ordered.length) notes.push('No strength movements matched your focus, equipment and movement filters. Your choices were kept.');

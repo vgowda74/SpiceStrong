@@ -15,7 +15,7 @@ export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
   { id: 'back', label: 'Back', muscles: ['Back', 'Lower back'] },
   { id: 'core', label: 'Core', muscles: ['Core', 'Abdominals', 'Obliques', 'Lower back'] },
 ];
-export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Bench', 'Chair', 'Exercise mat', 'Other'];
+export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Bench', 'Adjustable bench', 'Chair', 'Exercise mat', 'Other'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const BASIS_LABELS = { per_hand: 'Per hand', total: 'Total load', bodyweight: 'Bodyweight', unspecified: 'Choose load basis' } as const;
 export function newId() { return Crypto.randomUUID(); }

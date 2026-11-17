@@ -37,7 +37,8 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);
   const equipmentOptions = HOME_WORKOUT_EQUIPMENT.map(value => ({ id: value, label: value,
     description: value === 'Bodyweight' ? 'Include movements without weights, including optional cardio.'
-      : value === 'Bench' ? 'Also select Dumbbells for dumbbell bench press.'
+      : value === 'Bench' ? 'Flat-bench presses, supported rows, seated presses and incline push-ups. Select weights separately.'
+      : value === 'Adjustable bench' ? 'Select for incline presses and chest-supported incline rows. Select Dumbbells too.'
       : value === 'Exercise mat' ? 'Optional accessory. Select Bodyweight or another type of equipment for exercise suggestions.'
       : value === 'Chair' ? 'Use a stable chair without wheels.' : undefined,
   }));

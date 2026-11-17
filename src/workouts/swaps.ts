@@ -61,7 +61,7 @@ export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string)
     throw new Error('Rest must be from 0 to 1,800 seconds.');
   }
   const timed = TIMED_TEMPLATES.has(template.id);
-  const bodyweight = template.equipment === 'Bodyweight' || template.equipment === 'Chair';
+  const bodyweight = ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(template.equipment);
   const sets = exercise.sets.map((set): PlannedSet => {
     if (set.restSeconds !== undefined && (!Number.isInteger(set.restSeconds) || set.restSeconds < 0 || set.restSeconds > 3600)) {
       throw new Error('Rest for each set must be from 0 to 3,600 seconds.');

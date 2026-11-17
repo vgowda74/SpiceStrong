@@ -1284,15 +1284,15 @@ export const HOME_EXERCISES: readonly HomeExercise[] = [
   },
   {
     "id": "chest-supported-dumbbell-row",
-    "name": "Chest-supported dumbbell row",
+    "name": "Incline-bench chest-supported dumbbell row",
     "muscle": "Back",
     "equipment": "Dumbbells",
     "tags": [
       "wrist_load"
     ],
-    "description": "Lie chest down on a stable incline bench, pull weights toward your ribs and lower.",
+    "description": "Lie chest down on a stable incline bench, pull dumbbells toward your ribs, then lower with control.",
     "requiredEquipment": [
-      "Bench"
+      "Adjustable bench"
     ]
   },
   {
@@ -1595,5 +1595,81 @@ export const HOME_EXERCISES: readonly HomeExercise[] = [
       "balance"
     ],
     "description": "Place a loop band around your ankles and move one leg sideways without leaning."
+  },
+  {
+    "id": "bench-supported-dumbbell-row",
+    "name": "Flat-bench supported dumbbell row",
+    "muscle": "Back",
+    "equipment": "Dumbbells",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "description": "Support one hand and knee on a flat bench, keep your back level and pull the dumbbell toward your hip."
+  },
+  {
+    "id": "seated-bench-dumbbell-shoulder-press",
+    "name": "Seated flat-bench dumbbell shoulder press",
+    "muscle": "Shoulders",
+    "equipment": "Dumbbells",
+    "tags": [
+      "overhead",
+      "wrist_load"
+    ],
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "description": "Sit upright on a stable flat bench, start dumbbells at your shoulders and press overhead without arching your back."
+  },
+  {
+    "id": "bench-incline-push-up",
+    "name": "Incline push-up with hands on bench",
+    "muscle": "Chest",
+    "equipment": "Bench",
+    "tags": [
+      "wrist_load"
+    ],
+    "requiredEquipment": [],
+    "description": "Place your hands on a stable flat bench, keep your body straight, lower your chest toward the bench and press away."
+  },
+  {
+    "id": "incline-dumbbell-bench-press",
+    "name": "Incline dumbbell bench press",
+    "muscle": "Chest",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "requiredEquipment": [
+      "Adjustable bench"
+    ],
+    "description": "Set an adjustable bench to a comfortable incline, lower dumbbells beside your chest and press upward."
+  },
+  {
+    "id": "bench-hip-thrust",
+    "name": "Bodyweight bench hip thrust",
+    "muscle": "Glutes",
+    "equipment": "Bench",
+    "tags": [
+      "knee_bend"
+    ],
+    "requiredEquipment": [],
+    "description": "Rest your upper back against a stable flat bench with feet planted, lower your hips and drive them upward with control."
+  },
+  {
+    "id": "seated-bench-dumbbell-calf-raise",
+    "name": "Seated flat-bench dumbbell calf raise",
+    "muscle": "Calves",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "description": "Sit on a flat bench with feet planted, secure light dumbbells on your thighs, then raise and lower your heels."
   }
 ];
