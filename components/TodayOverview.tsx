@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { connectDailySteps, readDailySteps } from '@/services/dailyStepsService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
@@ -25,7 +26,7 @@ export function TodayOverview() {
 }
 
 function TodayOverviewContent({ owner }: { owner: string }) {
-  const s = useThemedStyles(workoutStyles); const router = useRouter();
+  const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor();
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
   const weekStart = new Date(); weekStart.setHours(12, 0, 0, 0);
@@ -111,6 +112,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
+    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 6 }} />
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}>
