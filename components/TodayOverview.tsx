@@ -114,7 +114,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}>
-      <Text style={s.label}>{selectedDay === trackerDateKey(new Date()) ? 'Today’s workout plan' : 'Workout plan'}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{selectedDay === trackerDateKey(new Date()) ? 'Today’s workout plan' : 'Workout plan'}</Text>
       <Text style={s.text}>{workout}</Text>
     </TouchableOpacity>
     {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
