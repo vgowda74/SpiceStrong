@@ -20,6 +20,10 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const freeform = exercise.stage === 'warmup' || exercise.stage === 'cooldown';
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
+  const [manualRows] = useState<WorkoutVoiceDraft[]>(() => exercise.sets.map((set, index) => ({
+    setNumber: index + 1, reps: null, weight: null, seconds: null, unit: set.unit, basis: set.basis,
+  })));
+  const visibleRows = rows ?? manualRows;
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [ready, setReady] = useState(false); const [storageError, setStorageError] = useState('');
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
@@ -183,12 +187,12 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         }} />}
       {!freeform && !confirmed.current && <WorkoutButton title="Mark completed without set details"
         disabled={!ready || busy || !!phase} onPress={() => void confirm(true)} />}
-      {!freeform && rows && <>
-        <Text style={s.label}>Review</Text>
-        {rows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current}
-          onChange={patch => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
+      {!freeform && <>
+        <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
+        {visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
+          onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
         <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
-          disabled={busy || !rows.length || !!phase} onPress={() => void confirm()} />
+          disabled={!ready || busy || !rows?.length || !!phase} onPress={() => void confirm()} />
       </>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {!!storageError && !confirmed.current && <><Text accessibilityRole="alert" style={s.error}>{storageError}</Text><WorkoutButton title="Retry saving draft" disabled={busy || !ready} onPress={() => saveLocal()} /></>}
