@@ -3,10 +3,29 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
-import { formatSet } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
+
+function plannedSummary(exercise: WorkoutExercise): string {
+  const { sets } = exercise;
+  const range = (values: number[]) => {
+    const low = Math.min(...values), high = Math.max(...values);
+    return low === high ? String(low) : `${low}–${high}`;
+  };
+  const reps = sets.flatMap(set => set.reps === null ? [] : [set.reps]);
+  const seconds = sets.flatMap(set => set.seconds === null ? [] : [set.seconds]);
+  const weighted = sets.filter(set => set.weight !== null && set.weight > 0);
+  const weightGroups = [...new Set(weighted.map(set => `${set.unit}|${set.basis}`))];
+  const weights = weightGroups.map(group => {
+    const matching = weighted.filter(set => `${set.unit}|${set.basis}` === group);
+    const first = matching[0];
+    return `${range(matching.map(set => set.weight!))} ${first.unit}${first.basis === 'per_hand' ? ' per hand' : first.basis === 'total' ? ' total' : ''}`;
+  });
+  return [exercise.equipment, `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`,
+    reps.length ? `${range(reps)} reps` : '', seconds.length ? `${range(seconds)}s` : '',
+    ...weights].filter(Boolean).join(' · ');
+}
 
 export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onComplete, isComplete = false, showSetDetails = false, editDisabled = false, disabled = false }: {
   exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean;
@@ -21,8 +40,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
       <Text style={s.muscle}>Muscle group: {exercise.muscle || 'Not selected'}</Text>
       {!!instruction && <Text style={s.instruction}>{instruction}</Text>}
       {showSetDetails && <View style={s.setDetails}>
-        <Text style={s.details}>{exercise.equipment} · {exercise.sets.length} sets</Text>
-        <Text style={s.details}>{exercise.sets.map(formatSet).join('\n')}</Text>
+        <Text style={s.details}>{plannedSummary(exercise)}</Text>
       </View>}
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
