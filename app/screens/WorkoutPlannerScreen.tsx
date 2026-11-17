@@ -11,14 +11,13 @@ import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/Work
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
-import { WORKOUT_CALENDAR_DAYS, type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
+import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, formatSet, newId, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const repeatDays = (days: number[]) => WORKOUT_CALENDAR_DAYS.filter(option => days.includes(option.value)).map(option => option.label).join(' · ');
 
 export default function WorkoutPlannerScreen() {
   const { session } = useAuth();
@@ -96,7 +95,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const card = (plan: WorkoutPlan, manage = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 44, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
-    <Text style={s.muted}>{plan.weekdays.length ? repeatDays(plan.weekdays) : 'On demand'}</Text>
     </TouchableOpacity>
     <View style={s.actions}><WorkoutButton title={active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
@@ -110,7 +108,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     </View></View>;
   const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
     <WorkoutVideoReference url={video.url} title={video.title} compact disabled={busy} />
-    <Text style={s.muted}>{[video.creator, video.minutes ? `~${video.minutes} min` : '', repeatDays(video.weekdays)].filter(Boolean).join(' · ')}</Text>
+    <Text style={s.muted}>{[video.creator, video.minutes ? `~${video.minutes} min` : ''].filter(Boolean).join(' · ')}</Text>
     {editingVideo === video.id ? <>
       <WorkoutWeekdayPicker value={videoDays} onChange={setVideoDays} disabled={busy} />
       <View style={s.actions}><WorkoutButton title="Save days" disabled={busy || !videoDays.length} primary onPress={() => void perform(async () => { if (owner) { await updateScheduledWorkoutVideoDays(owner, video.id, videoDays); if (visible.current) setEditingVideo(null); await load(); } })} /><WorkoutButton title="Cancel" disabled={busy} onPress={() => setEditingVideo(null)} /></View>
