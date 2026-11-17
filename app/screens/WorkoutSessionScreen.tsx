@@ -119,7 +119,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const requestFinish = () => {
     if (!session || busy) return;
     const completed = session.plan.exercises.filter(isComplete).length;
-    Alert.alert('Finish this workout?', `Save ${completed} completed exercises and ${session.results.length} recorded sets. Planned values will not be counted as actual results.`, [
+    const remaining = session.plan.exercises.length - completed;
+    if (!remaining) {
+      void perform(() => save(session, true));
+      return;
+    }
+    Alert.alert('Some exercises are unfinished', `${remaining} ${remaining === 1 ? 'exercise is' : 'exercises are'} not marked completed. Finish anyway?`, [
       { text: 'Keep going', style: 'cancel' },
       { text: 'Finish workout', onPress: () => void perform(() => save(session, true)) },
     ]);
