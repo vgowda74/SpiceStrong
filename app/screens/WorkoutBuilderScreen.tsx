@@ -114,9 +114,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
-      <Text style={s.label}>Repeat on these days</Text>
-      <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
-      {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
       {STAGES.map(stage => <View key={stage.id} style={stage.id === 'strength' ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'warmup' ? 'Choose your warm-up exercises.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
@@ -142,6 +139,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      <Text style={s.label}>Repeat on these days</Text>
+      <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
+      {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {editing?.stage === 'warmup' && <WarmupExerciseEditor key={editing.id} exercise={editing}
