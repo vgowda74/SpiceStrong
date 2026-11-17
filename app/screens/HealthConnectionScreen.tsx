@@ -49,32 +49,32 @@ export default function HealthConnectionScreen() {
       <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => {
         setBusy(true);
         void connectDailySteps().then(() => readDailySteps()).then(result => {
-          setStepStatus(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : 'Steps requested. Allow Steps in Apple Health to read available data.');
+          setStepStatus(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : `Steps requested. Allow Steps in ${healthProvider} to read available data.`);
         }).catch(error => setStepStatus(error instanceof Error ? error.message : 'Could not connect steps.'))
           .finally(() => setBusy(false));
       }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy ? 0.6 : 1 }}>
         <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>Connect steps</Text>
       </TouchableOpacity>
       {!!stepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{stepStatus}</Text>}
-      {Platform.OS === 'ios' && <>
+      <>
         <TouchableOpacity accessibilityRole="button" disabled={busy || !ready} onPress={() => {
           setBusy(true);
           void (sleepEnabled ? readDailySleep(trackerDateKey(new Date())) : connectDailySleep().then(() => {
             setSleepEnabled(true);
             return readDailySleep(trackerDateKey(new Date()));
           })).then(result => {
-            setSleepStatus(result.status === 'ready' ? `${Math.floor(result.minutes / 60)} hr ${result.minutes % 60} min` : result.status === 'no_data' ? 'No sleep data available yet. If you track sleep, check Apple Health permissions.' : result.status === 'unavailable' ? 'Sleep requires an updated app build' : 'Sleep unavailable · Check Apple Health permissions');
+            setSleepStatus(result.status === 'ready' ? `${Math.floor(result.minutes / 60)} hr ${result.minutes % 60} min` : result.status === 'no_data' ? `No sleep data available yet. If you track sleep, check ${healthProvider} permissions.` : result.status === 'unavailable' ? Platform.OS === 'ios' ? 'Sleep requires an updated app build' : 'Health Connect is unavailable' : `Sleep unavailable · Check ${healthProvider} permissions`);
           }).catch(error => setSleepStatus(error instanceof Error ? error.message : 'Could not connect sleep.'))
             .finally(() => setBusy(false));
         }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}>
           <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{busy ? 'Updating…' : sleepEnabled ? 'Refresh sleep' : 'Connect sleep'}</Text>
         </TouchableOpacity>
-        <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.7, lineHeight: 21 }}>Your Apple Watch or sleep app must sync sleep to Apple Health first. SpiceStrong reads sleep duration on this device and does not save it to your SpiceStrong account.</Text>
+        <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.7, lineHeight: 21 }}>{Platform.OS === 'ios' ? 'Your Apple Watch or sleep app must sync sleep to Apple Health first.' : 'Your wearable app must sync sleep to Health Connect first.'} SpiceStrong reads sleep duration on this device and does not save it to your SpiceStrong account.</Text>
         {!!sleepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{sleepStatus}</Text>}
         {sleepEnabled && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => {
           void disconnectDailySleep().then(() => { setSleepEnabled(false); setSleepStatus('Sleep disconnected'); });
         }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, textAlign: 'center', fontWeight: '700' }}>Disconnect sleep</Text></TouchableOpacity>}
-      </>}
+      </>
       {(enabled || sleepEnabled) && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));
         else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review Active Energy, Steps, and Sleep access. Connect each feature here first if it is missing.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);

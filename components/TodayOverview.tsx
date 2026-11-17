@@ -48,7 +48,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       void readDailySteps(today).then(result => {
         if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
       });
-      if (Platform.OS === 'ios') void readDailySleep(today).then(result => {
+      void readDailySleep(today).then(result => {
         if (alive) setSleep(sleepSummary(result));
       });
       void getFitnessProfile().then(async profile => {
@@ -148,7 +148,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="footsteps-outline" size={16} color="#3488F5" /><Text style={s.label}>Steps</Text></View>
         <Text style={s.muted} numberOfLines={2}>{connecting ? 'Connecting…' : steps}</Text>
       </TouchableOpacity>
-      {Platform.OS === 'ios' && <TouchableOpacity accessibilityRole="button" disabled={connectingSleep} accessibilityLabel="Connect or refresh sleep"
+      <TouchableOpacity accessibilityRole="button" disabled={connectingSleep} accessibilityLabel="Connect or refresh sleep"
         onPress={() => {
           setConnectingSleep(true);
           void readDailySleep(selectedDay).then(current => current.status === 'disconnected'
@@ -158,15 +158,15 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         }} style={{ flex: 1, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface), borderRadius: 14, padding: 11, gap: 3, minHeight: 72 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="moon-outline" size={16} color="#8F3A1F" /><Text style={s.label}>Sleep</Text></View>
         <Text style={s.muted} numberOfLines={2}>{connectingSleep ? 'Connecting…' : sleep}</Text>
-      </TouchableOpacity>}
+      </TouchableOpacity>
     </View>
   </View>;
 }
 
 function sleepSummary(result: DailySleep): string {
   if (result.status === 'disconnected') return 'Connect sleep';
-  if (result.status === 'unavailable') return 'Sleep requires an updated app build';
-  if (result.status === 'no_data') return 'No sleep data · Check Apple Health';
+  if (result.status === 'unavailable') return Platform.OS === 'ios' ? 'Sleep requires an updated app build' : 'Health Connect is unavailable';
+  if (result.status === 'no_data') return `No sleep data · Check ${Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}`;
   if (result.status === 'error') return 'Sleep unavailable · Tap to retry';
   const hours = Math.floor(result.minutes / 60);
   const minutes = result.minutes % 60;
