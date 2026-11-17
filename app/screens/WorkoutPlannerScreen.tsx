@@ -12,9 +12,10 @@ import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
+import { WorkoutProgressCharts } from '@/components/workouts/WorkoutProgressCharts';
 import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
-import { WEEKDAYS, formatSet, newId } from '@/src/workouts/domain';
+import { WEEKDAYS, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
@@ -138,37 +139,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {showAll && (plans.length + videos.length + (orphan ? 1 : 0) ? <>{plans.map(plan => card(plan, true))}{videos.map(videoCard)}{orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}</> : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Create a plan and choose repeat days to add it to your week.</Text></View>)}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} /></>}
-        {tab === 'progress' && <WorkoutProgress history={history} />}
+        {tab === 'progress' && <WorkoutProgressCharts history={history} />}
       </>}
     </ScrollView>
   </View>;
 }
 
-function WorkoutProgress({ history }: { history: WorkoutSession[] }) {
-  const s = useThemedStyles(workoutStyles);
-  const cutoff = Date.now() - 7 * 86400000; const recent = history.filter(session => new Date(session.startedAt).getTime() >= cutoff);
-  const comparisons = new Map<string, { name: string; equipment: string; entries: { sessionId: string; date: string; sets: string[] }[] }>();
-  for (const session of history) for (const exercise of session.plan.exercises) {
-    const results = session.results.filter(row => row.exerciseId === exercise.id);
-    if (!results.length) continue;
-    const key = `${exercise.libraryId ?? exercise.name.trim().toLowerCase()}:${exercise.equipment}`;
-    const item = comparisons.get(key) ?? { name: exercise.name, equipment: exercise.equipment, entries: [] };
-    const recorded = exercise.sets.flatMap((set, index) => {
-      const result = results.find(row => row.setId === set.id);
-      return result ? [`Set ${index + 1}: ${formatSet(result)}`] : [];
-    });
-    const sameSession = item.entries.find(entry => entry.sessionId === session.id);
-    if (sameSession) sameSession.sets.push(...recorded);
-    else if (item.entries.length < 2) item.entries.push({ sessionId: session.id, date: session.startedAt, sets: recorded });
-    comparisons.set(key, item);
-  }
-  return <><Text style={s.heading}>Your recorded progress</Text>
-    <View style={s.card}><Text style={s.text}>Last 7 days: {recent.length} sessions · {recent.reduce((total, session) => total + session.results.length, 0)} completed sets</Text>
-      <Text style={s.muted}>{history.length} sessions in your history. Planned and skipped sets are not counted.</Text></View>
-    {[...comparisons.entries()].map(([key, item]) => <View key={key} style={s.card}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.equipment}</Text>
-      {item.entries.map((entry, index) => <View key={entry.sessionId}><Text style={s.label}>{index === 0 ? 'Most recent' : 'Previous'} · {new Date(entry.date).toLocaleDateString()}</Text>{entry.sets.map((set, setIndex) => <Text key={setIndex} style={s.text}>{set}</Text>)}</View>)}
-      <Text style={s.muted}>{item.entries.length === 1 ? 'Complete another session with this exercise to compare your records.' : 'Compare repetitions, load basis and units together when reviewing your next targets.'}</Text>
-    </View>)}
-    {!comparisons.size && <Text style={s.muted}>Your exercise comparisons will appear after you log completed sets.</Text>}
-  </>;
-}
