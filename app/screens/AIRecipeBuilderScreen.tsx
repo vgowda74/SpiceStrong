@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
@@ -1345,10 +1346,10 @@ Return ONLY the JSON, no explanation.`,
         {/* ── Entry screen: Choose mode ── */}
         {screenMode === 'choose' && !generating && (
           <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { justifyContent: 'center', paddingTop: 40 }]} showsVerticalScrollIndicator={false}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 8, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: Typography.cardTitle, fontWeight: '700', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 8, fontFamily: Typography.fontFamily }}>
               How would you like to create?
             </Text>
-            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28 }}>
+            <Text style={{ fontFamily: Typography.fontFamily, fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28 }}>
               Import a recipe from a photo or build one with AI
             </Text>
 
@@ -1383,7 +1384,7 @@ Return ONLY the JSON, no explanation.`,
             {/* Divider */}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 20 }}>
               <View style={{ flex: 1, height: 1, backgroundColor: themeColor('rgba(255,255,255,0.12)') }} />
-              <Text style={{ color: themeColor('rgba(255,255,255,0.35)'), fontSize: 12, fontWeight: '600', marginHorizontal: 14 }}>OR</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('rgba(255,255,255,0.35)'), fontSize: Typography.caption, fontWeight: '600', marginHorizontal: 14 }}>OR</Text>
               <View style={{ flex: 1, height: 1, backgroundColor: themeColor('rgba(255,255,255,0.12)') }} />
             </View>
 
@@ -1409,10 +1410,10 @@ Return ONLY the JSON, no explanation.`,
             {importImageUri && (
               <Image source={{ uri: importImageUri }} style={{ width: 280, height: 380, borderRadius: 20, marginBottom: 20 }} contentFit="contain" />
             )}
-            <Text style={{ fontSize: 18, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 6, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: Typography.cardTitle, fontWeight: '700', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 6, fontFamily: Typography.fontFamily }}>
               Ready to import
             </Text>
-            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28, paddingHorizontal: 20 }}>
+            <Text style={{ fontFamily: Typography.fontFamily, fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 28, paddingHorizontal: 20 }}>
               AI will extract the recipe, calculate nutrition, and create cooking steps
             </Text>
             <TouchableOpacity
@@ -1427,7 +1428,7 @@ Return ONLY the JSON, no explanation.`,
               onPress={() => { setScreenMode('builder'); setImportImageUri(null); setImportImageBase64(null); }}
               activeOpacity={0.75}
             >
-              <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 14, fontWeight: '600' }}>Choose a different photo</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('rgba(255,255,255,0.50)'), fontSize: Typography.label, fontWeight: '600' }}>Choose a different photo</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1449,20 +1450,20 @@ Return ONLY the JSON, no explanation.`,
             {importImageUri && (
               <Image source={{ uri: importImageUri }} style={{ width: 220, height: 220, borderRadius: 20, marginBottom: 16 }} contentFit="cover" />
             )}
-            <Text style={{ fontSize: 20, fontWeight: '800', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 4, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }}>
+            <Text style={{ fontSize: Typography.sectionTitle, fontWeight: '700', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 4, fontFamily: Typography.fontFamily }}>
               {importedRecipe.name}
             </Text>
-            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 6 }}>
+            <Text style={{ fontFamily: Typography.fontFamily, fontSize: 13, color: themeColor('rgba(255,255,255,0.50)'), textAlign: 'center', marginBottom: 6 }}>
               {importedRecipe.proteinEmoji} {importedRecipe.proteinName}
             </Text>
             {importedRecipe.aiNutrition && (
               <View style={{ flexDirection: 'row', gap: 16, marginBottom: 20 }}>
-                <Text style={{ color: themeColor('#8F3A1F'), fontSize: 13, fontWeight: '700' }}>{getCompletionStats(importedRecipe).proteinG}g protein / serving</Text>
-                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{getCompletionStats(importedRecipe).calories} cal / serving</Text>
-                <Text style={{ color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{(importedRecipe.steps?.length || 0)} steps</Text>
+                <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#8F3A1F'), fontSize: 13, fontWeight: '700' }}>{getCompletionStats(importedRecipe).proteinG}g protein / serving</Text>
+                <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{getCompletionStats(importedRecipe).calories} cal / serving</Text>
+                <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('rgba(255,255,255,0.50)'), fontSize: 13 }}>{(importedRecipe.steps?.length || 0)} steps</Text>
               </View>
             )}
-            <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.45)'), textAlign: 'center', marginBottom: 24, paddingHorizontal: 20 }}>
+            <Text style={{ fontFamily: Typography.fontFamily, fontSize: 13, color: themeColor('rgba(255,255,255,0.45)'), textAlign: 'center', marginBottom: 24, paddingHorizontal: 20 }}>
               Recipe extracted successfully. Save it to your recipe library.
             </Text>
 
@@ -1513,7 +1514,7 @@ Return ONLY the JSON, no explanation.`,
               disabled={publishing}
               activeOpacity={0.85}
             >
-              <Text style={{ color: themeColor('#FFFFFF'), fontSize: 16, fontWeight: '700' }}>Save Locally Only</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.body, fontWeight: '700' }}>Save Locally Only</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1818,12 +1819,12 @@ const styles = StyleSheet.create({
   genEmoji: { fontSize: 64, marginBottom: 8 },
   genTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
-    fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }),
+    fontFamily: Typography.fontFamily,
   },
-  genStep: {
+  genStep: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     color: 'rgba(255,255,255,0.55)',
     textAlign: 'center',
@@ -1840,7 +1841,7 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  genViewBtnText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  genViewBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
 
   // Reference image upload
   refImageSection: {
@@ -1851,9 +1852,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  refImageLabel: {
+  refImageLabel: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.45)',
     letterSpacing: 1,
     marginBottom: 10,
@@ -1868,7 +1869,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.30)',
   },
-  refImageBtnText: { fontSize: 14, fontWeight: '700', color: '#8F3A1F' },
+  refImageBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: '#8F3A1F' },
   refImagePreview: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1876,9 +1877,9 @@ const styles = StyleSheet.create({
   },
   refImageThumb: { width: 80, height: 80, borderRadius: 12 },
   refImageActions: { flex: 1, gap: 4 },
-  refImageHint: { fontSize: 13, fontWeight: '600', color: '#22C55E' },
-  refImageRemove: { fontSize: 13, fontWeight: '600', color: '#8F3A1F', textDecorationLine: 'underline' },
-  refImageOptional: { fontSize: 11, color: 'rgba(255,255,255,0.30)', marginTop: 8 },
+  refImageHint: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: '#22C55E' },
+  refImageRemove: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: '#8F3A1F', textDecorationLine: 'underline' },
+  refImageOptional: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.30)', marginTop: 8 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1901,16 +1902,16 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  backText: { color: '#fff', fontSize: 28, lineHeight: 30, fontWeight: '900' },
-  title: { color: '#fff', fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center' },
+  backText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: 28, lineHeight: 30, fontWeight: '700' },
+  title: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.cardTitle, fontWeight: '700', flex: 1, textAlign: 'center' },
   headerSpacer: { width: 44 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
   // Protein picker
   proteinPickerSection: { marginBottom: 16 },
-  proteinPickerLabel: {
+  proteinPickerLabel: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.45)',
     letterSpacing: 1,
     marginBottom: 10,
@@ -1932,8 +1933,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143,58,31,0.15)',
   },
   proteinPickerEmoji: { fontSize: 18 },
-  proteinPickerText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
-  proteinPickerTextActive: { color: '#8F3A1F', fontWeight: '700' },
+  proteinPickerText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
+  proteinPickerTextActive: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontWeight: '700' },
 
   // Macro input boxes
   macroInputRow: {
@@ -1954,22 +1955,22 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 2,
   },
-  macroInputField: {
+  macroInputField: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     textAlign: 'center',
     width: '100%',
     paddingHorizontal: 4,
   },
-  macroInputUnit: {
+  macroInputUnit: { fontFamily: Typography.fontFamily,
     fontSize: 10,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.40)',
   },
-  macroTolerance: {
+  macroTolerance: { fontFamily: Typography.fontFamily,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.72)',
   },
 
@@ -1979,8 +1980,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 8,
   },
-  moreOptionsText: {
-    fontSize: 14,
+  moreOptionsText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.45)',
   },
@@ -1996,11 +1997,11 @@ const styles = StyleSheet.create({
     borderColor: BORDER_LIGHT,
   },
   proteinBannerEmoji: { fontSize: 28, marginRight: 10 },
-  proteinBannerText: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  sectionLabel: {
+  proteinBannerText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.cardTitle, fontWeight: '700' },
+  sectionLabel: { fontFamily: Typography.fontFamily,
     color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: Typography.label,
+    fontWeight: '600',
     marginBottom: 8,
   },
   chipsWrap: {
@@ -2021,8 +2022,8 @@ const styles = StyleSheet.create({
     backgroundColor: ACCENT,
     borderColor: ACCENT,
   },
-  chipText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '500' },
-  chipTextActive: { color: '#fff', fontWeight: '700' },
+  chipText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '500' },
+  chipTextActive: { fontFamily: Typography.fontFamily, color: '#fff', fontWeight: '700' },
   primaryBtn: {
     backgroundColor: ACCENT,
     borderRadius: 16,
@@ -2031,7 +2032,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 24,
   },
-  primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  primaryBtnText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.body, fontWeight: '600' },
   editFiltersBtn: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -2039,12 +2040,12 @@ const styles = StyleSheet.create({
     marginTop: -16,
     marginBottom: 16,
   },
-  editFiltersBtnText: { color: 'rgba(255,255,255,0.7)', fontSize: 14, fontWeight: '600' },
+  editFiltersBtnText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.7)', fontSize: Typography.label, fontWeight: '600' },
   loadingWrap: {
     alignItems: 'center',
     paddingVertical: 32,
   },
-  loadingText: { color: '#fff', fontSize: 16, marginTop: 16, fontWeight: '600' },
+  loadingText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.body, marginTop: 16, fontWeight: '600' },
 
   // Keywords summary after generation
   keywordsWrap: {
@@ -2061,7 +2062,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.4)',
   },
-  keywordTagText: { color: '#fff', fontSize: 11, fontWeight: '600' },
+  keywordTagText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: 11, fontWeight: '600' },
 
   // Preview card
   previewCard: {
@@ -2071,12 +2072,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER_LIGHT,
   },
-  previewName: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 8 },
-  previewDesc: { color: 'rgba(255,255,255,0.9)', fontSize: 14, marginBottom: 12 },
+  previewName: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: 22, fontWeight: '700', marginBottom: 8 },
+  previewDesc: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.9)', fontSize: Typography.label, marginBottom: 12 },
   previewMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  previewMetaText: { color: 'rgba(255,255,255,0.9)', fontSize: 14 },
-  previewMetaDot: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
-  previewCounts: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 20 },
+  previewMetaText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.9)', fontSize: Typography.label },
+  previewMetaDot: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.5)', fontSize: Typography.label },
+  previewCounts: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 20 },
   previewActions: { flexDirection: 'row', gap: 12, marginBottom: 10 },
   saveBtn: {
     flex: 1,
@@ -2086,7 +2087,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  saveBtnText: { fontFamily: Typography.fontFamily, color: '#fff', fontWeight: '600', fontSize: 15 },
   regenBtn: {
     flex: 1,
     backgroundColor: BORDER_LIGHT,
@@ -2095,7 +2096,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  regenBtnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  regenBtnText: { fontFamily: Typography.fontFamily, color: '#fff', fontWeight: '600', fontSize: 15 },
   regenFullBtn: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 12,
@@ -2105,7 +2106,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER_LIGHT,
   },
-  regenFullBtnText: { color: 'rgba(255,255,255,0.8)', fontWeight: '600', fontSize: 14 },
+  regenFullBtnText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.8)', fontWeight: '600', fontSize: Typography.label },
 
   // Limit Modal
   modalBackdrop: {
@@ -2140,32 +2141,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalCloseText: {
+  modalCloseText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.6)',
-    fontSize: 16,
+    fontSize: Typography.body,
     fontWeight: '600',
   },
   modalEmoji: {
     fontSize: 48,
     marginBottom: 12,
   },
-  modalTitle: {
+  modalTitle: { fontFamily: Typography.fontFamily,
     color: '#8F3A1F',
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: 14,
     textAlign: 'center',
   },
-  modalMessage: {
+  modalMessage: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.85)',
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
     marginBottom: 20,
   },
-  modalProteinHighlight: {
+  modalProteinHighlight: { fontFamily: Typography.fontFamily,
     color: '#8F3A1F',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   modalOtherSection: {
     width: '100%',
@@ -2176,7 +2177,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  modalOtherTitle: {
+  modalOtherTitle: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.6)',
     fontSize: 13,
     fontWeight: '600',
@@ -2198,9 +2199,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.4)',
   },
-  modalOtherChipText: {
+  modalOtherChipText: { fontFamily: Typography.fontFamily,
     color: '#fff',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '700',
   },
   modalDismissBtn: {
@@ -2215,10 +2216,10 @@ const styles = StyleSheet.create({
       android: { elevation: 8 },
     }),
   },
-  modalDismissBtnText: {
+  modalDismissBtnText: { fontFamily: Typography.fontFamily,
     color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
 
   // Mode selection cards
@@ -2235,9 +2236,9 @@ const styles = StyleSheet.create({
   },
   modeCardEmoji: { fontSize: 32 },
   modeCardTextBlock: { flex: 1 },
-  modeCardTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', marginBottom: 3 },
-  modeCardDesc: { fontSize: 12, color: 'rgba(255,255,255,0.50)', lineHeight: 17 },
-  modeCardArrow: { fontSize: 28, color: 'rgba(255,255,255,0.30)', fontWeight: '300' },
+  modeCardTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF', marginBottom: 3 },
+  modeCardDesc: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.50)', lineHeight: 17 },
+  modeCardArrow: { fontFamily: Typography.fontFamily, fontSize: 28, color: 'rgba(255,255,255,0.30)', fontWeight: '300' },
 });
 
 // Share the original palette with themed component styles.

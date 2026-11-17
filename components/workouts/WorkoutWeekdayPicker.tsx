@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React from 'react';
 import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { WEEKDAYS } from '@/src/workouts/domain';
@@ -18,7 +19,7 @@ export function WorkoutWeekdayPicker({ value, onChange, multiple = true, disable
       accessibilityLabel={names[day]} accessibilityState={{ checked: value.includes(day), disabled }} disabled={disabled}
       onPress={() => onChange(multiple ? value.includes(day) ? value.filter(item => item !== day) : [...value, day] : [day])}
       style={[s.button, value.includes(day) && s.primary, disabled && s.disabled, { flex: wrap ? undefined : 1, width: wrap ? wide ? '48%' : '23%' : undefined, paddingHorizontal: 0, minWidth: 0, borderRadius: 22 }]}>
-      <Text style={[value.includes(day) ? s.primaryText : s.label, { fontSize: 12 }]}>{WEEKDAYS[day].slice(0, 3)}</Text>
+      <Text style={[value.includes(day) ? s.primaryText : s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{WEEKDAYS[day].slice(0, 3)}</Text>
     </TouchableOpacity>)}
   </View>;
 }

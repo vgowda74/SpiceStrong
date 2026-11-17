@@ -1,5 +1,6 @@
+import { Typography } from '@/src/theme/typography';
 import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -21,7 +22,7 @@ export function RecipeCreationHeader({ title, titleSize = 25 }: { title: string;
       </TouchableOpacity>
     </View>
     <Text accessibilityRole="header" accessibilityLabel={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
-      style={[styles.title, { color: color.text, fontSize: titleSize }]}>{title}</Text>
+      style={[styles.title, { fontFamily: Typography.fontFamily, color: color.text, fontSize: titleSize }]}>{title}</Text>
     <View style={styles.control}><HomeButton /></View>
   </View>;
 }
@@ -29,5 +30,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, gap: 10 },
   control: { width: 46, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, minWidth: 0, fontWeight: '700', textAlign: 'center', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  title: { flex: 1, minWidth: 0, fontWeight: '700', textAlign: 'center', fontFamily: Typography.fontFamily },
 });

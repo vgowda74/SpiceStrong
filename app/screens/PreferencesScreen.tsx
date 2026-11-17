@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -45,42 +46,42 @@ export default function PreferencesScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ padding: 10 }}><Ionicons name="arrow-back" size={26} color={ink} /></TouchableOpacity>
-      <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>App Preferences</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 26, fontWeight: '700' }}>App Preferences</Text>
     </View>
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
       <View style={{ padding: 6, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/ThemeScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54 }}>
-          <Ionicons name="color-palette-outline" size={24} color={accent} /><Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>Appearance</Text><Ionicons name="chevron-forward" size={20} color={ink} />
+          <Ionicons name="color-palette-outline" size={24} color={accent} /><Text style={{ fontFamily: Typography.fontFamily, flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>Appearance</Text><Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54, borderTopWidth: 1, borderTopColor: light ? '#D7E0EC' : '#392B23' }}>
           <Ionicons name="heart-outline" size={24} color={accent} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health · HealthKit' : 'Health Connect'}</Text>
-            <Text style={{ color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>Read active calories burned in Cal Tracker</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health · HealthKit' : 'Health Connect'}</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>Read active calories burned in Cal Tracker</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/auth/welcome', params: { preview: 'true' } })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54, borderTopWidth: 1, borderTopColor: light ? '#D7E0EC' : '#392B23' }}>
           <Ionicons name="compass-outline" size={24} color={accent} />
-          <Text style={{ flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>View app tour</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, flex: 1, color: ink, fontSize: 17, fontWeight: '700' }}>View app tour</Text>
           <Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>
       </View>
       <View style={{ padding: 18, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814', marginBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="notifications-outline" size={24} color={accent} />
-          <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Notifications</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Notifications</Text>
         </View>
         <Text accessibilityLiveRegion="polite" style={{ color: ink, opacity: 0.75, marginTop: 10, marginBottom: 16, lineHeight: 21 }}>
           {permissionError ? 'Unable to check notification permissions.' : !permission ? 'Checking notification permissions…' : enabled ? 'Notifications are allowed. Manage alerts and sounds in your phone Settings.' : 'Allow SpiceStrong to send notifications. You can change this in your phone Settings anytime.'}
         </Text>
         <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void manageNotifications(); }} style={{ backgroundColor: accent, borderRadius: 14, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{busy ? 'Opening…' : enabled ? 'Manage Notifications' : 'Allow Notifications'}</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' }}>{busy ? 'Opening…' : enabled ? 'Manage Notifications' : 'Allow Notifications'}</Text>
         </TouchableOpacity>
       </View>
       <MealReminderPreferences />
-      <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Live Activity</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Live Activity</Text>
       <NutritionWidgetControl />
     </ScrollView>
   </SafeAreaView>;

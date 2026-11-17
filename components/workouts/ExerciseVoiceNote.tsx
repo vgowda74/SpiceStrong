@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -156,17 +157,17 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
 const styles = StyleSheet.create({
   inline: { gap: 10, paddingVertical: 8 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
-  title: { color: Colors.text, fontSize: 20, fontWeight: '700' },
-  hint: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' },
+  hint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
   record: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, paddingHorizontal: 10 },
-  recordLabel: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  input: { minHeight: 98, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, backgroundColor: Colors.background, textAlignVertical: 'top', fontSize: 14, lineHeight: 20 },
-  review: { gap: 8 }, reviewTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  recordLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600' },
+  input: { fontFamily: Typography.fontFamily, minHeight: 98, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, backgroundColor: Colors.background, textAlignVertical: 'top', fontSize: Typography.label, lineHeight: 20 },
+  review: { gap: 8 }, reviewTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, fontWeight: '700' },
   set: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border, gap: 4 },
-  setTitle: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  values: { color: Colors.text, fontSize: 13, lineHeight: 20 },
+  setTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
+  values: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 20 },
   units: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   unit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.primaryLight, borderRadius: 8 },
-  error: { color: Colors.primaryLight, fontSize: 13, lineHeight: 20 },
+  error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: 13, lineHeight: 20 },
   disabled: { opacity: 0.5 },
 });

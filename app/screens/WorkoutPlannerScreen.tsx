@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -123,8 +124,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>My Workout</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="add-circle-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontSize: 16, color: '#FFFFFF' }]}>Create My Plan</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons name="play-circle-outline" size={18} color={color(Colors.primary)} /><Text style={[s.heading, { fontSize: 16 }]}>Explore Workouts</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="add-circle-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: '#FFFFFF' }]}>Create My Plan</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons name="play-circle-outline" size={18} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body }]}>Explore Workouts</Text></TouchableOpacity>
       </View>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
         {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }] as const).map(option =>

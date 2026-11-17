@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { saveMealNutrition } from '@/services/mealPlanService';
 import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
@@ -425,29 +426,29 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.28)',
   },
   headerTitleWrap: { alignItems: 'center' },
-  headerEyebrow: {
+  headerEyebrow: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.50)',
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 3 },
+  headerTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.sectionTitle, fontWeight: '700', marginTop: 3 },
   scroll: { paddingHorizontal: 18 },
-  titleInput: {
+  titleInput: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '900',
+    fontSize: Typography.pageTitle,
+    lineHeight: 34,
+    fontWeight: '700',
     padding: 0,
     marginTop: 18,
     marginBottom: 12,
   },
-  descriptionInput: {
+  descriptionInput: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.70)',
     fontSize: 17,
     lineHeight: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     padding: 0,
     minHeight: 74,
     marginBottom: 18,
@@ -472,12 +473,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#A33A1F',
   },
-  metricLabel: { color: 'rgba(248,241,232,0.58)', fontSize: 16, fontWeight: '900' },
-  calorieInput: {
+  metricLabel: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.58)', fontSize: Typography.body, fontWeight: '600' },
+  calorieInput: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 48,
     lineHeight: 54,
-    fontWeight: '900',
+    fontWeight: '700',
     padding: 0,
   },
   macroRow: { flexDirection: 'row', gap: 10, marginBottom: 22 },
@@ -491,19 +492,19 @@ const styles = StyleSheet.create({
     padding: 12,
     justifyContent: 'center',
   },
-  macroLabel: { color: 'rgba(248,241,232,0.60)', fontSize: 13, fontWeight: '900', marginTop: 8 },
+  macroLabel: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.60)', fontSize: 13, fontWeight: '600', marginTop: 8 },
   macroInputRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 4 },
-  macroInput: {
+  macroInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
     fontSize: 28,
-    fontWeight: '900',
+    fontWeight: '700',
     padding: 0,
   },
-  macroUnit: {
+  macroUnit: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.58)',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '700',
     marginBottom: 4,
   },
   ingredientsHeader: {
@@ -512,7 +513,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  ingredientsTitle: { color: '#FFFFFF', fontSize: 27, fontWeight: '900' },
+  ingredientsTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '700' },
   addBtn: {
     minHeight: 48,
     borderRadius: 24,
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.48)',
   },
-  addBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  addBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   ingredientRow: {
     minHeight: 52,
     borderRadius: 14,
@@ -539,11 +540,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ingredientLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, overflow: 'hidden' },
-  ingredientName: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  ingredientDot: { color: 'rgba(248,241,232,0.35)', fontSize: 14, fontWeight: '600', flexShrink: 0 },
-  ingredientCal: { color: 'rgba(248,241,232,0.50)', fontSize: 13, fontWeight: '600', flexShrink: 0 },
+  ingredientName: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '700', flexShrink: 1 },
+  ingredientDot: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.35)', fontSize: Typography.label, fontWeight: '600', flexShrink: 0 },
+  ingredientCal: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.50)', fontSize: 13, fontWeight: '600', flexShrink: 0 },
   ingredientRight: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  ingredientQty: { color: 'rgba(248,241,232,0.60)', fontSize: 13, fontWeight: '600', maxWidth: 110 },
+  ingredientQty: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.60)', fontSize: 13, fontWeight: '600', maxWidth: 110 },
   bottomBar: {
     position: 'absolute',
     left: 0,
@@ -562,7 +563,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneBtnText: { color: '#FFFFFF', fontSize: 19, fontWeight: '900' },
+  doneBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 19, fontWeight: '600' },
 });
 
 // Share the original palette with themed component styles.

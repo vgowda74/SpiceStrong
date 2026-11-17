@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -82,7 +83,7 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
         ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>
           <Text accessibilityRole="alert" style={{ color: secondary }}>{loadError}</Text>
           <TouchableOpacity accessibilityRole="button" disabled={!!adding} onPress={() => setAttempt(value => value + 1)} style={styles.retry}>
-            <Text style={{ color: accent, fontWeight: '700' }}>Retry</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>Retry</Text>
           </TouchableOpacity>
         </View> : null} />
     </View>
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   heading: { flex: 1, gap: 4 },
-  title: { fontSize: 24, fontWeight: '800' },
+  title: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700' },
   close: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
 });

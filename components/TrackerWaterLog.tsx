@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
@@ -188,7 +189,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
                         <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: unit === option }}
                           accessibilityLabel={option === 'mL' ? 'Milliliters' : 'US fluid ounces'} disabled={saving} onPress={() => selectUnit(option)}
                           style={[styles.unit, { backgroundColor: unit === option ? accent : track }]}>
-                          <Text style={{ color: unit === option ? '#FFFFFF' : ink, fontWeight: '600' }}>{option}</Text>
+                          <Text style={{ fontFamily: Typography.fontFamily, color: unit === option ? '#FFFFFF' : ink, fontWeight: '600' }}>{option}</Text>
                         </TouchableOpacity>
                       ))}
                     </View>
@@ -224,26 +225,26 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
 
 const styles = StyleSheet.create({
   indicator: { width: '32%', minWidth: 104, maxWidth: 136, minHeight: 80, borderLeftWidth: 1, paddingLeft: 8, justifyContent: 'center', alignItems: 'center', gap: 3 },
-  indicatorLabel: { fontSize: 14, fontWeight: '600' },
-  indicatorAmount: { alignSelf: 'stretch', fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  indicatorLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600' },
+  indicatorAmount: { fontFamily: Typography.fontFamily, alignSelf: 'stretch', fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'center', alignItems: 'center', padding: 18 },
   dialog: { width: '100%', maxWidth: 420, maxHeight: '90%', borderRadius: 24, overflow: 'hidden' },
   content: { padding: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 24, fontWeight: '700', flexShrink: 1 },
+  title: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700', flexShrink: 1 },
   done: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   progressCopy: { flex: 1, gap: 3 },
-  total: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  total: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', fontVariant: ['tabular-nums'] },
   segment: { flexDirection: 'row', borderRadius: 14, padding: 3 },
   option: { flex: 1, borderRadius: 11, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  optionText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  optionText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', textAlign: 'center' },
   fieldHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  fieldLabel: { flex: 1, fontSize: 15, fontWeight: '600' },
+  fieldLabel: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 15, fontWeight: '600' },
   units: { flexDirection: 'row', gap: 4 },
   unit: { minWidth: 46, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, fontSize: 18 },
+  input: { fontFamily: Typography.fontFamily, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, fontSize: Typography.cardTitle },
   actions: { flexDirection: 'row', gap: 8 },
   control: { minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  actionText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

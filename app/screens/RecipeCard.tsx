@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React from 'react'
 import {
@@ -171,8 +172,8 @@ const styles = StyleSheet.create({
     left: 10,
   },
 
-  favoriteText: {
-    fontSize: 20,
+  favoriteText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.sectionTitle,
     color: '#fff',
   },
 
@@ -186,9 +187,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
 
-  difficultyText: {
+  difficultyText: { fontFamily: Typography.fontFamily,
     color: '#fff',
-    fontSize: 12,
+    fontSize: Typography.caption,
     fontWeight: '600',
   },
 
@@ -205,13 +206,13 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.8)',
   },
 
-  title: {
-    fontSize: 18,
+  title: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
     fontWeight: '700',
     color: '#1A1A1A',
   },
 
-  description: {
+  description: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: '#777',
     marginTop: 4,
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
-  meta: {
+  meta: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: '#444',
   },
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
     top: 14,
   },
 
-  ratingText: {
+  ratingText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
     color: '#E87A2E',

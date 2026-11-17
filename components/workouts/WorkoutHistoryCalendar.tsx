@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
@@ -39,7 +40,7 @@ export function WorkoutHistoryCalendar({ history }: { history: WorkoutSession[] 
           accessibilityLabel={`${date.toLocaleDateString(undefined, { dateStyle: 'full' })}, ${count} completed workouts`}
           onPress={() => setSelected(key)} style={[s.button, { flex: 1, paddingHorizontal: 0, paddingVertical: 4, gap: 2 }, key === selected && s.selected]}>
           <Text style={s.label}>{date.getDate()}</Text>
-          <Text style={[s.muted, { fontSize: 10, lineHeight: 12 }]}>{count ? `● ${count}` : ' '}</Text>
+          <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 12 }]}>{count ? `● ${count}` : ' '}</Text>
         </TouchableOpacity>;
       })}
     </View>)}</View>

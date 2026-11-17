@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { HomeButton } from '@/components/HomeButton';
@@ -980,7 +981,7 @@ export default function RecipeListScreen() {
                   )}
                 </View>
               </View>}
-              <Text style={[styles.headerProteinName, isDiscovery && { fontSize: 26 }]} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.65}>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
+              <Text style={[styles.headerProteinName, isDiscovery && { fontFamily: Typography.fontFamily, fontSize: 26 }]} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.65}>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
             </View>
             <View style={styles.headerHome}><HomeButton /></View>
           </View>
@@ -989,7 +990,7 @@ export default function RecipeListScreen() {
 
         {isDiscovery && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 10 }}>
           <TextInput accessibilityLabel="Search all recipes" value={search} onChangeText={setSearch} placeholder="Search recipes…" placeholderTextColor={themeColor('#999999')} returnKeyType="search" autoCorrect={false}
-            style={{ flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
+            style={{ fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filter recipes" onPress={() => openFilters('quick')} style={[styles.filterIconBtn, { width: 48, height: 48 }]}>
             <Ionicons name="options-outline" size={24} color={themeColor('#FFFFFF')} />
           </TouchableOpacity>
@@ -1066,7 +1067,7 @@ export default function RecipeListScreen() {
           </ScrollView>
         </View>
 
-        {isDiscovery && (activeFilterCount > 0 || ['lunch', 'dinner', 'snack', 'dessert'].includes(activeFilter)) && <Text style={{ color: themeColor('#999999'), fontSize: 12, marginHorizontal: 20, marginBottom: 8 }}>
+        {isDiscovery && (activeFilterCount > 0 || ['lunch', 'dinner', 'snack', 'dessert'].includes(activeFilter)) && <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#999999'), fontSize: Typography.caption, marginHorizontal: 20, marginBottom: 8 }}>
           {[activeFilterCount > 0 ? `${activeFilterCount} filters applied` : '',
             ['lunch', 'dinner'].includes(activeFilter) ? 'Lunch and dinner share a collection.' : ['snack', 'dessert'].includes(activeFilter) ? 'Snacks and desserts share a collection.' : '',
           ].filter(Boolean).join(' · ')}
@@ -1161,7 +1162,7 @@ export default function RecipeListScreen() {
         }}
       />
       {(mpAdding || !!addedMessage) && <View pointerEvents="none" style={{ position: 'absolute', bottom: 40, alignSelf: 'center', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#203529' }}>
-        <Text accessibilityLiveRegion="polite" style={{ color: '#FFFFFF', fontWeight: '700' }}>{mpAdding ? 'Adding to Cal Tracker…' : addedMessage}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{mpAdding ? 'Adding to Cal Tracker…' : addedMessage}</Text>
       </View>}
       {/* Meal Plan Modal */}
       <Modal visible={mealPlanOpen} transparent animationType="fade" onRequestClose={closeMealPlan} statusBarTranslucent>
@@ -1231,7 +1232,7 @@ export default function RecipeListScreen() {
                       <Text style={[
                         styles.mpDayNum,
                         { color: isSelected ? '#FFFFFF' : theme === 'performance' ? (isPast ? '#697586' : '#172334') : (isPast ? '#B9AA9B' : '#F8F1E8') },
-                        isSelected && { fontWeight: '800' },
+                        isSelected && { fontFamily: Typography.fontFamily, fontWeight: '700' },
                       ]}>
                         {parseInt(date.split('-')[2], 10)}
                       </Text>
@@ -1325,14 +1326,14 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  backText: {
+  backText: { fontFamily: Typography.fontFamily,
     color: CARD_WHITE,
     fontSize: 28,
     lineHeight: 30,
-    fontWeight: '900',
+    fontWeight: '700',
     ...Platform.select({ ios: { textShadowColor: 'rgba(0,0,0,0.2)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 } }),
   },
-  headerTitle: {
+  headerTitle: { fontFamily: Typography.fontFamily,
     color: CREAM_LABEL,
     fontSize: 13,
     textAlign: 'center',
@@ -1396,19 +1397,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 34,
     color: CARD_WHITE,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0,
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
+    fontFamily: Typography.fontFamily,
     ...Platform.select({ ios: { textShadowColor: 'rgba(0,0,0,0.15)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 } }),
   },
-  headerSubtitle: {
-    fontSize: 14,
+  headerSubtitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: CREAM_LABEL,
     textAlign: 'center',
     marginBottom: 4,
     letterSpacing: 1.3,
     textTransform: 'uppercase',
-    fontWeight: '700',
+    fontWeight: '500',
   },
   statsRow: {
     flexDirection: 'row',
@@ -1417,13 +1418,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   statCol: { alignItems: 'center', minWidth: 80 },
-  statNumber: {
+  statNumber: { fontFamily: Typography.fontFamily,
     color: CARD_WHITE,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
     ...Platform.select({ ios: { textShadowColor: 'rgba(0,0,0,0.12)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 } }),
   },
-  statLabel: { color: CREAM_LABEL, fontSize: 10, marginTop: 3, letterSpacing: 1, fontWeight: '600' },
+  statLabel: { fontFamily: Typography.fontFamily, color: CREAM_LABEL, fontSize: 10, marginTop: 3, letterSpacing: 1, fontWeight: '600' },
 
   tabsWrap: { backgroundColor: 'transparent', paddingVertical: 12 },
   tabsContent: { flexDirection: 'row', gap: 10 },
@@ -1453,9 +1454,9 @@ const styles = StyleSheet.create({
   },
   spiceBuilderEmoji: { fontSize: 28 },
   spiceBuilderText: { flex: 1 },
-  spiceBuilderTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  spiceBuilderSub: { fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 2 },
-  spiceBuilderArrow: { fontSize: 24, fontWeight: '700', color: 'rgba(255,255,255,0.60)' },
+  spiceBuilderTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF' },
+  spiceBuilderSub: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.65)', marginTop: 2 },
+  spiceBuilderArrow: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700', color: 'rgba(255,255,255,0.60)' },
 
   actionBtnRow: {
     flexDirection: 'row',
@@ -1478,8 +1479,8 @@ const styles = StyleSheet.create({
   },
   actionCardEmoji: { fontSize: 28, marginBottom: 4 },
   actionCardIcon: { width: 36, height: 36, borderRadius: 18, marginBottom: 4 },
-  actionCardTitle: { color: Premium.color.cream, fontWeight: '800', fontSize: 15, textAlign: 'center' },
-  actionCardSub: { color: Premium.color.muted, fontWeight: '600', fontSize: 12, textAlign: 'center', marginTop: 2 },
+  actionCardTitle: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontWeight: '700', fontSize: 15, textAlign: 'center' },
+  actionCardSub: { fontFamily: Typography.fontFamily, color: Premium.color.muted, fontWeight: '600', fontSize: Typography.caption, textAlign: 'center', marginTop: 2 },
   tabPill: {
     paddingHorizontal: 16,
     paddingVertical: 11,
@@ -1492,8 +1493,8 @@ const styles = StyleSheet.create({
     backgroundColor: TAB_ACTIVE_BG,
     borderColor: Premium.color.cream,
   },
-  tabPillText: { fontSize: 14, color: Premium.color.creamMuted, fontWeight: '600' },
-  tabPillTextActive: { color: Premium.color.ink, fontWeight: '800' },
+  tabPillText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: Premium.color.creamMuted, fontWeight: '600' },
+  tabPillTextActive: { fontFamily: Typography.fontFamily, color: Premium.color.ink, fontWeight: '700' },
   pantryCheckRow: {
     marginHorizontal: 16,
     marginTop: 10,
@@ -1509,7 +1510,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(34,140,60,0.70)',
     borderColor: 'rgba(80,220,100,0.70)',
   },
-  pantryBgText: {
+  pantryBgText: { fontFamily: Typography.fontFamily,
     position: 'absolute',
     top: 0,
     bottom: 0,
@@ -1547,10 +1548,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#4ADE80',
     borderColor: '#4ADE80',
   },
-  pantryCheckMark: { color: '#0A2814', fontSize: 14, fontWeight: '900' },
-  pantryCheckLabel: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  pantryCheckMark: { fontFamily: Typography.fontFamily, color: '#0A2814', fontSize: Typography.label, fontWeight: '700' },
+  pantryCheckLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },
   pantryCheckLabelOn: { color: '#FFFFFF' },
-  pantryItemCount: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.70)', marginTop: 2 },
+  pantryItemCount: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.70)', marginTop: 2 },
   pantryCoachWrap: { marginBottom: 4 },
   // Advanced filter icon button
   filterIconBtn: {
@@ -1603,10 +1604,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBadgeText: {
+  filterBadgeText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 
   // Filter modal
@@ -1624,7 +1625,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.5)',
   },
-  editBtnText: { fontSize: 14 },
+  editBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label },
   deleteBtn: {
     width: 36,
     height: 36,
@@ -1633,7 +1634,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  deleteBtnText: { fontSize: 16 },
+  deleteBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.body },
   publishBtn: {
     height: 32,
     borderRadius: 16,
@@ -1656,18 +1657,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143,58,31,0.2)',
     borderColor: 'rgba(143,58,31,0.5)',
   },
-  publishBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
+  publishBtnText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
+    fontWeight: '600',
     color: '#FFFFFF',
   },
-  publishBtnTextLive: {
-    fontSize: 12,
-    fontWeight: '700',
+  publishBtnTextLive: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
+    fontWeight: '600',
     color: '#22C55E',
   },
-  publishBtnTextPending: {
-    fontSize: 12,
+  publishBtnTextPending: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.5)',
   },
@@ -1696,9 +1697,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 16,
   },
-  mpTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+  mpTitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
+    fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
     marginBottom: 16,
@@ -1711,9 +1712,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   mpNavArrow: { fontSize: 28, color: '#8F3A1F', fontWeight: '700', lineHeight: 32 },
-  mpMonthLabel: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
+  mpMonthLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },
   mpDayHeaders: { flexDirection: 'row', marginBottom: 4 },
-  mpDayHeader: {
+  mpDayHeader: { fontFamily: Typography.fontFamily,
     flex: 1,
     textAlign: 'center',
     fontSize: 11,
@@ -1732,12 +1733,12 @@ const styles = StyleSheet.create({
   mpDayCellToday: { borderRadius: 100, borderWidth: 1.5, borderColor: '#8F3A1F' },
   mpDayCellSelected: { borderRadius: 100, backgroundColor: '#8F3A1F' },
   mpDayCellPast: { opacity: 0.30 },
-  mpDayNum: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
-  mpDayNumSelected: { color: '#FFFFFF', fontWeight: '800' },
+  mpDayNum: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: '#FFFFFF' },
+  mpDayNumSelected: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' },
   mpDayNumPast: { color: 'rgba(255,255,255,0.4)' },
-  mpSlotLabel: {
+  mpSlotLabel: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.40)',
     letterSpacing: 1.5,
     marginBottom: 8,
@@ -1759,10 +1760,10 @@ const styles = StyleSheet.create({
   mpSlotFull: { opacity: 0.40 },
   mpSlotDimmed: { opacity: 0.45 },
   mpSlotLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  mpSlotText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
+  mpSlotText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
   mpSlotTextSelected: { color: '#8F3A1F' },
   mpSlotTextFull: { color: 'rgba(255,255,255,0.5)' },
-  mpSlotCount: { fontSize: 13, color: 'rgba(255,255,255,0.45)', fontWeight: '600' },
+  mpSlotCount: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.45)', fontWeight: '600' },
   mpSlotBadge: {
     backgroundColor: 'rgba(143,58,31,0.20)',
     borderRadius: 6,
@@ -1771,7 +1772,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.40)',
   },
-  mpSlotBadgeText: { fontSize: 10, fontWeight: '800', color: '#8F3A1F', letterSpacing: 0.3 },
+  mpSlotBadgeText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: '#8F3A1F', letterSpacing: 0.3 },
   mpConfirmBtn: {
     backgroundColor: '#8F3A1F',
     borderRadius: 14,
@@ -1780,7 +1781,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   mpConfirmBtnDisabled: { opacity: 0.45 },
-  mpConfirmText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  mpConfirmText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
 
   // Loading skeleton
   skeletonWrap: {
@@ -1819,8 +1820,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
-  emptyTitle: { color: '#fff', fontSize: 20, fontWeight: '700', marginBottom: 8 },
-  emptySub: { color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.sectionTitle, fontWeight: '700', marginBottom: 8 },
+  emptySub: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.7)', fontSize: Typography.label, textAlign: 'center', lineHeight: 20 },
 });
 
 // Share the original palette with themed component styles.

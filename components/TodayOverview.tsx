@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -85,9 +86,9 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
           style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
-          <Text style={[s.muted, { fontSize: 10 }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+          <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10 }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           <View style={[s.button, { width: 30, height: 30, minHeight: 30, paddingHorizontal: 0, paddingVertical: 0, borderRadius: 15 }, selected && s.selected]}>
-            <Text style={[s.label, { fontSize: 12 }]}>{date.getDate()}</Text>
+            <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{date.getDate()}</Text>
           </View>
         </TouchableOpacity>;
       })}
@@ -105,8 +106,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
                 <Circle cx={24} cy={24} r={20} fill="none" stroke={macro.color} strokeWidth={4} strokeDasharray={`${2 * Math.PI * 20}`} strokeDashoffset={2 * Math.PI * 20 * (1 - progress)} strokeLinecap="round" rotation={-90} origin="24,24" />
               </Svg><Ionicons name={macro.icon} size={18} color={macro.color} />
             </View>
-            <Text style={[s.label, { fontSize: 14 }]}>{difference !== null ? Math.round(Math.abs(difference)) : value !== undefined ? Math.round(value) : '—'}{value !== undefined && macro.key !== 'calories' ? 'g' : ''}</Text>
-            <Text style={[s.muted, { fontSize: 10, textAlign: 'center', lineHeight: 13 }]}>{macro.label} {difference !== null ? difference < 0 ? 'over' : 'left' : 'logged'}</Text>
+            <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.label }]}>{difference !== null ? Math.round(Math.abs(difference)) : value !== undefined ? Math.round(value) : '—'}{value !== undefined && macro.key !== 'calories' ? 'g' : ''}</Text>
+            <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10, textAlign: 'center', lineHeight: 13 }]}>{macro.label} {difference !== null ? difference < 0 ? 'over' : 'left' : 'logged'}</Text>
           </View>;
         })}
       </View>
@@ -126,7 +127,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         <View style={{ flexDirection: 'row', gap: 3 }}>
           {item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
             : item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" /> : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />}
-        </View><Text style={[s.muted, { fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
+        </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
       </TouchableOpacity>)}
     </ScrollView>}
     <TouchableOpacity accessibilityRole="button" disabled={connecting} accessibilityLabel="Connect or refresh today's steps"

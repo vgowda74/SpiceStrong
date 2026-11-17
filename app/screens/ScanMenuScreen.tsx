@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * ScanMenuScreen.tsx — SpiceStrong
@@ -36,7 +37,6 @@ const BORDER = 'rgba(248,241,232,0.12)';
 const GREEN = '#22C55E';
 const YELLOW = '#F59E0B';
 const RED = '#EF4444';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 const MIN_SPICESTRONG_PROTEIN_DENSITY = 6.4;
 
 interface MenuItem {
@@ -379,59 +379,59 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
 
   // Upload
   uploadSection: { alignItems: 'center', paddingTop: 40, gap: 10 },
   uploadEmoji: { fontSize: 64 },
-  uploadTitle: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  uploadSub: { fontSize: 14, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 22, paddingHorizontal: 10 },
+  uploadTitle: { fontSize: Typography.pageTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
+  uploadSub: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 22, paddingHorizontal: 10 },
   cameraBtn: { marginTop: 20, backgroundColor: ORANGE, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 32 },
-  cameraBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  cameraBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 
   // Scanning
   scanningWrap: { alignItems: 'center', paddingTop: 60, paddingBottom: 20 },
 
   // Error
   errorWrap: { alignItems: 'center', paddingTop: 40, gap: 12 },
-  errorText: { fontSize: 14, color: RED, textAlign: 'center' },
+  errorText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: RED, textAlign: 'center' },
   retryBtn: { backgroundColor: ORANGE, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
-  retryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  retryBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '600' },
 
   // Results
   menuPreview: { width: '100%', height: 140, borderRadius: 14, marginBottom: 12 },
-  restaurantName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  itemCount: { fontSize: 13, color: 'rgba(255,255,255,0.40)', marginBottom: 12 },
+  restaurantName: { fontSize: 22, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
+  itemCount: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.40)', marginBottom: 12 },
 
   // Best choice
   bestChoiceCard: { backgroundColor: 'rgba(34,197,94,0.10)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(34,197,94,0.30)', padding: 16, marginBottom: 14 },
-  bestChoiceTitle: { fontSize: 14, fontWeight: '800', color: GREEN, marginBottom: 6 },
-  bestChoiceText: { fontSize: 14, color: 'rgba(255,255,255,0.80)', lineHeight: 20 },
+  bestChoiceTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: GREEN, marginBottom: 6 },
+  bestChoiceText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.80)', lineHeight: 20 },
 
   // Legend
   legend: { flexDirection: 'row', gap: 12, marginBottom: 14, justifyContent: 'center' },
-  legendItem: { fontSize: 11, fontWeight: '700' },
+  legendItem: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700' },
 
   // Item cards
   itemCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 10 },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
-  itemName: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', flex: 1, marginRight: 8 },
+  itemName: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF', flex: 1, marginRight: 8 },
   ratingBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
-  ratingText: { fontSize: 11, fontWeight: '800' },
-  itemDesc: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 8 },
+  ratingText: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700' },
+  itemDesc: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.45)', marginBottom: 8 },
   itemMacros: { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  itemMacroCal: { fontSize: 12, fontWeight: '700', color: '#FFFFFF', backgroundColor: 'rgba(143,58,31,0.20)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  itemMacro: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
-  itemDensity: { fontSize: 12, fontWeight: '700', marginBottom: 6 },
-  itemRec: { fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 19, marginBottom: 6 },
+  itemMacroCal: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: '#FFFFFF', backgroundColor: 'rgba(143,58,31,0.20)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  itemMacro: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
+  itemDensity: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', marginBottom: 6 },
+  itemRec: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 19, marginBottom: 6 },
   flagsRow: { gap: 3 },
-  flagText: { fontSize: 11, color: RED, fontWeight: '600' },
+  flagText: { fontFamily: Typography.fontFamily, fontSize: 11, color: RED, fontWeight: '600' },
 
   // Scan another
   scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
-  scanAnotherText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  scanAnotherText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });
 
 // Share the original palette with themed component styles.

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -28,27 +29,27 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
   return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
       <View style={{ padding: 18, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: color.border }}>
-        <Text style={{ flex: 1, color: color.ink, fontSize: 22, fontWeight: '800' }}>Edit Food</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={onCancel} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Text style={{ color: color.primary, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
+        <Text style={{ fontFamily: Typography.fontFamily, flex: 1, color: color.ink, fontSize: 22, fontWeight: '700' }}>Edit Food</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={onCancel} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Text style={{ fontFamily: Typography.fontFamily, color: color.primary, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, gap: 16 }}>
         {(['name', 'portion'] as const).map(key => <View key={key} style={{ gap: 6 }}>
           <Text style={{ color: color.secondary }}>{key === 'name' ? 'Food name' : 'Portion eaten'}</Text>
           <TextInput accessibilityLabel={key === 'name' ? 'Food name' : 'Portion eaten'} value={draft[key]} maxLength={160} onChangeText={text => setDraft(current => ({ ...current, [key]: text }))}
-            style={{ minHeight: 48, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 17 }} />
+            style={{ fontFamily: Typography.fontFamily, minHeight: 48, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 17 }} />
         </View>)}
         <NutritionInputPager value={extras} onChange={setExtras}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {([{ key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 6 }}>
             <Text style={{ color: color.secondary }}>{field.label}</Text>
             <TextInput accessibilityLabel={field.label} value={draft[field.key]} keyboardType="decimal-pad" selectTextOnFocus maxLength={8}
               onChangeText={text => { if (/^\d*(\.\d{0,2})?$/.test(text)) setDraft(current => ({ ...current, [field.key]: text })); }}
-              style={{ minHeight: 60, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 26, fontWeight: '800' }} />
+              style={{ fontFamily: Typography.fontFamily, minHeight: 60, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 26, fontWeight: '700' }} />
           </View>)}
         </View></NutritionInputPager>
-        <Text style={{ color: color.secondary, fontSize: 13, lineHeight: 19 }}>Nutrition is for the full portion eaten. Changing the portion text does not recalculate the numbers.</Text>
+        <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: 13, lineHeight: 19 }}>Nutrition is for the full portion eaten. Changing the portion text does not recalculate the numbers.</Text>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D' }}>{error}</Text>}
         <TouchableOpacity accessibilityRole="button" onPress={apply} style={{ minHeight: 54, backgroundColor: color.primary, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 17 }}>Save Changes</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>Save Changes</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,6 +1,7 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 
 export function HomeButton() {
@@ -31,7 +32,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.32)',
   },
-  icon: { fontSize: 22 },
+  icon: { fontFamily: Typography.fontFamily, fontSize: 22 },
 });
 
 // Share the original palette with themed component styles.

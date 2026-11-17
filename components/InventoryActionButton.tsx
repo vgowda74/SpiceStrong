@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,5 +34,5 @@ const styles = StyleSheet.create({
   face: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 19, borderWidth: 1, borderColor: '#FFFFFF44', flexDirection: 'row', alignItems: 'center', gap: 10 },
   emojiBubble: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 21 },
-  title: { flex: 1, flexShrink: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center', textShadowColor: '#00000033', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  title: { fontFamily: Typography.fontFamily, flex: 1, flexShrink: 1, color: '#FFFFFF', fontSize: Typography.sectionTitle, fontWeight: '700', textAlign: 'center', textShadowColor: '#00000033', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
 });

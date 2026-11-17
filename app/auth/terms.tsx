@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -23,13 +24,13 @@ export default function TermsAcceptance() {
   };
   return <ScrollView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 28, paddingBottom: insets.bottom + 24, gap: 22, flexGrow: 1 }}>
     <BrandLockup fontSize={27} />
-    <Text style={{ color: ink, fontSize: 30, fontWeight: '800' }}>Before you begin</Text>
-    <Text style={{ color: ink, fontSize: 16, lineHeight: 25 }}>SpiceStrong provides food, nutrition, and fitness information for general guidance. Nutrition values and AI results are estimates. Review ingredients and allergens, and consult a qualified professional about individual health needs.</Text>
-    <TouchableOpacity accessibilityRole="link" onPress={() => void open('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: accent, fontSize: 17 }}>Terms of Use ↗</Text></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="link" onPress={() => router.push('/auth/content-terms')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: accent, fontSize: 17 }}>Third-Party Content Terms →</Text></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="link" onPress={() => void open('https://www.spicestrong.app/privacy.html')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: accent, fontSize: 17 }}>Privacy Policy ↗</Text></TouchableOpacity>
+    <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 30, fontWeight: '700' }}>Before you begin</Text>
+    <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 25 }}>SpiceStrong provides food, nutrition, and fitness information for general guidance. Nutrition values and AI results are estimates. Review ingredients and allergens, and consult a qualified professional about individual health needs.</Text>
+    <TouchableOpacity accessibilityRole="link" onPress={() => void open('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontSize: 17 }}>Terms of Use ↗</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="link" onPress={() => router.push('/auth/content-terms')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontSize: 17 }}>Third-Party Content Terms →</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="link" onPress={() => void open('https://www.spicestrong.app/privacy.html')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontSize: 17 }}>Privacy Policy ↗</Text></TouchableOpacity>
     <View style={{ flex: 1 }} />
     <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setChecked(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}><Ionicons name={checked ? 'checkbox' : 'square-outline'} size={28} color={accent} /><Text style={{ flex: 1, color: ink, lineHeight: 22 }}>I agree to the Terms of Use and Third-Party Content Terms, and acknowledge the Privacy Policy.</Text></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" disabled={!checked || busy} onPress={() => void accept()} style={{ backgroundColor: accent, opacity: checked && !busy ? 1 : 0.45, borderRadius: 16, padding: 18, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{busy ? 'Saving…' : 'Agree & Continue'}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" disabled={!checked || busy} onPress={() => void accept()} style={{ backgroundColor: accent, opacity: checked && !busy ? 1 : 0.45, borderRadius: 16, padding: 18, alignItems: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{busy ? 'Saving…' : 'Agree & Continue'}</Text></TouchableOpacity>
   </ScrollView>;
 }

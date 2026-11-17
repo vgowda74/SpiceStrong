@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 /**
  * ProcessingRing — predictive progress circle for AI/scan operations.
@@ -102,7 +103,7 @@ export function ProcessingRing({
             origin={`${cx},${cy}`}
           />
         </Svg>
-        <Text style={[styles.pct, { color, fontSize: size * 0.21 }]}>{pct}%</Text>
+        <Text style={[styles.pct, { fontFamily: Typography.fontFamily, color, fontSize: size * 0.21 }]}>{pct}%</Text>
       </View>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       {sublabel ? <Text style={styles.sublabel}>{sublabel}</Text> : null}
@@ -112,17 +113,17 @@ export function ProcessingRing({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 8 },
-  pct: { fontWeight: '900' },
-  label: {
+  pct: { fontFamily: Typography.fontFamily, fontWeight: '700' },
+  label: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.80)',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     textAlign: 'center',
   },
-  sublabel: {
+  sublabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.45)',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
     maxWidth: 220,
     lineHeight: 16,

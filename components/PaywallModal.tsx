@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -27,7 +28,6 @@ const GREEN = '#22C55E';
 const BG = '#1A1A1A';
 const SURFACE = '#252525';
 const BORDER = 'rgba(255,255,255,0.08)';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 const BASE_FEATURES = [
   { label: 'Curated recipe access', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
@@ -232,14 +232,14 @@ const styles = StyleSheet.create({
     maxHeight: '92%',
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
     marginBottom: 4,
   },
-  subtitle: {
+  subtitle: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.50)',
     textAlign: 'center',
@@ -266,9 +266,9 @@ const styles = StyleSheet.create({
     borderColor: ORANGE,
     backgroundColor: 'rgba(143,58,31,0.12)',
   },
-  planTabText: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.50)' },
+  planTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: 'rgba(255,255,255,0.50)' },
   planTabTextActive: { color: '#FFFFFF' },
-  planTabPrice: { fontSize: 18, fontWeight: '900', color: 'rgba(255,255,255,0.40)', marginTop: 4 },
+  planTabPrice: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: 'rgba(255,255,255,0.40)', marginTop: 4 },
   planTabPriceActive: { color: ORANGE },
   saveBadge: {
     position: 'absolute',
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  saveBadgeText: { color: '#FFFFFF', fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+  saveBadgeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 8, fontWeight: '700', letterSpacing: 0.5 },
 
   // Comparison table
   compTable: {
@@ -298,9 +298,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  compFeatureHeader: { flex: 1, fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.40)', letterSpacing: 0.5 },
-  compFreeHeader: { width: 65, fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.40)', textAlign: 'center', letterSpacing: 0.5 },
-  compProHeader: { width: 75, fontSize: 11, fontWeight: '800', color: ORANGE, textAlign: 'center', letterSpacing: 0.5 },
+  compFeatureHeader: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.40)', letterSpacing: 0.5 },
+  compFreeHeader: { fontFamily: Typography.fontFamily, width: 65, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.40)', textAlign: 'center', letterSpacing: 0.5 },
+  compProHeader: { fontFamily: Typography.fontFamily, width: 75, fontSize: 11, fontWeight: '700', color: ORANGE, textAlign: 'center', letterSpacing: 0.5 },
   compRow: {
     flexDirection: 'row',
     paddingVertical: 9,
@@ -310,10 +310,10 @@ const styles = StyleSheet.create({
   compRowAlt: {
     backgroundColor: 'rgba(255,255,255,0.02)',
   },
-  compFeature: { flex: 1, fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
-  compFreeVal: { width: 65, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.50)', textAlign: 'center' },
+  compFeature: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
+  compFreeVal: { fontFamily: Typography.fontFamily, width: 65, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.50)', textAlign: 'center' },
   compValDim: { color: 'rgba(255,255,255,0.20)' },
-  compProVal: { width: 75, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.70)', textAlign: 'center' },
+  compProVal: { fontFamily: Typography.fontFamily, width: 75, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.70)', textAlign: 'center' },
   compValGreen: { color: GREEN },
 
   // CTA
@@ -328,17 +328,17 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  upgradeBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  upgradeBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 
   restoreBtn: { paddingVertical: 10, alignItems: 'center' },
-  restoreBtnText: {
+  restoreBtnText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.66)',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '600',
     textDecorationLine: 'underline',
   },
   dismissBtn: { paddingVertical: 12, alignItems: 'center' },
-  dismissBtnText: { color: 'rgba(255,255,255,0.52)', fontSize: 15, fontWeight: '800' },
+  dismissBtnText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.52)', fontSize: 15, fontWeight: '600' },
   legalLinks: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -346,17 +346,17 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 4,
   },
-  legalLinkText: {
+  legalLinkText: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontSize: 12,
+    fontSize: Typography.caption,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },
-  legalDot: {
+  legalDot: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.20)',
-    fontSize: 12,
+    fontSize: Typography.caption,
   },
-  finePrint: {
+  finePrint: { fontFamily: Typography.fontFamily,
     fontSize: 9,
     color: 'rgba(255,255,255,0.20)',
     textAlign: 'center',

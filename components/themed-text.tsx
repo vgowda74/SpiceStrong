@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
@@ -36,27 +37,27 @@ export function ThemedText({
 }
 
 const styles = StyleSheet.create({
-  default: {
-    fontSize: 16,
+  default: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
     lineHeight: 24,
   },
-  defaultSemiBold: {
-    fontSize: 16,
+  defaultSemiBold: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
     lineHeight: 24,
     fontWeight: '600',
   },
-  title: {
-    fontSize: 32,
+  title: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.pageTitle,
     fontWeight: 'bold',
     lineHeight: 32,
   },
-  subtitle: {
-    fontSize: 20,
+  subtitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
     fontWeight: 'bold',
   },
-  link: {
+  link: { fontFamily: Typography.fontFamily,
     lineHeight: 30,
-    fontSize: 16,
+    fontSize: Typography.body,
     color: '#0a7ea4',
   },
 });

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,6 +18,6 @@ export default function AuthCallback() {
     return () => { active = false; };
   }, [params.code, params.error, router]);
   return <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 20, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }}>
-    {failed ? <><Text style={{ color: light ? '#172334' : '#F8F1E8', fontSize: 18 }}>Sign-in could not be completed. Please try again.</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: light ? '#1664D9' : '#E8A87C', fontSize: 17 }}>Return to sign in</Text></TouchableOpacity></> : <ActivityIndicator size="large" color={light ? '#1664D9' : '#E8A87C'} />}
+    {failed ? <><Text style={{ fontFamily: Typography.fontFamily, color: light ? '#172334' : '#F8F1E8', fontSize: Typography.cardTitle }}>Sign-in could not be completed. Please try again.</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: light ? '#1664D9' : '#E8A87C', fontSize: 17 }}>Return to sign in</Text></TouchableOpacity></> : <ActivityIndicator size="large" color={light ? '#1664D9' : '#E8A87C'} />}
   </View>;
 }

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
@@ -43,11 +44,6 @@ import { HomeButton } from '../../components/HomeButton';
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 'body_fat' | 'activity' | 'results';
 const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_fat', 'activity', 'results'];
@@ -258,8 +254,8 @@ export default function FitnessProfileScreen() {
 
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/BodyScanScreen')}
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: themeColor('rgba(248,241,232,0.2)'), marginBottom: 18 }}>
-            <Text style={{ color: themeColor('#FFFFFF'), fontSize: 16, fontWeight: '700' }}>AI Body Scan</Text>
-            <Text style={{ color: themeColor(ORANGE), fontSize: 20 }}>→</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.body, fontWeight: '700' }}>AI Body Scan</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontSize: Typography.sectionTitle }}>→</Text>
           </TouchableOpacity>
           {/* STEP 1: Goal */}
           {step === 'goal' && (
@@ -526,8 +522,8 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
 
   progressBar: {
     height: 3,
@@ -540,8 +536,8 @@ const styles = StyleSheet.create({
   },
 
   scroll: { paddingHorizontal: 20, paddingTop: 28 },
-  stepTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', marginBottom: 8, fontFamily: PLAYFAIR },
-  stepHint: { fontSize: 14, color: 'rgba(255,255,255,0.50)', lineHeight: 21, marginBottom: 24 },
+  stepTitle: { fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 8, fontFamily: Typography.fontFamily },
+  stepHint: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.50)', lineHeight: 21, marginBottom: 24 },
 
   // Option cards
   optionCard: {
@@ -558,9 +554,9 @@ const styles = StyleSheet.create({
   },
   optionCardActive: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.10)' },
   optionTextBlock: { flex: 1 },
-  optionLabel: { fontSize: 16, fontWeight: '700', color: 'rgba(255,255,255,0.70)' },
+  optionLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
   optionLabelActive: { color: '#FFFFFF' },
-  optionDesc: { fontSize: 12, color: 'rgba(255,255,255,0.40)', marginTop: 3 },
+  optionDesc: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginTop: 3 },
   optionRadio: {
     width: 22,
     height: 22,
@@ -574,7 +570,7 @@ const styles = StyleSheet.create({
   optionRadioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: ORANGE },
 
   // Number inputs
-  bigInput: {
+  bigInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 16,
     borderWidth: 1,
@@ -583,10 +579,10 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     color: '#FFFFFF',
     fontSize: 36,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
   },
-  inputUnit: { fontSize: 14, color: 'rgba(255,255,255,0.40)', textAlign: 'center', marginTop: 8 },
+  inputUnit: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.40)', textAlign: 'center', marginTop: 8 },
   dualInput: { flexDirection: 'row', gap: 14 },
   dualInputField: { flex: 1 },
   measureCard: {
@@ -597,24 +593,24 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 18,
   },
-  measureTitle: { fontSize: 14, fontWeight: '800', color: '#FFFFFF', marginBottom: 4 },
-  measureHint: { fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 17, marginBottom: 12 },
+  measureTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
+  measureHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.42)', lineHeight: 17, marginBottom: 12 },
   measureGrid: { flexDirection: 'row', gap: 10 },
   measureField: { flex: 1 },
-  measureLabel: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.48)', marginBottom: 6 },
-  measureInput: {
+  measureLabel: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.48)', marginBottom: 6 },
+  measureInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     textAlign: 'center',
     paddingVertical: 10,
     paddingHorizontal: 8,
   },
-  measureUnit: { fontSize: 11, color: 'rgba(255,255,255,0.35)', textAlign: 'center', marginTop: 4 },
+  measureUnit: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.35)', textAlign: 'center', marginTop: 4 },
 
   // Unit toggle
   unitToggle: {
@@ -627,10 +623,10 @@ const styles = StyleSheet.create({
   },
   unitBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8 },
   unitBtnActive: { backgroundColor: ORANGE },
-  unitBtnText: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.40)' },
+  unitBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.40)' },
   unitBtnTextActive: { color: '#FFFFFF' },
 
-  skipText: { color: 'rgba(255,255,255,0.40)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 20, textDecorationLine: 'underline' },
+  skipText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.40)', fontSize: Typography.label, fontWeight: '600', textAlign: 'center', marginTop: 20, textDecorationLine: 'underline' },
 
   // Results
   resultsCard: {
@@ -646,18 +642,18 @@ const styles = StyleSheet.create({
     }),
   },
   resultsBig: { alignItems: 'center', marginBottom: 20 },
-  resultsBigValue: { fontSize: 48, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
-  resultsBigLabel: { fontSize: 14, color: 'rgba(255,255,255,0.50)', marginTop: 4 },
+  resultsBigValue: { fontSize: 48, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
+  resultsBigLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.50)', marginTop: 4 },
   resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   resultsItem: { alignItems: 'center', flex: 1 },
-  resultsValue: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  resultsLabel: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 4 },
+  resultsValue: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
+  resultsLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.45)', marginTop: 4 },
   resultsDivider: { width: 1, height: 36, backgroundColor: BORDER },
   resultsDetail: { marginTop: 16, alignItems: 'center' },
-  resultsDetailText: { fontSize: 12, color: 'rgba(255,255,255,0.30)' },
-  resultsNote: { fontSize: 13, color: 'rgba(255,255,255,0.40)', textAlign: 'center', lineHeight: 20, marginTop: 12 },
+  resultsDetailText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.30)' },
+  resultsNote: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.40)', textAlign: 'center', lineHeight: 20, marginTop: 12 },
 
-  targetInput: { marginTop: 8, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE, color: '#F8F1E8', fontSize: 24, fontWeight: '700' },
+  targetInput: { fontFamily: Typography.fontFamily, marginTop: 8, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE, color: '#F8F1E8', fontSize: Typography.pageTitle, fontWeight: '700' },
   doneBtn: {
     backgroundColor: ORANGE,
     borderRadius: 16,
@@ -668,7 +664,7 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  doneBtnText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  doneBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
 
   // Footer
   footer: {
@@ -688,7 +684,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
   },
-  nextBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  nextBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 
 });
 

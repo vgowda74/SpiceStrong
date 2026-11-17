@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -65,7 +66,6 @@ const BORDER = 'rgba(248,241,232,0.12)';
 const GREEN = '#22C55E';
 const YELLOW = '#F59E0B';
 const RED = '#EF4444';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 // Presentation for the veg/vegan diet badge shown on scan results.
 const DIET_BADGE: Record<DietType, { emoji: string; label: string; color: string }> = {
@@ -853,7 +853,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             <Ionicons name="close" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <View style={styles.labelCamBadge}>
-            <Text style={{ fontSize: 16 }}>🔍</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, fontSize: Typography.body }}>🔍</Text>
             <Text style={styles.labelCamBadgeTxt}>Nutrition Label</Text>
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose an existing label photo" disabled={labelCamCapturing || labelGalleryOpen}
@@ -876,8 +876,8 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
           {!cameraPermission?.granted && <TouchableOpacity accessibilityRole="button" onPress={() => {
             if (cameraPermission?.canAskAgain === false) void Linking.openSettings().catch(() => Alert.alert('Open Settings', 'Allow camera access for SpiceStrong in your device settings.'));
             else void pickImage(true);
-          }}><Text style={{ color: '#FFFFFF', fontSize: 13, padding: 12 }}>{cameraPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow Camera Access'}</Text></TouchableOpacity>}
-          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCameraError(null); }}><Text style={{ color: '#FFFFFF', fontSize: 12, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
+          }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, padding: 12 }}>{cameraPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow Camera Access'}</Text></TouchableOpacity>}
+          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCameraError(null); }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Take label photo"
@@ -1025,9 +1025,9 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               </View>
               {healthScore.cleanFlags.length > 0 && (
                 <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: themeColor('rgba(255,255,255,0.08)') }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: themeColor('#FF6B6B'), letterSpacing: 0.5, marginBottom: 6 }}>⚠️ RED FLAGS</Text>
+                  <Text style={{ fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700', color: themeColor('#FF6B6B'), letterSpacing: 0.5, marginBottom: 6 }}>⚠️ RED FLAGS</Text>
                   {healthScore.cleanFlags.slice(0, 5).map((flag, i) => (
-                    <Text key={i} style={{ fontSize: 12, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 2 }}>• {flag}</Text>
+                    <Text key={i} style={{ fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 2 }}>• {flag}</Text>
                   ))}
                 </View>
               )}
@@ -1059,15 +1059,15 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                 <View style={[styles.proteinCard, { borderColor: themeColor(tier.color + '50') }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                     <View style={{ backgroundColor: themeColor(tier.color + '20'), borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1.5, borderColor: themeColor(tier.color + '40') }}>
-                      <Text style={{ fontSize: 20, fontWeight: '900', color: themeColor(tier.color) }}>{tier.tier}</Text>
+                      <Text style={{ fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: themeColor(tier.color) }}>{tier.tier}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 16, fontWeight: '800', color: themeColor(tier.color) }}>{tier.emoji} {tier.label} Protein</Text>
-                      <Text style={{ fontSize: 11, color: themeColor('rgba(255,255,255,0.50)'), marginTop: 2 }}>{tier.description}</Text>
+                      <Text style={{ fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: themeColor(tier.color) }}>{tier.emoji} {tier.label} Protein</Text>
+                      <Text style={{ fontFamily: Typography.fontFamily, fontSize: 11, color: themeColor('rgba(255,255,255,0.50)'), marginTop: 2 }}>{tier.description}</Text>
                     </View>
                   </View>
                   {labelData.proteinG > 0 && (
-                    <Text style={{ fontSize: 13, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 4 }}>
+                    <Text style={{ fontFamily: Typography.fontFamily, fontSize: 13, color: themeColor('rgba(255,255,255,0.70)'), marginTop: 4 }}>
                       {calPer25g} calories to get 25g protein from this product
                     </Text>
                   )}
@@ -1110,7 +1110,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                 { label: 'Cholesterol', value: `${labelData.cholesterolMg}mg`, unit: '' },
               ].map((row, i) => (
                 <View key={i} style={[styles.nutritionRow, row.indent && { paddingLeft: 24 }]}>
-                  <Text style={[styles.nutritionLabel, row.highlight && { color: themeColor(ORANGE), fontWeight: '800' }]}>{row.label}</Text>
+                  <Text style={[styles.nutritionLabel, row.highlight && { fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontWeight: '700' }]}>{row.label}</Text>
                   <View style={styles.nutritionRight}>
                     <Text style={[styles.nutritionValue, row.highlight && { color: themeColor(ORANGE) }]}>{row.value}</Text>
                     {row.pct != null && <Text style={styles.nutritionPct}>{row.pct}% daily</Text>}
@@ -1191,8 +1191,8 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
 
   // Barcode scanner
@@ -1207,8 +1207,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'transparent',
   },
-  barcodeHint: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  barcodeErrorText: {
+  barcodeHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  barcodeErrorText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
@@ -1231,18 +1231,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  barcodeCloseBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  barcodeCloseBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '600' },
 
   // Scanning
   scanningWrap: { alignItems: 'center', paddingTop: 60, gap: 12 },
-  scanningTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-  scanningSub: { fontSize: 13, color: 'rgba(255,255,255,0.50)' },
+  scanningTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF' },
+  scanningSub: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)' },
 
   // Error
   errorWrap: { alignItems: 'center', paddingTop: 40, gap: 12 },
-  errorText: { fontSize: 14, color: RED, textAlign: 'center' },
+  errorText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: RED, textAlign: 'center' },
   retryBtn: { backgroundColor: ORANGE, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
-  retryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  retryBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '600' },
 
   // Image preview
   imagePreview: { width: '100%', height: 160, borderRadius: 14, marginBottom: 16 },
@@ -1251,57 +1251,57 @@ const styles = StyleSheet.create({
   scoreCard: { backgroundColor: SURFACE, borderRadius: 18, borderWidth: 1.5, padding: 18, marginBottom: 14 },
   scoreHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
   scoreEmoji: { fontSize: 36 },
-  scoreNumber: { fontSize: 42, fontWeight: '900', fontFamily: PLAYFAIR },
-  scoreOutOf: { fontSize: 14, color: 'rgba(255,255,255,0.35)', marginTop: -4 },
+  scoreNumber: { fontSize: 42, fontWeight: '700', fontFamily: Typography.fontFamily },
+  scoreOutOf: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.35)', marginTop: -4 },
   scoreRight: { flex: 1, marginLeft: 4 },
-  scoreLabel: { fontSize: 18, fontWeight: '800' },
-  productName: { fontSize: 13, color: 'rgba(255,255,255,0.50)', marginTop: 2 },
+  scoreLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600' },
+  productName: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginTop: 2 },
   dietBadge: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, marginTop: 12, marginBottom: 4 },
   dietBadgeEmoji: { fontSize: 20 },
-  dietBadgeLabel: { fontSize: 15, fontWeight: '800' },
-  dietBadgeReason: { fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 1 },
+  dietBadgeLabel: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600' },
+  dietBadgeReason: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.55)', marginTop: 1 },
   scoreBreakdown: { gap: 8 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  scoreRowLabel: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.55)', width: 120 },
+  scoreRowLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.55)', width: 120 },
   scoreBarBg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' },
   scoreBarFill: { height: 6, borderRadius: 3 },
-  scoreRowVal: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.60)', minWidth: 42, textAlign: 'right' },
+  scoreRowVal: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(255,255,255,0.60)', minWidth: 42, textAlign: 'right' },
 
   // Protein check
   proteinCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 14, gap: 4 },
-  proteinCardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-  proteinCardValue: { fontSize: 20, fontWeight: '800', color: ORANGE },
-  proteinCardReq: { fontSize: 12, color: 'rgba(255,255,255,0.50)' },
+  proteinCardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  proteinCardValue: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: ORANGE },
+  proteinCardReq: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.50)' },
 
   // Nutrition facts
   nutritionCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF', marginBottom: 10 },
-  servingSize: { fontSize: 12, color: 'rgba(255,255,255,0.40)', marginBottom: 10 },
+  cardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 10 },
+  servingSize: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginBottom: 10 },
   nutritionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  nutritionLabel: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
+  nutritionLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
   nutritionRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  nutritionValue: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
-  nutritionPct: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  nutritionValue: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: '#FFFFFF' },
+  nutritionPct: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
 
   // Processing
   processingCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  processingBadge: { fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  processingBadge: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', marginBottom: 8 },
   additiveList: { gap: 4 },
-  additiveTitle: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.45)', marginBottom: 4 },
-  additiveItem: { fontSize: 13, color: 'rgba(255,255,255,0.65)' },
-  cleanText: { fontSize: 14, color: GREEN, fontWeight: '600' },
+  additiveTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(255,255,255,0.45)', marginBottom: 4 },
+  additiveItem: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.65)' },
+  cleanText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: GREEN, fontWeight: '600' },
 
   // Dietary violations
   violationCard: { backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.20)', padding: 16, marginBottom: 14 },
-  violationItem: { fontSize: 13, color: RED, fontWeight: '600', marginTop: 4 },
+  violationItem: { fontFamily: Typography.fontFamily, fontSize: 13, color: RED, fontWeight: '600', marginTop: 4 },
 
   // AI Summary
   summaryCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  summaryText: { fontSize: 14, color: 'rgba(255,255,255,0.75)', lineHeight: 22 },
+  summaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.75)', lineHeight: 22 },
 
   // Scan another
   scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
-  scanAnotherText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  scanAnotherText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   // Direct label camera screen
   labelCamWrap: { flex: 1, backgroundColor: '#000000' },
@@ -1310,9 +1310,9 @@ const styles = StyleSheet.create({
   labelCamTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   labelCamFloatBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
   labelCamGalleryBtn: { minWidth: 48, minHeight: 48, padding: 5, borderRadius: 14, gap: 2, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
-  labelCamGalleryText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  labelCamGalleryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
   labelCamBadge: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(13,11,9,0.62)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.14)' },
-  labelCamBadgeTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  labelCamBadgeTxt: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   labelCamFrameWrap: { flex: 1, justifyContent: 'center', paddingVertical: 8 },
   labelCamFrame: {
     width: '100%',
@@ -1326,17 +1326,17 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   labelCorner: { position: 'absolute', width: 52, height: 52, borderColor: '#FFFFFF' },
-  labelCamTitle: {
+  labelCamTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: Typography.label,
     lineHeight: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.65)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
-  labelCamSub: {
+  labelCamSub: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.80)',
     fontSize: 11,
     fontWeight: '500',

@@ -1,5 +1,6 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -157,17 +158,17 @@ const s = StyleSheet.create({
   header: { paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
   close: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 20 },
-  title: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 26, fontWeight: '800', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
-  subtitle: { fontSize: 14, lineHeight: 20 },
+  title: { flex: 1, minWidth: 0, fontSize: Typography.sectionTitle, lineHeight: 26, fontWeight: '700', fontFamily: Typography.fontFamily },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 20 },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  sectionTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, lineHeight: 24, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 10 },
   timeGrid: { gap: 10 },
   choice: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
-  choiceText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  helper: { fontSize: 12, lineHeight: 18 },
+  choiceText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  helper: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 },
   footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 8 },
-  summary: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  summary: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17, textAlign: 'center' },
   create: { minHeight: 50, borderRadius: 15, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  createText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
+  createText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
 });

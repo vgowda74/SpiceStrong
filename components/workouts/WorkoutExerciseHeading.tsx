@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -73,17 +74,17 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
-  muscle: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 22, fontWeight: '700' },
+  muscle: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
   setDetails: { marginTop: 4, gap: 4 },
-  details: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
-  instruction: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  details: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
+  instruction: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
   controls: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'flex-start', gap: 8, flexShrink: 0 },
   completionControls: { justifyContent: 'space-between' },
   editActions: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   completeButton: { minWidth: 80 },
   swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
     borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
-  swapLabel: { color: Colors.text, fontSize: 11, fontWeight: '700' },
+  swapLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 11, fontWeight: '600' },
   disabled: { opacity: 0.45 },
 });

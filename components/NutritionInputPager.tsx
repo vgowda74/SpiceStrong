@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -41,10 +42,10 @@ export function NutritionInputPager({ children, value, onChange, disabled = fals
         <Text style={{ color: secondary }}>Additional nutrition · optional</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {([{ key: 'sodiumMg', label: 'Sodium (mg)' }, { key: 'fiberG', label: 'Fiber (g)' }, { key: 'sugarG', label: 'Sugar (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 6 }}>
-            <Text style={{ color: ink, fontWeight: '700' }}>{field.label}</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700' }}>{field.label}</Text>
             <TextInput accessibilityLabel={field.label} value={value[field.key] ?? ''} editable={!disabled} keyboardType="decimal-pad"
               onChangeText={text => onChange({ ...value, [field.key]: text })} placeholder="Optional" placeholderTextColor={secondary} maxLength={10}
-              style={{ minHeight: 52, padding: 12, fontSize: 18, borderWidth: 1, borderRadius: 12, color: ink, borderColor: light ? '#D7E0EC' : '#49382D', backgroundColor: light ? '#FFFFFF' : '#1D1814' }} />
+              style={{ fontFamily: Typography.fontFamily, minHeight: 52, padding: 12, fontSize: Typography.cardTitle, borderWidth: 1, borderRadius: 12, color: ink, borderColor: light ? '#D7E0EC' : '#49382D', backgroundColor: light ? '#FFFFFF' : '#1D1814' }} />
           </View>)}
         </View>
       </View>

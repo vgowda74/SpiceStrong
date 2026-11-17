@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { accountId, assertAccount } from '@/services/accountData';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
@@ -964,7 +965,7 @@ const styles = StyleSheet.create({
   },
   proteinChipActive: { borderColor: '#8F3A1F', backgroundColor: 'rgba(143,58,31,0.15)' },
   proteinChipEmoji: { fontSize: 18 },
-  proteinChipText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
+  proteinChipText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
   proteinChipTextActive: { color: '#8F3A1F' },
 
   header: {
@@ -991,10 +992,10 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontSize: 20,
+    fontSize: Typography.sectionTitle,
     fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
+    fontFamily: Typography.fontFamily,
     textAlign: 'center',
     marginHorizontal: 8,
   },
@@ -1023,27 +1024,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#8F3A1F',
     borderColor: '#8F3A1F',
   },
-  progressDotText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
-  progressLabel: { fontSize: 10, color: 'rgba(255,255,255,0.3)', fontWeight: '600' },
+  progressDotText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
+  progressLabel: { fontFamily: Typography.fontFamily, fontSize: 10, color: 'rgba(255,255,255,0.3)', fontWeight: '600' },
   progressLabelActive: { color: '#8F3A1F' },
 
   scrollView: { flex: 1 },
   content: { padding: 16, paddingBottom: 100 },
 
-  sectionTitle: {
+  sectionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '700',
     color: '#8F3A1F',
     marginTop: 20,
     marginBottom: 8,
   },
-  sectionSub: {
+  sectionSub: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.5)',
     marginBottom: 16,
   },
 
-  input: {
+  input: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 12,
     padding: 14,
@@ -1055,7 +1056,7 @@ const styles = StyleSheet.create({
   },
   multiline: { height: 80, textAlignVertical: 'top' },
   readOnlyField: { backgroundColor: 'rgba(255,255,255,0.05)' },
-  readOnlyText: { color: 'rgba(255,255,255,0.7)', fontSize: 15 },
+  readOnlyText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.7)', fontSize: 15 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -1070,7 +1071,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143,58,31,0.2)',
     borderColor: '#8F3A1F',
   },
-  chipText: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600' },
+  chipText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: '#8F3A1F' },
 
   // Ingredients
@@ -1085,7 +1086,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tierTabActive: { borderColor: '#8F3A1F', backgroundColor: 'rgba(143,58,31,0.15)' },
-  tierTabText: { color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600' },
+  tierTabText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600' },
   tierTabTextActive: { color: '#8F3A1F' },
 
   ingredientRow: {
@@ -1108,7 +1109,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 8,
   },
-  addBtnText: { color: '#8F3A1F', fontWeight: '700', fontSize: 14 },
+  addBtnText: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontWeight: '600', fontSize: Typography.label },
 
   // Steps
   stepCard: {
@@ -1128,14 +1129,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBadgeText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
-  stepLabel: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  stepBadgeText: { fontFamily: Typography.fontFamily, color: '#FFF', fontSize: Typography.caption, fontWeight: '700' },
+  stepLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '600', fontSize: Typography.label },
 
   descriptionRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
 
   stepExtras: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  miniLabel: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontWeight: '600' },
-  miniInput: { marginBottom: 0, padding: 10, fontSize: 13 },
+  miniLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontWeight: '600' },
+  miniInput: { fontFamily: Typography.fontFamily, marginBottom: 0, padding: 10, fontSize: 13 },
 
   stepPhotoBtn: {
     flexDirection: 'row',
@@ -1149,7 +1150,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     marginTop: 10,
   },
-  stepPhotoBtnText: { color: '#8F3A1F', fontSize: 13, fontWeight: '600' },
+  stepPhotoBtnText: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontSize: 13, fontWeight: '600' },
   stepPhotoPreview: { marginTop: 10, borderRadius: 10, overflow: 'hidden', height: 120 },
   stepPhotoImage: { width: '100%', height: '100%' },
   stepPhotoOverlay: {
@@ -1160,7 +1161,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
   },
-  stepPhotoOverlayText: { color: '#FFF', fontSize: 13, fontWeight: '600' },
+  stepPhotoOverlayText: { fontFamily: Typography.fontFamily, color: '#FFF', fontSize: 13, fontWeight: '600' },
 
   // Hero Image
   heroPickerArea: {
@@ -1174,8 +1175,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
     gap: 8,
   },
-  heroPickerText: { color: '#8F3A1F', fontSize: 16, fontWeight: '700' },
-  heroPickerSub: { color: 'rgba(255,255,255,0.4)', fontSize: 13 },
+  heroPickerText: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontSize: Typography.body, fontWeight: '700' },
+  heroPickerSub: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.4)', fontSize: 13 },
   heroPreview: { height: 250, borderRadius: 16, overflow: 'hidden' },
   heroImage: { width: '100%', height: '100%' },
   heroOverlay: {
@@ -1185,7 +1186,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  heroOverlayText: { color: '#FFF', fontSize: 15, fontWeight: '600' },
+  heroOverlayText: { fontFamily: Typography.fontFamily, color: '#FFF', fontSize: 15, fontWeight: '600' },
 
   // Review
   reviewHero: { width: '100%', height: 200, borderRadius: 14, marginBottom: 16 },
@@ -1198,17 +1199,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
   },
   reviewRecipeName: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
+    fontFamily: Typography.fontFamily,
     marginBottom: 6,
   },
-  reviewDescription: { fontSize: 14, color: 'rgba(255,255,255,0.6)', marginBottom: 10 },
+  reviewDescription: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.6)', marginBottom: 10 },
   reviewMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  reviewMetaItem: { fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: '600' },
-  reviewSectionTitle: { fontSize: 15, fontWeight: '700', color: '#8F3A1F', marginBottom: 10 },
-  reviewIngredient: { fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: 4 },
+  reviewMetaItem: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: '600' },
+  reviewSectionTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#8F3A1F', marginBottom: 10 },
+  reviewIngredient: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.7)', marginBottom: 4 },
   reviewStep: {
     flexDirection: 'row',
     gap: 10,
@@ -1224,10 +1225,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  reviewStepBadgeText: { color: '#FFF', fontSize: 10, fontWeight: '800' },
-  reviewStepTitle: { fontSize: 14, fontWeight: '700', color: '#FFFFFF', marginBottom: 2 },
-  reviewStepDesc: { fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 18 },
-  reviewStepTimer: { fontSize: 12, color: '#8F3A1F', marginTop: 4, fontWeight: '600' },
+  reviewStepBadgeText: { fontFamily: Typography.fontFamily, color: '#FFF', fontSize: 10, fontWeight: '700' },
+  reviewStepTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: '#FFFFFF', marginBottom: 2 },
+  reviewStepDesc: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 18 },
+  reviewStepTimer: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: '#8F3A1F', marginTop: 4, fontWeight: '600' },
   reviewStepPhoto: { width: 60, height: 60, borderRadius: 8 },
 
   disclaimer: {
@@ -1239,7 +1240,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
     marginTop: 8,
   },
-  disclaimerText: { color: 'rgba(255,255,255,0.4)', fontSize: 12, flex: 1 },
+  disclaimerText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.4)', fontSize: Typography.caption, flex: 1 },
 
   // Bottom Bar
   bottomBar: {
@@ -1259,7 +1260,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 16,
   },
-  nextBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  nextBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1270,7 +1271,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   submitBtnDisabled: { opacity: 0.6 },
-  submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  submitBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   reviewBtnRow: { flexDirection: 'row', gap: 10 },
   saveDraftBtn: {
     flex: 1,
@@ -1282,7 +1283,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.20)',
   },
-  saveDraftBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  saveDraftBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   publishBtn: {
     flex: 2,
     alignItems: 'center',
@@ -1291,7 +1292,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 16,
   },
-  publishBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  publishBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });
 
 // Share the original palette with themed component styles.

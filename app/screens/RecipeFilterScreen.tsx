@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * RecipeFilterScreen.tsx — Full-screen recipe filter with two tabs:
@@ -542,10 +543,10 @@ const styles = StyleSheet.create({
     }),
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: Typography.cardTitle,
     fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
+    fontFamily: Typography.fontFamily,
   },
 
   // Tabs
@@ -564,7 +565,7 @@ const styles = StyleSheet.create({
   tabActive: {
     borderBottomColor: ORANGE,
   },
-  tabText: {
+  tabText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.45)',
@@ -580,8 +581,8 @@ const styles = StyleSheet.create({
   },
 
   // Section header
-  sectionHeader: {
-    fontSize: 12,
+  sectionHeader: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.5)',
     letterSpacing: 1,
@@ -590,7 +591,7 @@ const styles = StyleSheet.create({
   },
 
   // Macro sub-label
-  macroLabel: {
+  macroLabel: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.7)',
@@ -618,12 +619,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143,58,31,0.2)',
     borderColor: ORANGE,
   },
-  chipText: {
+  chipText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '500',
     color: 'rgba(255,255,255,0.7)',
   },
-  chipTextActive: {
+  chipTextActive: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontWeight: '600',
   },
@@ -640,8 +641,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 8,
   },
-  checkboxLabel: {
-    fontSize: 14,
+  checkboxLabel: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: 'rgba(255,255,255,0.65)',
   },
   checkboxLabelActive: {
@@ -663,7 +664,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
-  clearText: {
+  clearText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.5)',
@@ -674,7 +675,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
   },
-  applyText: {
+  applyText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',

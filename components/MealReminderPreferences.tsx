@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { accountId, accountPreferences, assertAccount } from '@/services/accountData';
@@ -84,10 +85,10 @@ export function MealReminderPreferences() {
     finally { setSaving(false); }
   };
   return <View style={{ marginBottom: 24 }}>
-    <Text style={{ color: ink, fontSize: 20, fontWeight: '800' }}>Meal Reminders</Text>
+    <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Meal Reminders</Text>
     <Text style={{ color: ink, opacity: 0.7, marginVertical: 10 }}>Choose daily reminder times (24-hour, local time).</Text>
     {MEALS.map(meal => <View key={meal} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 12 }}>
-      <Text style={{ color: ink, fontWeight: '700', flex: 1 }}>{meal}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700', flex: 1 }}>{meal}</Text>
       <TextInput accessibilityLabel={`${meal} hour, 0 to 23`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].hour} onChangeText={hour => update(meal, { hour })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 10, width: 46, textAlign: 'center' }} />
       <Text style={{ color: ink }}>:</Text>
       <TextInput accessibilityLabel={`${meal} minute, 0 to 59`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].minute} onChangeText={minute => update(meal, { minute })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 10, width: 46, textAlign: 'center' }} />
@@ -96,7 +97,7 @@ export function MealReminderPreferences() {
       </View>
     </View>)}
     <TouchableOpacity accessibilityRole="button" disabled={!ready || saving} onPress={() => { void save(); }} style={{ backgroundColor: accent, borderRadius: 14, padding: 14, alignItems: 'center', marginTop: 10, opacity: !ready || saving ? 0.6 : 1 }}>
-      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{saving ? 'Saving…' : 'Save Reminders'}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: Typography.body }}>{saving ? 'Saving…' : 'Save Reminders'}</Text>
     </TouchableOpacity>
   </View>;
 }

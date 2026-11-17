@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * FridgeRecipeResultsScreen.tsx — SpiceStrong
@@ -39,11 +40,6 @@ const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const CARD_W = Dimensions.get('window').width - 48;
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 const TIER_CONFIG = {
   ready: { label: 'Ready to Cook', emoji: '✅', color: '#22C55E' },
@@ -239,7 +235,7 @@ export default function FridgeRecipeResultsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontSize: 14, color: 'rgba(255,255,255,0.55)' },
+  loadingText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.55)' },
 
   header: {
     flexDirection: 'row',
@@ -264,22 +260,22 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
 
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
 
   // Summary
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 24 },
-  summaryCount: { fontSize: 36, fontWeight: '800', color: ORANGE, fontFamily: PLAYFAIR },
-  summaryLabel: { fontSize: 15, color: 'rgba(255,255,255,0.60)', fontWeight: '500' },
+  summaryCount: { fontSize: 36, fontWeight: '700', color: ORANGE, fontFamily: Typography.fontFamily },
+  summaryLabel: { fontFamily: Typography.fontFamily, fontSize: 15, color: 'rgba(255,255,255,0.60)', fontWeight: '500' },
 
   // Tier sections
   tierSection: { marginBottom: 28 },
   tierHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   tierEmoji: { fontSize: 16 },
-  tierLabel: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
-  tierCount: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.30)', marginLeft: 'auto' },
+  tierLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase' },
+  tierCount: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(255,255,255,0.30)', marginLeft: 'auto' },
 
   // Recipe card
   card: {
@@ -309,10 +305,10 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderWidth: 1,
   },
-  matchBadgeText: { fontSize: 12, fontWeight: '800' },
+  matchBadgeText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700' },
 
   cardBody: { padding: 14 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', lineHeight: 22, marginBottom: 8 },
+  cardTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF', lineHeight: 22, marginBottom: 8 },
   cardPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   cardPill: {
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -320,12 +316,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
-  cardPillText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
+  cardPillText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
 
   // Missing ingredients
   missingWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  missingLabel: { fontSize: 12, fontWeight: '700', color: ORANGE },
-  missingItems: { fontSize: 12, color: 'rgba(255,255,255,0.45)', flex: 1 },
+  missingLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: ORANGE },
+  missingItems: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.45)', flex: 1 },
 
   // AI Chef fallback
   aiChefCard: {
@@ -342,8 +338,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   aiChefEmoji: { fontSize: 48 },
-  aiChefTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
-  aiChefSub: { fontSize: 13, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 20 },
+  aiChefTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF' },
+  aiChefSub: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 20 },
   aiChefBtn: {
     marginTop: 8,
     backgroundColor: ORANGE,
@@ -351,13 +347,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 28,
   },
-  aiChefBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  aiChefBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 
   // Empty
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyEmoji: { fontSize: 64 },
-  emptyTitle: { fontSize: 20, fontWeight: '700', color: '#FFFFFF' },
-  emptySub: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 22, marginBottom: 10 },
+  emptyTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: '#FFFFFF' },
+  emptySub: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 22, marginBottom: 10 },
 });
 
 // Share the original palette with themed component styles.

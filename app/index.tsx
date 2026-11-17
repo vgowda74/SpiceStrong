@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useEffect, useRef, useState } from 'react';
@@ -20,11 +21,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setDietPreference, type DietPreference } from '../src/utils/dietPreference';
 
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 const FEATURES = [
   { emoji: '🍗', label: 'High-Protein Meals with Full Nutrition Breakdown', soon: false },
@@ -379,21 +375,21 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   titleRow: {
-    fontFamily: PLAYFAIR,
-    fontSize: 54,
+    fontFamily: Typography.fontFamily,
+    fontSize: Typography.pageTitle,
   },
   titleSpice: {
-    fontFamily: PLAYFAIR,
-    fontSize: 54,
+    fontFamily: Typography.fontFamily,
+    fontSize: Typography.pageTitle,
     color: '#8F3A1F',
   },
   titleStrong: {
-    fontFamily: PLAYFAIR,
-    fontSize: 54,
+    fontFamily: Typography.fontFamily,
+    fontSize: Typography.pageTitle,
     color: '#F5ECD7',
   },
-  tagline: {
-    fontSize: 12,
+  tagline: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.70)',
     letterSpacing: 3.5,
     fontWeight: '600',
@@ -412,18 +408,18 @@ const styles = StyleSheet.create({
   },
   storyHeadline: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
     marginBottom: 10,
     lineHeight: 30,
   },
   storyHighlight: {
     color: '#8F3A1F',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
   },
-  storyBody: {
-    fontSize: 14,
+  storyBody: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: 'rgba(255,255,255,0.78)',
     lineHeight: 22,
   },
@@ -432,9 +428,9 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 28,
   },
-  sectionTitle: {
+  sectionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.5,
     marginBottom: 14,
@@ -456,20 +452,20 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     gap: 14,
   },
-  proteinIcon: {
+  proteinIcon: { fontFamily: Typography.fontFamily,
     fontSize: 28,
     marginTop: 2,
   },
   proteinTextBlock: {
     flex: 1,
   },
-  proteinLabel: {
+  proteinLabel: { fontFamily: Typography.fontFamily,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#FFFFFF',
     marginBottom: 4,
   },
-  proteinDesc: {
+  proteinDesc: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.65)',
     lineHeight: 19,
@@ -495,7 +491,7 @@ const styles = StyleSheet.create({
   featureEmoji: {
     fontSize: 22,
   },
-  featureLabel: {
+  featureLabel: { fontFamily: Typography.fontFamily,
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
@@ -509,9 +505,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.5)',
   },
-  soonText: {
+  soonText: { fontFamily: Typography.fontFamily,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#8F3A1F',
     letterSpacing: 1,
   },
@@ -540,10 +536,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: {
+  buttonText: { fontFamily: Typography.fontFamily,
     color: '#fff',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: Typography.cardTitle,
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
 
@@ -576,20 +572,20 @@ const styles = StyleSheet.create({
   disclaimerEmoji: { fontSize: 40, textAlign: 'center', marginBottom: 8 },
   disclaimerTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
     marginBottom: 20,
   },
-  disclaimerHeading: {
-    fontSize: 14,
-    fontWeight: '800',
+  disclaimerHeading: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
+    fontWeight: '700',
     color: '#8F3A1F',
     marginTop: 16,
     marginBottom: 6,
   },
-  disclaimerText: {
+  disclaimerText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.70)',
     lineHeight: 20,
@@ -614,14 +610,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#8F3A1F',
     borderColor: '#8F3A1F',
   },
-  checkboxMark: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  checkboxLabel: {
+  checkboxMark: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '700' },
+  checkboxLabel: { fontFamily: Typography.fontFamily,
     flex: 1,
     fontSize: 13,
     color: 'rgba(255,255,255,0.70)',
     lineHeight: 20,
   },
-  linkText: {
+  linkText: { fontFamily: Typography.fontFamily,
     color: '#8F3A1F',
     textDecorationLine: 'underline' as const,
     fontWeight: '700',
@@ -638,9 +634,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 16,
   },
-  acceptBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  acceptBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   cancelBtn: { paddingVertical: 12, alignItems: 'center' },
-  cancelBtnText: { color: 'rgba(255,255,255,0.35)', fontSize: 13, fontWeight: '600' },
+  cancelBtnText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.35)', fontSize: 13, fontWeight: '600' },
 
   // Returning user modal
   returnOverlay: {
@@ -670,14 +666,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   returnTitle: {
-    fontFamily: PLAYFAIR,
-    fontSize: 28,
-    fontWeight: '800',
+    fontFamily: Typography.fontFamily,
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     color: '#F5ECD7',
     marginBottom: 10,
     textAlign: 'center',
   },
-  returnSubtitle: {
+  returnSubtitle: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     color: 'rgba(255,255,255,0.65)',
     lineHeight: 22,
@@ -685,9 +681,9 @@ const styles = StyleSheet.create({
     marginBottom: 28,
     paddingHorizontal: 8,
   },
-  returnHighlight: {
+  returnHighlight: { fontFamily: Typography.fontFamily,
     color: '#E8A87C',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   continueBtn: {
     width: '100%',
@@ -705,10 +701,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 16,
   },
-  continueBtnText: {
+  continueBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: Typography.cardTitle,
+    fontWeight: '600',
     letterSpacing: 0.3,
   },
   resetBtn: {
@@ -716,9 +712,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
-  resetBtnText: {
+  resetBtnText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.40)',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '600',
   },
 });

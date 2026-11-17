@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { aggregateMicronutrients } from '@/src/utils/micronutrients';
@@ -77,7 +78,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
         {(['left', 'consumed', 'burned'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'burned' ? 'Calories burned' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => { setMode(option); if (option !== 'burned') setMacroMode(option); }}
           style={[styles.toggleOption, mode === option && { backgroundColor: light ? '#1664D9' : '#8F3A1F' }]}>
-          <Text style={{ color: mode === option ? '#FFFFFF' : palette.ink, fontWeight: '700', fontSize: 14 }}>{option === 'left' ? 'Left' : option === 'consumed' ? 'Consumed' : 'Burned'}</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: mode === option ? '#FFFFFF' : palette.ink, fontWeight: '700', fontSize: Typography.label }}>{option === 'left' ? 'Left' : option === 'consumed' ? 'Consumed' : 'Burned'}</Text>
         </TouchableOpacity>)}
       </View>
       <View style={[styles.calorieCard, cardStyle]}>
@@ -111,16 +112,16 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
       </View>
       </View>
         <View style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
-          <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
           {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: palette.ink, fontSize: 16, fontWeight: '600' }}>{field.label}</Text>
-              <Text style={{ color: palette.secondary, fontSize: 12, marginTop: 3 }}>{field.total === 0 ? 'No meals logged' : field.known === 0 ? 'Data unavailable' : `${field.known} of ${field.total} entries${field.known < field.total ? ' · partial total' : ''}`}</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: Typography.body, fontWeight: '600' }}>{field.label}</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, marginTop: 3 }}>{field.total === 0 ? 'No meals logged' : field.known === 0 ? 'Data unavailable' : `${field.known} of ${field.total} entries${field.known < field.total ? ' · partial total' : ''}`}</Text>
             </View>
-            <Text style={{ color: palette.ink, fontSize: 22, fontWeight: '700' }}>{field.amount === null ? '—' : `${Number(field.amount.toFixed(1)).toLocaleString()} ${field.unit}`}</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: 22, fontWeight: '700' }}>{field.amount === null ? '—' : `${Number(field.amount.toFixed(1)).toLocaleString()} ${field.unit}`}</Text>
           </View>)}
-          <Text style={{ color: palette.secondary, fontSize: 12, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
@@ -144,12 +145,12 @@ const styles = StyleSheet.create({
   calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 16, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: 12 },
   calorieGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   calorieCopy: { flex: 1, minWidth: 0 },
-  calorieNumber: { fontSize: 38, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  calorieLabel: { fontSize: 16, fontWeight: '500', marginTop: 3 },
-  goalCaption: { fontSize: 12, marginTop: 10, fontVariant: ['tabular-nums'] },
+  calorieNumber: { fontFamily: Typography.fontFamily, fontSize: 38, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  calorieLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '500', marginTop: 3 },
+  goalCaption: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, marginTop: 10, fontVariant: ['tabular-nums'] },
   macros: { flexDirection: 'row', gap: 10 },
   macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 12, alignItems: 'center', gap: 10 },
-  macroNumber: { fontSize: 23, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 16, fontWeight: '500' },
-  macroLabel: { fontSize: 11, lineHeight: 14, minHeight: 28, fontWeight: '500', textAlign: 'center', marginTop: -7 },
+  macroNumber: { fontFamily: Typography.fontFamily, fontSize: 23, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
+  unit: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '500' },
+  macroLabel: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14, minHeight: 28, fontWeight: '500', textAlign: 'center', marginTop: -7 },
 });

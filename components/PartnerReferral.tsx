@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { claimPartnerReferral } from '@/services/partnerService';
@@ -53,9 +54,9 @@ export default function PartnerReferral({ disabled, onBusyChange }: { disabled: 
 
 const baseStyles = StyleSheet.create({
   card: { padding: Spacing.md, marginBottom: Spacing.md, backgroundColor: Colors.surface, borderRadius: Spacing.sm, gap: Spacing.sm },
-  title: { color: Colors.text, fontWeight: '700', fontSize: 14 },
-  body: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  title: { fontFamily: Typography.fontFamily, color: Colors.text, fontWeight: '700', fontSize: Typography.label },
+  body: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
   input: { color: Colors.text, borderColor: Colors.border, borderWidth: 1, borderRadius: Spacing.sm, padding: Spacing.sm },
   button: { backgroundColor: Colors.primary, borderRadius: Spacing.sm, padding: Spacing.sm, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  link: { color: Colors.primaryLight, paddingVertical: Spacing.sm, fontSize: 13 },
+  link: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, paddingVertical: Spacing.sm, fontSize: 13 },
 });

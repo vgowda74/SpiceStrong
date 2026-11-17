@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { Alert } from 'react-native';
 import { accountPreferences } from '@/services/accountData';
 import { BrandName } from '@/components/BrandName';
@@ -8,7 +9,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Platform,
   Share,
   StyleSheet,
   Text,
@@ -20,7 +20,6 @@ import { useRecipeLoad } from '@/hooks/useRecipeLoad';
 import { openAmazonFresh } from '../../src/utils/shoppingListHelper';
 
 const ORANGE = '#8F3A1F';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 function getCookTimeMin(recipe: SavedRecipe): number {
   const total = recipe.steps.reduce((acc, s) => acc + (s.timerMinutes ?? 0), 0);
@@ -186,21 +185,21 @@ const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#0D0B09' },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 14 },
-  loadingText: { color: '#FFFFFF', fontSize: 16 },
-  loadingDetail: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  loadingText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body },
+  loadingDetail: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.75)', fontSize: Typography.label, lineHeight: 21, textAlign: 'center' },
   loadingActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
   retryBtn: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  retryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   container: { flex: 1, paddingTop: 56, paddingHorizontal: 24, alignItems: 'center' },
   emoji: { fontSize: 80, marginBottom: 16 },
   title: {
-    fontSize: 32,
-    fontWeight: '800',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
     textAlign: 'center',
   },
-  subtitle: { fontSize: 20, color: 'rgba(255,255,255,0.85)', marginBottom: 32 },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: 'rgba(255,255,255,0.85)', marginBottom: 32 },
   card: {
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderRadius: 20,
@@ -210,7 +209,7 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     alignSelf: 'center',
   },
-  recipeName: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', marginBottom: 16 },
+  recipeName: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', marginBottom: 16 },
   pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     backgroundColor: 'rgba(143,58,31,0.3)',
@@ -218,8 +217,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
-  pillText: { color: ORANGE, fontWeight: '700', fontSize: 13 },
-  motivating: {
+  pillText: { fontFamily: Typography.fontFamily, color: ORANGE, fontWeight: '700', fontSize: 13 },
+  motivating: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
@@ -236,8 +235,8 @@ const styles = StyleSheet.create({
     borderLeftColor: ORANGE,
     alignSelf: 'stretch',
   },
-  tipLabel: { color: ORANGE, fontWeight: '700', fontSize: 13, marginBottom: 6 },
-  tipText: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
+  tipLabel: { fontFamily: Typography.fontFamily, color: ORANGE, fontWeight: '600', fontSize: 13, marginBottom: 6 },
+  tipText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.8)', fontSize: Typography.label },
   cartActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -270,9 +269,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 6,
   },
-  clearCartText: {
+  clearCartText: { fontFamily: Typography.fontFamily,
     color: '#FF6B6B',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '700',
   },
   amazonFreshBtn: {
@@ -287,12 +286,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 10,
   },
-  amazonFreshBtnText: {
+  amazonFreshBtnText: { fontFamily: Typography.fontFamily,
     color: '#FF9900',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  shareCartText: {
+  shareCartText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
@@ -306,10 +305,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  shareCartBadgeText: {
+  shareCartBadgeText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: Typography.caption,
+    fontWeight: '700',
   },
   btnWrap: {
     marginHorizontal: 24,
@@ -330,7 +329,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btnText: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
+  btnText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', color: '#FFFFFF' },
 });
 
 // Share the original palette with themed component styles.

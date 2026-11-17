@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -33,11 +34,6 @@ import { HomeButton } from '../../components/HomeButton';
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 const DIETARY_OPTIONS = [
   { key: 'High protein', emoji: '💪', desc: '≥30g protein per serving' },
@@ -277,33 +273,33 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
   },
-  clearBtn: { fontSize: 14, color: ORANGE, fontWeight: '600' },
+  clearBtn: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: ORANGE, fontWeight: '600' },
 
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
 
-  intro: {
-    fontSize: 14,
+  intro: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: 'rgba(255,255,255,0.65)',
     lineHeight: 21,
     marginBottom: 24,
   },
 
-  sectionLabel: {
+  sectionLabel: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.45)',
     letterSpacing: 1.5,
     marginBottom: 12,
     textTransform: 'uppercase',
   },
-  sectionHint: {
+  sectionHint: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.50)',
     marginTop: -8,
@@ -328,9 +324,9 @@ const styles = StyleSheet.create({
   },
   chipEmoji: { fontSize: 22 },
   chipTextBlock: { flex: 1 },
-  chipLabel: { fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
+  chipLabel: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
   chipLabelSelected: { color: '#FFFFFF' },
-  chipDesc: { fontSize: 12, color: 'rgba(255,255,255,0.40)', marginTop: 2 },
+  chipDesc: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginTop: 2 },
   chipCheck: {
     width: 22,
     height: 22,
@@ -344,7 +340,7 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE,
     borderColor: ORANGE,
   },
-  chipCheckMark: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  chipCheckMark: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '700' },
 
   footer: {
     position: 'absolute',
@@ -370,7 +366,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  saveBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 });
 
 // Share the original palette with themed component styles.

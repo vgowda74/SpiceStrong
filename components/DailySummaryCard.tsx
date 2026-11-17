@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * DailySummaryCard.tsx — Daily Nutrition Summary Card
@@ -186,14 +187,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: '900',
+  title: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     color: '#F8F1E8',
     marginBottom: 2,
   },
-  subtitle: {
-    fontSize: 12,
+  subtitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: 'rgba(248, 241, 232, 0.55)',
   },
@@ -228,10 +229,10 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 8,
   },
-  metricIcon: {
-    fontSize: 20,
+  metricIcon: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.sectionTitle,
   },
-  metricName: {
+  metricName: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '700',
     color: '#F8F1E8',
@@ -261,19 +262,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  consumed: {
-    fontSize: 14,
-    fontWeight: '800',
+  consumed: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
+    fontWeight: '700',
     color: '#F8F1E8',
   },
-  unit: {
+  unit: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     fontWeight: '600',
     color: 'rgba(248, 241, 232, 0.55)',
     marginLeft: 2,
   },
-  target: {
-    fontSize: 12,
+  target: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '700',
   },
   footer: {
@@ -291,12 +292,12 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
   },
-  statusText: {
+  statusText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '700',
   },
-  suggestion: {
-    fontSize: 12,
+  suggestion: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: 'rgba(248, 241, 232, 0.55)',
     marginTop: 6,

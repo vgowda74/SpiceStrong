@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors } from '@/src/theme';
@@ -60,11 +61,11 @@ export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, paddingVertical: 0 },
-  label: { color: Colors.text, fontSize: 13, fontWeight: '700', minWidth: 40 },
+  label: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600', minWidth: 40 },
   field: { flex: 1, flexBasis: 90, minWidth: 80, flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: Colors.border, borderRadius: 9, backgroundColor: Colors.background },
-  input: { color: Colors.text, minHeight: 44, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15 },
-  suffix: { color: Colors.textSecondary, fontSize: 12, paddingRight: 6 },
+  input: { fontFamily: Typography.fontFamily, color: Colors.text, minHeight: 44, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15 },
+  suffix: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, paddingRight: 6 },
   unit: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   units: { flexDirection: 'row' },
 });

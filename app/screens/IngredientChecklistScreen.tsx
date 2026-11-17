@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { Alert } from 'react-native';
 import { accountPreferences } from '@/services/accountData';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -439,7 +440,7 @@ export default function IngredientChecklistScreen() {
 
         {/* Fixed home button */}
         <TouchableOpacity style={styles.homeBtn} onPress={() => router.dismissTo('/screens/HomeHubScreen')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.75}>
-          <Text style={{ fontSize: 22, color: themeColor('#FFFFFF') }}>🏠</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, fontSize: 22, color: themeColor('#FFFFFF') }}>🏠</Text>
         </TouchableOpacity>
 
         {/* Ingredient list */}
@@ -571,7 +572,7 @@ export default function IngredientChecklistScreen() {
                       const categories = Object.keys(grouped);
 
                       if (categories.length === 0) {
-                        return <Text style={{ color: themeColor('rgba(255,255,255,0.4)'), fontSize: 14, textAlign: 'center', paddingVertical: 20 }}>No items to show</Text>;
+                        return <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('rgba(255,255,255,0.4)'), fontSize: Typography.label, textAlign: 'center', paddingVertical: 20 }}>No items to show</Text>;
                       }
 
                       return (
@@ -587,7 +588,7 @@ export default function IngredientChecklistScreen() {
                                   <View style={{ flex: 1 }}>
                                     <Text style={styles.sheetItemText}>
                                       {item.mapped ? item.purchasableUnit : item.originalQuantity}{' '}
-                                      <Text style={{ fontWeight: '700' }}>{item.originalName}</Text>
+                                      <Text style={{ fontFamily: Typography.fontFamily, fontWeight: '700' }}>{item.originalName}</Text>
                                     </Text>
                                     {item.mapped && (
                                       <Text style={styles.sheetItemRecipeQty}>
@@ -716,21 +717,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  loadingText: {
+  loadingText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: Typography.body,
   },
-  errorTitle: {
+  errorTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: Typography.sectionTitle,
     fontWeight: 'bold',
     textAlign: 'center',
     marginTop: 40,
     marginBottom: 12,
   },
-  errorSubtitle: {
+  errorSubtitle: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.6)',
-    fontSize: 14,
+    fontSize: Typography.label,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
@@ -767,10 +768,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.32)',
   },
-  backText: {
+  backText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 28,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   // Recipe name — indented to clear back arrow
   nameSection: {
@@ -784,16 +785,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 8,
   },
-  recipeName: {
+  recipeName: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     marginBottom: 6,
     letterSpacing: 0,
   },
-  recipeSubtitle: {
+  recipeSubtitle: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.68)',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '600',
     marginBottom: 12,
   },
@@ -803,13 +804,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  servingHeaderIcon: {
-    fontSize: 18,
+  servingHeaderIcon: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
     marginRight: 8,
   },
-  servingHeaderText: {
-    fontSize: 18,
-    fontWeight: '800',
+  servingHeaderText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   // Tier selector
@@ -832,7 +833,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F1E8',
     borderColor: '#F8F1E8',
   },
-  tierOptionText: {
+  tierOptionText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     color: '#FFFFFF',
     fontWeight: '700',
@@ -852,11 +853,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  singleServingIcon: {
-    fontSize: 18,
+  singleServingIcon: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
     marginRight: 10,
   },
-  singleServingText: {
+  singleServingText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.8)',
     fontSize: 13,
     fontWeight: '600',
@@ -869,11 +870,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 6,
   },
-  progressText: {
+  progressText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(248,241,232,0.58)',
   },
-  progressPct: {
+  progressPct: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: ORANGE,
     fontWeight: '700',
@@ -901,8 +902,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginRight: 8,
   },
-  sectionTitle: {
-    fontSize: 12,
+  sectionTitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '700',
     color: 'rgba(248,241,232,0.52)',
     letterSpacing: 1.5,
@@ -922,9 +923,9 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE,
     borderColor: ORANGE,
   },
-  sectionCheckmark: {
-    fontSize: 12,
-    fontWeight: '900',
+  sectionCheckmark: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
+    fontWeight: '700',
     color: '#FFFFFF',
     marginTop: -1,
   },
@@ -998,8 +999,8 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 10,
   },
-  ingredientName: {
-    fontSize: 16,
+  ingredientName: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
     marginBottom: 3,
@@ -1008,7 +1009,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.35)',
     textDecorationLine: 'line-through',
   },
-  ingredientSubtitle: {
+  ingredientSubtitle: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(248,241,232,0.6)',
     fontWeight: '500',
@@ -1017,8 +1018,8 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.25)',
   },
   // Quantity on the right
-  ingredientQtyRight: {
-    fontSize: 16,
+  ingredientQtyRight: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
     minWidth: 50,
@@ -1043,9 +1044,9 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  cartIconLabel: {
+  cartIconLabel: { fontFamily: Typography.fontFamily,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#FFFFFF',
     marginTop: -1,
   },
@@ -1057,8 +1058,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(56, 142, 60, 0.5)',
   },
   // Select All text
-  selectAllText: {
-    fontSize: 12,
+  selectAllText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '700',
     color: 'rgba(248,241,232,0.55)',
     marginRight: 8,
@@ -1086,24 +1087,24 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 16,
   },
-  sheetTitle: {
+  sheetTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     marginBottom: 4,
   },
-  sheetSubtitle: {
+  sheetSubtitle: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.5)',
-    fontSize: 14,
+    fontSize: Typography.label,
     marginBottom: 16,
   },
   sheetItems: {
     marginBottom: 20,
   },
-  sheetRecipeGroup: {
+  sheetRecipeGroup: { fontFamily: Typography.fontFamily,
     color: ORANGE,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.5,
     marginTop: 12,
     marginBottom: 4,
@@ -1115,21 +1116,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
-  sheetItemBullet: {
+  sheetItemBullet: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontSize: 18,
+    fontSize: Typography.cardTitle,
     fontWeight: '700',
     marginRight: 10,
   },
-  sheetItemText: {
+  sheetItemText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
     flex: 1,
   },
-  sheetItemRemove: {
+  sheetItemRemove: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.35)',
-    fontSize: 16,
+    fontSize: Typography.body,
     fontWeight: '700',
     padding: 4,
   },
@@ -1144,10 +1145,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  shareBtnText: {
+  shareBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
   clearBtn: {
     flex: 1,
@@ -1158,10 +1159,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  clearBtnText: {
+  clearBtnText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
   // Sheet tabs
   sheetTabs: {
@@ -1180,7 +1181,7 @@ const styles = StyleSheet.create({
   sheetTabActive: {
     backgroundColor: ORANGE,
   },
-  sheetTabText: {
+  sheetTabText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.5)',
     fontSize: 13,
     fontWeight: '700',
@@ -1188,16 +1189,16 @@ const styles = StyleSheet.create({
   sheetTabTextActive: {
     color: '#FFFFFF',
   },
-  sheetCategoryHeader: {
+  sheetCategoryHeader: { fontFamily: Typography.fontFamily,
     color: ORANGE,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
     marginTop: 12,
     marginBottom: 6,
   },
-  sheetItemRecipeQty: {
+  sheetItemRecipeQty: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.35)',
     fontSize: 11,
     marginTop: 2,
@@ -1211,10 +1212,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 153, 0, 0.4)',
   },
-  amazonFreshBtnText: {
+  amazonFreshBtnText: { fontFamily: Typography.fontFamily,
     color: '#FF9900',
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
   pantryToggle: {
     flexDirection: 'row',
@@ -1223,9 +1224,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 6,
   },
-  pantryToggleText: {
+  pantryToggleText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.4)',
-    fontSize: 12,
+    fontSize: Typography.caption,
     fontWeight: '600',
   },
   // Footer
@@ -1247,18 +1248,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
-  footerIcon: {
+  footerIcon: { fontFamily: Typography.fontFamily,
     fontSize: 28,
     marginRight: 10,
   },
-  footerRemaining: {
+  footerRemaining: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
   },
-  footerHint: {
+  footerHint: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.45)',
-    fontSize: 12,
+    fontSize: Typography.caption,
     fontWeight: '500',
     marginTop: 1,
   },
@@ -1274,10 +1275,10 @@ const styles = StyleSheet.create({
   viewCartIcon: {
     marginRight: -2,
   },
-  viewCartText: {
+  viewCartText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: Typography.label,
+    fontWeight: '700',
   },
   viewCartBadge: {
     backgroundColor: 'rgba(255,255,255,0.3)',
@@ -1288,15 +1289,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 5,
   },
-  viewCartBadgeText: {
+  viewCartBadgeText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
   },
-  viewCartArrow: {
+  viewCartArrow: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     marginLeft: -2,
   },
   startBtn: {
@@ -1309,7 +1310,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143, 58, 31, 0.55)',
     marginTop: 10,
   },
-  startBtnText: {
+  startBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 17,
     fontWeight: 'bold',
@@ -1336,33 +1337,33 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(248,241,232,0.10)',
   },
-  infoTitle: {
+  infoTitle: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     marginRight: 12,
   },
-  infoClose: {
+  infoClose: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.55)',
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   infoLoading: {
     alignItems: 'center',
     paddingVertical: 48,
     gap: 14,
   },
-  infoLoadingText: {
+  infoLoadingText: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.55)',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '600',
   },
   infoScroll: {
     paddingHorizontal: 20,
     paddingTop: 16,
   },
-  infoBody: {
+  infoBody: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,255,255,0.86)',
     fontSize: 15,
     lineHeight: 24,

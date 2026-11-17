@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandCopy } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 /**
@@ -166,7 +167,7 @@ export default function RecipeOverviewScreen() {
                 <Text style={styles.heroEmoji}>{recipe.proteinEmoji}</Text>
               )}
             </LinearGradient>
-            {heroIsAI && <Text style={{ position: 'absolute', bottom: 8, right: 10, color: '#FFFFFF', backgroundColor: '#000000AA', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, fontSize: 10 }}>AI image</Text>}
+            {heroIsAI && <Text style={{ fontFamily: Typography.fontFamily, position: 'absolute', bottom: 8, right: 10, color: '#FFFFFF', backgroundColor: '#000000AA', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, fontSize: 10 }}>AI image</Text>}
           </View>
 
           {/* Recipe info */}
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   },
   container: { flex: 1 },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1A0A00' },
-  loadingText: { color: '#fff', fontSize: 16 },
+  loadingText: { fontFamily: Typography.fontFamily, color: '#fff', fontSize: Typography.body },
 
   backBtn: {
     position: 'absolute',
@@ -324,10 +325,10 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  backText: {
+  backText: { fontFamily: Typography.fontFamily,
     color: CARD_WHITE,
     fontSize: 28,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 30,
     ...Platform.select({
       ios: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
@@ -371,9 +372,9 @@ const styles = StyleSheet.create({
       android: { elevation: 8 },
     }),
   },
-  recipeName: {
-    fontSize: 22,
-    fontWeight: '800',
+  recipeName: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     color: '#1A1A1A',
     marginBottom: 12,
   },
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   statEmoji: { fontSize: 13 },
-  statText: { fontSize: 13, fontWeight: '600', color: '#8B4513' },
+  statText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: '#8B4513' },
 
   // Per-serving macro card
   macroCard: {
@@ -405,9 +406,9 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 14,
   },
-  macroCardTitle: {
+  macroCardTitle: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#8B7355',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
@@ -420,14 +421,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   macroCardItem: { alignItems: 'center', flex: 1 },
-  macroCardValue: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
+  macroCardValue: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#1A1A1A' },
   macroCardProtein: { color: '#8F3A1F' },
-  macroCardLabel: { fontSize: 11, color: '#8B7355', marginTop: 2 },
+  macroCardLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: '#8B7355', marginTop: 2 },
   macroCardDivider: { width: 1, height: 30, backgroundColor: '#F0E4DC' },
 
   // Description
-  description: {
-    fontSize: 14,
+  description: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: '#555',
     lineHeight: 20,
     marginBottom: 16,
@@ -435,9 +436,9 @@ const styles = StyleSheet.create({
 
   // Ingredients
   ingredientSection: { marginTop: 4 },
-  sectionTitle: {
+  sectionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#1A1A1A',
     marginBottom: 12,
   },
@@ -455,9 +456,9 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE,
     marginRight: 10,
   },
-  ingredientName: {
+  ingredientName: { fontFamily: Typography.fontFamily,
     flex: 1,
-    fontSize: 14,
+    fontSize: Typography.label,
     fontWeight: '600',
     color: '#333',
   },
@@ -487,10 +488,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  backButtonText: {
+  backButtonText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
   editButton: {
     backgroundColor: 'rgba(143,58,31,0.2)',
@@ -502,10 +503,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.5)',
   },
-  editButtonText: {
+  editButtonText: { fontFamily: Typography.fontFamily,
     color: '#8F3A1F',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
   startButton: {
     flex: 2,
@@ -519,10 +520,10 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  startButtonText: {
+  startButtonText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '600',
   },
 
 });

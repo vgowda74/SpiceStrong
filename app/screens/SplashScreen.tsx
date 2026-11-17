@@ -1,8 +1,9 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Premium } from '../../src/theme/premium';
 
 export default function SplashScreen() {
@@ -61,34 +62,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markText: {
+  markText: { fontFamily: Typography.fontFamily,
     color: Premium.color.cream,
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: Typography.body,
+    fontWeight: '700',
     letterSpacing: 1,
   },
   copy: {
     marginTop: 'auto',
     marginBottom: 34,
   },
-  eyebrow: {
+  eyebrow: { fontFamily: Typography.fontFamily,
     color: Premium.color.brass,
-    fontSize: 12,
+    fontSize: Typography.caption,
     fontWeight: '700',
     letterSpacing: 2.4,
     textTransform: 'uppercase',
     marginBottom: 12,
   },
   title: {
-    fontSize: 52,
-    lineHeight: 56,
-    fontWeight: '800',
+    fontSize: Typography.pageTitle,
+    lineHeight: 34,
+    fontWeight: '700',
     color: Premium.color.cream,
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif' }),
+    fontFamily: Typography.fontFamily,
   },
-  subtitle: {
-    fontSize: 17,
-    lineHeight: 25,
+  subtitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
+    lineHeight: 23,
     color: Premium.color.creamMuted,
     marginTop: 16,
     maxWidth: 330,
@@ -103,10 +104,10 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
   },
-  ctaText: {
+  ctaText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });
 

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -96,9 +97,9 @@ const styles = StyleSheet.create({
   compactThumbnail: { width: 76, height: 48 },
   playBadge: { position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center' },
   details: { flex: 1, gap: 4 },
-  title: { color: Colors.text, fontSize: 14, fontWeight: '700' },
-  provider: { color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
+  title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.label, fontWeight: '700' },
+  provider: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
   disabled: { opacity: 0.5 },
-  invalid: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
-  error: { color: Colors.primaryLight, fontSize: 12, lineHeight: 18 },
+  invalid: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
+  error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: Typography.caption, lineHeight: 18 },
 });

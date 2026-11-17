@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 /**
  * CommunityReviewsModal.tsx — SpiceStrong
  * Bottom sheet modal showing community ratings breakdown and reviews.
@@ -187,14 +188,14 @@ const modalStyles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 16,
   },
-  headerTitle: {
+  headerTitle: { fontFamily: Typography.fontFamily,
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: -0.3,
   },
-  recipeName: {
-    fontSize: 14,
+  recipeName: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: 'rgba(255,255,255,0.5)',
     marginTop: 4,
   },
@@ -211,13 +212,13 @@ const modalStyles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 90,
   },
-  bigRating: {
+  bigRating: { fontFamily: Typography.fontFamily,
     fontSize: 48,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFD700',
     letterSpacing: -1,
   },
-  totalCount: {
+  totalCount: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.5)',
     marginTop: 4,
@@ -234,9 +235,9 @@ const modalStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  distLabel: {
+  distLabel: { fontFamily: Typography.fontFamily,
     width: 26,
-    fontSize: 12,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.6)',
     fontWeight: '600',
     textAlign: 'right',
@@ -252,9 +253,9 @@ const modalStyles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
   },
-  distCount: {
+  distCount: { fontFamily: Typography.fontFamily,
     width: 30,
-    fontSize: 12,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.45)',
     fontWeight: '600',
   },
@@ -267,8 +268,8 @@ const modalStyles = StyleSheet.create({
   },
 
   // Reviews
-  reviewsTitle: {
-    fontSize: 18,
+  reviewsTitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.cardTitle,
     fontWeight: '700',
     color: '#FFFFFF',
     paddingHorizontal: 24,
@@ -308,28 +309,28 @@ const modalStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {
+  avatarText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: Typography.body,
     fontWeight: '700',
   },
-  reviewUser: {
-    fontSize: 14,
+  reviewUser: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     fontWeight: '700',
     color: '#FFFFFF',
   },
-  reviewTime: {
+  reviewTime: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     color: 'rgba(255,255,255,0.4)',
     marginTop: 1,
   },
-  reviewStars: {
-    fontSize: 14,
+  reviewStars: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: '#FFD700',
     letterSpacing: 1,
   },
-  reviewComment: {
-    fontSize: 14,
+  reviewComment: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
     color: 'rgba(255,255,255,0.75)',
     lineHeight: 20,
     fontStyle: 'italic',
@@ -344,7 +345,7 @@ const modalStyles = StyleSheet.create({
     fontSize: 40,
     marginBottom: 8,
   },
-  emptyText: {
+  emptyText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     color: 'rgba(255,255,255,0.5)',
   },
@@ -360,10 +361,10 @@ const modalStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  closeBtnText: {
+  closeBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
 });
 

@@ -28,7 +28,7 @@ export default function TabTwoScreen() {
         <ThemedText
           type="title"
           style={{
-            fontFamily: Fonts.rounded,
+            fontFamily: Fonts.sans,
           }}>
           Explore
         </ThemedText>

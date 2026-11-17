@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -79,6 +80,6 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
 }
 
 const local = StyleSheet.create({
-  title: { fontSize: 20 },
+  title: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle },
   content: { paddingTop: 8, gap: 12 },
 });

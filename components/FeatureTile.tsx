@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { Image } from 'expo-image';
@@ -41,7 +42,7 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
       </>}
       <LinearGradient pointerEvents="none" colors={['transparent', 'transparent', accent ? '#071426B8' : colors.bottom]} locations={[0, 0.64, 1]} style={StyleSheet.absoluteFillObject} />
       {accent && <View pointerEvents="none" style={{ position: 'absolute', top: 9, left: 9, width: 23, height: 4, borderRadius: 2, backgroundColor: accent }} />}
-      {preview && <Text style={{ position: 'absolute', top: 8, right: 7, color: '#FFFFFF', backgroundColor: '#152032CC', paddingHorizontal: 4, fontSize: 9 }}>Example result</Text>}
+      {preview && <Text style={{ fontFamily: Typography.fontFamily, position: 'absolute', top: 8, right: 7, color: '#FFFFFF', backgroundColor: '#152032CC', paddingHorizontal: 4, fontSize: 9 }}>Example result</Text>}
       <Text style={styles.title} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit={fontScale <= 1.25} minimumFontScale={0.85}>{title}</Text>
       <View pointerEvents="none" style={[styles.bevel, { borderBottomColor: (accent || colors.edge) + '55' }]} />
     </View>
@@ -51,6 +52,6 @@ const styles = StyleSheet.create({
   raised: { borderRadius: 23, backgroundColor: '#28180F', paddingBottom: 2, shadowColor: '#8F4D24', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 },
   pressed: { transform: [{ translateY: 4 }, { scale: 0.985 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 2, elevation: 1 },
   face: { overflow: 'hidden', borderRadius: 22, backgroundColor: '#2A1C14', borderWidth: 1, borderColor: '#AD7857', justifyContent: 'flex-end', paddingHorizontal: 10, paddingTop: 38, paddingBottom: 12 },
-  title: { color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '800', textAlign: 'left', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  title: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '700', textAlign: 'left', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   bevel: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderTopColor: 'rgba(255,255,255,0.65)', borderLeftColor: 'rgba(255,255,255,0.18)', borderRightColor: 'rgba(255,255,255,0.12)', borderBottomColor: 'rgba(255,200,130,0.18)', borderRadius: 21 },
 });

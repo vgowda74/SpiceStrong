@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -274,8 +275,8 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  backText: { color: '#FFFFFF', fontSize: 28, lineHeight: 30, fontWeight: '900' },
-  title: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  backText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 28, lineHeight: 30, fontWeight: '700' },
+  title: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.sectionTitle, fontWeight: '700' },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 24, paddingBottom: 48 },
   recipePill: {
@@ -286,13 +287,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 24,
   },
-  recipePillText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  recipePillText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: Typography.label },
   card: {
     borderRadius: 16,
     padding: 20,
     marginBottom: 12,
   },
-  question: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginBottom: 12 },
+  question: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginBottom: 12 },
   pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pillsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
@@ -302,9 +303,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   pillSelected: { backgroundColor: ORANGE },
-  pillText: { color: 'rgba(255,255,255,0.9)', fontSize: 14 },
-  pillTextSelected: { color: '#FFFFFF', fontWeight: '600' },
-  input: {
+  pillText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.9)', fontSize: Typography.label },
+  pillTextSelected: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '600' },
+  input: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.1)',
     color: '#FFFFFF',
     borderRadius: 12,
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inputMultiline: { minHeight: 100, textAlignVertical: 'top' },
-  optionalLabel: { color: 'rgba(255,255,255,0.9)', fontSize: 14, marginTop: 16, marginBottom: 8 },
+  optionalLabel: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.9)', fontSize: Typography.label, marginTop: 16, marginBottom: 8 },
   submitBtn: {
     backgroundColor: ORANGE,
     borderRadius: 16,
@@ -322,7 +323,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 24,
   },
-  submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  submitBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 });
 
 // Share the original palette with themed component styles.

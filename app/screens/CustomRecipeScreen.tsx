@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState, useRef } from 'react';
@@ -267,13 +268,13 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  backText: { color: '#FFFFFF', fontSize: 28, lineHeight: 30, fontWeight: '900' },
-  header: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 24 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#8F3A1F', marginTop: 24, marginBottom: 10 },
+  backText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 28, lineHeight: 30, fontWeight: '700' },
+  header: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 24 },
+  sectionTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: 'bold', color: '#8F3A1F', marginTop: 24, marginBottom: 10 },
   tierTabs: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   tierTab: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10, backgroundColor: '#1A1A1A', borderWidth: 1, borderColor: '#333', alignItems: 'center' },
   tierTabActive: { borderColor: '#8F3A1F', backgroundColor: '#2A1A14' },
-  tierTabText: { color: '#999', fontSize: 13, fontWeight: '600' },
+  tierTabText: { fontFamily: Typography.fontFamily, color: '#999', fontSize: 13, fontWeight: '600' },
   tierTabTextActive: { color: '#8F3A1F' },
   input: { backgroundColor: '#1A1A1A', borderRadius: 10, padding: 12, color: '#FFFFFF', borderWidth: 1, borderColor: '#333', marginBottom: 8 },
   multiline: { height: 80, textAlignVertical: 'top' },
@@ -281,11 +282,11 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   flex2: { flex: 2 },
   stepCard: { backgroundColor: '#1A1A1A', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#333' },
-  stepNumber: { color: '#8F3A1F', fontWeight: 'bold', marginBottom: 8 },
+  stepNumber: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontWeight: 'bold', marginBottom: 8 },
   addBtn: { borderWidth: 1, borderColor: '#8F3A1F', borderRadius: 10, padding: 12, alignItems: 'center', marginBottom: 8 },
-  addBtnText: { color: '#8F3A1F', fontWeight: 'bold' },
+  addBtnText: { fontFamily: Typography.fontFamily, color: '#8F3A1F', fontWeight: 'bold' },
   saveBtn: { backgroundColor: '#8F3A1F', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 32 },
-  saveBtnText: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
+  saveBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: 'bold' },
 });
 
 // Share the original palette with themed component styles.

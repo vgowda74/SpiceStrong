@@ -1,5 +1,6 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors, Spacing } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { readNumber } from '@/src/workouts/domain';
@@ -13,26 +14,26 @@ export const workoutStyles = StyleSheet.create({
   voiceNoteCompactIcon: { width: 36, height: 36, borderRadius: 18 },
   voiceNoteIcon: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   voiceNoteCopy: { flex: 1, gap: 4 },
-  voiceNoteTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  voiceNoteHint: { color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
+  voiceNoteTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: '700' },
+  voiceNoteHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
   screen: { flex: 1, backgroundColor: Colors.background }, content: { paddingVertical: Spacing.lg, paddingHorizontal: 12, paddingBottom: Spacing.xl * 2, gap: Spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', padding: Spacing.md, gap: Spacing.sm },
-  title: { color: Colors.text, fontSize: 23, flex: 1, fontWeight: '700', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
-  heading: { color: Colors.text, fontSize: 21, fontWeight: '700' }, label: { color: Colors.text, fontSize: 14, fontWeight: '700' },
-  text: { color: Colors.text, fontSize: 15, lineHeight: 22 }, muted: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
+  title: { color: Colors.text, fontSize: Typography.pageTitle, flex: 1, fontWeight: '700', fontFamily: Typography.fontFamily },
+  heading: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' }, label: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.label, fontWeight: '600' },
+  text: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, lineHeight: 22 }, muted: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   section: { gap: 12 },
   exerciseEdit: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
     borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
-  exerciseEditLabel: { color: Colors.text, fontSize: 11, fontWeight: '700' },
+  exerciseEditLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 11, fontWeight: '600' },
   card: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: Spacing.md, paddingVertical: Spacing.md, paddingHorizontal: 12, gap: Spacing.sm },
-  input: { color: Colors.text, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border, borderRadius: Spacing.sm, minHeight: 46, padding: Spacing.sm, fontSize: 15 },
+  input: { fontFamily: Typography.fontFamily, color: Colors.text, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border, borderRadius: Spacing.sm, minHeight: 46, padding: Spacing.sm, fontSize: 15 },
   note: { minHeight: 96, textAlignVertical: 'top' }, row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },
   actions: { flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' }, button: { minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Spacing.sm, borderWidth: 1, borderColor: Colors.border },
-  primary: { backgroundColor: Colors.primary, borderColor: Colors.primary }, primaryText: { color: Colors.text, fontWeight: '700', textAlign: 'center' },
+  primary: { backgroundColor: Colors.primary, borderColor: Colors.primary }, primaryText: { fontFamily: Typography.fontFamily, color: Colors.text, fontWeight: '700', textAlign: 'center' },
   disabled: { opacity: 0.5 }, selected: { borderColor: Colors.primaryLight, backgroundColor: Colors.surfaceLight },
   chip: { minHeight: 44, padding: Spacing.sm, paddingHorizontal: Spacing.md, borderWidth: 1, borderColor: Colors.border, borderRadius: Spacing.md, justifyContent: 'center' },
   numberField: { flexGrow: 1, flexBasis: 76, gap: Spacing.xs }, error: { color: Colors.primaryLight, lineHeight: 22 },
-  timer: { color: Colors.text, fontSize: 42, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
+  timer: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 42, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
   spacer: { height: Spacing.sm }, divider: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: Spacing.md },
 });
 export function WorkoutButton({ title, onPress, disabled, primary = false }: { title: string; onPress: () => void; disabled?: boolean; primary?: boolean }) {

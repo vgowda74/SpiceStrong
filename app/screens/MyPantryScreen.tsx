@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { HomeButton } from '@/components/HomeButton';
 import { InventoryActionButton } from '@/components/InventoryActionButton';
 import { inventoryCategoryAccent } from '@/src/theme/inventory';
@@ -57,7 +58,6 @@ const ACCENT_BG = 'rgba(232,168,124,0.12)';
 const ACCENT_BORDER = 'rgba(232,168,124,0.28)';
 const SURFACE = Premium.color.surface;
 const BORDER = Premium.color.line;
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 type Category = PantryItem['category'];
 type DisplayCategory = Category | 'BEVERAGE';
@@ -480,8 +480,8 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 const styles = StyleSheet.create({
   itemActions: { flexDirection: 'row', gap: 8 },
   itemActionBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: Premium.color.lineStrong, backgroundColor: Premium.color.surface },
-  itemActionText: { color: Premium.color.cream, fontSize: 13, fontWeight: '700' },
-  editQtyInput: {
+  itemActionText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 13, fontWeight: '700' },
+  editQtyInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 10,
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  itemHint: { fontSize: 10, color: 'rgba(255,255,255,0.28)', marginTop: 2 },
+  itemHint: { fontFamily: Typography.fontFamily, fontSize: 10, color: 'rgba(255,255,255,0.28)', marginTop: 2 },
 
   selectionBar: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, gap: 10, backgroundColor: Premium.color.ink, borderTopWidth: 1, borderTopColor: BORDER },
   selectionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -519,8 +519,8 @@ const styles = StyleSheet.create({
 
 
 
-  emptySub: { fontSize: 14, color: Premium.color.creamMuted, textAlign: 'center' },
-  emptyTitle: { fontSize: 22, fontWeight: '700', color: Premium.color.cream },
+  emptySub: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: Premium.color.creamMuted, textAlign: 'center' },
+  emptyTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: Premium.color.cream },
   emptyEmoji: { fontSize: 64 },
 
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
@@ -528,15 +528,15 @@ const styles = StyleSheet.create({
   tabs: { flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
   tab: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderRadius: 11 },
   activeTab: { backgroundColor: ORANGE },
-  tabText: { color: Premium.color.creamMuted, fontSize: 19, lineHeight: 24, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
-  activeTabText: { color: Premium.color.cream, fontWeight: '800' },
-  addTitle: { color: Premium.color.creamMuted, fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  tabText: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: 19, lineHeight: 24, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  activeTabText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontWeight: '700' },
+  addTitle: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: Typography.body, fontWeight: '700', marginBottom: 12 },
   ingredientImage: { width: 36, height: 42 },
   container: { flex: 1, backgroundColor: Premium.color.ink },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
   backBtn: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
-  back: { fontSize: 28, lineHeight: 30, color: Premium.color.cream, fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: Premium.color.cream, fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: Premium.color.cream, fontWeight: '700' },
+  headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: Premium.color.cream, fontFamily: Typography.fontFamily },
   scanBtn: {
     backgroundColor: 'rgba(143,58,31,0.15)',
     borderRadius: 10,
@@ -545,12 +545,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.35)',
   },
-  scanBtnText: { fontSize: 13, fontWeight: '700', color: ACCENT },
+  scanBtnText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: ACCENT },
 
   addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: SURFACE, marginBottom: 18 },
   scroll: { paddingHorizontal: 20, paddingTop: 10 },
-  catLabel: { fontSize: 16, fontWeight: '700', color: Premium.color.cream, flex: 1, textAlign: 'center', paddingRight: 28 },
-  selectionCount: { fontSize: 13, fontWeight: '700', color: Premium.color.creamMuted },
+  catLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: Premium.color.cream, flex: 1, textAlign: 'center', paddingRight: 28 },
+  selectionCount: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: Premium.color.creamMuted },
   selectionAction: {
     flexGrow: 1,
     flexBasis: 180,
@@ -566,19 +566,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ORANGE,
   },
-  selectionActionText: { fontSize: 15, fontWeight: '700', color: Premium.color.cream, flexShrink: 1, textAlign: 'center' },
+  selectionActionText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: Premium.color.cream, flexShrink: 1, textAlign: 'center' },
   selectionActionDanger: {
     flexBasis: 110,
     backgroundColor: SURFACE,
     borderColor: ACCENT_BORDER,
   },
   selectionActionDangerText: { color: Premium.color.creamMuted },
-  selectionCancel: { fontSize: 12, fontWeight: '600', color: Premium.color.creamMuted },
+  selectionCancel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: Premium.color.creamMuted },
 
   // Select checkbox
   selectBox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: Premium.color.lineStrong, alignItems: 'center', justifyContent: 'center' },
   selectBoxOn: { backgroundColor: ORANGE, borderColor: ORANGE },
-  selectCheck: { color: Premium.color.cream, fontSize: 13, fontWeight: '800' },
+  selectCheck: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 13, fontWeight: '700' },
   itemSelectBox: { marginLeft: 10 },
 
   // Item cards — ingredient checklist style
@@ -588,11 +588,11 @@ const styles = StyleSheet.create({
   },
   itemCard: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER, backgroundColor: SURFACE },
   itemIcon: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  itemIconText: { fontSize: 18 },
+  itemIconText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle },
   itemLeft: { flex: 1 },
-  itemName: { fontSize: 16, fontWeight: '500', color: Premium.color.cream, marginBottom: 2, textTransform: 'capitalize' },
-  itemStateText: { fontSize: 10, fontWeight: '700', color: ACCENT, textTransform: 'uppercase' },
-  itemQty: { fontSize: 14, fontWeight: '700', color: ACCENT, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
+  itemName: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '500', color: Premium.color.cream, marginBottom: 2, textTransform: 'capitalize' },
+  itemStateText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: ACCENT, textTransform: 'uppercase' },
+  itemQty: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: ACCENT, marginLeft: 8, maxWidth: 100, textAlign: 'right' },
 
   // Add footer
   addFooter: {
@@ -611,10 +611,10 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  addNameInput: { flex: 1, minWidth: 0, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: Premium.color.cream, fontSize: 16 },
-  addQtyInput: { width: 70, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: 16, textAlign: 'center' },
+  addNameInput: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body },
+  addQtyInput: { fontFamily: Typography.fontFamily, width: 70, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body, textAlign: 'center' },
   addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  addBtnText: { color: Premium.color.cream, fontSize: 22, fontWeight: '700' },
+  addBtnText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 22, fontWeight: '600' },
   addCatScroll: { maxHeight: 34 },
   addCatChip: {
     flexDirection: 'row',
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.10)',
   },
   addCatEmoji: { fontSize: 12 },
-  addCatText: { fontSize: 10, fontWeight: '700', color: Premium.color.creamMuted },
+  addCatText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: Premium.color.creamMuted },
 
   // Modals
   modalOverlay: {
@@ -653,12 +653,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: Premium.color.cream, fontFamily: PLAYFAIR },
-  modalClose: { fontSize: 18, color: Premium.color.creamMuted, fontWeight: '600' },
+  modalTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: Premium.color.cream, fontFamily: Typography.fontFamily },
+  modalClose: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, color: Premium.color.creamMuted, fontWeight: '600' },
   modalLoading: { alignItems: 'center', paddingVertical: 50, gap: 16 },
-  modalLoadingText: { fontSize: 14, color: Premium.color.creamMuted },
+  modalLoadingText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: Premium.color.creamMuted },
   modalScroll: { paddingHorizontal: 20, paddingTop: 16 },
-  modalBody: { fontSize: 15, color: Premium.color.cream, lineHeight: 24 },
+  modalBody: { fontFamily: Typography.fontFamily, fontSize: 15, color: Premium.color.cream, lineHeight: 24 },
   editModalBody: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 12 },
   editModalOverlay: {
     justifyContent: 'flex-start',
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
     maxHeight: undefined,
   },
-  editInput: {
+  editInput: { fontFamily: Typography.fontFamily,
     backgroundColor: SURFACE,
     borderRadius: 12,
     borderWidth: 1,
@@ -698,8 +698,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: ORANGE,
   },
-  editCancelText: { color: Premium.color.creamMuted, fontSize: 14, fontWeight: '700' },
-  editSaveText: { color: Premium.color.cream, fontSize: 14, fontWeight: '800' },
+  editCancelText: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: Typography.label, fontWeight: '700' },
+  editSaveText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: Typography.label, fontWeight: '700' },
 });
 
 // Share the original palette with themed component styles.

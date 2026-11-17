@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, Image, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -149,13 +150,13 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         </View>
         <View style={s.details}>
           <Text numberOfLines={3} style={[s.videoTitle, text]}>{item.title}</Text>
-          <Text numberOfLines={1} style={{ color: p.muted, fontSize: 12 }}>{item.creator}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: Typography.fontFamily, color: p.muted, fontSize: Typography.caption }}>{item.creator}</Text>
           <View style={badgeStyles.row}>
             {item.tags.filter(tag => ['Beginner', 'Intermediate', 'Advanced'].includes(tag)).map(level => <View key={level} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Text style={badgeStyles.label}>{level}</Text></View>)}
             {item.minutes !== null && <View accessibilityLabel={`Approximately ${item.minutes} minutes`} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Ionicons name="time-outline" size={13} color="#FFFFFF" /><Text style={badgeStyles.label}>~{item.minutes} min</Text></View>}
           </View>
           <Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text>
-          <Text style={{ color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
         </View>
       </TouchableOpacity><View style={s.scheduleAction}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Schedule ${item.title}`}
         accessibilityHint="Choose the days this video appears in My Workout" accessibilityState={{ disabled: loadingSchedules || savingSchedule }}
@@ -163,7 +164,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         style={[s.schedulePlus, { backgroundColor: p.accent, opacity: loadingSchedules || savingSchedule ? 0.5 : 1 }]}>
         <Ionicons name="add" size={26} color="#FFFFFF" />
       </TouchableOpacity>{scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}</View></View>}
-        ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
+        ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ fontFamily: Typography.fontFamily, color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
     </>}
     <Modal visible={!!scheduleVideo} transparent animationType="slide" onRequestClose={closeSchedule}>
@@ -184,19 +185,19 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
 }
 const categoryStyles = StyleSheet.create({
   card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
-  label: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  label: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '600', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
 const badgeStyles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6 },
-  label: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  label: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
 });
 const s = StyleSheet.create({
   videoLink: { flex: 1, minWidth: 0, flexDirection: 'row' },
   scheduleAction: { width: 60, paddingVertical: 12, gap: 5, alignItems: 'center', justifyContent: 'center' },
   schedulePlus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  scheduledDays: { fontSize: 11, textAlign: 'center' },
+  scheduledDays: { fontFamily: Typography.fontFamily, fontSize: 11, textAlign: 'center' },
   scheduleBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   scheduleSheet: { width: '100%', maxWidth: 720, maxHeight: '75%', alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingVertical: 20, paddingHorizontal: 12, gap: 18 },
   scheduleHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontSize: 22, fontWeight: '800' }, content: { paddingVertical: 20, paddingHorizontal: 12 }, heading: { fontSize: 26, fontWeight: '800', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontSize: 17, fontWeight: '800', marginBottom: 4 }, caption: { fontSize: 12, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 10 }, search: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontSize: 12, lineHeight: 17, marginHorizontal: 12, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontSize: 15, fontWeight: '800', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });
+  screen: { flex: 1 }, header: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 22, fontWeight: '700' }, content: { paddingVertical: 20, paddingHorizontal: 12 }, heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', marginBottom: 8 }, grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, category: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 22, padding: 16, minHeight: 182, gap: 8 }, emoji: { fontSize: 38 }, categoryName: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', marginBottom: 4 }, caption: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 }, searchRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 10 }, search: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 14, fontSize: Typography.body }, filter: { minWidth: 64, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 6 }, helper: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17, marginHorizontal: 12, marginTop: 12 }, video: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, overflow: 'hidden', marginBottom: 12, minHeight: 174 }, photo: { width: '40%', backgroundColor: '#49382D' }, play: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', gap: 4, borderRadius: 18, padding: 9, backgroundColor: '#B11D24' }, playText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }, details: { flex: 1, minWidth: 0, padding: 12, gap: 6 }, videoTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', lineHeight: 20 }, empty: { textAlign: 'center', padding: 24, lineHeight: 22 }, action: { minHeight: 46, borderRadius: 14, padding: 14, alignItems: 'center', justifyContent: 'center' }, option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 }, footer: { padding: 16, flexDirection: 'row', gap: 12 } });

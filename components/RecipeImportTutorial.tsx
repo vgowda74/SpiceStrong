@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,7 +38,7 @@ export function RecipeImportTutorial({ kind, onClose }: { kind: ImportTutorialKi
         <Text accessibilityRole="header" style={[styles.title, { color: color.text }]}>{guide.title}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close tutorial" onPress={onClose} style={[styles.close, { backgroundColor: color.card, borderColor: color.border }]}>
           <Ionicons name="close" size={25} color={color.text} />
-          <Text style={{ color: color.text, fontWeight: '700' }}>Close</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: color.text, fontWeight: '700' }}>Close</Text>
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
@@ -48,10 +49,10 @@ export function RecipeImportTutorial({ kind, onClose }: { kind: ImportTutorialKi
           : <Text style={{ color: color.secondary }}>Video unavailable. Follow the steps below.</Text>}
         {!error && <View style={styles.controls}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={play ? 'Pause tutorial video' : 'Play tutorial video'} onPress={() => setPlay(value => !value)} style={styles.replay}>
-            <Ionicons name={play ? 'pause' : 'play'} size={18} color={color.primary} /><Text style={{ color: color.primary, fontWeight: '700' }}>{play ? 'Pause' : 'Play'}</Text>
+            <Ionicons name={play ? 'pause' : 'play'} size={18} color={color.primary} /><Text style={{ fontFamily: Typography.fontFamily, color: color.primary, fontWeight: '700' }}>{play ? 'Pause' : 'Play'}</Text>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" onPress={() => { setPlay(true); void video.current?.replayAsync().catch(() => setError(true)); }} style={styles.replay}>
-          <Ionicons name="refresh" size={18} color={color.primary} /><Text style={{ color: color.primary, fontWeight: '700' }}>Replay tutorial</Text>
+          <Ionicons name="refresh" size={18} color={color.primary} /><Text style={{ fontFamily: Typography.fontFamily, color: color.primary, fontWeight: '700' }}>Replay tutorial</Text>
           </TouchableOpacity>
         </View>}
         <Text style={[styles.note, { color: color.secondary }]}>Animated guide • No sound needed. Share menus vary by app and device. Share a public link, rather than a downloaded video. If SpiceStrong is missing, use Copy link instead.</Text>
@@ -71,14 +72,14 @@ export function RecipeImportTutorial({ kind, onClose }: { kind: ImportTutorialKi
 }
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { flex: 1, fontSize: 23, fontWeight: '800' }, close: { paddingHorizontal: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 12 },
+  title: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 23, fontWeight: '700' }, close: { paddingHorizontal: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 12 },
   content: { padding: 20, paddingTop: 4, gap: 14, paddingBottom: 32 },
   video: { width: '100%', aspectRatio: 720 / 1100, borderRadius: 22, overflow: 'hidden', maxHeight: 520 },
   replay: { minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
   footer: { paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: 1 },
   exitButton: { minHeight: 50, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  exitText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  note: { fontSize: 12, lineHeight: 19 }, step: { flexDirection: 'row', gap: 10 },
-  number: { fontWeight: '800', fontSize: 15, lineHeight: 23 }, instruction: { flex: 1, fontSize: 15, lineHeight: 23 },
+  exitText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
+  note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 19 }, step: { flexDirection: 'row', gap: 10 },
+  number: { fontFamily: Typography.fontFamily, fontWeight: '700', fontSize: 15, lineHeight: 23 }, instruction: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 15, lineHeight: 23 },
 });

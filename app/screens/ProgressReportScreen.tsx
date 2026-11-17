@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
 import { accountId, assertAccount } from '@/services/accountData';
 import { BrandLockup, BrandName } from '@/components/BrandName';
@@ -43,7 +44,6 @@ const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const GREEN = '#22C55E';
 const RED = '#EF4444';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
 
@@ -921,14 +921,14 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
 
   // Period toggle
   toggleRow: { flexDirection: 'row', paddingHorizontal: 20, paddingVertical: 10, gap: 8 },
   toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   toggleBtnActive: { backgroundColor: ORANGE },
-  toggleText: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.50)' },
+  toggleText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: 'rgba(255,255,255,0.50)' },
   toggleTextActive: { color: '#FFFFFF' },
   hiddenShareSlide: { position: 'absolute', left: -9999, top: 0 },
   shareRow: {
@@ -947,37 +947,37 @@ const styles = StyleSheet.create({
   shareBtnDisabled: {
     opacity: 0.62,
   },
-  shareBtnText: {
+  shareBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '600',
   },
 
   scroll: { paddingHorizontal: 20, paddingTop: 12 },
 
   // AI Summary
   summaryCard: { backgroundColor: 'rgba(143,58,31,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(143,58,31,0.20)', padding: 16, marginBottom: 14 },
-  summaryText: { fontSize: 14, color: 'rgba(255,255,255,0.80)', lineHeight: 22 },
+  summaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.80)', lineHeight: 22 },
 
   // Comparison table
   comparisonCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, marginBottom: 14, overflow: 'hidden' },
   compHeader: { flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
-  compHeaderLabel: { flex: 2, fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.5 },
-  compHeaderCurrent: { flex: 1, fontSize: 11, fontWeight: '800', color: ORANGE, textAlign: 'center', letterSpacing: 0.5 },
-  compHeaderPrev: { flex: 1, fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.35)', textAlign: 'center', letterSpacing: 0.5 },
-  compHeaderTrend: { width: 30, fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.35)', textAlign: 'center' },
+  compHeaderLabel: { fontFamily: Typography.fontFamily, flex: 2, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.5 },
+  compHeaderCurrent: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 11, fontWeight: '700', color: ORANGE, textAlign: 'center', letterSpacing: 0.5 },
+  compHeaderPrev: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.35)', textAlign: 'center', letterSpacing: 0.5 },
+  compHeaderTrend: { fontFamily: Typography.fontFamily, width: 30, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.35)', textAlign: 'center' },
   compRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.04)' },
-  compLabel: { flex: 2, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
-  compCurrent: { flex: 1, fontSize: 15, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
-  compPrev: { flex: 1, fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
-  compTrend: { width: 30, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  compLabel: { fontFamily: Typography.fontFamily, flex: 2, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
+  compCurrent: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 15, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
+  compPrev: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
+  compTrend: { fontFamily: Typography.fontFamily, width: 30, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
 
   // Tracking stats
   trackingCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   trackingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   trackingItem: { alignItems: 'center', flex: 1 },
-  trackingValue: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  trackingLabel: { fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 4 },
+  trackingValue: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
+  trackingLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 4 },
   trackingDivider: { width: 1, height: 36, backgroundColor: BORDER },
 
   // Weighted rating
@@ -994,9 +994,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   ratingCopy: { flex: 1 },
-  ratingEyebrow: { fontSize: 11, fontWeight: '900', color: 'rgba(248,241,232,0.50)', textTransform: 'uppercase' },
-  ratingTitle: { fontSize: 32, fontWeight: '900', color: '#FFFFFF', marginTop: 4 },
-  ratingSub: { fontSize: 12, lineHeight: 17, fontWeight: '700', color: 'rgba(248,241,232,0.58)', marginTop: 2 },
+  ratingEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700', color: 'rgba(248,241,232,0.50)', textTransform: 'uppercase' },
+  ratingTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700', color: '#FFFFFF', marginTop: 4 },
+  ratingSub: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17, fontWeight: '700', color: 'rgba(248,241,232,0.58)', marginTop: 2 },
   ratingBadge: {
     minWidth: 72,
     paddingHorizontal: 10,
@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.26)',
     alignItems: 'center',
   },
-  ratingBadgeText: { fontSize: 12, fontWeight: '900', color: GREEN },
+  ratingBadgeText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: GREEN },
 
   // Daily scorecard
   dailyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
@@ -1024,14 +1024,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.04)',
   },
-  dailyDate: { flex: 1.05, fontSize: 12, fontWeight: '800', color: 'rgba(248,241,232,0.70)' },
-  dailyDiff: { flex: 0.9, fontSize: 11, fontWeight: '800', color: 'rgba(248,241,232,0.58)', textAlign: 'center' },
-  dailyRating: { flex: 0.9, fontSize: 12, fontWeight: '900', color: '#FFFFFF', textAlign: 'right' },
-  dailyMore: { marginTop: 10, fontSize: 11, lineHeight: 16, fontWeight: '700', color: 'rgba(248,241,232,0.45)' },
+  dailyDate: { fontFamily: Typography.fontFamily, flex: 1.05, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(248,241,232,0.70)' },
+  dailyDiff: { fontFamily: Typography.fontFamily, flex: 0.9, fontSize: 11, fontWeight: '700', color: 'rgba(248,241,232,0.58)', textAlign: 'center' },
+  dailyRating: { fontFamily: Typography.fontFamily, flex: 0.9, fontSize: Typography.caption, fontWeight: '700', color: '#FFFFFF', textAlign: 'right' },
+  dailyMore: { fontFamily: Typography.fontFamily, marginTop: 10, fontSize: 11, lineHeight: 16, fontWeight: '700', color: 'rgba(248,241,232,0.45)' },
 
   // Body stats
   bodyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF', marginBottom: 12 },
+  cardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 12 },
   bodyCompRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1039,24 +1039,24 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.04)',
   },
-  bodyCompLabel: { flex: 2, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
-  bodyCompCurrent: { flex: 1, fontSize: 15, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
-  bodyCompPrev: { flex: 1, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
-  bodyCompTrend: { width: 30, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  bodyCompLabel: { fontFamily: Typography.fontFamily, flex: 2, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
+  bodyCompCurrent: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 15, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
+  bodyCompPrev: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
+  bodyCompTrend: { fontFamily: Typography.fontFamily, width: 30, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
 
   // Progress photos
   photoCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   photoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   photoAddBtn: { backgroundColor: 'rgba(143,58,31,0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(143,58,31,0.35)' },
-  photoAddText: { fontSize: 12, fontWeight: '700', color: ORANGE },
+  photoAddText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: ORANGE },
   photoCompare: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   photoCol: { flex: 1, alignItems: 'center' },
   photoImg: { width: '100%', height: 180, borderRadius: 12 },
-  photoDate: { fontSize: 11, color: 'rgba(255,255,255,0.40)', marginTop: 6 },
-  photoVs: { fontSize: 24, color: ORANGE, fontWeight: '800' },
+  photoDate: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.40)', marginTop: 6 },
+  photoVs: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, color: ORANGE, fontWeight: '700' },
   photoSingle: { alignItems: 'center' },
-  photoHint: { fontSize: 12, color: 'rgba(255,255,255,0.40)', marginTop: 8, textAlign: 'center' },
-  photoEmpty: { fontSize: 13, color: 'rgba(255,255,255,0.35)', textAlign: 'center', paddingVertical: 20 },
+  photoHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginTop: 8, textAlign: 'center' },
+  photoEmpty: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.35)', textAlign: 'center', paddingVertical: 20 },
 });
 
 const baseSlideStyles = StyleSheet.create({
@@ -1095,9 +1095,9 @@ const baseSlideStyles = StyleSheet.create({
   },
   title: {
     color: '#FFF8F0',
-    fontSize: 48,
-    fontWeight: '900',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
+    fontFamily: Typography.fontFamily,
     fontStyle: 'italic',
     marginTop: 2,
   },
@@ -1112,16 +1112,16 @@ const baseSlideStyles = StyleSheet.create({
     borderColor: '#FFFFFF',
     transform: [{ rotate: '3deg' }],
   },
-  ratingValue: {
+  ratingValue: { fontFamily: Typography.fontFamily,
     color: '#3D1A0A',
     fontSize: 62,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 70,
   },
-  ratingLabel: {
+  ratingLabel: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '600',
     textTransform: 'uppercase',
   },
   heroRow: {
@@ -1137,24 +1137,24 @@ const baseSlideStyles = StyleSheet.create({
     borderRadius: 12,
     padding: 24,
   },
-  panelEyebrow: {
+  panelEyebrow: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
-  coachText: {
+  coachText: { fontFamily: Typography.fontFamily,
     color: '#3D1A0A',
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 38,
     marginTop: 8,
   },
-  motivationText: {
+  motivationText: { fontFamily: Typography.fontFamily,
     color: '#7B1A1A',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     marginTop: 12,
   },
   photoPanel: {
@@ -1170,13 +1170,13 @@ const baseSlideStyles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  photoDate: {
+  photoDate: { fontFamily: Typography.fontFamily,
     position: 'absolute',
     left: 12,
     bottom: 10,
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '700',
     backgroundColor: 'rgba(0,0,0,0.52)',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1188,10 +1188,10 @@ const baseSlideStyles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 26,
   },
-  photoPlaceholderText: {
+  photoPlaceholderText: { fontFamily: Typography.fontFamily,
     color: '#3D1A0A',
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
     lineHeight: 28,
   },
@@ -1211,16 +1211,16 @@ const baseSlideStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricValue: {
+  metricValue: { fontFamily: Typography.fontFamily,
     color: '#FFF8F0',
     fontSize: 42,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 48,
   },
-  metricLabel: {
+  metricLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(255,248,240,0.62)',
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: Typography.body,
+    fontWeight: '600',
     marginTop: 6,
     textTransform: 'uppercase',
   },
@@ -1245,8 +1245,8 @@ const baseSlideStyles = StyleSheet.create({
   sectionHeaderText: {
     color: '#FFF8F0',
     fontSize: 28,
-    fontWeight: '900',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '700',
+    fontFamily: Typography.fontFamily,
     fontStyle: 'italic',
   },
   sectionBody: {
@@ -1261,30 +1261,30 @@ const baseSlideStyles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(61,26,10,0.12)',
   },
-  macroLabel: {
+  macroLabel: { fontFamily: Typography.fontFamily,
     flex: 1.2,
     color: '#3D1A0A',
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '600',
   },
-  macroCurrent: {
+  macroCurrent: { fontFamily: Typography.fontFamily,
     flex: 0.8,
     color: '#1A1A1A',
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     textAlign: 'right',
   },
-  macroPrevious: {
+  macroPrevious: { fontFamily: Typography.fontFamily,
     flex: 0.95,
     color: 'rgba(61,26,10,0.58)',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'right',
   },
-  macroDiff: {
+  macroDiff: { fontFamily: Typography.fontFamily,
     flex: 0.7,
     fontSize: 21,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   bodySummary: {
@@ -1295,15 +1295,15 @@ const baseSlideStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.20)',
   },
-  bodySummaryText: {
+  bodySummaryText: { fontFamily: Typography.fontFamily,
     color: '#3D1A0A',
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '700',
   },
-  bodySummarySub: {
+  bodySummarySub: { fontFamily: Typography.fontFamily,
     color: 'rgba(61,26,10,0.66)',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 4,
   },
   scoreRow: {
@@ -1312,11 +1312,11 @@ const baseSlideStyles = StyleSheet.create({
     minHeight: 42,
     gap: 12,
   },
-  scoreDate: {
+  scoreDate: { fontFamily: Typography.fontFamily,
     width: 72,
     color: '#3D1A0A',
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
   },
   scoreTrack: {
     flex: 1,
@@ -1330,17 +1330,17 @@ const baseSlideStyles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: ORANGE,
   },
-  scoreValue: {
+  scoreValue: { fontFamily: Typography.fontFamily,
     width: 48,
     color: '#3D1A0A',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     textAlign: 'right',
   },
-  emptyScore: {
+  emptyScore: { fontFamily: Typography.fontFamily,
     color: '#3D1A0A',
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 30,
   },
   footer: {
@@ -1350,15 +1350,15 @@ const baseSlideStyles = StyleSheet.create({
     paddingHorizontal: 38,
     paddingVertical: 16,
   },
-  footerTag: {
+  footerTag: { fontFamily: Typography.fontFamily,
     color: '#FFF8F0',
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
-  footerUrl: {
+  footerUrl: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     textDecorationLine: 'underline',
   },
 });

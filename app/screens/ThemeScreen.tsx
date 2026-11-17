@@ -1,6 +1,7 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup } from '@/components/BrandName';
 import React from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -24,7 +25,7 @@ export default function ThemeScreen() {
           <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
             <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
               <View style={styles.previewTop}><BrandLockup fontSize={18} theme={option.id} /><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
-              <Text style={{ color: option.swatches[2], fontSize: 14 }}>Your next high-protein meal</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: option.swatches[2], fontSize: Typography.label }}>Your next high-protein meal</Text>
               <View style={styles.swatches}>{option.swatches.map(color => <View key={color} style={[styles.swatch, { backgroundColor: color }]} />)}</View>
             </View>
             <View style={styles.optionHeader}><Text style={styles.optionTitle}>{option.name}</Text><Text style={styles.selection}>{theme === option.id ? '✓ Selected' : 'Choose'}</Text></View>
@@ -39,20 +40,20 @@ const baseStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Premium.color.ink },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { color: Premium.color.cream, fontSize: 38 },
-  title: { color: Premium.color.cream, fontSize: 28, fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) },
+  backText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 38 },
+  title: { color: Premium.color.cream, fontSize: Typography.pageTitle, fontFamily: Typography.fontFamily },
   content: { padding: 20, gap: 20 },
-  subtitle: { color: Premium.color.creamMuted, fontSize: 15, lineHeight: 23 },
+  subtitle: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: 15, lineHeight: 23 },
   option: { padding: 16, borderRadius: 20, backgroundColor: Premium.color.surface, borderWidth: 2, borderColor: Premium.color.line },
   selected: { borderColor: Premium.color.spice },
   preview: { borderRadius: 12, padding: 18, gap: 16 },
   previewTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   previewBadge: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
-  badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  badgeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '700' },
   swatches: { flexDirection: 'row', gap: 8 },
   swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1' },
   optionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
-  optionTitle: { color: Premium.color.cream, fontSize: 17, fontWeight: '700' },
-  selection: { color: Premium.color.creamMuted, fontSize: 13, fontWeight: '700' },
-  description: { color: Premium.color.creamMuted, fontSize: 14, lineHeight: 21, marginTop: 8 },
+  optionTitle: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 17, fontWeight: '700' },
+  selection: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: 13, fontWeight: '700' },
+  description: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: Typography.label, lineHeight: 21, marginTop: 8 },
 });

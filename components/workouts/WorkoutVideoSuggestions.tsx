@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -49,9 +50,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18, paddingVertical: 20, borderRadius: 16, borderWidth: 1,
     borderColor: '#FF0000', backgroundColor: '#FF0000' },
   copy: { flex: 1, gap: 5 },
-  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  buttonHint: { color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
-  hint: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  error: { color: Colors.primaryLight, fontSize: 13, lineHeight: 19 },
+  title: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: '700' },
+  buttonHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, lineHeight: 19 },
+  hint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: 13, lineHeight: 19 },
   disabled: { opacity: 0.5 },
 });

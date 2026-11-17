@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { ProcessingRing } from '@/components/ProcessingRing';
 import { BrandCopy } from '@/components/BrandName';
 import React, { useEffect, useRef, useState } from 'react';
@@ -152,7 +153,7 @@ export default function SocialRecipeImportScreen() {
               ? <Image source={{ uri: draft.recipe.sourceImageUrl }} style={styles.previewImage} contentFit="cover" accessibilityLabel={draft.recipe.name} />
               : <View style={[styles.previewImage, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="restaurant-outline" size={38} color={color.primary} /></View>}
             <View style={{ flex: 1, padding: 12, gap: 8 }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: color.text }} numberOfLines={3}>{draft.recipe.name}</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: color.text }} numberOfLines={3}>{draft.recipe.name}</Text>
               <Text style={[styles.small, { color: color.secondary }]} numberOfLines={3}>{draft.recipe.description}</Text>
               <Text style={[styles.small, { color: color.secondary }]}>{draft.recipe.sourceLabel}</Text>
               <Text style={[styles.body, { color: color.text }]}>{stats && draft.recipe.aiNutrition ? `${stats.calories} kcal · ${stats.proteinG}g protein · ${stats.carbsG}g carbs · ${stats.fatG}g fat per serving` : 'Nutrition could not be verified.'}</Text>
@@ -160,7 +161,7 @@ export default function SocialRecipeImportScreen() {
           </View>
           <View style={[styles.statusCard, { backgroundColor: color.card, borderColor: statusColor }]}>{decisionBody}</View>
           {approved && <TouchableOpacity accessibilityRole="button" onPress={save} disabled={saving} style={[styles.button, { backgroundColor: color.primary }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save Recipe</Text>}</TouchableOpacity>}
-          <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" onPress={discard} disabled={saving} style={styles.secondaryButton}><Text style={{ fontFamily: Typography.fontFamily, color: color.danger, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -170,20 +171,20 @@ export default function SocialRecipeImportScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingTop: 4, gap: 14, paddingBottom: 40 },
-  heading: { fontSize: 23, fontWeight: '700', lineHeight: 30 }, body: { fontSize: 14, lineHeight: 22 },
-  small: { fontSize: 12, lineHeight: 19 }, label: { fontSize: 15, fontWeight: '700', marginTop: 6 },
+  heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', lineHeight: 30 }, body: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
+  small: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 19 }, label: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', marginTop: 6 },
   platforms: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, padding: 16, borderRadius: 22, marginBottom: 12 },
   platformTile: { width: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 8, paddingVertical: 13, borderRadius: 13, borderWidth: 1 },
   platformIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  platformName: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
+  platformName: { fontFamily: Typography.fontFamily, flexShrink: 1, fontSize: Typography.label, fontWeight: '700' },
   tutorials: { gap: 16, marginBottom: 12 },
   tutorialButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 40, paddingHorizontal: 14, paddingVertical: 16, minHeight: 64, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 },
-  tutorialLabel: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  linkLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
-  input: { borderWidth: 1, borderRadius: 22, padding: 20, fontSize: 16, minHeight: 82 },
+  tutorialLabel: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.body, lineHeight: 22, fontWeight: '600' },
+  linkLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', letterSpacing: 1, marginTop: 2 },
+  input: { fontFamily: Typography.fontFamily, borderWidth: 1, borderRadius: 22, padding: 20, fontSize: Typography.body, minHeight: 82 },
   importButton: { flexDirection: 'row', gap: 10, marginTop: 16, minHeight: 62, borderRadius: 22 },
   button: { minHeight: 50, padding: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  buttonText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   secondaryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10 },
   progress: { padding: 20, borderWidth: 1, borderRadius: 18, gap: 12 },
   statusCard: { padding: 20, borderWidth: 1, borderRadius: 20, gap: 12 }, step: { gap: 8, paddingBottom: 12 },

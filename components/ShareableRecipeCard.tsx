@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import React from 'react';
@@ -219,9 +220,9 @@ const styles = StyleSheet.create({
   },
   titleText: {
     color: '#FFF8F0',
-    fontSize: 40,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
+    fontFamily: Typography.fontFamily,
     fontStyle: 'italic',
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 2 },
@@ -265,9 +266,9 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontStyle: 'italic',
     lineHeight: 23,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontFamily: Typography.fontFamily,
   },
-  statsText: {
+  statsText: { fontFamily: Typography.fontFamily,
     color: ACCENT,
     fontSize: 15,
     fontWeight: '700',
@@ -296,8 +297,8 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     color: '#FFF8F0',
     fontSize: 22,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '700',
+    fontFamily: Typography.fontFamily,
     fontStyle: 'italic',
     letterSpacing: 1,
   },
@@ -328,19 +329,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ingBullet: {
+  ingBullet: { fontFamily: Typography.fontFamily,
     color: DARK_BROWN,
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  ingredientText: {
+  ingredientText: { fontFamily: Typography.fontFamily,
     color: DARK_BROWN,
     fontSize: 17,
     flex: 1,
     lineHeight: 22,
   },
-  ingredientBold: {
-    fontWeight: '800',
+  ingredientBold: { fontFamily: Typography.fontFamily,
+    fontWeight: '700',
     color: '#1a1a1a',
   },
 
@@ -367,22 +368,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  stepNumText: {
+  stepNumText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   stepTextWrap: {
     flex: 1,
   },
-  stepTitle: {
+  stepTitle: { fontFamily: Typography.fontFamily,
     color: DARK_BROWN,
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: Typography.body,
+    fontWeight: '700',
   },
-  stepDesc: {
+  stepDesc: { fontFamily: Typography.fontFamily,
     color: '#555',
-    fontSize: 14,
+    fontSize: Typography.label,
     lineHeight: 19,
   },
   stepPhotoFrame: {
@@ -402,9 +403,9 @@ const styles = StyleSheet.create({
     height: '100%',
   },
 
-  moreText: {
+  moreText: { fontFamily: Typography.fontFamily,
     color: '#888',
-    fontSize: 14,
+    fontSize: Typography.label,
     fontStyle: 'italic',
     marginTop: 4,
     paddingLeft: 10,
@@ -428,9 +429,9 @@ const styles = StyleSheet.create({
   brandStrong: {
     color: '#FFFFFF',
   },
-  urlText: {
+  urlText: { fontFamily: Typography.fontFamily,
     color: ACCENT,
-    fontSize: 20,
+    fontSize: Typography.sectionTitle,
     fontWeight: '700',
     textDecorationLine: 'underline',
     letterSpacing: 0.3,

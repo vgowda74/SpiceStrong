@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useRef, useState } from 'react';
 import { AppState, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -69,7 +70,7 @@ export function MealVoiceButton({ disabled, transcript, onTranscript, onNote, on
       style={{ flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
         backgroundColor: buttonColor, opacity: disabled && !phase ? 0.5 : 1 }}>
       <Ionicons name={phase ? 'stop' : 'mic-outline'} size={22} color="#FFF" />
-      <Text style={{ color: '#FFF', fontWeight: '700' }}>{label}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: '#FFF', fontWeight: '700' }}>{label}</Text>
     </TouchableOpacity>
     {!!message && <Text accessibilityLiveRegion="polite" style={{ color: theme === 'performance' ? '#46566B' : '#D8C8B8' }}>{message}</Text>}
   </View>;

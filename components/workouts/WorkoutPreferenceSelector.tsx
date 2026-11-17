@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useMemo, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -100,16 +101,16 @@ const s = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   back: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, minWidth: 0, fontSize: 21, lineHeight: 28, fontWeight: '800' },
+  title: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, fontSize: 21, lineHeight: 28, fontWeight: '700' },
   done: { minWidth: 60, minHeight: 44, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
-  doneText: { fontSize: 16, lineHeight: 23, fontWeight: '800' },
+  doneText: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 23, fontWeight: '700' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 20 },
-  description: { fontSize: 15, lineHeight: 23, marginBottom: 16 },
-  summary: { fontSize: 13, lineHeight: 20, marginBottom: 12 },
+  description: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 23, marginBottom: 16 },
+  summary: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20, marginBottom: 12 },
   option: { minHeight: 64, paddingHorizontal: 12, paddingVertical: 16, flexDirection: 'row', gap: 16, alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   optionText: { flex: 1, minWidth: 0, gap: 5 },
-  label: { fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  optionDescription: { fontSize: 13, lineHeight: 20 },
+  label: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24, fontWeight: '600' },
+  optionDescription: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20 },
   disabled: { opacity: 0.45 },
-  requirement: { marginTop: 18, fontSize: 13, lineHeight: 20 },
+  requirement: { fontFamily: Typography.fontFamily, marginTop: 18, fontSize: 13, lineHeight: 20 },
 });

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,7 +7,6 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -352,26 +352,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
+  headerTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: '700' },
   body: {
     paddingHorizontal: 18,
     paddingTop: 8,
   },
-  nameInput: {
+  nameInput: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 30,
     lineHeight: 38,
-    fontWeight: '900',
+    fontWeight: '700',
     padding: 0,
     marginBottom: 26,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(248,241,232,0.14)',
     paddingBottom: 12,
   },
-  fieldLabel: {
+  fieldLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.56)',
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '600',
     letterSpacing: 1.0,
     textTransform: 'uppercase',
     marginBottom: 8,
@@ -385,10 +385,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginBottom: 20,
   },
-  fieldInput: {
+  fieldInput: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     padding: 0,
   },
   calorieCard: {
@@ -410,17 +410,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  calorieInput: {
+  calorieInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
     fontSize: 32,
-    fontWeight: '900',
+    fontWeight: '700',
     padding: 0,
   },
-  calorieUnit: {
+  calorieUnit: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.54)',
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   macroRow: {
     flexDirection: 'row',
@@ -436,10 +436,10 @@ const styles = StyleSheet.create({
     minHeight: 90,
     justifyContent: 'space-between',
   },
-  macroLabel: {
+  macroLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.56)',
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     marginTop: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -449,17 +449,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: 4,
   },
-  macroInput: {
+  macroInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: Typography.pageTitle,
+    fontWeight: '700',
     padding: 0,
   },
-  macroUnit: {
+  macroUnit: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.50)',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: 2,
   },
   bottomBar: {
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  doneBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 });
 
 // Share the original palette with themed component styles.

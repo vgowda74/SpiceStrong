@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { accountId, assertAccount } from '@/services/accountData';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { RecentFoodsModal } from '@/components/RecentFoodsModal';
@@ -306,11 +307,6 @@ const TRACKER_ACCENT = '#B6532B';
 const TRACKER_ACCENT_SOFT = '#E8A87C';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 const CARD_W = Dimensions.get('window').width - 36;
 const SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch_dinner', 'snack_dessert', 'others'];
@@ -1507,7 +1503,7 @@ ${cookTimeInstruction}
                     disabled={!copiedMeal || pastingSlot !== null} onPress={() => void pasteMeal(slot)}
                     style={[styles.pasteButton, { opacity: copiedMeal && !pastingSlot ? 1 : 0.5 }]}>
                     <Ionicons name="clipboard-outline" size={16} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
-                    <Text style={{ color: theme === 'performance' ? '#1664D9' : '#E8A87C', fontWeight: '700' }}>
+                    <Text style={{ fontFamily: Typography.fontFamily, color: theme === 'performance' ? '#1664D9' : '#E8A87C', fontWeight: '700' }}>
                       {pastingSlot === slot ? 'Pasting…' : 'Paste'}
                     </Text>
                   </TouchableOpacity>
@@ -1643,7 +1639,7 @@ ${cookTimeInstruction}
           <ScrollView>
           <Pressable style={styles.cmSheet} onPress={() => Keyboard.dismiss()}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ color: themeColor('#FFFFFF'), fontSize: 18, fontWeight: '800' }}>Quick Add</Text>
+              <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.cardTitle, fontWeight: '700' }}>Quick Add</Text>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Close Quick Add"
@@ -2519,8 +2515,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
   },
-  quickActionPrimaryText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '800', flexShrink: 1 },
-  quickActionSecondaryText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '800', flexShrink: 1 },
+  quickActionPrimaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '700', flexShrink: 1 },
+  quickActionSecondaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '700', flexShrink: 1 },
   container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
@@ -2547,9 +2543,9 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
   headerCenter: { alignItems: 'center' },
-  headerTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF' },
+  headerTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   autoPlanBtn: {
     backgroundColor: 'rgba(143,58,31,0.15)',
@@ -2559,8 +2555,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.35)',
   },
-  autoPlanBtnText: { fontSize: 12, fontWeight: '700', color: ORANGE },
-  todayBtn: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.40)' },
+  autoPlanBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: ORANGE },
+  todayBtn: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.40)' },
   todayBtnActive: { color: ORANGE },
 
   dayNav: {
@@ -2585,9 +2581,9 @@ const styles = StyleSheet.create({
   },
   dayCenter: { alignItems: 'center', gap: 3, flex: 1 },
   dayLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dayLabel: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  daySubLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(248,241,232,0.42)' },
-  calendarHint: { fontSize: 12, color: ORANGE, marginTop: 2 },
+  dayLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },
+  daySubLabel: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(248,241,232,0.42)' },
+  calendarHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: ORANGE, marginTop: 2 },
   todayPill: {
     backgroundColor: 'rgba(143,58,31,0.20)',
     borderRadius: 8,
@@ -2596,7 +2592,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.45)',
   },
-  todayPillText: { fontSize: 10, fontWeight: '800', color: ORANGE, letterSpacing: 1 },
+  todayPillText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: ORANGE, letterSpacing: 1 },
 
   browseHelpBackdrop: {
     flex: 1,
@@ -2629,9 +2625,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(143,58,31,0.55)',
     marginBottom: 14,
   },
-  browseHelpIconText: { fontSize: 30 },
-  browseHelpTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', textAlign: 'center', marginBottom: 8, fontFamily: PLAYFAIR },
-  browseHelpText: { color: 'rgba(248,241,232,0.76)', fontSize: 15, fontWeight: '700', lineHeight: 22, textAlign: 'center', marginBottom: 22 },
+  browseHelpIconText: { fontFamily: Typography.fontFamily, fontSize: 30 },
+  browseHelpTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center', marginBottom: 8, fontFamily: Typography.fontFamily },
+  browseHelpText: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.76)', fontSize: 15, fontWeight: '700', lineHeight: 22, textAlign: 'center', marginBottom: 22 },
   browseHelpPrimary: {
     width: '100%',
     borderRadius: 14,
@@ -2640,7 +2636,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  browseHelpPrimaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  browseHelpPrimaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   browseHelpSecondary: {
     width: '100%',
     borderRadius: 14,
@@ -2650,7 +2646,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  browseHelpSecondaryText: { color: 'rgba(248,241,232,0.72)', fontSize: 15, fontWeight: '800' },
+  browseHelpSecondaryText: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.72)', fontSize: 15, fontWeight: '700' },
 
   // Calendar picker modal
   calBackdrop: {
@@ -2679,12 +2675,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   calNavArrow: { fontSize: 28, color: ORANGE, fontWeight: '700', lineHeight: 32 },
-  calMonthTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  calMonthTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
   calDayRow: {
     flexDirection: 'row',
     marginBottom: 8,
   },
-  calDayName: {
+  calDayName: { fontFamily: Typography.fontFamily,
     flex: 1,
     textAlign: 'center',
     fontSize: 11,
@@ -2710,18 +2706,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: ORANGE,
   },
-  calCellText: {
+  calCellText: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.80)',
   },
-  calCellTextSelected: {
+  calCellTextSelected: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  calCellTextToday: {
+  calCellTextToday: { fontFamily: Typography.fontFamily,
     color: ORANGE,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   calTodayBtn: {
     marginTop: 16,
@@ -2732,7 +2728,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(143,58,31,0.35)',
     alignItems: 'center',
   },
-  calTodayBtnText: { fontSize: 14, fontWeight: '700', color: ORANGE },
+  calTodayBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: ORANGE },
 
   scroll: { paddingHorizontal: 12, paddingTop: 16 },
 
@@ -2749,21 +2745,21 @@ const styles = StyleSheet.create({
     }),
   },
   heroTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 },
-  heroKicker: {
+  heroKicker: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
     color: 'rgba(248,241,232,0.58)',
     textTransform: 'uppercase',
     letterSpacing: 1.4,
     marginBottom: 4,
   },
-  heroHeadline: {
+  heroHeadline: { fontFamily: Typography.fontFamily,
     fontSize: 54,
     lineHeight: 58,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
-  heroSubhead: { fontSize: 15, fontWeight: '800', color: '#86EFAC' },
+  heroSubhead: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#86EFAC' },
   heroSubheadOver: { color: '#FCA5A5' },
   heroScoreBadge: {
     flexDirection: 'row',
@@ -2776,7 +2772,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
   },
-  heroScoreText: { fontSize: 13, fontWeight: '900', color: '#86EFAC' },
+  heroScoreText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#86EFAC' },
   heroScoreTextOver: { color: '#FCA5A5' },
   calorieRail: {
     height: 9,
@@ -2802,14 +2798,14 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   heroStat: { flex: 1, alignItems: 'center' },
-  heroStatValue: { fontSize: 18, fontWeight: '900', color: '#FFFFFF' },
-  heroStatLabel: { fontSize: 10, fontWeight: '800', color: 'rgba(248,241,232,0.42)', textTransform: 'uppercase', letterSpacing: 0.9, marginTop: 3 },
+  heroStatValue: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF' },
+  heroStatLabel: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '600', color: 'rgba(248,241,232,0.42)', textTransform: 'uppercase', letterSpacing: 0.9, marginTop: 3 },
   heroStatDivider: { width: 1, height: 30, backgroundColor: 'rgba(248,241,232,0.10)' },
   macroBars: { gap: 10 },
   macroBarItem: { gap: 6 },
   macroBarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  macroBarLabel: { fontSize: 12, fontWeight: '800', color: 'rgba(248,241,232,0.70)' },
-  macroBarValue: { fontSize: 12, fontWeight: '900', color: '#FFFFFF' },
+  macroBarLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(248,241,232,0.70)' },
+  macroBarValue: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: '#FFFFFF' },
   macroBarTrack: { height: 6, borderRadius: 999, backgroundColor: 'rgba(248,241,232,0.12)', overflow: 'hidden' },
   macroBarFill: { height: '100%', borderRadius: 999 },
 
@@ -2826,7 +2822,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     marginBottom: 14,
   },
-  fitnessNudgeText: {
+  fitnessNudgeText: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#F8F1E8',
     fontSize: 13,
@@ -2841,9 +2837,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
   },
-  servingsLabel: {
+  servingsLabel: { fontFamily: Typography.fontFamily,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.55)',
   },
   servingsControls: {
@@ -2861,8 +2857,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
   },
-  servingsBtnText: { fontSize: 18, fontWeight: '700', color: ORANGE },
-  servingsValue: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', minWidth: 24, textAlign: 'center' },
+  servingsBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', color: ORANGE },
+  servingsValue: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: '#FFFFFF', minWidth: 24, textAlign: 'center' },
 
   // Calorie equation card
   calEqCard: {
@@ -2883,21 +2879,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
-  calEqNum: {
+  calEqNum: { fontFamily: Typography.fontFamily,
     fontSize: 21,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: -0.5,
   },
-  calEqLabel: {
+  calEqLabel: { fontFamily: Typography.fontFamily,
     fontSize: 8,
-    fontWeight: '700',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.40)',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
     marginTop: 4,
   },
-  calEqOp: {
+  calEqOp: { fontFamily: Typography.fontFamily,
     fontSize: 17,
     fontWeight: '300',
     color: 'rgba(255,255,255,0.25)',
@@ -2928,12 +2924,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
   },
-  slotTitle: {
+  slotTitle: { fontFamily: Typography.fontFamily,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
-  slotHint: { fontSize: 11, fontWeight: '700', color: 'rgba(248,241,232,0.42)', marginTop: 2 },
+  slotHint: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '500', color: 'rgba(248,241,232,0.42)', marginTop: 2 },
   slotCountPill: {
     borderRadius: 999,
     paddingHorizontal: 10,
@@ -2942,9 +2938,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
   },
-  slotCount: {
-    fontSize: 12,
-    fontWeight: '900',
+  slotCount: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
+    fontWeight: '700',
     color: 'rgba(248,241,232,0.70)',
   },
   // Recipe hero card
@@ -2998,9 +2994,9 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   cardMacroPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, flex: 1, marginRight: 8 },
-  cardMacroPill: {
+  cardMacroPill: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
     backgroundColor: 'rgba(13,11,9,0.56)',
     borderRadius: 999,
@@ -3021,7 +3017,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
   },
-  removeBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  removeBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '600' },
 
   // Bottom row: title + correct macros
   cardBottomRow: {
@@ -3031,9 +3027,9 @@ const styles = StyleSheet.create({
     right: 0,
     padding: 14,
   },
-  cardOverlayTitle: {
+  cardOverlayTitle: { fontFamily: Typography.fontFamily,
     fontSize: 17,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
     lineHeight: 22,
     marginBottom: 8,
@@ -3053,10 +3049,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.45)',
   },
-  updateBtnOverlayText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
-  tapToGenerate: { fontSize: 11, fontWeight: '600', color: ORANGE, fontStyle: 'italic' },
+  updateBtnOverlayText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  tapToGenerate: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: ORANGE, fontStyle: 'italic' },
   generatingRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  generatingText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
+  generatingText: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.70)' },
 
   // Correct Macros modal
   cmBackdrop: {
@@ -3089,8 +3085,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 14,
   },
-  cmTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', textAlign: 'center', marginBottom: 4 },
-  cmRecipeName: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: 16 },
+  cmTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', textAlign: 'center', marginBottom: 4 },
+  cmRecipeName: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: 16 },
   qaSlotPicker: {
     flexDirection: 'row',
     gap: 10,
@@ -3115,29 +3111,29 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(143,58,31,0.42)',
     borderColor: 'rgba(232,168,124,0.62)',
   },
-  qaSlotOptionText: {
+  qaSlotOptionText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '700',
     color: 'rgba(248,241,232,0.76)',
   },
   qaSlotOptionTextActive: {
     color: '#FFFFFF',
   },
   cmSection: { marginBottom: 16 },
-  cmSectionLabel: {
+  cmSectionLabel: { fontFamily: Typography.fontFamily,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.35)',
     letterSpacing: 1.5,
     marginBottom: 8,
     textTransform: 'uppercase',
   },
   cmMacroRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  cmMacroVal: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.80)' },
+  cmMacroVal: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: 'rgba(255,255,255,0.80)' },
   cmMacroNew: { color: TRACKER_ACCENT_SOFT },
-  cmMacroDot: { fontSize: 14, color: 'rgba(255,255,255,0.20)' },
+  cmMacroDot: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.20)' },
   cmPhotoActions: { alignItems: 'center', gap: 14, marginBottom: 8 },
-  cmPhotoHint: { fontSize: 13, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 20 },
+  cmPhotoHint: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 20 },
   cmBtnRow: { flexDirection: 'row', gap: 10 },
   cmPhotoBtn: {
     flex: 1,
@@ -3148,9 +3144,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.40)',
   },
-  cmPhotoBtnText: { fontSize: 14, fontWeight: '700', color: ORANGE },
+  cmPhotoBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: ORANGE },
   cmAnalyzing: { alignItems: 'center', gap: 10, paddingVertical: 20 },
-  cmAnalyzingText: { fontSize: 14, color: 'rgba(255,255,255,0.55)' },
+  cmAnalyzingText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.55)' },
   cmResultWrap: { gap: 12 },
   cmPhotoPreview: { width: '100%', height: 160, borderRadius: 14 },
   cmApplyBtn: {
@@ -3160,7 +3156,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  cmApplyBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  cmApplyBtnText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
   cmRetryBtn: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.10)',
@@ -3170,9 +3166,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
   },
-  cmRetryBtnText: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.60)' },
+  cmRetryBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
   // Quick Add styles
-  qaNameInput: {
+  qaNameInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
     borderWidth: 1,
@@ -3201,15 +3197,15 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 10,
   },
-  qaPhotoChange: {
+  qaPhotoChange: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '700',
     color: ORANGE,
   },
 
   // Scale tip + portion type
-  qaScaleTip: {
-    fontSize: 12,
+  qaScaleTip: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.38)',
     textAlign: 'center',
     marginBottom: 12,
@@ -3260,28 +3256,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
-  scanActionTitle: {
+  scanActionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
   },
-  scanActionTitlePrimary: {
+  scanActionTitlePrimary: { fontFamily: Typography.fontFamily,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#0F0D0B',
     textAlign: 'center',
   },
-  scanActionText: {
+  scanActionText: { fontFamily: Typography.fontFamily,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     color: 'rgba(248,241,232,0.42)',
     marginTop: 4,
     textAlign: 'center',
   },
-  scanActionTextPrimary: {
+  scanActionTextPrimary: { fontFamily: Typography.fontFamily,
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '700',
     color: 'rgba(15,13,11,0.52)',
     marginTop: 4,
     textAlign: 'center',
@@ -3334,16 +3330,16 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
     borderBottomRightRadius: 12,
   },
-  labelScanTitle: {
-    fontSize: 16,
-    fontWeight: '900',
+  labelScanTitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.body,
+    fontWeight: '600',
     color: '#FFFFFF',
     marginTop: 10,
     textAlign: 'center',
   },
-  labelScanText: {
-    fontSize: 12,
-    fontWeight: '700',
+  labelScanText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
+    fontWeight: '600',
     color: 'rgba(248,241,232,0.54)',
     textAlign: 'center',
     lineHeight: 17,
@@ -3360,10 +3356,10 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10,
   },
-  labelScanButtonText: {
+  labelScanButtonText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: Typography.label,
+    fontWeight: '600',
   },
   labelCameraWrap: {
     flex: 1,
@@ -3403,10 +3399,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
   },
-  labelCameraHelpText: {
+  labelCameraHelpText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   labelCameraFrameWrap: {
     flex: 1,
@@ -3457,19 +3453,19 @@ const styles = StyleSheet.create({
     borderRightWidth: 5,
     borderBottomRightRadius: 18,
   },
-  labelCameraFrameText: {
+  labelCameraFrameText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '600',
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.65)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
-  labelCameraFrameSubtext: {
+  labelCameraFrameSubtext: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.82)',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     lineHeight: 18,
     marginTop: 8,
     textAlign: 'center',
@@ -3535,8 +3531,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  qaPortionHint: {
-    fontSize: 12,
+  qaPortionHint: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.45)',
     fontWeight: '600',
     textTransform: 'uppercase',
@@ -3558,7 +3554,7 @@ const styles = StyleSheet.create({
     borderColor: ORANGE,
     backgroundColor: 'rgba(143,58,31,0.25)',
   },
-  qaPortionBtnText: {
+  qaPortionBtnText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.55)',
     fontWeight: '600',
@@ -3572,8 +3568,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 8,
   },
-  qaFeedbackLabel: {
-    fontSize: 12,
+  qaFeedbackLabel: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.40)',
     textAlign: 'center',
     marginBottom: 8,
@@ -3599,13 +3595,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.3)',
     backgroundColor: 'rgba(34,197,94,0.06)',
   },
-  qaFeedbackBtnText: {
+  qaFeedbackBtnText: { fontFamily: Typography.fontFamily,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.60)',
   },
-  qaFeedbackOkText: {
-    fontSize: 12,
+  qaFeedbackOkText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: '#22C55E',
     textAlign: 'center',
     marginBottom: 8,
@@ -3613,7 +3609,7 @@ const styles = StyleSheet.create({
   },
 
   // Inline calorie range under the calories field
-  qaCalRangeInline: {
+  qaCalRangeInline: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     color: 'rgba(255,255,255,0.32)',
     marginTop: 3,
@@ -3658,12 +3654,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
   },
-  nutritionServingText: {
+  nutritionServingText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: Typography.body,
+    fontWeight: '700',
   },
-  nutritionResultTime: {
+  nutritionResultTime: { fontFamily: Typography.fontFamily,
     alignSelf: 'flex-start',
     borderRadius: 999,
     overflow: 'hidden',
@@ -3671,15 +3667,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     backgroundColor: 'rgba(13,11,9,0.28)',
     color: 'rgba(248,241,232,0.58)',
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: Typography.caption,
+    fontWeight: '700',
     marginBottom: 10,
   },
-  nutritionResultTitle: {
+  nutritionResultTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 22,
     lineHeight: 29,
-    fontWeight: '900',
+    fontWeight: '700',
     marginBottom: 16,
   },
   nutritionCaloriesCard: {
@@ -3702,16 +3698,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#8F3A1F',
   },
-  nutritionMetricLabel: {
+  nutritionMetricLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.56)',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
   },
-  nutritionCaloriesValue: {
+  nutritionCaloriesValue: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 38,
     lineHeight: 42,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   nutritionMacroRow: {
     flexDirection: 'row',
@@ -3728,16 +3724,16 @@ const styles = StyleSheet.create({
     padding: 10,
     justifyContent: 'center',
   },
-  nutritionMacroLabel: {
+  nutritionMacroLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.58)',
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: Typography.caption,
+    fontWeight: '600',
     marginTop: 6,
   },
-  nutritionMacroValue: {
+  nutritionMacroValue: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     marginTop: 3,
   },
   nutritionIngredientsBlock: {
@@ -3749,15 +3745,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
-  nutritionIngredientsTitle: {
+  nutritionIngredientsTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: Typography.cardTitle,
+    fontWeight: '700',
   },
-  nutritionAddMore: {
+  nutritionAddMore: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.56)',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: Typography.label,
+    fontWeight: '700',
   },
   nutritionIngredientRow: {
     minHeight: 54,
@@ -3772,26 +3768,26 @@ const styles = StyleSheet.create({
     marginBottom: 9,
     gap: 12,
   },
-  nutritionIngredientName: {
+  nutritionIngredientName: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: Typography.label,
+    fontWeight: '700',
   },
   nutritionIngredientDetails: {
     alignItems: 'flex-end',
     gap: 2,
     maxWidth: 118,
   },
-  nutritionIngredientCalories: {
+  nutritionIngredientCalories: { fontFamily: Typography.fontFamily,
     color: '#E8A87C',
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '700',
   },
-  nutritionIngredientQty: {
+  nutritionIngredientQty: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.52)',
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: Typography.caption,
+    fontWeight: '700',
   },
   nutritionIngredientEditRow: {
     minHeight: 54,
@@ -3806,11 +3802,11 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 9,
   },
-  nutritionIngredientInput: {
+  nutritionIngredientInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: Typography.label,
+    fontWeight: '700',
     lineHeight: 19,
     paddingVertical: 4,
   },
@@ -3837,10 +3833,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nutritionRecalculateText: {
+  nutritionRecalculateText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: Typography.label,
+    fontWeight: '700',
   },
   nutritionCancelEditBtn: {
     minHeight: 44,
@@ -3852,10 +3848,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nutritionCancelEditText: {
+  nutritionCancelEditText: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.62)',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: Typography.label,
+    fontWeight: '700',
   },
   updateEditCard: {
     borderRadius: 22,
@@ -3877,11 +3873,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 10,
   },
-  updateCaloriesInput: {
+  updateCaloriesInput: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 34,
     lineHeight: 38,
-    fontWeight: '900',
+    fontWeight: '700',
     padding: 0,
   },
   updateMacroGrid: {
@@ -3898,10 +3894,10 @@ const styles = StyleSheet.create({
     padding: 10,
     justifyContent: 'center',
   },
-  updateMacroLabel: {
+  updateMacroLabel: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.58)',
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '600',
     marginTop: 5,
   },
   updateMacroInputRow: {
@@ -3909,17 +3905,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: 2,
   },
-  updateMacroInput: {
+  updateMacroInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: Typography.sectionTitle,
+    fontWeight: '700',
     padding: 0,
   },
-  updateMacroUnit: {
+  updateMacroUnit: { fontFamily: Typography.fontFamily,
     color: 'rgba(248,241,232,0.52)',
-    fontSize: 12,
-    fontWeight: '900',
+    fontSize: Typography.caption,
+    fontWeight: '700',
     marginBottom: 2,
   },
   updateIngredientsHeader: {
@@ -3939,10 +3935,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.48)',
   },
-  updateAddIngredientText: {
+  updateAddIngredientText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
+    fontSize: Typography.caption,
+    fontWeight: '700',
   },
   updateIngredientRow: {
     minHeight: 54,
@@ -3957,7 +3953,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 9,
   },
-  updateIngredientInput: {
+  updateIngredientInput: { fontFamily: Typography.fontFamily,
     minHeight: 38,
     borderRadius: 12,
     backgroundColor: 'rgba(13,11,9,0.34)',
@@ -3965,7 +3961,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(248,241,232,0.10)',
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     paddingHorizontal: 9,
     paddingVertical: 6,
   },
@@ -3999,14 +3995,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  qaBreakdownTitle: {
-    fontSize: 12,
+  qaBreakdownTitle: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.55)',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  qaBreakdownItem: {
+  qaBreakdownItem: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.70)',
     lineHeight: 20,
@@ -4017,16 +4013,16 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6,
   },
-  qaConfText: {
+  qaConfText: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     fontWeight: '700',
   },
-  qaCalRange: {
+  qaCalRange: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     color: 'rgba(255,255,255,0.38)',
     marginTop: 8,
   },
-  qaEditBtn: {
+  qaEditBtn: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
     color: '#E85D26',
@@ -4037,7 +4033,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 6,
   },
-  qaEditInput: {
+  qaEditInput: { fontFamily: Typography.fontFamily,
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
@@ -4048,20 +4044,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#FFFFFF',
   },
-  qaEditRemove: {
-    fontSize: 20,
+  qaEditRemove: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.sectionTitle,
     color: 'rgba(239,68,68,0.8)',
     lineHeight: 24,
     paddingHorizontal: 4,
   },
-  qaEditCancel: {
+  qaEditCancel: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     color: 'rgba(255,255,255,0.40)',
     textDecorationLine: 'underline',
   },
 
   // 2×2 frame grid
-  cmPhotoHintText: { fontSize: 13, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 12 },
+  cmPhotoHintText: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 12 },
   cmFrameGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -4101,7 +4097,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cmFrameRemoveText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  cmFrameRemoveText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   cmFrameEmpty: {
     flex: 1,
     alignItems: 'center',
@@ -4113,9 +4109,9 @@ const styles = StyleSheet.create({
     margin: 1,
     gap: 4,
   },
-  cmFrameEmptyIcon: { fontSize: 28, fontWeight: '300', color: ORANGE },
-  cmFrameEmptyLabel: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)' },
-  cmPhotoCount: { fontSize: 12, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 10, fontWeight: '600' },
+  cmFrameEmptyIcon: { fontFamily: Typography.fontFamily, fontSize: 28, fontWeight: '300', color: ORANGE },
+  cmFrameEmptyLabel: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)' },
+  cmPhotoCount: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 10, fontWeight: '600' },
   cmAnalyzeBtn: {
     backgroundColor: ORANGE,
     borderRadius: 14,
@@ -4127,7 +4123,7 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   },
-  cmAnalyzeBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  cmAnalyzeBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 
   cmOptions: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   cmOptionCard: {
@@ -4141,8 +4137,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cmOptionEmoji: { fontSize: 28 },
-  cmOptionLabel: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
-  cmOptionDesc: { fontSize: 11, color: 'rgba(255,255,255,0.40)', textAlign: 'center', paddingHorizontal: 8 },
+  cmOptionLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: '#FFFFFF' },
+  cmOptionDesc: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.40)', textAlign: 'center', paddingHorizontal: 8 },
 
   cmManualBtn: {
     backgroundColor: 'rgba(255,255,255,0.10)',
@@ -4153,8 +4149,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  cmManualBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  cmManualLink: {
+  cmManualBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  cmManualLink: { fontFamily: Typography.fontFamily,
     fontSize: 15,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.50)',
@@ -4171,14 +4167,14 @@ const styles = StyleSheet.create({
     width: '47%',
     gap: 4,
   },
-  cmManualLabel: {
+  cmManualLabel: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     color: 'rgba(255,255,255,0.50)',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  cmManualInput: {
+  cmManualInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
     borderWidth: 1,
@@ -4186,7 +4182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: Typography.cardTitle,
     fontWeight: '700',
     textAlign: 'center',
   },

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors } from '@/src/theme';
@@ -107,23 +108,23 @@ function BufferedNumber({ value, label, onChange, disabled, placeholder = '—',
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderColor: Colors.border, borderRadius: 14, backgroundColor: Colors.surface, paddingHorizontal: 8, paddingTop: 4 },
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingBottom: 4 },
-  title: { color: Colors.text, fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, fontWeight: '700', flexShrink: 1 },
   units: { flexDirection: 'row', gap: 4 },
   unit: { minWidth: 44, minHeight: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Colors.border },
-  unitLabel: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  unitLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.caption, fontWeight: '600' },
   selected: { backgroundColor: Colors.surfaceLight, borderColor: Colors.primaryLight },
   columns: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, paddingVertical: 4 },
-  columnLabel: { color: Colors.textSecondary, fontSize: 11, textAlign: 'center' },
+  columnLabel: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  setLabel: { width: 32, flexShrink: 0, color: Colors.text, fontSize: 12, textAlign: 'center' },
+  setLabel: { fontFamily: Typography.fontFamily, width: 32, flexShrink: 0, color: Colors.text, fontSize: Typography.caption, textAlign: 'center' },
   numericCell: { minWidth: 40, flexBasis: 40, flexGrow: 1, flexShrink: 1 },
   restCell: { width: 44, flexShrink: 0 },
   restActions: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   iconSpace: { width: 44 },
-  input: { color: Colors.text, fontSize: 14, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: 8, backgroundColor: Colors.background, paddingHorizontal: 4, paddingVertical: 6, textAlign: 'center' },
-  rowUnit: { color: Colors.textSecondary, fontSize: 11, textAlign: 'center', paddingTop: 2 },
-  note: { color: Colors.textSecondary, fontSize: 11, lineHeight: 16, paddingVertical: 6 },
+  input: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.label, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: 8, backgroundColor: Colors.background, paddingHorizontal: 4, paddingVertical: 6, textAlign: 'center' },
+  rowUnit: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, textAlign: 'center', paddingTop: 2 },
+  note: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, lineHeight: 16, paddingVertical: 6 },
   add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, marginVertical: 8, borderRadius: 10, backgroundColor: Colors.primary, borderWidth: 1, borderColor: Colors.primary },
-  addLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  addLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '600' },
   disabled: { opacity: 0.45 },
 });

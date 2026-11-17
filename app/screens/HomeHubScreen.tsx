@@ -1,5 +1,6 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -79,6 +80,6 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }, backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,12,6,0.5)' },
   dialog: { width: '100%', maxWidth: 420, borderRadius: 25, borderWidth: 1, paddingHorizontal: 20, paddingBottom: 10 },
   dialogHeader: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 8 },
-  dialogTitle: { flex: 1, fontSize: 25, fontWeight: '700', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }, close: { padding: 10 },
-  profileOption: { minHeight: 62, paddingVertical: 16, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }, optionText: { flex: 1, fontSize: 17, fontWeight: '700' },
+  dialogTitle: { flex: 1, fontSize: Typography.pageTitle, fontWeight: '700', fontFamily: Typography.fontFamily }, close: { padding: 10 },
+  profileOption: { minHeight: 62, paddingVertical: 16, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }, optionText: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 17, fontWeight: '700' },
 });

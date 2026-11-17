@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandCopy } from '@/components/BrandName';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -46,7 +47,7 @@ export default function CreateRecipeScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingBottom: 30, gap: 16 },
-  subtitle: { fontSize: 15, lineHeight: 23, marginBottom: 6 },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 23, marginBottom: 6 },
   card: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 22, padding: 20, shadowColor: '#000000', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 7 },
   cardPressed: { transform: [{ translateY: 3 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
   background: { ...StyleSheet.absoluteFillObject, borderRadius: 21, overflow: 'hidden' },
@@ -54,7 +55,7 @@ const styles = StyleSheet.create({
   bottomEdge: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 5, backgroundColor: 'rgba(0,0,0,0.24)' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
   icon: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.12)', width: 48, height: 48, flexShrink: 0, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800', marginBottom: 7 },
-  cardTitle: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  description: { fontSize: 14, lineHeight: 22 },
+  eyebrow: { fontFamily: Typography.fontFamily, fontSize: 10, letterSpacing: 1.1, fontWeight: '700', marginBottom: 7 },
+  cardTitle: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.cardTitle, lineHeight: 26, fontWeight: '700' },
+  description: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
 });

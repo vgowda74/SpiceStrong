@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,17 +30,17 @@ export default function HealthConnectionScreen() {
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
     <ScrollView contentContainerStyle={{ padding: 22, gap: 22 }}>
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ color: ink, fontSize: 20 }}>← Back</Text></TouchableOpacity>
-      <Text style={{ color: ink, fontSize: 28, fontWeight: '800' }}>{healthProvider}</Text>
-      {Platform.OS === 'ios' && <Text style={{ color: ink, fontSize: 18, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
-      {Platform.OS === 'ios' && <Text style={{ color: ink, fontSize: 16, lineHeight: 24 }}>SpiceStrong uses Apple HealthKit to read your Active Energy (active calories burned) from Apple Health and show the daily total in Cal Tracker → Calories burned. This connection is optional and requests read access only. SpiceStrong does not write data to Apple Health or read other health data.</Text>}
-      <Text style={{ color: ink, fontSize: 16, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle }}>← Back</Text></TouchableOpacity>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>{healthProvider}</Text>
+      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
+      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>SpiceStrong uses Apple HealthKit to read your Active Energy (active calories burned) from Apple Health and show the daily total in Cal Tracker → Calories burned. This connection is optional and requests read access only. SpiceStrong does not write data to Apple Health or read other health data.</Text>}
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
       <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Connecting saves the daily active-calorie totals you view to your SpiceStrong account so you can see them after signing in again. Your food targets stay separate.</Text>
-      <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontWeight: '800', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
       {enabled && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));
         else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review or revoke Active Energy access.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
-      }}><Text style={{ color: ink, textAlign: 'center', fontWeight: '700' }}>Manage Health Permissions</Text></TouchableOpacity>}
+      }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, textAlign: 'center', fontWeight: '700' }}>Manage Health Permissions</Text></TouchableOpacity>}
       <Text style={{ color: ink, opacity: 0.65, lineHeight: 22 }}>Disconnect stops SpiceStrong reading this data. To revoke system permission, use {healthProvider} settings. Missing data appears as unavailable, not zero.</Text>
     </ScrollView>
   </SafeAreaView>;

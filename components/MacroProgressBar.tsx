@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * MacroProgressBar.tsx - Premium Macro Progress Component
@@ -101,9 +102,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
+  label: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.label,
+    fontWeight: '600',
     color: '#F8F1E8',
   },
   statRow: {
@@ -111,12 +112,12 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
   },
-  stat: {
+  stat: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
     color: 'rgba(248, 241, 232, 0.75)',
   },
-  percent: {
+  percent: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '700',
     minWidth: 40,
@@ -147,18 +148,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
-  consumed: {
-    fontSize: 12,
+  consumed: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: 'rgba(248, 241, 232, 0.55)',
   },
-  remaining: {
-    fontSize: 12,
+  remaining: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: '#10B981',
   },
-  over: {
-    fontSize: 12,
+  over: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     fontWeight: '600',
     color: '#EF4444',
   },

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -135,25 +136,25 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
 
 const s = StyleSheet.create({
   fields: { width: '100%' },
-  subtitle: { fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 14 },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 14 },
   choiceRows: { gap: 10 },
   choiceRow: { flexDirection: 'row', gap: 8 },
   choiceCell: { flex: 1, flexBasis: 0, minWidth: 0 },
   preset: { minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  presetText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  presetText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', textAlign: 'center' },
   muscleGrid: { marginTop: 18 },
   muscle: { paddingVertical: 4, gap: 4, alignItems: 'center' },
   illustration: { borderWidth: 2, borderRadius: 17, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   check: { position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  muscleName: { fontSize: 14, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
-  selection: { fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  muscleName: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
+  selection: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, textAlign: 'center' },
   intensitySection: { marginTop: 24, gap: 10 },
-  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  sectionTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, lineHeight: 24, fontWeight: '700' },
   intensityChoice: { minHeight: 80, padding: 9, borderWidth: 1, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  intensityLabel: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  intensityHelp: { fontSize: 12, lineHeight: 18 },
+  intensityLabel: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  intensityHelp: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 },
   preferences: { marginTop: 18 },
   preferenceRow: { minHeight: 54, paddingVertical: 13, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  preferenceLabel: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 21, fontWeight: '700' },
-  preferenceCount: { fontSize: 14 },
+  preferenceLabel: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  preferenceCount: { fontFamily: Typography.fontFamily, fontSize: Typography.label },
 });

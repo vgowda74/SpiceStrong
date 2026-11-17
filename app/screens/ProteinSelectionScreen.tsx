@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -308,11 +309,11 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   headingLine1: {
-    fontSize: 36,
-    lineHeight: 44,
-    fontWeight: '800',
+    fontSize: Typography.sectionTitle,
+    lineHeight: 28,
+    fontWeight: '700',
     color: Premium.color.cream,
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
+    fontFamily: Typography.fontFamily,
     textAlign: 'center',
     marginBottom: 18,
   },
@@ -351,12 +352,12 @@ const styles = StyleSheet.create({
     backgroundColor: Premium.color.cream,
     borderColor: Premium.color.cream,
   },
-  filterText: {
+  filterText: { fontFamily: Typography.fontFamily,
     color: Premium.color.creamMuted,
     fontSize: 15,
     fontWeight: '600',
   },
-  filterTextActive: {
+  filterTextActive: { fontFamily: Typography.fontFamily,
     color: Premium.color.ink,
     fontWeight: '700',
   },
@@ -380,10 +381,10 @@ const styles = StyleSheet.create({
   },
   scanFridgeEmoji: { fontSize: 32 },
   scanFridgeTextBlock: { flex: 1 },
-  scanFridgeTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  scanFridgeSub: { fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
-  scanFridgeArrow: { fontSize: 24, fontWeight: '700', color: ORANGE },
-  sectionHeader: {
+  scanFridgeTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF' },
+  scanFridgeSub: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
+  scanFridgeArrow: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700', color: ORANGE },
+  sectionHeader: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     letterSpacing: 2.4,
     color: Premium.color.brass,
@@ -426,12 +427,12 @@ const styles = StyleSheet.create({
     right: 0,
     height: '58%',
   },
-  proteinNameOverlay: {
+  proteinNameOverlay: { fontFamily: Typography.fontFamily,
     position: 'absolute',
     bottom: 12,
     left: 8,
     right: 8,
-    fontSize: 16,
+    fontSize: Typography.body,
     fontWeight: '700',
     color: Premium.color.cream,
     textAlign: 'center',
@@ -460,15 +461,15 @@ const styles = StyleSheet.create({
   emojiText: {
     fontSize: 30,
   },
-  proteinName: {
+  proteinName: { fontFamily: Typography.fontFamily,
     fontSize: 17,
     fontWeight: '700',
     color: '#1A0A00',
     textAlign: 'center',
     paddingHorizontal: 8,
   },
-  proteinGrams: {
-    fontSize: 12,
+  proteinGrams: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: '#8F3A1F',
     textAlign: 'center',
   },
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
     marginBottom: 10,
   },
-  categoryBadgeText: {
+  categoryBadgeText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
   comingSoonBadge: {
     marginTop: 4,
   },
-  comingSoonText: {
+  comingSoonText: { fontFamily: Typography.fontFamily,
     fontSize: 11,
     color: '#999',
     fontWeight: '600',
@@ -522,7 +523,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 8,
   },
-  fabAIText: { fontSize: 28 },
+  fabAIText: { fontFamily: Typography.fontFamily, fontSize: 28 },
 });
 
 // Share the original palette with themed component styles.

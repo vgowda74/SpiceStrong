@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -106,8 +107,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 8, gap: 12 },
   current: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 },
   nameBlock: { flex: 1, minWidth: 0, gap: 5 },
-  currentName: { color: Colors.text, fontSize: 21, lineHeight: 27, fontWeight: '700' },
+  currentName: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 21, lineHeight: 27, fontWeight: '700' },
   option: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   optionText: { flex: 1, minWidth: 140, gap: 4 },
-  optionName: { color: Colors.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
+  optionName: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
 });

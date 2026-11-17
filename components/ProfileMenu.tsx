@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -36,11 +37,6 @@ const BG = '#0D0B09';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const DRAWER_WIDTH = Dimensions.get('window').width * 0.78;
-const PLAYFAIR = Platform.select({
-  ios: 'PlayfairDisplay_700Bold',
-  android: 'serif',
-  default: 'serif',
-});
 
 interface MenuItem {
   icon: keyof typeof Ionicons.glyphMap;
@@ -216,7 +212,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
           <View style={styles.drawerHeader}>
             <View style={{ flex: 1, gap: 12, paddingBottom: accountUser ? 12 : 0 }}>
               <BrandLockup fontSize={21} />
-              {accountUser && <Text numberOfLines={2} style={{ color: themeColor('#F8F1E8'), fontSize: 16, fontWeight: '600', lineHeight: 22 }}>{accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.email || 'SpiceStrong member'}</Text>}
+              {accountUser && <Text numberOfLines={2} style={{ fontFamily: Typography.fontFamily, color: themeColor('#F8F1E8'), fontSize: Typography.body, fontWeight: '600', lineHeight: 22 }}>{accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.email || 'SpiceStrong member'}</Text>}
             </View>
             <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={24} color={themeColor("rgba(255,255,255,0.50)")} />
@@ -314,7 +310,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     color: ORANGE,
-    fontFamily: PLAYFAIR,
+    fontFamily: Typography.fontFamily,
   },
   drawerScroll: {
     flex: 1,
@@ -322,9 +318,9 @@ const styles = StyleSheet.create({
   section: {
     paddingTop: 8,
   },
-  sectionTitle: {
+  sectionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: 'rgba(255,255,255,0.30)',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
@@ -350,9 +346,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: 'transparent',
   },
-  menuLabel: {
+  menuLabel: { fontFamily: Typography.fontFamily,
     flex: 1,
-    fontSize: 16,
+    fontSize: Typography.body,
     fontWeight: '600',
     color: '#FFFFFF',
   },
@@ -374,8 +370,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
   },
-  footerText: {
-    fontSize: 12,
+  footerText: { fontFamily: Typography.fontFamily,
+    fontSize: Typography.caption,
     color: 'rgba(255,255,255,0.20)',
   },
 });

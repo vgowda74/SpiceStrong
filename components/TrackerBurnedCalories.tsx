@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
 import { AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -25,10 +26,10 @@ export function TrackerBurnedCalories({ date, ink, secondary }: { date: string; 
   const source = Platform.OS === 'ios' ? 'Apple Health · HealthKit' : healthProvider;
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Calories burned. ${source}. ${message}. Manage health connection`} onPress={() => router.push('/screens/HealthConnectionScreen')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
     <View style={{ flex: 1, gap: 5 }}>
-      <Text style={{ color: ink, fontSize: 20, fontWeight: '700' }}>Calories burned</Text>
-      <Text style={{ color: secondary, fontSize: 12 }}>{source}</Text>
-      <Text style={{ color: secondary, fontSize: 12 }}>{message}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Calories burned</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption }}>{source}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption }}>{message}</Text>
     </View>
-    <Text style={{ color: ink, fontSize: 26, fontWeight: '700' }}>{result?.status === 'ready' ? `${Math.round(result.calories)} kcal` : '—'}</Text>
+    <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 26, fontWeight: '700' }}>{result?.status === 'ready' ? `${Math.round(result.calories)} kcal` : '—'}</Text>
   </TouchableOpacity>;
 }

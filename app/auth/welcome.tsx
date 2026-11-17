@@ -1,5 +1,6 @@
+import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
-import { Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,7 +37,7 @@ export default function FeatureWelcome() {
     finally { setBusy(false); }
   };
   return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
-    <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void finish()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
+    <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void finish()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 24, gap: 22 }}>
       <View style={[styles.hero, { height: Math.max(240, Math.min(380, height * 0.4)), borderWidth: 1, borderColor: light ? '#DCE4EF' : '#58402C' }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
@@ -44,16 +45,16 @@ export default function FeatureWelcome() {
         <View style={[styles.heroLabelWrap, { backgroundColor: light ? 'rgba(234,242,255,0.96)' : 'rgba(83,35,15,0.85)' }]}><Text style={[styles.heroLabel, { color: light ? '#1255BC' : '#FFFFFF' }]}>{feature.label}</Text></View>
       </View>
       <Text accessibilityRole="header" style={[styles.headline, { color: ink }]}>{feature.title}</Text>
-      <Text style={{ color: ink, opacity: 0.8, fontSize: 17, lineHeight: 27 }}>{feature.body}</Text>
-      <Text style={{ color: ink, opacity: 0.6, fontSize: 12 }}>Some features have Free limits or require Pro. Nutrition and AI results are estimates.</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.8, fontSize: 17, lineHeight: 27 }}>{feature.body}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.6, fontSize: Typography.caption }}>Some features have Free limits or require Pro. Nutrition and AI results are estimates.</Text>
     </ScrollView>
     <View style={{ padding: 24, paddingBottom: insets.bottom + 20, gap: 18 }}>
       <View accessibilityLabel={`Feature ${step + 1} of ${FEATURES.length}`} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>{FEATURES.map((item, index) => <View key={item.label} style={{ width: index === step ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: index === step ? accent : light ? '#D7E0EC' : '#49382D' }} />)}</View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setStep(value => value - 1); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={[styles.button, { borderWidth: 1, borderColor: accent }]}><Text style={{ color: accent, fontWeight: '700' }}>Back</Text></TouchableOpacity>}
-        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { if (step === FEATURES.length - 1) void finish(); else { setStep(value => value + 1); scroll.current?.scrollTo({ y: 0, animated: false }); } }} style={[styles.button, { flex: 1, backgroundColor: accent }]}><Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{busy ? 'Saving…' : step === FEATURES.length - 1 ? isPreview ? 'Done' : 'Get started' : 'Next'}</Text></TouchableOpacity>
+        {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setStep(value => value - 1); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={[styles.button, { borderWidth: 1, borderColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>Back</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { if (step === FEATURES.length - 1) void finish(); else { setStep(value => value + 1); scroll.current?.scrollTo({ y: 0, animated: false }); } }} style={[styles.button, { flex: 1, backgroundColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{busy ? 'Saving…' : step === FEATURES.length - 1 ? isPreview ? 'Done' : 'Get started' : 'Next'}</Text></TouchableOpacity>
       </View>
     </View>
   </View>;
 }
-const styles = StyleSheet.create({ header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 12 }, hero: { minHeight: 240, borderRadius: 28, overflow: 'hidden', padding: 22, justifyContent: 'flex-end' }, heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 }, heroLabel: { color: '#FFFFFF', fontSize: 12, lineHeight: 19, fontWeight: '800', letterSpacing: 1.1 }, headline: { fontSize: 32, lineHeight: 40, fontWeight: '700', fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' }) }, button: { minHeight: 54, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 16 } });
+const styles = StyleSheet.create({ header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 12 }, hero: { minHeight: 240, borderRadius: 28, overflow: 'hidden', padding: 22, justifyContent: 'flex-end' }, heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 }, heroLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, lineHeight: 19, fontWeight: '600', letterSpacing: 1.1 }, headline: { fontSize: 32, lineHeight: 40, fontWeight: '700', fontFamily: Typography.fontFamily }, button: { minHeight: 54, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 16 } });

@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * OrderGroceryScreen.tsx — SpiceStrong
@@ -14,7 +15,6 @@ import { HomeButton } from '../../components/HomeButton';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const ACCENT = '#E8A87C';
-const PLAYFAIR = Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'serif', default: 'serif' });
 
 const SERVICES = [
   { name: 'Amazon Fresh', emoji: '📦', color: ACCENT },
@@ -84,12 +84,12 @@ const styles = StyleSheet.create({
       android: { elevation: 6 },
     }),
   },
-  back: { fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '900' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR },
+  back: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 30, color: '#FFFFFF', fontWeight: '700' },
+  headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily },
   content: { flex: 1, alignItems: 'center', paddingTop: 50, paddingHorizontal: 30 },
   emoji: { fontSize: 64, marginBottom: 16 },
-  title: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', fontFamily: PLAYFAIR, marginBottom: 10 },
-  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 22, marginBottom: 30 },
+  title: { fontSize: Typography.pageTitle, fontWeight: '700', color: '#FFFFFF', fontFamily: Typography.fontFamily, marginBottom: 10 },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 22, marginBottom: 30 },
   serviceCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -104,14 +104,14 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   serviceEmoji: { fontSize: 28 },
-  serviceName: { flex: 1, fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
+  serviceName: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.body, fontWeight: '700', color: '#FFFFFF' },
   comingSoonBadge: {
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  comingSoonText: { fontSize: 11, fontWeight: '800' },
-  note: { fontSize: 12, color: 'rgba(255,255,255,0.30)', textAlign: 'center', marginTop: 20 },
+  comingSoonText: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700' },
+  note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.30)', textAlign: 'center', marginTop: 20 },
 });
 
 // Share the original palette with themed component styles.

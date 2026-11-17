@@ -1,3 +1,4 @@
+import { Typography } from '@/src/theme/typography';
 import { useAppTheme } from '@/src/theme/AppTheme';
 /**
  * RecipeCard.tsx — SpiceStrong
@@ -95,7 +96,7 @@ export function RecipeCard({
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
         overflow: 'hidden', flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
-        {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit={imageFit} cachePolicy="disk" priority={imagePriority} transition={200} /> : <Text style={{ fontSize: 48 }}>{emoji}</Text>}
+        {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit={imageFit} cachePolicy="disk" priority={imagePriority} transition={200} /> : <Text style={{ fontFamily: Typography.fontFamily, fontSize: 48 }}>{emoji}</Text>}
         {!isBuilding && <>
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }}
@@ -110,10 +111,10 @@ export function RecipeCard({
         </>}
       </View>
       <View style={{ flex: 1, minWidth: 0, padding: 12, gap: 5 }}>
-        <Text style={{ color: ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }} numberOfLines={3}>{recipeTitle}</Text>
+        <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 17, lineHeight: 22, fontWeight: '700' }} numberOfLines={3}>{recipeTitle}</Text>
         {isBuilding ? <View style={{ gap: 8 }}><ActivityIndicator color={accent} /><Text style={{ color: secondary }}>Crafting your recipe…</Text></View> : <>
-          <Text style={{ color: secondary, fontSize: 12 }} numberOfLines={2}>{[time, difficulty].filter(Boolean).join(' · ')}</Text>
-          <Text style={{ color: ink, fontSize: 21, fontWeight: '800' }}>{nutrition && nutrition.calories > 0 ? <>{Math.round(nutrition.calories)} kcal <Text style={{ color: secondary, fontSize: 10, fontWeight: '500' }}>/ serving</Text></> : 'Nutrition pending'}</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption }} numberOfLines={2}>{[time, difficulty].filter(Boolean).join(' · ')}</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 21, fontWeight: '700' }}>{nutrition && nutrition.calories > 0 ? <>{Math.round(nutrition.calories)} kcal <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: 10, fontWeight: '500' }}>/ serving</Text></> : 'Nutrition pending'}</Text>
           {nutrition && nutrition.calories > 0 && <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
               {([
@@ -121,11 +122,11 @@ export function RecipeCard({
                 { label: 'C', name: 'Carbs', value: nutrition.carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
                 { label: 'F', name: 'Fat', value: nutrition.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
               ]).map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams per serving`}
-                style={{ color: macro.color, backgroundColor: macro.background, fontSize: 12, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
+                style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.caption, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
             </View>
           </>}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Ratings for ' + recipeTitle} onPress={e => { e.stopPropagation(); onRatingPress?.(); }} style={{ minHeight: 32, justifyContent: 'center' }}>
-            <Text style={{ color: secondary, fontSize: 12 }}>⭐ {communityLoading ? '…' : rating || 'New'}{communityCount ? ' (' + communityCount + ')' : ''}{cookCount ? ' · ' + cookCount + ' cooked' : ''}</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption }}>⭐ {communityLoading ? '…' : rating || 'New'}{communityCount ? ' (' + communityCount + ')' : ''}{cookCount ? ' · ' + cookCount + ' cooked' : ''}</Text>
           </TouchableOpacity>
           {actionRow}
         </>}
