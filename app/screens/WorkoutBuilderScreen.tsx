@@ -125,7 +125,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
             <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets</Text>
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
           </>}
-          {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}
+          {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
           {stage.id !== 'strength' && <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
             <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
               onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />

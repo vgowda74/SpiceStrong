@@ -142,7 +142,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                   <Text style={s.label}>Recorded sets</Text>
                   {actual.map(result => <Text key={result.setId} style={s.text}>Set {exercise.sets.findIndex(set => set.id === result.setId) + 1}: {formatSet(result)}</Text>)}
                 </View>}
-                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact disabled={busy} />}
+                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
                 <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
                   onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />
               </View>;

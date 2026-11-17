@@ -11,6 +11,7 @@ export type WorkoutVideoReferenceProps = {
   title?: string;
   compact?: boolean;
   disabled?: boolean;
+  unframed?: boolean;
 };
 
 const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -18,7 +19,7 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 };
 
 /** A thumbnail/link only; never auto-plays, embeds provider HTML, or alters the URL. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false }: WorkoutVideoReferenceProps) {
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const fallback = useMemo(() => describeWorkoutVideoReference(url), [url]);
@@ -66,7 +67,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
       disabled={disabled || opening}
       onPress={() => void open()}
       activeOpacity={0.75}
-      style={[s.card, compact && s.compactCard, (disabled || opening) && s.disabled]}
+      style={[s.card, compact && s.compactCard, unframed && styles.unframed, (disabled || opening) && s.disabled]}
     >
       <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.thumbnail, compact && s.compactThumbnail]}>
         {thumbnailUrl && failedThumbnail !== thumbnailUrl ? <Image
@@ -90,6 +91,7 @@ const styles = StyleSheet.create({
   container: { gap: 6 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 12, minHeight: 80 },
   compactCard: { minHeight: 68, padding: 8, gap: 10 },
+  unframed: { borderWidth: 0, backgroundColor: 'transparent', padding: 0 },
   thumbnail: { width: 96, height: 60, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surfaceLight },
   compactThumbnail: { width: 76, height: 48 },
   playBadge: { position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center' },
