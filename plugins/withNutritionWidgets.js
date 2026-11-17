@@ -8,8 +8,8 @@ const GROUP = 'group.group.com.spicestrong.app';
 module.exports = function withNutritionWidgets(config) {
   config = withInfoPlist(config, cfg => {
     cfg.modResults.NSSupportsLiveActivities = true;
-    cfg.modResults.NSHealthShareUsageDescription = 'SpiceStrong reads active calories burned for Cal Tracker and, when you connect steps, your daily step count for the Home workout summary.';
-    cfg.modResults.NSHealthUpdateUsageDescription = 'SpiceStrong uses Apple Health integration for your Cal Tracker activity summary. The current app only reads active calories and does not add or change Apple Health records.';
+    cfg.modResults.NSHealthShareUsageDescription = 'SpiceStrong reads active calories for Cal Tracker, steps for your Home summary, and sleep duration when you connect these optional Apple Health features.';
+    cfg.modResults.NSHealthUpdateUsageDescription = 'SpiceStrong uses Apple Health for optional activity and sleep summaries. It only reads health data and does not add or change Apple Health records.';
     return cfg;
   });
   config = withEntitlementsPlist(config, cfg => {

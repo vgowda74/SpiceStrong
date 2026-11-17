@@ -57,7 +57,7 @@ export default function PreferencesScreen() {
           <Ionicons name="heart-outline" size={24} color={accent} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 17, fontWeight: '700' }}>{Platform.OS === 'ios' ? 'Apple Health · HealthKit' : 'Health Connect'}</Text>
-            <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>Read active calories burned in Cal Tracker</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.75, fontSize: 13, lineHeight: 19 }}>{Platform.OS === 'ios' ? 'Optional activity, steps, and sleep summaries' : 'Connect Health Connect for activity and steps'}</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={ink} />
         </TouchableOpacity>

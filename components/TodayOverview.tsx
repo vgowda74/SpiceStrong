@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { connectDailySteps, readDailySteps } from '@/services/dailyStepsService';
+import { connectDailySleep, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './workouts/WorkoutMuscleImage';
@@ -38,6 +39,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [totals, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
   const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
   const [steps, setSteps] = useState('Loading steps…'); const [connecting, setConnecting] = useState(false);
+  const [sleep, setSleep] = useState('Connect sleep'); const [connectingSleep, setConnectingSleep] = useState(false);
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
     const load = () => {
@@ -45,6 +47,9 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
       void readDailySteps(today).then(result => {
         if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
+      });
+      if (Platform.OS === 'ios') void readDailySleep(today).then(result => {
+        if (alive) setSleep(sleepSummary(result));
       });
       void getFitnessProfile().then(async profile => {
         await assertAccount(owner);
@@ -133,13 +138,39 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
       </TouchableOpacity>)}
     </ScrollView>}
-    <TouchableOpacity accessibilityRole="button" disabled={connecting} accessibilityLabel="Connect or refresh today's steps"
-      onPress={() => {
-        setConnecting(true);
-        void connectDailySteps().then(() => readDailySteps(selectedDay)).then(result => setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : 'No accessible step data for this day'))
-          .catch(error => setSteps(error instanceof Error ? error.message : 'Steps unavailable')).finally(() => setConnecting(false));
-      }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-      <Ionicons name="footsteps-outline" size={18} color="#3488F5" /><Text style={s.muted}>{connecting ? 'Connecting steps…' : steps}</Text>
-    </TouchableOpacity>
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <TouchableOpacity accessibilityRole="button" disabled={connecting} accessibilityLabel="Connect or refresh steps"
+        onPress={() => {
+          setConnecting(true);
+          void connectDailySteps().then(() => readDailySteps(selectedDay)).then(result => setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : 'No accessible step data'))
+            .catch(error => setSteps(error instanceof Error ? error.message : 'Steps unavailable')).finally(() => setConnecting(false));
+        }} style={{ flex: 1, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface), borderRadius: 14, padding: 11, gap: 3, minHeight: 72 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="footsteps-outline" size={16} color="#3488F5" /><Text style={s.label}>Steps</Text></View>
+        <Text style={s.muted} numberOfLines={2}>{connecting ? 'Connecting…' : steps}</Text>
+      </TouchableOpacity>
+      {Platform.OS === 'ios' && <TouchableOpacity accessibilityRole="button" disabled={connectingSleep} accessibilityLabel="Connect or refresh sleep"
+        onPress={() => {
+          setConnectingSleep(true);
+          void readDailySleep(selectedDay).then(current => current.status === 'disconnected'
+            ? connectDailySleep().then(() => readDailySleep(selectedDay))
+            : current).then(result => setSleep(sleepSummary(result)))
+            .catch(error => setSleep(error instanceof Error ? error.message : 'Sleep unavailable')).finally(() => setConnectingSleep(false));
+        }} style={{ flex: 1, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface), borderRadius: 14, padding: 11, gap: 3, minHeight: 72 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="moon-outline" size={16} color="#8F3A1F" /><Text style={s.label}>Sleep</Text></View>
+        <Text style={s.muted} numberOfLines={2}>{connectingSleep ? 'Connecting…' : sleep}</Text>
+      </TouchableOpacity>}
+    </View>
   </View>;
+}
+
+function sleepSummary(result: DailySleep): string {
+  if (result.status === 'disconnected') return 'Connect sleep';
+  if (result.status === 'unavailable') return 'Sleep requires an updated app build';
+  if (result.status === 'no_data') return 'No sleep data · Check Apple Health';
+  if (result.status === 'error') return 'Sleep unavailable · Tap to retry';
+  const hours = Math.floor(result.minutes / 60);
+  const minutes = result.minutes % 60;
+  // Simple duration-only wellness label, not Apple’s sleep score or a sleep-quality assessment.
+  const rating = result.minutes >= 7 * 60 ? 'Good' : result.minutes >= 6 * 60 ? 'Average' : 'Bad';
+  return `${rating} · ${hours}h ${minutes}m`;
 }
