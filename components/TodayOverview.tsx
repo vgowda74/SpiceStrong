@@ -17,7 +17,7 @@ import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans } from '@/services
 import { getScheduledWorkoutVideos } from '@/services/workoutCalendarService';
 import { assertAccount } from '@/services/accountData';
 import { localDay } from '@/src/workouts/domain';
-import { WorkoutButton, workoutStyles } from './workouts/WorkoutUi';
+import { workoutStyles } from './workouts/WorkoutUi';
 
 export function TodayOverview() {
   const owner = useAuth().session?.user.id;
@@ -36,12 +36,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [totals, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
   const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
   const [steps, setSteps] = useState('Loading steps…'); const [connecting, setConnecting] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
-      setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setActiveId(null); setTarget(null); setWorkoutNames([]); setTotals(null);
+      setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
       void readDailySteps(today).then(result => {
         if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
       });
@@ -67,7 +66,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         if (alive) {
           setWorkout(`${scheduled} scheduled · ${completed} workouts completed${active && today === trackerDateKey(new Date()) ? ' · Workout in progress' : ''}`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
-          setActiveId(today === trackerDateKey(new Date()) ? active?.id ?? null : null);
         }
       }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open My Workouts to retry.'); });
     };
@@ -137,11 +135,5 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
       <Ionicons name="footsteps-outline" size={18} color="#3488F5" /><Text style={s.muted}>{connecting ? 'Connecting steps…' : steps}</Text>
     </TouchableOpacity>
-    <View style={s.actions}>
-      <WorkoutButton title="Meals & protein" onPress={() => router.push('/screens/MealPlanScreen')} />
-      <WorkoutButton title={activeId ? 'Resume workout' : 'Workouts'} onPress={() => activeId
-        ? router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id: activeId } })
-        : router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })} />
-    </View>
   </View>;
 }
