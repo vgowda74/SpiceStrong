@@ -189,7 +189,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       {!freeform && !confirmed.current && <WorkoutButton title="Mark completed without set details"
         disabled={!ready || busy || !!phase} onPress={() => void confirm(true)} />}
       {!freeform && <>
-        <Text style={s.muted}>Review your planned values and save only what you completed.</Text>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
         <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
           onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}</View>
