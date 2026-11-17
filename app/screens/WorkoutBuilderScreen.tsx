@@ -127,8 +127,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
           {stage.id !== 'strength' && <View style={s.actions}><WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />
-            <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
-              onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />
+            {!['warmup', 'cooldown'].includes(stage.id) && <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
+              onPress={() => Alert.alert('Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />}
           </View>}
         </View>)}
         {(!['warmup', 'cooldown'].includes(stage.id) || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
@@ -144,6 +144,12 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {(editing?.stage === 'warmup' || editing?.stage === 'cooldown') && <WarmupExerciseEditor key={editing.id} exercise={editing}
+      onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => {
+          change({ ...plan, exercises: plan.exercises.filter(value => value.id !== editing.id) }); setEditing(null);
+        } },
+      ]) : undefined}
       onCancel={() => setEditing(null)} onSave={exercise => {
         change({ ...plan, ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}), exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === editing.id ? exercise : value) }); setEditing(null);
       }} />}

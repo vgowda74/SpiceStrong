@@ -12,10 +12,11 @@ export type WarmupExerciseEditorProps = {
   exercise: WorkoutExercise;
   onSave: (exercise: WorkoutExercise) => void;
   onCancel: () => void;
+  onDelete?: () => void;
 };
 
 /** Mount for one warm-up bundle. Video changes preserve its existing targets. */
-export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerciseEditorProps) {
+export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
   const stage = exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
   const title = stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
@@ -71,6 +72,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={`Apply ${title.toLowerCase()}`} primary onPress={save} />
+        {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}
       </ScrollView>
     </KeyboardAvoidingView>
   </Modal>;
