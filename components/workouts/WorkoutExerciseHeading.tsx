@@ -44,7 +44,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
       </View>}
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
-      <WorkoutMuscleImage muscle={exercise.muscle} size={112} decorative />
+      <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={112} decorative />
       {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
         accessibilityHint="Choose another exercise for the same muscle group."
         accessibilityState={{ disabled }} disabled={disabled} onPress={onSwap} style={[s.swap, disabled && s.disabled]}>

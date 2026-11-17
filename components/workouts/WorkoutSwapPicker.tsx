@@ -60,7 +60,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <View style={s.current}>
-        <WorkoutMuscleImage muscle={exercise.muscle} decorative />
+        <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} decorative />
         <View style={s.nameBlock}>
           <Text style={s.currentName}>{exercise.name}</Text>
           <Text style={w.muted}>Muscle group: {exercise.muscle}</Text>
