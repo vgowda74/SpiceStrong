@@ -18,6 +18,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   completionMode?: boolean; owner: string; sessionId: string; exercise: WorkoutExercise; onClose: () => void; onConfirm: (rows: WorkoutVoiceDraft[], transcript: string) => Promise<void>;
 }) {
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
+  const freeform = exercise.stage === 'warmup' || exercise.stage === 'cooldown';
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [ready, setReady] = useState(false); const [storageError, setStorageError] = useState('');
@@ -25,6 +26,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const alive = useRef(true); const parsing = useRef(false);
   const revision = useRef(0); const noteRef = useRef(''); const rowsRef = useRef<WorkoutVoiceDraft[] | null>(null);
   const confirmed = useRef(false); const speechText = useRef('');
+  const completeAfterRecording = useRef(false);
   const saveLocal = (nextNote = noteRef.current, nextRows = rowsRef.current, atRevision = revision.current) => {
     void saveWorkoutVoiceDraft(owner, sessionId, exercise.id, { version: 1, note: nextNote, rows: nextRows }).then(() => {
       if (alive.current && revision.current === atRevision) setStorageError('');
@@ -102,11 +104,15 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         if (alive.current && recording.current === session) receiveSpeech(value);
       }, 'workout');
       if (alive.current && recording.current === session) { completedTranscript = receiveSpeech(result); }
-    } catch (error) { if (alive.current && recording.current === session) setError(error instanceof Error ? error.message : 'Could not record your note.'); }
+    } catch (error) { completeAfterRecording.current = false; if (alive.current && recording.current === session) setError(error instanceof Error ? error.message : 'Could not record your note.'); }
     finally {
       if (recording.current === session) {
         recording.current = null; stopInput.current = null;
-        if (alive.current) { setPhase(null); if (completedTranscript?.trim()) void parse(completedTranscript); }
+        if (alive.current) {
+          setPhase(null);
+          if (freeform && completeAfterRecording.current) { completeAfterRecording.current = false; void confirm(); }
+          else if (!freeform && completedTranscript?.trim()) void parse(completedTranscript);
+        }
       }
     }
   };
@@ -117,6 +123,10 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     const atRevision = revision.current; const source = transcript ?? noteRef.current;
     try {
       await assertAccount(owner);
+      if (freeform) {
+        if (alive.current && revision.current === atRevision) changeDraft(source, []);
+        return;
+      }
       const result = await Promise.race([interpretWorkoutNote(source, exercise), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('This took too long. Your note is still here; please try again.')), 50000); })]);
       await assertAccount(owner);
       if (alive.current && revision.current === atRevision) { changeDraft(source, result); }
@@ -124,9 +134,9 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     finally { clearTimeout(timer); parsing.current = false; if (alive.current) setBusy(false); }
   };
   const confirm = async () => {
-    if (parsing.current || !ready || !rows?.length) return;
+    if (parsing.current || !ready || recording.current || (!freeform && !rowsRef.current?.length)) return;
     try {
-      const draft = rowsRef.current!;
+      const draft = freeform ? [] : rowsRef.current!;
       const numbers = new Set<number>();
       for (const row of draft) {
         if (!Number.isInteger(row.setNumber) || row.setNumber < 1 || row.setNumber > 20 || numbers.has(row.setNumber)) throw new Error('Use a different set number from 1 to 20 for each row.');
@@ -149,7 +159,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <Text style={s.heading}>{exercise.name}</Text>
-      <Text style={s.text}>Describe the sets you completed.</Text>
+      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : 'Describe the sets you completed.'}</Text>
       {!ready && <Text style={s.muted}>Loading...</Text>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
         accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
@@ -161,12 +171,17 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."
         multiline editable={ready && !busy && !confirmed.current} value={note} maxLength={4000}
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
-      {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
+      {!freeform && !rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
         disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => {
           if (recording.current) { stopInput.current?.abort(); return; }
           void parse();
         }} />}
-      {rows && <>
+      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & mark completed'} primary
+        disabled={!ready || busy || phase === 'finishing'} onPress={() => {
+          if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
+          void confirm();
+        }} />}
+      {!freeform && rows && <>
         <Text style={s.label}>Review</Text>
         {rows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current}
           onChange={patch => changeDraft(noteRef.current, rows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
