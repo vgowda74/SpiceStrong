@@ -191,8 +191,8 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       {!freeform && <>
         <Text style={s.muted}>Review your planned values and save only what you completed.</Text>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
-        {visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
-          onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
+        <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
+          onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}</View>
         <WorkoutButton title="+ Add set" primary disabled={!ready || busy || !!phase || confirmed.current || visibleRows.length >= 20}
           onPress={() => {
             const last = visibleRows[visibleRows.length - 1];

@@ -59,11 +59,11 @@ export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, paddingVertical: 0 },
   label: { color: Colors.text, fontSize: 13, fontWeight: '700', minWidth: 40 },
   field: { flex: 1, flexBasis: 90, minWidth: 80, flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: Colors.border, borderRadius: 9, backgroundColor: Colors.background },
-  input: { color: Colors.text, minHeight: 46, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 8, fontSize: 15 },
+  input: { color: Colors.text, minHeight: 44, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15 },
   suffix: { color: Colors.textSecondary, fontSize: 12, paddingRight: 6 },
   unit: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   units: { flexDirection: 'row' },
