@@ -7,7 +7,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
-import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
+import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
@@ -126,7 +126,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="add-circle-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontSize: 16, color: '#FFFFFF' }]}>Create My Plan</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons name="play-circle-outline" size={18} color={color(Colors.primary)} /><Text style={[s.heading, { fontSize: 16 }]}>Explore Workouts</Text></TouchableOpacity>
       </View>
-      <Choice value={tab} onChange={setTab} options={[{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }]} />
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
+        {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }] as const).map(option =>
+          <TouchableOpacity key={option.value} accessibilityRole="tab" accessibilityState={{ selected: tab === option.value }}
+            onPress={() => setTab(option.value)} style={[s.button, { flex: 1, minWidth: 0, paddingHorizontal: 4 }, tab === option.value && s.selected]}>
+            <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
+          </TouchableOpacity>)}
+      </View>
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
         {tab === 'plans' && <>
