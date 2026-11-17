@@ -186,8 +186,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
           if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
           void confirm();
         }} />}
-      {!freeform && !confirmed.current && <WorkoutButton title="Mark completed without set details"
-        disabled={!ready || busy || !!phase} onPress={() => void confirm(true)} />}
       {!freeform && <>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
         <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
