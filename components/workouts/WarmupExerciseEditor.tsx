@@ -19,8 +19,8 @@ export type WarmupExerciseEditorProps = {
 /** Mount for one warm-up bundle. Video changes preserve its existing targets. */
 export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
-  const stage = exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
-  const title = stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
+  const stage = exercise.stage === 'cardio' ? 'cardio' : exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
+  const title = stage === 'cardio' ? 'Cardio' : stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
   const [url, setUrl] = useState(exercise.video?.url ?? '');
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -66,7 +66,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
         <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage,
-          name: title, equipment: 'Bodyweight', muscle: 'Full body' }} />
+          name: title, description: '', equipment: 'Bodyweight', muscle: 'Full body' }} />
         <Text style={s.label}>Video link (optional)</Text>
         <TextInput accessibilityLabel={`${title} video link, optional`} value={url} maxLength={2000} keyboardType="url"
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}

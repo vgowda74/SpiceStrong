@@ -66,7 +66,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         const scheduled = plans.filter(plan => plan.weekdays.includes(day)).length + videos.filter(video => video.weekdays.includes(day)).length;
         const completed = history.filter(session => session.status === 'completed' && localDay(session.finishedAt ?? session.startedAt) === today).length;
         if (alive) {
-          setWorkout(`${scheduled} scheduled · ${completed} workouts completed${active && today === trackerDateKey(new Date()) ? ' · Workout in progress' : ''}`);
+          setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
         }
       }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open My Workouts to retry.'); });
@@ -117,7 +117,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}>
-      <Text accessibilityRole="header" style={s.heading}>Workout plan</Text>
+      <Text accessibilityRole="header" style={s.heading}>Workout summary</Text>
       <Text style={s.text}>{workout}</Text>
     </TouchableOpacity>
     {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>

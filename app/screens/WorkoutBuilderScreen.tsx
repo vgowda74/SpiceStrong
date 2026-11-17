@@ -114,30 +114,30 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
-      {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'cooldown' ? 'Add a cool-down video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
+      {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
+        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'cooldown' ? 'Add a cool-down video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Add a cardio video or find one on YouTube.'}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
           {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
             ? 'Warm-up'
-            : stage.id === 'cooldown' ? 'Cool-down' : `${index + 1}. ${exercise.name}`}</Text>}
-          {stage.id !== 'warmup' && stage.id !== 'cooldown' && stage.id !== 'strength' && <>
+            : stage.id === 'cooldown' ? 'Cool-down' : 'Cardio'}</Text>}
+          {stage.id === 'strength' && <>
             <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets</Text>
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
           </>}
-          {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
-          {stage.id !== 'strength' && <View style={[s.actions, ['warmup', 'cooldown'].includes(stage.id) && { justifyContent: 'flex-end' }]}>
-            {['warmup', 'cooldown'].includes(stage.id) ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${stage.id === 'warmup' ? 'warm-up' : 'cool-down'}`}
+          {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
+          {stage.id !== 'strength' && <View style={[s.actions, ['warmup', 'cooldown', 'cardio'].includes(stage.id) && { justifyContent: 'flex-end' }]}>
+            {['warmup', 'cooldown', 'cardio'].includes(stage.id) ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${stage.id === 'cardio' ? 'cardio' : stage.id === 'warmup' ? 'warm-up' : 'cool-down'}`}
               accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }}
               style={[s.exerciseEdit, busy && s.disabled]}>
               <Ionicons accessible={false} name="create-outline" size={22} color={color(Colors.primaryLight)} />
               <Text style={s.exerciseEditLabel}>Edit</Text>
             </TouchableOpacity> : <WorkoutButton title="Edit" disabled={busy} onPress={() => { setCreating(false); setEditing(exercise); }} />}
-            {!['warmup', 'cooldown'].includes(stage.id) && <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
+            {!['warmup', 'cooldown', 'cardio'].includes(stage.id) && <WorkoutIconButton icon="trash-outline" label={`Delete ${exercise.name}`} disabled={busy} destructive
               onPress={() => Alert.alert('Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />}
           </View>}
         </View>)}
-        {(!['warmup', 'cooldown'].includes(stage.id) || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
+        {(!['warmup', 'cooldown', 'cardio'].includes(stage.id) || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
           <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />}
       </View>)}
       {!!preferenceConflicts.length && <View style={s.card}>
@@ -149,8 +149,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
-    {(editing?.stage === 'warmup' || editing?.stage === 'cooldown') && <WarmupExerciseEditor key={editing.id} exercise={editing}
-      onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
+    {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={editing.id} exercise={editing}
+      onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'cardio' ? 'cardio' : editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => {
           change({ ...plan, exercises: plan.exercises.filter(value => value.id !== editing.id) }); setEditing(null);
@@ -163,7 +163,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       onClose={() => setSwapping(null)} onSelect={replacement => {
         change({ ...plan, availableEquipment: [...new Set([...(plan.availableEquipment ?? []), replacement.equipment, ...(getMovementProfile(replacement.libraryId)?.requiredEquipment ?? [])])], exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
       }} />}
-    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
+    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },

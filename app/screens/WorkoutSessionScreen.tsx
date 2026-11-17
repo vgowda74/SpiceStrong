@@ -153,24 +153,24 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </View>}
         {STAGES.map(stage => {
           const exercises = session.plan.exercises.filter(exercise => exercise.stage === stage.id);
-          return exercises.length ? <View key={stage.id} style={['strength', 'warmup', 'cooldown'].includes(stage.id) ? s.section : s.card}>
+          return exercises.length ? <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}>
             <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
             {stage.id === 'strength' && <Text style={s.muted}>Work through your exercises at your own pace and record each one when complete.</Text>}
             {exercises.map((exercise, index) => {
               const actual = session.results.filter(row => row.exerciseId === exercise.id);
-              const simpleActivity = stage.id === 'warmup' || stage.id === 'cooldown';
+              const simpleActivity = stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio';
               const completionOnly = simpleActivity || ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(exercise.equipment)
                 && exercise.sets.every(set => set.basis === 'bodyweight' && (set.weight === null || set.weight === 0));
               return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
                 {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
-                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy}
+                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy}
                   isComplete={isComplete(exercise)} onComplete={() => completionOnly ? completeActivity(exercise) : setLoggingId(exercise.id)} />
                 {!completionOnly && <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>}
                 {!!actual.length && <View style={s.divider}>
                   <Text style={s.label}>Recorded sets</Text>
                   {actual.map(result => <Text key={result.setId} style={s.text}>Set {exercise.sets.findIndex(set => set.id === result.setId) + 1}: {formatSet(result)}</Text>)}
                 </View>}
-                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
+                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
                 {!completionOnly && <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
                   onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />}
               </View>;
