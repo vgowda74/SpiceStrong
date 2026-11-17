@@ -39,7 +39,7 @@ export default function HomeHubScreen() {
   useEffect(() => { logScreenView('HomeHubScreen'); }, []);
   return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
     <View style={[styles.header, { width: contentWidth }]}>
-      <MainBrandHeader />
+      <MainBrandHeader circularLogo />
     </View>
     <ScrollView style={{ flex: 1, width: contentWidth }} onLayout={event => setGridHeight(event.nativeEvent.layout.height)}
       contentContainerStyle={[styles.grid, { width: contentWidth }]} showsVerticalScrollIndicator={false}>
