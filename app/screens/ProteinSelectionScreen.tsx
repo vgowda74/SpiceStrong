@@ -193,7 +193,7 @@ export default function ProteinSelectionScreen() {
         {/* HEADER */}
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
-            <MainBrandHeader showHome />
+            <MainBrandHeader showHome circularLogo />
           </View>
           <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
