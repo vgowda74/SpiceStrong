@@ -26,6 +26,10 @@ export function TodayOverview() {
 
 function TodayOverviewContent({ owner }: { owner: string }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter();
+  const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
+  const selectedDate = new Date(`${selectedDay}T12:00:00`);
+  const weekStart = new Date(selectedDate); weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  const week = Array.from({ length: 7 }, (_, index) => { const date = new Date(weekStart); date.setDate(date.getDate() + index); return date; });
   const [nutrition, setNutrition] = useState<string>('Loading meals…');
   const [workout, setWorkout] = useState<string>('Loading workouts…');
   const [target, setTarget] = useState<MacroTargets | null>(null);
@@ -36,10 +40,10 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
     const load = () => {
-      const today = trackerDateKey(new Date()); lastDate = today;
+      const today = selectedDay; lastDate = trackerDateKey(new Date());
       setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setActiveId(null); setTarget(null); setWorkoutNames([]); setTotals(null);
-      void readDailySteps().then(result => {
-        if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
+      void readDailySteps(today).then(result => {
+        if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
       });
       void getFitnessProfile().then(async profile => {
         await assertAccount(owner);
@@ -57,22 +61,38 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       }).catch(() => { if (alive) setNutrition('Meals unavailable. Open Cal Tracker to retry.'); });
       void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner), getActiveWorkout(owner)]).then(async ([plans, videos, history, active]) => {
         await assertAccount(owner);
-        const day = new Date().getDay();
+        const day = new Date(`${today}T12:00:00`).getDay();
         const scheduled = plans.filter(plan => plan.weekdays.includes(day)).length + videos.filter(video => video.weekdays.includes(day)).length;
         const completed = history.filter(session => session.status === 'completed' && localDay(session.finishedAt ?? session.startedAt) === today).length;
         if (alive) {
-          setWorkout(`${scheduled} scheduled today · ${completed} workouts completed${active ? ' · Workout in progress' : ''}`);
+          setWorkout(`${scheduled} scheduled · ${completed} workouts completed${active && today === trackerDateKey(new Date()) ? ' · Workout in progress' : ''}`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
-          setActiveId(active?.id ?? null);
+          setActiveId(today === trackerDateKey(new Date()) ? active?.id ?? null : null);
         }
       }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open My Workouts to retry.'); });
     };
     load();
-    const timer = setInterval(() => { if (trackerDateKey(new Date()) !== lastDate) load(); }, 60000);
+    const timer = setInterval(() => {
+      const current = trackerDateKey(new Date());
+      if (current !== lastDate) { if (selectedDay === lastDate) setSelectedDay(current); else load(); }
+    }, 60000);
     return () => { alive = false; clearInterval(timer); };
-  }, [owner]));
+  }, [owner, selectedDay]));
   return <View style={s.card}>
-    <Text accessibilityRole="header" style={s.heading}>Today</Text>
+    <Text accessibilityRole="header" style={s.heading}>{selectedDay === trackerDateKey(new Date()) ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+    <View style={{ flexDirection: 'row', gap: 4 }}>
+      {week.map(date => {
+        const key = trackerDateKey(date); const selected = key === selectedDay;
+        return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
+          accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
+          style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
+          <Text style={[s.muted, { fontSize: 10 }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+          <View style={[s.button, { width: 30, height: 30, minHeight: 30, paddingHorizontal: 0, paddingVertical: 0, borderRadius: 15 }, selected && s.selected]}>
+            <Text style={[s.label, { fontSize: 12 }]}>{date.getDate()}</Text>
+          </View>
+        </TouchableOpacity>;
+      })}
+    </View>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
@@ -93,11 +113,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
-    <Text style={s.label}>Today’s workout plan</Text>
+    <Text style={s.label}>{selectedDay === trackerDateKey(new Date()) ? 'Today’s workout plan' : 'Workout plan'}</Text>
     <Text style={s.text}>{workout}</Text>
     {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
       {workoutNames.map(item => <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Open workout plan: ${item.name}`}
-        onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(new Date().getDay()), selection: String(Date.now()) } })}
+        onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
         style={{ width: 112, gap: 4 }}>
         <View style={{ flexDirection: 'row', gap: 3 }}>
           {item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
@@ -108,16 +128,16 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     <TouchableOpacity accessibilityRole="button" disabled={connecting} accessibilityLabel="Connect or refresh today's steps"
       onPress={() => {
         setConnecting(true);
-        void connectDailySteps().then(() => readDailySteps()).then(result => setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : 'No accessible step data today'))
+        void connectDailySteps().then(() => readDailySteps(selectedDay)).then(result => setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : 'No accessible step data for this day'))
           .catch(error => setSteps(error instanceof Error ? error.message : 'Steps unavailable')).finally(() => setConnecting(false));
       }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
       <Ionicons name="footsteps-outline" size={18} color="#3488F5" /><Text style={s.muted}>{connecting ? 'Connecting steps…' : steps}</Text>
     </TouchableOpacity>
     <View style={s.actions}>
       <WorkoutButton title="Meals & protein" onPress={() => router.push('/screens/MealPlanScreen')} />
-      <WorkoutButton title={activeId ? 'Resume workout' : 'Today’s workouts'} onPress={() => activeId
+      <WorkoutButton title={activeId ? 'Resume workout' : 'Workouts'} onPress={() => activeId
         ? router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id: activeId } })
-        : router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(new Date().getDay()), selection: String(Date.now()) } })} />
+        : router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })} />
     </View>
   </View>;
 }

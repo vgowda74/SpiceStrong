@@ -22,20 +22,24 @@ export async function connectDailySteps() {
   await accountPreferences.setItem(KEY, 'true');
 }
 
-export async function readDailySteps(): Promise<DailySteps> {
+export async function readDailySteps(day?: string): Promise<DailySteps> {
   try {
     if (await accountPreferences.getItem(KEY) !== 'true') return { status: 'disconnected' };
-    const now = new Date(); const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const now = new Date();
+    if (day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { status: 'error' };
+    const start = day ? new Date(`${day}T00:00:00`) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!Number.isFinite(start.getTime()) || start > now) return { status: 'no_data' };
+    const end = new Date(Math.min(now.getTime(), new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime()));
     let count: number | null;
     if (Platform.OS === 'ios') {
       if (!apple?.readSteps) return { status: 'unavailable' };
-      count = await apple.readSteps(start.getTime(), now.getTime());
+      count = await apple.readSteps(start.getTime(), end.getTime());
     } else if (Platform.OS === 'android') {
       const hc = await import('react-native-health-connect');
       if (await hc.getSdkStatus() !== hc.SdkAvailabilityStatus.SDK_AVAILABLE || !await hc.initialize()) return { status: 'unavailable' };
       const granted = await hc.getGrantedPermissions();
       if (!granted.some(item => item.accessType === 'read' && item.recordType === 'Steps')) return { status: 'disconnected' };
-      const result = await hc.aggregateRecord({ recordType: 'Steps', timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: now.toISOString() } });
+      const result = await hc.aggregateRecord({ recordType: 'Steps', timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() } });
       count = result.dataOrigins?.length ? result.COUNT_TOTAL : null;
     } else return { status: 'unavailable' };
     return count !== null && Number.isFinite(count) && count >= 0 ? { status: 'ready', count: Math.round(count) } : { status: 'no_data' };
