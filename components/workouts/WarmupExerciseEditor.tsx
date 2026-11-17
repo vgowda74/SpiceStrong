@@ -4,10 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
-import { emptyPlan, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { emptyPlan, validReference, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WARMUP_EXERCISES, type WarmupExerciseId } from '@/src/workouts/warmups';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
 
 export type WarmupExerciseEditorProps = {
   exercise: WorkoutExercise;
@@ -23,8 +24,6 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
     return WARMUP_EXERCISES.filter(item => initialIds.includes(item.id)).map(item => item.id);
   });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
-  const [rest, setRest] = useState(String(exercise.restSeconds));
-  const [restEdited, setRestEdited] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const submitted = useRef(false);
@@ -49,18 +48,10 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
       const video: WorkoutExercise['video'] = !trimmedUrl ? null
         : trimmedUrl === original.video?.url.trim() ? original.video
           : { source: 'external', url: validReference(trimmedUrl) };
-      // Existing individual rests keep their meaning until the user explicitly
-      // edits the default. Then every hidden set inherits that new default.
-      const sets = restEdited ? original.sets.map(set => {
-        const inherited = { ...set };
-        delete inherited.restSeconds;
-        return inherited;
-      }) : original.sets;
       const result: WorkoutExercise = {
         ...original, name: 'Warm-up', stage: 'warmup', muscle: 'Full body', equipment: 'Bodyweight',
         libraryId: undefined, description: selected.map(item => item.name).join(', '),
-        warmupExerciseIds: selected.map(item => item.id), video, sets,
-        restSeconds: rest.trim() ? readNumber(rest) ?? NaN : 0,
+        warmupExerciseIds: selected.map(item => item.id), video,
       };
       validatePlan({ ...emptyPlan(), name: 'Warm-up validation', exercises: [result] });
       submitted.current = true;
@@ -95,14 +86,13 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
           })}
         </View>
         {!selectedIds.length && <Text accessibilityLiveRegion="polite" style={s.muted}>Select at least one warm-up.</Text>}
+        <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage: 'warmup',
+          name: WARMUP_EXERCISES.filter(item => selectedIds.includes(item.id)).map(item => item.name).join(', '),
+          equipment: 'Bodyweight', muscle: 'Full body' }} />
         <Text style={s.label}>Video link (optional)</Text>
         <TextInput accessibilityLabel="Warm-up video link, optional" value={url} maxLength={2000} keyboardType="url"
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
-        <Text style={s.label}>Default rest (seconds)</Text>
-        <TextInput accessibilityLabel="Warm-up default rest seconds" value={rest} maxLength={8} keyboardType="number-pad"
-          placeholder="0" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
-          onChangeText={value => { setRest(value); setRestEdited(true); setDirty(true); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title="Apply warm-up" primary disabled={!selectedIds.length} onPress={save} />
       </ScrollView>
