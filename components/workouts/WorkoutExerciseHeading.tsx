@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { formatSet } from '@/src/workouts/domain';
@@ -15,9 +14,6 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
     || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
-  // Saved/manual plans may omit libraryId or use a named equipment variation.
-  const imageIdentity = `${exercise.libraryId ?? ''} ${exercise.name}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-  const hasGobletSquatSample = /\bgoblet\b/.test(imageIdentity) && /\bsquat\b/.test(imageIdentity);
   const instruction = template ? EXERCISE_INSTRUCTIONS[template.id] : exercise.description.trim();
   return <View style={s.row}>
     <View style={s.name}>
@@ -30,11 +26,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
       </View>}
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
-      {hasGobletSquatSample ? <Image
-        source={require('@/assets/images/workouts/goblet-squat-sample.png')}
-        style={s.exerciseSample} contentFit="contain"
-        accessibilityLabel="AI illustration of a goblet squat with quadriceps highlighted"
-      /> : <WorkoutMuscleImage muscle={exercise.muscle} size={56} decorative />}
+      <WorkoutMuscleImage muscle={exercise.muscle} size={112} decorative />
       {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
         accessibilityHint="Choose another exercise for the same muscle group."
         accessibilityState={{ disabled }} disabled={disabled} onPress={onSwap} style={[s.swap, disabled && s.disabled]}>
@@ -59,7 +51,6 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
 }
 
 const styles = StyleSheet.create({
-  exerciseSample: { width: 112, height: 112, borderRadius: 18 },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
   title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
