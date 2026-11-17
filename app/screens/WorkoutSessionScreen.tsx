@@ -128,7 +128,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </View>}
         {STAGES.map(stage => {
           const exercises = session.plan.exercises.filter(exercise => exercise.stage === stage.id);
-          return exercises.length ? <View key={stage.id} style={stage.id === 'strength' ? s.section : s.card}>
+          return exercises.length ? <View key={stage.id} style={['strength', 'warmup', 'cooldown'].includes(stage.id) ? s.section : s.card}>
             <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
             {stage.id === 'strength' && <Text style={s.muted}>Work through your exercises at your own pace and record each one when complete.</Text>}
             {exercises.map((exercise, index) => {

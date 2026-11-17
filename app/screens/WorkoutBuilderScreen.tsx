@@ -114,7 +114,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
-      {STAGES.map(stage => <View key={stage.id} style={stage.id === 'strength' ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
+      {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'cooldown' ? 'Add a cool-down video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
           {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
