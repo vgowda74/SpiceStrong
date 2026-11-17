@@ -115,13 +115,13 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
       {STAGES.map(stage => <View key={stage.id} style={stage.id === 'strength' ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
+        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'cooldown' ? 'Add a cool-down video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : `Optional. Add as many ${stage.label.toLowerCase()} movements as you need.`}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
           {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
             ? 'Warm-up'
-            : `${index + 1}. ${exercise.name}`}</Text>}
-          {stage.id !== 'warmup' && stage.id !== 'strength' && <>
+            : stage.id === 'cooldown' ? 'Cool-down' : `${index + 1}. ${exercise.name}`}</Text>}
+          {stage.id !== 'warmup' && stage.id !== 'cooldown' && stage.id !== 'strength' && <>
             <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets</Text>
             <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
           </>}
@@ -131,7 +131,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
               onPress={() => Alert.alert(stage.id === 'warmup' ? 'Delete warm-up?' : 'Delete exercise?', `Remove “${exercise.name}” from your plan?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => change({ ...plan, exercises: plan.exercises.filter(value => value.id !== exercise.id) }) }])} />
           </View>}
         </View>)}
-        {(stage.id !== 'warmup' || !plan.exercises.some(exercise => exercise.stage === 'warmup')) &&
+        {(!['warmup', 'cooldown'].includes(stage.id) || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
           <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => { setCreating(true); setEditing(newExercise(stage.id)); }} />}
       </View>)}
       {!!preferenceConflicts.length && <View style={s.card}>
@@ -143,7 +143,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary disabled={busy || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
-    {editing?.stage === 'warmup' && <WarmupExerciseEditor key={editing.id} exercise={editing}
+    {(editing?.stage === 'warmup' || editing?.stage === 'cooldown') && <WarmupExerciseEditor key={editing.id} exercise={editing}
       onCancel={() => setEditing(null)} onSave={exercise => {
         change({ ...plan, ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}), exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === editing.id ? exercise : value) }); setEditing(null);
       }} />}
@@ -151,7 +151,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       onClose={() => setSwapping(null)} onSelect={replacement => {
         change({ ...plan, availableEquipment: [...new Set([...(plan.availableEquipment ?? []), replacement.equipment, ...(getMovementProfile(replacement.libraryId)?.requiredEquipment ?? [])])], exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
       }} />}
-    {editing && editing.stage !== 'warmup' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
+    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },

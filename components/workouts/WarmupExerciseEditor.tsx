@@ -17,6 +17,8 @@ export type WarmupExerciseEditorProps = {
 /** Mount for one warm-up bundle. Video changes preserve its existing targets. */
 export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
+  const stage = exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
+  const title = stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
   const [url, setUrl] = useState(exercise.video?.url ?? '');
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -27,7 +29,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
 
   const close = () => {
     if (!dirty) { onCancel(); return; }
-    Alert.alert('Discard warm-up edits?', 'Return to your workout without applying these edits.', [
+    Alert.alert(`Discard ${title.toLowerCase()} edits?`, 'Return to your workout without applying these edits.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Discard', style: 'destructive', onPress: onCancel },
     ]);
@@ -41,15 +43,15 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
         : trimmedUrl === original.video?.url.trim() ? original.video
           : { source: 'external', url: validReference(trimmedUrl) };
       const result: WorkoutExercise = {
-        ...original, name: 'Warm-up', stage: 'warmup', muscle: 'Full body', equipment: 'Bodyweight',
+        ...original, name: title, stage, muscle: 'Full body', equipment: 'Bodyweight',
         libraryId: undefined, description: '', warmupExerciseIds: undefined, video,
       };
-      validatePlan({ ...emptyPlan(), name: 'Warm-up validation', exercises: [result] });
+      validatePlan({ ...emptyPlan(), name: `${title} validation`, exercises: [result] });
       submitted.current = true;
       onSave(result);
     } catch (failure) {
       submitted.current = false;
-      setError(failure instanceof Error ? failure.message : 'Check the warm-up details.');
+      setError(failure instanceof Error ? failure.message : `Check the ${title.toLowerCase()} details.`);
     }
   };
 
@@ -58,17 +60,17 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel }: WarmupExerc
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <WorkoutButton title="Cancel" onPress={close} />
-        <Text accessibilityRole="header" style={[s.title, local.title]}>Warm-up</Text>
+        <Text accessibilityRole="header" style={[s.title, local.title]}>{title}</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
-        <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage: 'warmup',
-          name: 'Warm-up', equipment: 'Bodyweight', muscle: 'Full body' }} />
+        <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage,
+          name: title, equipment: 'Bodyweight', muscle: 'Full body' }} />
         <Text style={s.label}>Video link (optional)</Text>
-        <TextInput accessibilityLabel="Warm-up video link, optional" value={url} maxLength={2000} keyboardType="url"
+        <TextInput accessibilityLabel={`${title} video link, optional`} value={url} maxLength={2000} keyboardType="url"
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-        <WorkoutButton title="Apply warm-up" primary onPress={save} />
+        <WorkoutButton title={`Apply ${title.toLowerCase()}`} primary onPress={save} />
       </ScrollView>
     </KeyboardAvoidingView>
   </Modal>;
