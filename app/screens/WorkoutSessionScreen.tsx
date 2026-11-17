@@ -77,6 +77,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     session.completedExercises?.some(item => item.exerciseId === exercise.id)
     || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))
   );
+  const completeActivity = (exercise: WorkoutExercise) => {
+    if (!session || session.status !== 'active' || isComplete(exercise)) return;
+    void perform(() => save({ ...session, completedExercises: [
+      ...(session.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id),
+      { exerciseId: exercise.id, completedAt: new Date().toISOString() },
+    ] }));
+  };
   const confirmExercise = async (rows: WorkoutVoiceDraft[], transcript: string) => {
     if (!session || !loggingId || session.status !== 'active') throw new Error('Reopen your active workout before recording completion.');
     const index = session.plan.exercises.findIndex(exercise => exercise.id === loggingId);
@@ -133,18 +140,19 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             {stage.id === 'strength' && <Text style={s.muted}>Work through your exercises at your own pace and record each one when complete.</Text>}
             {exercises.map((exercise, index) => {
               const actual = session.results.filter(row => row.exerciseId === exercise.id);
+              const completionOnly = stage.id === 'warmup' || stage.id === 'cooldown';
               return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
-                <Text style={s.muted}>Planned targets</Text>
-                <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy}
-                  isComplete={isComplete(exercise)} onComplete={() => setLoggingId(exercise.id)} />
-                <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>
+                {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
+                <WorkoutExerciseHeading exercise={completionOnly ? { ...exercise, libraryId: undefined, name: stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={completionOnly ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy}
+                  isComplete={isComplete(exercise)} onComplete={() => completionOnly ? completeActivity(exercise) : setLoggingId(exercise.id)} />
+                {!completionOnly && <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>}
                 {!!actual.length && <View style={s.divider}>
                   <Text style={s.label}>Recorded sets</Text>
                   {actual.map(result => <Text key={result.setId} style={s.text}>Set {exercise.sets.findIndex(set => set.id === result.setId) + 1}: {formatSet(result)}</Text>)}
                 </View>}
                 {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown'} disabled={busy} />}
-                <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
-                  onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />
+                {!completionOnly && <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
+                  onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />}
               </View>;
             })}
           </View> : null;
