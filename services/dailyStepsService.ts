@@ -7,6 +7,10 @@ const apple = Platform.OS === 'ios' ? requireOptionalNativeModule<StepsModule>('
 const KEY = 'health_steps_enabled';
 export type DailySteps = { status: 'ready'; count: number } | { status: 'disconnected' | 'unavailable' | 'no_data' | 'error' };
 
+export async function dailyStepsEnabled(): Promise<boolean> {
+  return (await accountPreferences.getItem(KEY)) === 'true';
+}
+
 export async function connectDailySteps() {
   const owner = await accountId();
   if (Platform.OS === 'ios') {

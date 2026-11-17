@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { connectHealthCalories, disconnectHealthCalories, healthCaloriesEnabled, healthProvider } from '@/services/healthCaloriesService';
-import { connectDailySteps, readDailySteps } from '@/services/dailyStepsService';
+import { connectDailySteps, dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
 import { connectDailySleep, dailySleepEnabled, disconnectDailySleep, readDailySleep } from '@/services/dailySleepService';
 import { trackerDateKey } from '@/services/mealPlanService';
 
@@ -18,11 +18,12 @@ export default function HealthConnectionScreen() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [stepsEnabled, setStepsEnabled] = useState(false);
   const [stepStatus, setStepStatus] = useState('');
   const [sleepEnabled, setSleepEnabled] = useState(false);
   const [sleepStatus, setSleepStatus] = useState('');
   useFocusEffect(useCallback(() => {
-    Promise.all([healthCaloriesEnabled(), dailySleepEnabled()]).then(([calories, sleep]) => { setEnabled(calories); setSleepEnabled(sleep); setReady(true); })
+    Promise.all([healthCaloriesEnabled(), dailyStepsEnabled(), dailySleepEnabled()]).then(([calories, steps, sleep]) => { setEnabled(calories); setStepsEnabled(steps); setSleepEnabled(sleep); setReady(true); })
       .catch(() => Alert.alert('Could not load connection', 'Please reopen this screen.'));
   }, []));
   const toggle = async () => {
@@ -48,12 +49,12 @@ export default function HealthConnectionScreen() {
       <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => {
         setBusy(true);
-        void connectDailySteps().then(() => readDailySteps()).then(result => {
+        void connectDailySteps().then(() => { setStepsEnabled(true); return readDailySteps(); }).then(result => {
           setStepStatus(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : `Steps requested. Allow Steps in ${healthProvider} to read available data.`);
         }).catch(error => setStepStatus(error instanceof Error ? error.message : 'Could not connect steps.'))
           .finally(() => setBusy(false));
       }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy ? 0.6 : 1 }}>
-        <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>Connect steps</Text>
+        <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{stepsEnabled ? 'Steps connected' : 'Connect steps'}</Text>
       </TouchableOpacity>
       {!!stepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{stepStatus}</Text>}
       <>
@@ -67,7 +68,7 @@ export default function HealthConnectionScreen() {
           }).catch(error => setSleepStatus(error instanceof Error ? error.message : 'Could not connect sleep.'))
             .finally(() => setBusy(false));
         }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}>
-          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{busy ? 'Updating…' : sleepEnabled ? 'Refresh sleep' : 'Connect sleep'}</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{busy ? 'Updating…' : sleepEnabled ? 'Sleep connected' : 'Connect sleep'}</Text>
         </TouchableOpacity>
         <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.7, lineHeight: 21 }}>{Platform.OS === 'ios' ? 'Your Apple Watch or sleep app must sync sleep to Apple Health first.' : 'Your wearable app must sync sleep to Health Connect first.'} SpiceStrong reads sleep duration on this device and does not save it to your SpiceStrong account.</Text>
         {!!sleepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{sleepStatus}</Text>}
