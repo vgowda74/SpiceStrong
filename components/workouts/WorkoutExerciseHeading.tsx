@@ -57,7 +57,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
 }
 
 const styles = StyleSheet.create({
-  exerciseSample: { width: 56, height: 56, borderRadius: 14 },
+  exerciseSample: { width: 112, height: 112, borderRadius: 18 },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 118, gap: 4 },
   title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
