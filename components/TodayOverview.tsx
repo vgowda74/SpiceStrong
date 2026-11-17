@@ -28,7 +28,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter();
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
-  const weekStart = new Date(selectedDate); weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  const weekStart = new Date(); weekStart.setHours(12, 0, 0, 0);
   const week = Array.from({ length: 7 }, (_, index) => { const date = new Date(weekStart); date.setDate(date.getDate() + index); return date; });
   const [nutrition, setNutrition] = useState<string>('Loading meals…');
   const [workout, setWorkout] = useState<string>('Loading workouts…');
