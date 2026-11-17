@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { takeMealNote, type VoicePhase } from '@/services/mealVoiceSession';
+import { mergeVoiceTranscript } from '@/src/workouts/liveTranscript';
 import { interpretWorkoutNote } from '@/services/workoutVoiceService';
 import { assertAccount } from '@/services/accountData';
 import { clearWorkoutVoiceDraft, readWorkoutVoiceDraft, saveWorkoutVoiceDraft } from '@/services/workoutVoiceDraftService';
@@ -23,7 +24,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
   const alive = useRef(true); const parsing = useRef(false);
   const revision = useRef(0); const noteRef = useRef(''); const rowsRef = useRef<WorkoutVoiceDraft[] | null>(null);
-  const confirmed = useRef(false);
+  const confirmed = useRef(false); const speechText = useRef('');
   const saveLocal = (nextNote = noteRef.current, nextRows = rowsRef.current, atRevision = revision.current) => {
     void saveWorkoutVoiceDraft(owner, sessionId, exercise.id, { version: 1, note: nextNote, rows: nextRows }).then(() => {
       if (alive.current && revision.current === atRevision) setStorageError('');
@@ -35,6 +36,12 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     if (!alive.current || confirmed.current) return;
     revision.current += 1; noteRef.current = nextNote; rowsRef.current = nextRows;
     setNote(nextNote); setRows(nextRows); saveLocal(nextNote, nextRows, revision.current);
+  };
+  const receiveSpeech = (next: string) => {
+    const merged = mergeVoiceTranscript(speechText.current, next, noteRef.current).slice(0, 4000);
+    speechText.current = next;
+    changeDraft(merged, null);
+    return merged;
   };
   useEffect(() => {
     let current = true; const initialRevision = revision.current;
@@ -85,15 +92,16 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     if (!ready || busy || confirmed.current) return;
     if (recording.current) { stopInput.current?.abort(); return; }
     const session = new AbortController(), end = new AbortController(); recording.current = session; stopInput.current = end;
+    speechText.current = noteRef.current;
     changeDraft(noteRef.current, null); setError(''); setPhase('starting');
     let completedTranscript: string | undefined;
     try {
       await assertAccount(owner);
       if (!alive.current || recording.current !== session) return;
       const result = await takeMealNote(noteRef.current, session.signal, end.signal, value => { if (alive.current) setPhase(value); }, value => {
-        if (alive.current && recording.current === session) changeDraft(value, null);
+        if (alive.current && recording.current === session) receiveSpeech(value);
       }, 'workout');
-      if (alive.current && recording.current === session) { changeDraft(result, null); completedTranscript = result; }
+      if (alive.current && recording.current === session) { completedTranscript = receiveSpeech(result); }
     } catch (error) { if (alive.current && recording.current === session) setError(error instanceof Error ? error.message : 'Could not record your note.'); }
     finally {
       if (recording.current === session) {
@@ -151,7 +159,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         <Text style={s.voiceNoteTitle}>{phase === 'starting' ? 'Starting...' : phase === 'finishing' ? 'Finishing...' : phase ? 'Stop recording' : 'Voice Notes'}</Text>
       </TouchableOpacity>
       <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."
-        multiline editable={ready && !busy && !phase && !confirmed.current} value={note} maxLength={4000}
+        multiline editable={ready && !busy && !confirmed.current} value={note} maxLength={4000}
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
       {!rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
         disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => {

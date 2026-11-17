@@ -6,6 +6,7 @@ import { takeMealNote, type VoicePhase } from '@/services/mealVoiceSession';
 import { interpretPlannedWorkoutNote } from '@/services/workoutVoiceService';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { mergeVoiceTranscript } from '@/src/workouts/liveTranscript';
 import { applyPlannedVoiceDrafts, type PlannedSetVoiceDraft } from '@/src/workouts/plannedVoice';
 import type { PlannedSet, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutIconButton } from './WorkoutIconButton';
@@ -22,6 +23,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
   const [phase, setPhase] = useState<VoicePhase | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const latestExercise = useRef(exercise); latestExercise.current = exercise;
+  const speechText = useRef('');
   const noteRef = useRef(''); const alive = useRef(true); const request = useRef(0); const working = useRef(false);
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
   const stopRecording = () => {
@@ -52,6 +54,12 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
       setError('Voice notes can contain up to 4,000 characters. Review your text below.');
     }
   };
+  const receiveSpeech = (next: string) => {
+    const merged = mergeVoiceTranscript(speechText.current, next, noteRef.current);
+    speechText.current = next;
+    changeNote(merged);
+    return noteRef.current;
+  };
   const close = () => { request.current += 1; stopRecording(); onClose(); };
   const previewRows = (nextRows: PlannedSetVoiceDraft[]) => {
     if (nextRows.some(row => row.weight !== null && row.weight > 0 && row.unit === null)) return;
@@ -62,6 +70,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
     if (working.current || phase === 'finishing') return;
     if (recording.current) { stopInput.current?.abort(); return; }
     const session = new AbortController(); const end = new AbortController();
+    speechText.current = noteRef.current;
     recording.current = session; stopInput.current = end; setPhase('starting'); setRows(null); setError('');
     let captured: string | undefined;
     try {
@@ -69,8 +78,8 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
       if (!alive.current || recording.current !== session) return;
       const result = await takeMealNote(noteRef.current, session.signal, end.signal,
         next => { if (alive.current && recording.current === session) setPhase(next); },
-        next => { if (alive.current && recording.current === session) changeNote(next); }, 'workout');
-      if (alive.current && recording.current === session) { changeNote(result); captured = result; }
+        next => { if (alive.current && recording.current === session) receiveSpeech(next); }, 'workout');
+      if (alive.current && recording.current === session) { captured = receiveSpeech(result); }
     } catch (failure) {
       if (alive.current && recording.current === session) setError(failure instanceof Error ? failure.message : 'Could not record this note. You can type it below.');
     } finally {
@@ -121,7 +130,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
           <Text style={s.recordLabel}>{phase === 'starting' ? 'Starting microphone…' : phase === 'finishing' ? 'Finishing…' : phase === 'listening' ? 'Stop recording' : 'Record voice note'}</Text>
         </TouchableOpacity>
         {phase === 'listening' && <Text accessibilityLiveRegion="polite" style={s.hint}>Listening. Your spoken words will appear below.</Text>}
-        <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy && !phase} value={note}
+        <TextInput accessibilityLabel="Exercise voice note" multiline editable={!busy} value={note}
           maxLength={4000} placeholder="Your words appear here. You can also type or edit them."
           placeholderTextColor={color(Colors.textSecondary)} style={s.input} onChangeText={changeNote} />
         {!rows && (note.trim() || busy) && <WorkoutButton title={busy ? 'Preparing review...' : 'Review'} primary
