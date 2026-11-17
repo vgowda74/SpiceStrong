@@ -1,6 +1,7 @@
 import { EXERCISE_TEMPLATES } from './exercises';
 import { WORKOUT_MUSCLE_IMAGES, type WorkoutMuscleImageKey } from './muscleImages';
 import type { WorkoutExercise } from './types';
+import { GENERATED_EXERCISE_IMAGES } from './generatedExerciseImages';
 
 // Only reuse a generated picture for the movement it actually depicts.
 const EXACT_IMAGES: Readonly<Record<string, WorkoutMuscleImageKey>> = {
@@ -18,6 +19,7 @@ export function workoutExerciseImage(exercise: WorkoutExercise) {
     ? EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId)
     : EXERCISE_TEMPLATES.find(item => item.name.trim().toLowerCase() === exercise.name.trim().toLowerCase());
   if (!template || template.equipment !== exercise.equipment) return undefined;
+  if (GENERATED_EXERCISE_IMAGES[template.id]) return GENERATED_EXERCISE_IMAGES[template.id];
   const key = EXACT_IMAGES[template.id];
   return key ? WORKOUT_MUSCLE_IMAGES[key] : undefined;
 }
