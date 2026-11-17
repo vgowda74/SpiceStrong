@@ -8,6 +8,7 @@ import { FeatureTile } from '@/components/FeatureTile';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { logScreenView } from '@/services/firebaseAnalytics';
+import { TodayOverview } from '@/components/TodayOverview';
 
 const PROFILE_OPTIONS = [
   { title: 'Fitness Goals', icon: 'body-outline', route: '/screens/FitnessProfileScreen' },
@@ -42,6 +43,7 @@ export default function HomeHubScreen() {
     </View>
     <ScrollView style={{ flex: 1, width: contentWidth }} onLayout={event => setGridHeight(event.nativeEvent.layout.height)}
       contentContainerStyle={[styles.grid, { width: contentWidth }]} showsVerticalScrollIndicator={false}>
+      <View style={{ width: '100%' }}><TodayOverview /></View>
       {HOME_FEATURES.map((feature, index) => <FeatureTile key={feature.id} title={feature.title} image={feature.image}
         accent={TILE_ACCENTS[index]} preview={feature.id === 'scan-label'}
         screenImage={feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined}

@@ -37,6 +37,16 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
+            if (stage.id === 'warmup' || stage.id === 'cooldown') {
+              const completed = session.completedExercises?.some(item => item.exerciseId === exercise.id)
+                || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
+              return <View key={exercise.id} style={s.card}>
+                <Text style={s.heading}>{stage.id === 'warmup' ? 'Warm-up' : 'Cool-down'}</Text>
+                <Text style={s.label}>{completed ? 'Completed' : 'Not completed'}</Text>
+                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={stage.label} compact unframed />}
+                {session.notes.filter(note => note.exerciseId === exercise.id).map((note, index) => <Text key={index} style={s.text}>{note.transcript}</Text>)}
+              </View>;
+            }
             return <View key={exercise.id} style={s.card}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{exercise.muscle} · {exercise.equipment}</Text>
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               {session.completedExercises?.some(item => item.exerciseId === exercise.id) && <Text style={s.text}>{actual.length ? 'Exercise marked completed' : 'Exercise completed without recording set details'}</Text>}
