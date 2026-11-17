@@ -92,6 +92,7 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   const groups = selectedGroups.map(id => {
     const names = MUSCLE_FOCUS_OPTIONS.find(option => option.id === id)!.muscles as readonly string[];
     return EXERCISE_TEMPLATES.filter(template => names.includes(template.muscle)
+      && !('manualSelectionOnly' in template && template.manualSelectionOnly)
       && hasEquipment(template.id, template.equipment) && passesMovementFilters(template.id));
   });
   const ordered: (typeof EXERCISE_TEMPLATES)[number][] = [];

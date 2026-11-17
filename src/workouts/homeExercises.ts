@@ -3,6 +3,8 @@ import type { MovementTag } from './preferences';
 export interface HomeExercise {
   id: string; name: string; muscle: string; equipment: string; description: string;
   tags: readonly MovementTag[]; requiredEquipment?: readonly string[]; timed?: boolean;
+  manualSelectionOnly?: boolean;
+  sourceUrl?: string;
 }
 
 /** Additional home variations; movement tags describe filters, not medical suitability. */
@@ -1671,5 +1673,343 @@ export const HOME_EXERCISES: readonly HomeExercise[] = [
       "Bench"
     ],
     "description": "Sit on a flat bench with feet planted, secure light dumbbells on your thighs, then raise and lower your heels."
+  },
+  {
+    "id": "dumbbell-forward-lunge",
+    "name": "Dumbbell forward lunge",
+    "muscle": "Quads",
+    "equipment": "Dumbbells",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold weights at your sides, step forward and lower both knees under control, then push back to standing.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-reverse-lunge",
+    "name": "Dumbbell reverse lunge",
+    "muscle": "Quads",
+    "equipment": "Dumbbells",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "With weights at your sides, step one foot back and lower, then return through the front leg.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-lateral-lunge",
+    "name": "Dumbbell lateral lunge",
+    "muscle": "Quads",
+    "equipment": "Dumbbells",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold weights at your sides, step sideways and sit into that hip while the other leg stays long, then return.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-suitcase-deadlift",
+    "name": "Dumbbell suitcase deadlift",
+    "muscle": "Glutes",
+    "equipment": "Dumbbells",
+    "tags": [
+      "hip_hinge",
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Lift one dumbbell from beside your foot by hinging and bending your knees without leaning sideways; repeat on both sides.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-bench-hip-thrust",
+    "name": "Dumbbell bench hip thrust",
+    "muscle": "Glutes",
+    "equipment": "Dumbbells",
+    "tags": [
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Rest your upper back on a secured bench, hold a padded dumbbell across your hips and lift without arching your back.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-flat-bench-fly",
+    "name": "Flat-bench dumbbell chest fly",
+    "muscle": "Chest",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Lie supported on a flat bench, open softly bent arms to a comfortable chest-level position, then bring the weights together.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-flat-bench-pullover",
+    "name": "Flat-bench dumbbell pullover",
+    "muscle": "Chest",
+    "equipment": "Dumbbells",
+    "tags": [
+      "overhead",
+      "wrist_load"
+    ],
+    "description": "Lie lengthwise on a flat bench and lower one dumbbell from above your chest behind your head only as far as you control.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "incline-bench-dumbbell-reverse-fly",
+    "name": "Incline-bench dumbbell reverse fly",
+    "muscle": "Back",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Lie chest-down on a low incline bench, raise lightly bent arms out to the sides and lower slowly.",
+    "requiredEquipment": [
+      "Adjustable bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-incline-curl",
+    "name": "Incline-bench dumbbell curl",
+    "muscle": "Biceps",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit against an inclined backrest with arms hanging, curl without swinging your upper arms and lower slowly.",
+    "requiredEquipment": [
+      "Adjustable bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-bench-triceps-extension",
+    "name": "Flat-bench dumbbell triceps extension",
+    "muscle": "Triceps",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Lie on a flat bench with weights above your chest, bend your elbows to lower them beside your head, then extend.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "seated-bench-dumbbell-lateral-raise",
+    "name": "Seated flat-bench dumbbell lateral raise",
+    "muscle": "Shoulders",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Sit tall on a flat bench, lift light weights out to your sides below shoulder height, then lower without swinging.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-shrug",
+    "name": "Dumbbell shrug",
+    "muscle": "Back",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Hold weights at your sides, lift your shoulders straight upward without rolling them, then lower slowly.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "dumbbell-farmer-carry",
+    "name": "Dumbbell farmer carry",
+    "muscle": "Forearms",
+    "equipment": "Dumbbells",
+    "tags": [
+      "wrist_load",
+      "balance"
+    ],
+    "description": "Walk slowly through a clear level space with weights at your sides and your torso upright.",
+    "timed": true,
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/dumbbells/"
+  },
+  {
+    "id": "kettlebell-forward-lunge",
+    "name": "Kettlebell goblet forward lunge",
+    "muscle": "Quads",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at your chest, step forward and lower both knees under control, then push back to standing.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-split-squat",
+    "name": "Kettlebell goblet split squat",
+    "muscle": "Quads",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at your chest in a split stance, lower straight down by bending both knees, then stand without stepping.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-lateral-lunge",
+    "name": "Kettlebell goblet lateral lunge",
+    "muscle": "Quads",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "balance",
+      "wrist_load"
+    ],
+    "description": "Hold the bell at your chest, step sideways and sit into that hip, then push back to the middle.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-suitcase-deadlift",
+    "name": "Kettlebell suitcase deadlift",
+    "muscle": "Glutes",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Lift the bell from beside one foot by hinging and bending your knees while keeping shoulders level; repeat on both sides.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-bench-hip-thrust",
+    "name": "Kettlebell bench hip thrust",
+    "muscle": "Glutes",
+    "equipment": "Kettlebell",
+    "tags": [
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Rest your upper back on a secured bench, hold a padded bell across your hips and lift with feet planted.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "bench-supported-kettlebell-row",
+    "name": "Flat-bench supported kettlebell row",
+    "muscle": "Back",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "wrist_load"
+    ],
+    "description": "Support one hand and knee on a secured bench, pull the bell toward your hip and lower without rotating.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-flat-bench-press",
+    "name": "Single-arm flat-bench kettlebell chest press",
+    "muscle": "Chest",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Lie on a secured bench with feet planted and press one bell above your chest, keeping your wrist straight and torso still.",
+    "requiredEquipment": [
+      "Bench"
+    ],
+    "manualSelectionOnly": true,
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-shrug",
+    "name": "Kettlebell shrug",
+    "muscle": "Back",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load"
+    ],
+    "description": "Hold a bell at your side, lift that shoulder straight up without leaning and lower slowly; repeat on both sides.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-farmer-carry",
+    "name": "Two-kettlebell farmer carry",
+    "muscle": "Forearms",
+    "equipment": "Kettlebell",
+    "tags": [
+      "wrist_load",
+      "balance"
+    ],
+    "description": "Carry a bell in each hand through a clear level space, walking slowly with your torso upright.",
+    "timed": true,
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-dead-bug",
+    "name": "Kettlebell dead bug",
+    "muscle": "Core",
+    "equipment": "Kettlebell",
+    "tags": [
+      "floor",
+      "wrist_load"
+    ],
+    "description": "Lie on your back holding one bell steadily above your chest; lower alternating bent legs without lifting your lower back.",
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/equipment/kettlebells/"
+  },
+  {
+    "id": "kettlebell-two-hand-swing",
+    "name": "Two-hand kettlebell swing",
+    "muscle": "Glutes",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "knee_bend",
+      "wrist_load"
+    ],
+    "description": "Use a practiced hip hinge to drive the bell to chest height, then guide it back between your legs; keep the motion hip-driven.",
+    "manualSelectionOnly": true,
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/391/swing/"
+  },
+  {
+    "id": "kettlebell-single-arm-swing",
+    "name": "Single-arm kettlebell swing",
+    "muscle": "Glutes",
+    "equipment": "Kettlebell",
+    "tags": [
+      "hip_hinge",
+      "knee_bend",
+      "wrist_load",
+      "balance"
+    ],
+    "description": "With swing technique established, drive one bell to chest height from your hips while keeping shoulders and trunk controlled.",
+    "manualSelectionOnly": true,
+    "sourceUrl": "https://www.acefitness.org/resources/everyone/exercise-library/392/single-arm-swing/"
   }
 ];
