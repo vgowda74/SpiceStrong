@@ -15,7 +15,9 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
     || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
-  const hasGobletSquatSample = template?.id === 'goblet-squat';
+  // Saved/manual plans may omit libraryId or use a named equipment variation.
+  const imageIdentity = `${exercise.libraryId ?? ''} ${exercise.name}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const hasGobletSquatSample = /\bgoblet\b/.test(imageIdentity) && /\bsquat\b/.test(imageIdentity);
   const instruction = template ? EXERCISE_INSTRUCTIONS[template.id] : exercise.description.trim();
   return <View style={s.row}>
     <View style={s.name}>
