@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { connectHealthCalories, disconnectHealthCalories, healthCaloriesEnabled, healthProvider } from '@/services/healthCaloriesService';
+import { connectDailySteps, readDailySteps } from '@/services/dailyStepsService';
 
 export default function HealthConnectionScreen() {
   const { theme } = useAppTheme();
@@ -15,6 +16,7 @@ export default function HealthConnectionScreen() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [stepStatus, setStepStatus] = useState('');
   useFocusEffect(useCallback(() => { healthCaloriesEnabled().then(value => { setEnabled(value); setReady(true); }).catch(() => Alert.alert('Could not load connection', 'Please reopen this screen.')); }, []));
   const toggle = async () => {
     if (busy || !ready) return;
@@ -33,15 +35,25 @@ export default function HealthConnectionScreen() {
       <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle }}>← Back</Text></TouchableOpacity>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>{healthProvider}</Text>
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
-      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>SpiceStrong uses Apple HealthKit to read your Active Energy (active calories burned) from Apple Health and show the daily total in Cal Tracker → Calories burned. This connection is optional and requests read access only. SpiceStrong does not write data to Apple Health or read other health data.</Text>}
+      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>SpiceStrong uses Apple HealthKit to read your Active Energy (active calories burned) from Apple Health and show the daily total in Cal Tracker → Calories burned. This connection is optional and requests read access only. Steps can be connected separately below to show daily counts on Home. SpiceStrong requests read access only and does not write data to Apple Health.</Text>}
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
       <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Connecting saves the daily active-calorie totals you view to your SpiceStrong account so you can see them after signing in again. Your food targets stay separate.</Text>
       <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect' : `Connect ${healthProvider}`}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => {
+        setBusy(true);
+        void connectDailySteps().then(() => readDailySteps()).then(result => {
+          setStepStatus(result.status === 'ready' ? `${result.count.toLocaleString()} steps today` : 'Steps requested. Allow Steps in Apple Health to read available data.');
+        }).catch(error => setStepStatus(error instanceof Error ? error.message : 'Could not connect steps.'))
+          .finally(() => setBusy(false));
+      }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy ? 0.6 : 1 }}>
+        <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>Connect steps</Text>
+      </TouchableOpacity>
+      {!!stepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{stepStatus}</Text>}
       {enabled && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));
-        else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review or revoke Active Energy access.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
+        else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review Active Energy and Steps access. Tap Connect steps here first if Steps is missing.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
       }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, textAlign: 'center', fontWeight: '700' }}>Manage Health Permissions</Text></TouchableOpacity>}
-      <Text style={{ color: ink, opacity: 0.65, lineHeight: 22 }}>Disconnect stops SpiceStrong reading this data. To revoke system permission, use {healthProvider} settings. Missing data appears as unavailable, not zero.</Text>
+      <Text style={{ color: ink, opacity: 0.65, lineHeight: 22 }}>Disconnect stops active-calorie reading. Steps are managed separately in your health permissions. To revoke system permission, use {healthProvider} settings. Missing data appears as unavailable, not zero.</Text>
     </ScrollView>
   </SafeAreaView>;
 }

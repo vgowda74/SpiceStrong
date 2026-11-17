@@ -64,7 +64,10 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         await assertAccount(owner);
         const day = new Date(`${today}T12:00:00`).getDay();
         const scheduled = plans.filter(plan => plan.weekdays.includes(day)).length + videos.filter(video => video.weekdays.includes(day)).length;
-        const completed = history.filter(session => session.status === 'completed' && localDay(session.finishedAt ?? session.startedAt) === today).length;
+        const scheduledPlanIds = new Set(plans.filter(plan => plan.weekdays.includes(day)).map(plan => plan.id));
+        const completed = new Set(history.filter(session => session.status === 'completed'
+          && localDay(session.finishedAt ?? session.startedAt) === today && scheduledPlanIds.has(session.plan.id))
+          .map(session => session.plan.id)).size;
         if (alive) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);

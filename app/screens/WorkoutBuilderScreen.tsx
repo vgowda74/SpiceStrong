@@ -121,10 +121,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
             ? 'Warm-up'
             : stage.id === 'cooldown' ? 'Cool-down' : 'Cardio'}</Text>}
-          {stage.id === 'strength' && <>
-            <Text style={s.muted}>{exercise.muscle} · {exercise.sets.length} sets</Text>
-            <Text style={s.muted}>{exercise.sets.map(formatSet).join('\n')}</Text>
-          </>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
           {stage.id !== 'strength' && <View style={[s.actions, ['warmup', 'cooldown', 'cardio'].includes(stage.id) && { justifyContent: 'flex-end' }]}>
             {['warmup', 'cooldown', 'cardio'].includes(stage.id) ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${stage.id === 'cardio' ? 'cardio' : stage.id === 'warmup' ? 'warm-up' : 'cool-down'}`}

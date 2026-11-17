@@ -37,11 +37,11 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
-            if (stage.id === 'warmup' || stage.id === 'cooldown') {
+            if (stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio') {
               const completed = session.completedExercises?.some(item => item.exerciseId === exercise.id)
                 || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
               return <View key={exercise.id} style={s.card}>
-                <Text style={s.heading}>{stage.id === 'warmup' ? 'Warm-up' : 'Cool-down'}</Text>
+                <Text style={s.heading}>{stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down'}</Text>
                 <Text style={s.label}>{completed ? 'Completed' : 'Not completed'}</Text>
                 {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={stage.label} compact unframed />}
                 {session.notes.filter(note => note.exerciseId === exercise.id).map((note, index) => <Text key={index} style={s.text}>{note.transcript}</Text>)}
