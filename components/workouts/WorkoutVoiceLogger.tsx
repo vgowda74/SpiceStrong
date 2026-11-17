@@ -133,10 +133,10 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     } catch (error) { if (alive.current) setError(error instanceof Error ? error.message : 'Could not interpret the note.'); }
     finally { clearTimeout(timer); parsing.current = false; if (alive.current) setBusy(false); }
   };
-  const confirm = async () => {
-    if (parsing.current || !ready || recording.current || (!freeform && !rowsRef.current?.length)) return;
+  const confirm = async (withoutSets = false) => {
+    if (parsing.current || !ready || recording.current || (!confirmed.current && !withoutSets && !freeform && !rowsRef.current?.length)) return;
     try {
-      const draft = freeform ? [] : rowsRef.current!;
+      const draft = freeform || withoutSets || confirmed.current ? [] : rowsRef.current!;
       const numbers = new Set<number>();
       for (const row of draft) {
         if (!Number.isInteger(row.setNumber) || row.setNumber < 1 || row.setNumber > 20 || numbers.has(row.setNumber)) throw new Error('Use a different set number from 1 to 20 for each row.');
@@ -159,7 +159,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <Text style={s.heading}>{exercise.name}</Text>
-      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : 'Describe the sets you completed.'}</Text>
+      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : 'Optionally record your sets, or simply mark completed.'}</Text>
       {!ready && <Text style={s.muted}>Loading...</Text>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
         accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
@@ -176,11 +176,13 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
           if (recording.current) { stopInput.current?.abort(); return; }
           void parse();
         }} />}
-      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & mark completed'} primary
+      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : note.trim() ? 'Save & mark completed' : 'Mark completed'} primary
         disabled={!ready || busy || phase === 'finishing'} onPress={() => {
           if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
           void confirm();
         }} />}
+      {!freeform && !confirmed.current && <WorkoutButton title="Mark completed without set details"
+        disabled={!ready || busy || !!phase} onPress={() => void confirm(true)} />}
       {!freeform && rows && <>
         <Text style={s.label}>Review</Text>
         {rows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current}
