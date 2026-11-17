@@ -18,7 +18,7 @@ export default function DiscoverWorkoutsScreen() {
   return <WorkoutDiscovery />;
 }
 
-export function WorkoutDiscovery({ title = 'Discover Workouts' }: { title?: string }) {
+export function WorkoutDiscovery({ title = 'Explore Workouts' }: { title?: string }) {
   const owner = useAuth().session?.user.id;
   return <WorkoutDiscoveryContent key={owner ?? 'signed-out'} owner={owner} title={title} />;
 }
