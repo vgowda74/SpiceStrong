@@ -278,7 +278,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       </TouchableOpacity>}
       {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft}
         onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
-      {draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} onChange={sets => setDraft({ ...draft, sets })} /> : <>
+      {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} onChange={sets => setDraft({ ...draft, sets })} /> : <>
       <Text style={s.heading}>Planned sets</Text>
       {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
         <Text style={s.label}>Rest after this set (seconds)</Text><TextInput accessibilityLabel={`Set ${index + 1} rest seconds`} keyboardType="number-pad"
@@ -288,8 +288,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
         <WorkoutButton title="Remove set" disabled={draft.sets.length === 1} onPress={() => setDraft({ ...draft, sets: draft.sets.filter(item => item.id !== set.id) })} />
       </View>)}
       <WorkoutButton title="+ Add set" primary disabled={draft.sets.length >= 20} onPress={() => setDraft({ ...draft, sets: [...draft.sets, { ...draft.sets[draft.sets.length - 1], id: newId() }] })} />
-      {draft.stage !== 'cooldown' && <><Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} /></>}
-      </>}
+      <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
+      </>)}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}<WorkoutButton title="Apply exercise" primary onPress={save} />
       {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} onPress={onDelete}
         style={[s.button, { flexDirection: 'row', gap: 8, borderColor: color(Colors.primaryLight) }]}>
