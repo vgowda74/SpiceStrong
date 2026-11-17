@@ -10,7 +10,6 @@ import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
-import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { STAGES, clock, formatSet, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { finishWorkout, getActiveWorkout, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
@@ -116,7 +115,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed - {sessionTotals(session).sets} sets recorded</Text>
           <Text style={s.muted}>Work at your own pace. Tap Completed after an exercise to record what you did.</Text>
         </View>
-        <WorkoutWeekdayPicker value={session.plan.weekdays} disabled onChange={() => {}} />
         {restActive && <View style={s.card}>
           <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' - paused' : ''}</Text>
           <Text style={s.timer}>{clock(secondsLeft(session.restUntil, session.restPausedSeconds))}</Text>
