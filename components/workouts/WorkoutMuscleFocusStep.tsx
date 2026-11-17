@@ -26,13 +26,12 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   onToggleMuscle: (muscle: MuscleFocusId) => void;
 }) {
   const { theme } = useAppTheme();
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const light = theme === 'performance';
   const colors = light
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', accent: '#1664D9', accentText: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', accent: '#A94724', accentText: '#E8A87C' };
-  const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
-  const tileWidth = (Math.min(width, 720) - 24 - 10 * (columns - 1)) / columns;
+  const imageSize = Math.max(48, Math.min(96, Math.floor((Math.min(width, 720) - 24 - 16) / 3) - 4));
   const preset = WORKOUT_FOCUS_PRESETS.find(option => option.area === area) ?? WORKOUT_FOCUS_PRESETS[0];
   const muscles = MUSCLE_FOCUS_OPTIONS.filter(option => preset.muscleIds.some(id => id === option.id));
   const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);
@@ -57,41 +56,50 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   return <View style={s.fields}>
       <Text accessibilityRole="header" style={[s.sectionTitle, { color: colors.text }]}>Muscle Focus</Text>
       <Text style={[s.subtitle, { color: colors.muted }]}>Choose an area, then select the muscles you want to focus on.</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Workout body area" style={s.grid}>
-        {WORKOUT_FOCUS_PRESETS.map(option => <TouchableOpacity key={option.area} accessibilityRole="radio"
-          accessibilityState={{ checked: area === option.area }} onPress={() => onAreaChange(option.area)} activeOpacity={0.8}
-          style={[s.preset, { width: tileWidth, backgroundColor: area === option.area ? colors.accent : colors.surface,
-            borderColor: area === option.area ? colors.accent : colors.border }]}>
-          <Text style={[s.presetText, { color: area === option.area ? '#FFFFFF' : colors.text }]}>{option.label}</Text>
-        </TouchableOpacity>)}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Workout body area" style={s.choiceRows}>
+        {[WORKOUT_FOCUS_PRESETS.slice(0, 3), WORKOUT_FOCUS_PRESETS.slice(3)].map((row, index) => <View key={index} style={s.choiceRow}>
+          {[0, 1, 2].map(column => {
+            const option = row[column];
+            return option ? <TouchableOpacity key={option.area} accessibilityRole="radio"
+              accessibilityState={{ checked: area === option.area }} onPress={() => onAreaChange(option.area)} activeOpacity={0.8}
+              style={[s.preset, s.choiceCell, { backgroundColor: area === option.area ? colors.accent : colors.surface,
+                borderColor: area === option.area ? colors.accent : colors.border }]}>
+              <Text style={[s.presetText, { color: area === option.area ? '#FFFFFF' : colors.text }]}>{option.label}</Text>
+            </TouchableOpacity> : <View key={`empty-${column}`} style={s.choiceCell} />;
+          })}
+        </View>)}
       </View>
-
-      <View style={[s.grid, s.muscleGrid]}>
-        {muscles.map(option => {
-          const selected = selectedMuscles.includes(option.id);
-          return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label}
-            accessibilityState={{ checked: selected }} onPress={() => onToggleMuscle(option.id)} activeOpacity={0.8}
-            style={[s.muscle, { width: tileWidth }]}>
-            <View style={[s.illustration, { backgroundColor: colors.surface, borderColor: selected ? colors.accent : colors.border }]}>
-              <MuscleFocusIcon muscle={option.id} selected accent="#355CFF" size={Math.max(64, Math.min(112, tileWidth - 4))} />
-              {selected && <View pointerEvents="none" style={[s.check, { backgroundColor: colors.accent }]}>
-                <Ionicons accessible={false} name="checkmark" size={11} color="#FFFFFF" />
-              </View>}
-            </View>
-            <Text style={[s.muscleName, { color: colors.text }]}>{option.label}</Text>
-            <Text style={[s.selection, { color: selected ? colors.accentText : colors.muted }]}>{selected ? 'Selected' : 'Tap to select'}</Text>
-          </TouchableOpacity>;
-        })}
+      <View style={[s.choiceRows, s.muscleGrid]}>
+        {Array.from({ length: Math.ceil(muscles.length / 3) }, (_, index) => muscles.slice(index * 3, index * 3 + 3)).map((row, index) =>
+          <View key={index} style={s.choiceRow}>
+            {[0, 1, 2].map(column => {
+              const option = row[column];
+              if (!option) return <View key={`empty-${column}`} style={s.choiceCell} />;
+              const selected = selectedMuscles.includes(option.id);
+              return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label}
+                accessibilityState={{ checked: selected }} onPress={() => onToggleMuscle(option.id)} activeOpacity={0.8}
+                style={[s.muscle, s.choiceCell]}>
+                <View style={[s.illustration, { backgroundColor: colors.surface, borderColor: selected ? colors.accent : colors.border }]}>
+                  <MuscleFocusIcon muscle={option.id} selected accent="#355CFF" size={imageSize} />
+                  {selected && <View pointerEvents="none" style={[s.check, { backgroundColor: colors.accent }]}>
+                    <Ionicons accessible={false} name="checkmark" size={11} color="#FFFFFF" />
+                  </View>}
+                </View>
+                <Text style={[s.muscleName, { color: colors.text }]}>{option.label}</Text>
+                <Text style={[s.selection, { color: selected ? colors.accentText : colors.muted }]}>{selected ? 'Selected' : 'Tap to select'}</Text>
+              </TouchableOpacity>;
+            })}
+          </View>)}
       </View>
 
       <View style={s.intensitySection}>
         <Text accessibilityRole="header" style={[s.sectionTitle, { color: colors.text }]}>Intensity</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Workout intensity" style={s.grid}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Workout intensity" style={s.choiceRow}>
           {WORKOUT_INTENSITIES.map((option, index) => {
             const selected = intensity === option.value;
             return <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: selected }}
               onPress={() => onIntensityChange(option.value)} activeOpacity={0.8}
-              style={[s.intensityChoice, { width: tileWidth, backgroundColor: selected ? colors.accent : colors.surface,
+              style={[s.intensityChoice, s.choiceCell, { backgroundColor: selected ? colors.accent : colors.surface,
                 borderColor: selected ? colors.accent : colors.border }]}>
               <MaterialCommunityIcons accessible={false} name={index === 0 ? 'signal-cellular-1' : index === 1 ? 'signal-cellular-2' : 'signal-cellular-3'}
                 size={27} color={selected ? '#FFFFFF' : colors.text} />
@@ -127,12 +135,14 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
 const s = StyleSheet.create({
   fields: { width: '100%' },
   subtitle: { fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  choiceRows: { gap: 10 },
+  choiceRow: { flexDirection: 'row', gap: 8 },
+  choiceCell: { flex: 1, flexBasis: 0, minWidth: 0 },
   preset: { minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   presetText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
   muscleGrid: { marginTop: 18 },
   muscle: { paddingVertical: 4, gap: 4, alignItems: 'center' },
-  illustration: { borderWidth: 2, borderRadius: 17, minWidth: 72, minHeight: 72, alignItems: 'center', justifyContent: 'center' },
+  illustration: { borderWidth: 2, borderRadius: 17, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   check: { position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   muscleName: { fontSize: 14, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
   selection: { fontSize: 11, lineHeight: 16, textAlign: 'center' },

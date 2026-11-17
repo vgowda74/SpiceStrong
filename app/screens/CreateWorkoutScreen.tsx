@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +24,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const { day } = useLocalSearchParams<{ day?: string }>();
   const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? day : undefined;
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const colors = light
@@ -64,9 +63,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
   const canCreate = !equipmentLoading && focus.targetMuscles.length > 0 && equipment.length > 0;
-  const contentWidth = Math.min(width, 720) - 24;
-  const columns = fontScale > 1.75 ? 1 : width < 350 || fontScale > 1.25 ? 2 : 3;
-  const timeWidth = (contentWidth - 10 * (columns - 1)) / columns;
   const choiceStyle = (selected: boolean) => [
     s.choice, { backgroundColor: selected ? colors.selected : colors.surface, borderColor: selected ? colors.selected : colors.border },
   ];
@@ -122,13 +118,15 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
 
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Target Time</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Target workout duration" style={[s.row, s.timeGrid]}>
-          {WORKOUT_DURATIONS.map(value => <TouchableOpacity key={value} accessibilityRole="radio"
-            accessibilityLabel={`${value} minutes`} accessibilityState={{ checked: minutes === value }}
-            onPress={() => setMinutes(value)} activeOpacity={0.8}
-            style={[...choiceStyle(minutes === value), { width: timeWidth }]}>
-            <Text style={[s.choiceText, { color: minutes === value ? '#FFFFFF' : colors.text }]}>{value} min</Text>
-          </TouchableOpacity>)}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Target workout duration" style={s.timeGrid}>
+          {[WORKOUT_DURATIONS.slice(0, 3), WORKOUT_DURATIONS.slice(3, 6)].map((row, index) => <View key={index} style={s.row}>
+            {row.map(value => <TouchableOpacity key={value} accessibilityRole="radio"
+              accessibilityLabel={`${value} minutes`} accessibilityState={{ checked: minutes === value }}
+              onPress={() => setMinutes(value)} activeOpacity={0.8}
+              style={[...choiceStyle(minutes === value), { flex: 1, minWidth: 0 }]}>
+              <Text style={[s.choiceText, { color: minutes === value ? '#FFFFFF' : colors.text }]}>{value} min</Text>
+            </TouchableOpacity>)}
+          </View>)}
         </View>
         <Text style={[s.helper, { color: colors.muted }]}>Your target time helps you plan. Session length depends on your exercises and rest.</Text>
       </View>
@@ -164,7 +162,7 @@ const s = StyleSheet.create({
   section: { gap: 10 },
   sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800' },
   row: { flexDirection: 'row', gap: 10 },
-  timeGrid: { flexWrap: 'wrap' },
+  timeGrid: { gap: 10 },
   choice: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
   choiceText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   helper: { fontSize: 12, lineHeight: 18 },
