@@ -41,7 +41,18 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               {session.completedExercises?.some(item => item.exerciseId === exercise.id) && <Text style={s.text}>{actual.length ? 'Exercise marked completed' : 'Exercise completed without recording set details'}</Text>}
               <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
-              {exercise.sets.map((planned, index) => {
+              {stage.id === 'strength' ? <View style={{ gap: 4 }}>
+                {!actual.length && <Text style={s.muted}>No sets recorded.</Text>}
+                {exercise.sets.map((planned, index) => {
+                  const result = actual.find(row => row.setId === planned.id);
+                  if (!result) return null;
+                  return <View key={planned.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+                    <Text style={[s.label, { width: 48 }]}>Set {index + 1}</Text>
+                    <Text style={[s.text, { flex: 1 }]}>{result.reps !== null ? `${result.reps} reps` : result.seconds !== null ? `${result.seconds}s` : '—'}</Text>
+                    <Text style={[s.text, { flex: 1 }]}>{result.weight !== null ? `${result.weight} ${result.unit}${result.basis === 'per_hand' ? ' per hand' : result.basis === 'total' ? ' total' : ''}` : result.basis === 'bodyweight' ? 'Bodyweight' : '—'}</Text>
+                  </View>;
+                })}
+              </View> : exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
                 return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
                   {!planned.addedDuringSession && <Text style={s.muted}>Target: {formatSet(planned)}</Text>}
