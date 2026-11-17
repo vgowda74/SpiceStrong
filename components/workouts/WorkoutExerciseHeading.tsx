@@ -45,6 +45,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
       <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={112} decorative />
+      {(onSwap || onEdit) && <View style={s.editActions}>
       {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
         accessibilityHint="Choose another exercise for the same muscle group."
         accessibilityState={{ disabled }} disabled={disabled} onPress={onSwap} style={[s.swap, disabled && s.disabled]}>
@@ -57,6 +58,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
         <Ionicons accessible={false} name="create-outline" size={22} color={color(Colors.primaryLight)} />
         <Text style={s.swapLabel}>Edit</Text>
       </TouchableOpacity>}
+      </View>}
       {onComplete && <TouchableOpacity accessibilityRole="button"
         accessibilityLabel={`${isComplete ? 'Review completed' : 'Record completion for planned'} ${exercise.name}`}
         accessibilityState={{ disabled }} disabled={disabled} onPress={onComplete}
@@ -78,6 +80,7 @@ const styles = StyleSheet.create({
   instruction: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
   controls: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'flex-start', gap: 8, flexShrink: 0 },
   completionControls: { justifyContent: 'space-between' },
+  editActions: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   completeButton: { minWidth: 80 },
   swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
     borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
