@@ -16,7 +16,7 @@ export async function connectDailySteps() {
     const hc = await import('react-native-health-connect');
     if (await hc.getSdkStatus() !== hc.SdkAvailabilityStatus.SDK_AVAILABLE || !await hc.initialize()) throw new Error('Health Connect is unavailable.');
     const granted = await hc.requestPermission([{ accessType: 'read', recordType: 'Steps' }]);
-    if (!granted.some(item => item.accessType === 'read' && item.recordType === 'Steps')) throw new Error('Allow steps access in Health Connect.');
+    if (!granted.some(item => 'recordType' in item && item.accessType === 'read' && item.recordType === 'Steps')) throw new Error('Allow steps access in Health Connect.');
   } else throw new Error('Steps are available on iPhone and Android.');
   await assertAccount(owner);
   await accountPreferences.setItem(KEY, 'true');
@@ -38,7 +38,7 @@ export async function readDailySteps(day?: string): Promise<DailySteps> {
       const hc = await import('react-native-health-connect');
       if (await hc.getSdkStatus() !== hc.SdkAvailabilityStatus.SDK_AVAILABLE || !await hc.initialize()) return { status: 'unavailable' };
       const granted = await hc.getGrantedPermissions();
-      if (!granted.some(item => item.accessType === 'read' && item.recordType === 'Steps')) return { status: 'disconnected' };
+      if (!granted.some(item => 'recordType' in item && item.accessType === 'read' && item.recordType === 'Steps')) return { status: 'disconnected' };
       const result = await hc.aggregateRecord({ recordType: 'Steps', timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() } });
       count = result.dataOrigins?.length ? result.COUNT_TOTAL : null;
     } else return { status: 'unavailable' };
