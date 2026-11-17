@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   input: { color: Colors.text, fontSize: 14, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: 8, backgroundColor: Colors.background, paddingHorizontal: 4, paddingVertical: 6, textAlign: 'center' },
   rowUnit: { color: Colors.textSecondary, fontSize: 11, textAlign: 'center', paddingTop: 2 },
   note: { color: Colors.textSecondary, fontSize: 11, lineHeight: 16, paddingVertical: 6 },
-  add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  addLabel: { color: Colors.text, fontSize: 13, fontWeight: '700' },
+  add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, marginVertical: 8, borderRadius: 10, backgroundColor: Colors.primary, borderWidth: 1, borderColor: Colors.primary },
+  addLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.45 },
 });
