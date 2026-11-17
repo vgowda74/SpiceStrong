@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -160,9 +160,11 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       : error instanceof Error ? error.message : 'Could not log these sets. Your draft is still here.'); }
     finally { parsing.current = false; if (alive.current) setBusy(false); }
   };
-  return <Modal animationType="slide" onRequestClose={close}><View style={[s.screen, { paddingTop: insets.top }]}>
+  return <Modal animationType="slide" onRequestClose={close}><KeyboardAvoidingView
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}>
       <Text style={s.heading}>{exercise.name}</Text>
       <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : 'Optionally record your sets, or simply mark completed.'}</Text>
       {!ready && <Text style={s.muted}>Loading...</Text>}
@@ -203,5 +205,5 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {!!storageError && !confirmed.current && <><Text accessibilityRole="alert" style={s.error}>{storageError}</Text><WorkoutButton title="Retry saving draft" disabled={busy || !ready} onPress={() => saveLocal()} /></>}
     </ScrollView>
-  </View></Modal>;
+  </KeyboardAvoidingView></Modal>;
 }
