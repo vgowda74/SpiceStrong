@@ -19,16 +19,16 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
 }) {
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const freeform = exercise.stage === 'warmup' || exercise.stage === 'cooldown';
-  const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(null);
   const [manualRows] = useState<WorkoutVoiceDraft[]>(() => exercise.sets.map((set, index) => ({
-    setNumber: index + 1, reps: null, weight: null, seconds: null, unit: set.unit, basis: set.basis,
+    setNumber: index + 1, reps: set.reps, weight: set.weight, seconds: set.seconds, unit: set.unit, basis: set.basis,
   })));
+  const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(freeform ? null : manualRows);
   const visibleRows = rows ?? manualRows;
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [ready, setReady] = useState(false); const [storageError, setStorageError] = useState('');
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
   const alive = useRef(true); const parsing = useRef(false);
-  const revision = useRef(0); const noteRef = useRef(''); const rowsRef = useRef<WorkoutVoiceDraft[] | null>(null);
+  const revision = useRef(0); const noteRef = useRef(''); const rowsRef = useRef<WorkoutVoiceDraft[] | null>(freeform ? null : manualRows);
   const confirmed = useRef(false); const speechText = useRef('');
   const completeAfterRecording = useRef(false);
   const saveLocal = (nextNote = noteRef.current, nextRows = rowsRef.current, atRevision = revision.current) => {
@@ -53,7 +53,8 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     let current = true; const initialRevision = revision.current;
     void readWorkoutVoiceDraft(owner, sessionId, exercise.id).then(saved => {
       if (!current || !alive.current || revision.current !== initialRevision || !saved) return;
-      noteRef.current = saved.note; rowsRef.current = saved.rows; setNote(saved.note); setRows(saved.rows);
+      const restored = saved.rows ?? (!saved.note.trim() && !freeform ? manualRows : null);
+      noteRef.current = saved.note; rowsRef.current = restored; setNote(saved.note); setRows(restored);
     }).catch(() => {
       if (current && alive.current) setStorageError('Could not restore the saved draft. You can type a new note; it will not be replaced by a late restore.');
     }).finally(() => { if (current && alive.current) setReady(true); });
@@ -188,9 +189,17 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       {!freeform && !confirmed.current && <WorkoutButton title="Mark completed without set details"
         disabled={!ready || busy || !!phase} onPress={() => void confirm(true)} />}
       {!freeform && <>
+        <Text style={s.muted}>Review your planned values and save only what you completed.</Text>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
         {visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
           onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}
+        <WorkoutButton title="+ Add set" primary disabled={!ready || busy || !!phase || confirmed.current || visibleRows.length >= 20}
+          onPress={() => {
+            const last = visibleRows[visibleRows.length - 1];
+            changeDraft(noteRef.current, [...visibleRows, { setNumber: visibleRows.length + 1,
+              reps: last?.reps ?? null, seconds: last?.seconds ?? null, weight: last?.weight ?? null,
+              unit: last?.unit ?? 'lb', basis: last?.basis ?? 'unspecified' }]);
+          }} />
         <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
           disabled={!ready || busy || !rows?.length || !!phase} onPress={() => void confirm()} />
       </>}

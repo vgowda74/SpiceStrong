@@ -12,7 +12,7 @@ import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReferen
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { STAGES, clock, formatSet, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
-import { finishWorkout, getActiveWorkout, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
+import { finishWorkout, getActiveWorkout, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -35,7 +35,20 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   useEffect(() => {
     let current = true; alive.current = true; setLoading(true); setError('');
     if (!owner) { setLoading(false); setError('Sign in to resume your workout.'); return; }
-    void (id ? getWorkoutSession(owner, id) : getActiveWorkout(owner)).then(value => {
+    void (id ? getWorkoutSession(owner, id) : getActiveWorkout(owner)).then(async value => {
+      if (value?.status === 'active') {
+        const latestPlan = await getWorkoutPlan(owner, value.plan.id);
+        if (latestPlan) {
+          const activeSession = value;
+          value = { ...value, plan: { ...value.plan, exercises: value.plan.exercises.map(exercise => {
+            const hasResults = activeSession.results.some(row => row.exerciseId === exercise.id)
+              || activeSession.completedExercises?.some(item => item.exerciseId === exercise.id);
+            const latest = latestPlan.exercises.find(item => item.id === exercise.id
+              && item.libraryId === exercise.libraryId && item.equipment === exercise.equipment && item.stage === exercise.stage);
+            return !hasResults && latest ? { ...exercise, sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : exercise;
+          }) } };
+        }
+      }
       if (!current) return;
       if (!value) setError('No active workout was found.');
       else if (value.status === 'completed') router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: value.id } } as Href);
