@@ -129,7 +129,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
       </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -24 }}>
         {PAGES.map((label, index) => <TouchableOpacity key={label}
           accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of ${PAGES.length}`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
@@ -142,12 +142,12 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
 }
 
 const styles = StyleSheet.create({
-  summary: { marginBottom: 20 },
-  nutrientPage: { padding: 20, borderWidth: 1, borderRadius: 24, gap: 12 },
+  summary: { marginBottom: 6 },
+  nutrientPage: { padding: 20, gap: 12 },
   nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6 },
-  calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 10, paddingVertical: 14, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 10, paddingVertical: 10, minHeight: 124, flexDirection: 'row', alignItems: 'center', gap: 7 },
   divider: { width: 1, height: 74 },
   calorieGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   calorieCopy: { flex: 1, minWidth: 0 },

@@ -75,8 +75,8 @@ export default function HomeHubScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' }, header: { justifyContent: 'center', paddingTop: 8, paddingBottom: 6, minHeight: 72 },
-  grid: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  screen: { flex: 1, alignItems: 'center' }, header: { justifyContent: 'center', paddingTop: 6, paddingBottom: 2, minHeight: 64 },
+  grid: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   modalRoot: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }, backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,12,6,0.5)' },
   dialog: { width: '100%', maxWidth: 420, borderRadius: 25, borderWidth: 1, paddingHorizontal: 20, paddingBottom: 10 },
   dialogHeader: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 8 },

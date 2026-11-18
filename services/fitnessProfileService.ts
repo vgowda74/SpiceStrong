@@ -159,11 +159,17 @@ export async function getFitnessProfile(): Promise<FitnessProfile | null> {
 
 export interface BodyStatsEntry {
   date: string;
+  weekOf?: string;
   weightKg: number;
   bodyFatPercent?: number;
   waistCm?: number;
   neckCm?: number;
   hipCm?: number;
+  chestCm?: number;
+  upperArmCm?: number;
+  forearmCm?: number;
+  thighCm?: number;
+  calfCm?: number;
   timestamp: number;
 }
 
@@ -180,8 +186,14 @@ export async function saveFitnessProfile(profile: FitnessProfile): Promise<void>
   import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
 }
 
-export async function getBodyStatsHistory(): Promise<BodyStatsEntry[]> {
-  return (await listRecords<BodyStatsEntry>(await accountId(), 'measurements')).map(row => row.value);
+export async function getBodyStatsHistory(owner?: string): Promise<BodyStatsEntry[]> {
+  return (await listRecords<BodyStatsEntry>(owner ?? await accountId(), 'measurements')).map(row => row.value);
+}
+
+export async function saveWeeklyBodyCheckIn(entry: BodyStatsEntry, owner?: string): Promise<void> {
+  const account = owner ?? await accountId();
+  const stamped = { ...entry, timestamp: Date.now() };
+  await saveRecords(account, [{ kind: 'measurements', id: `${entry.date}-${entry.weekOf ?? entry.date}`, day: entry.date, value: stamped }]);
 }
 
 /**

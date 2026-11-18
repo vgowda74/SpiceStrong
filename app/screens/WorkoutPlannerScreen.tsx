@@ -20,8 +20,10 @@ import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduled
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { discardActiveWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
 
 export default function WorkoutPlannerScreen() {
   const { session } = useAuth();
@@ -37,6 +39,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history' | 'progress'>('plans'); const [day, setDay] = useState(new Date().getDay());
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
+  const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>([]);
   const [editingVideo, setEditingVideo] = useState<string | null>(null);
   const [videoDays, setVideoDays] = useState<number[]>([]);
   const routeDay = typeof params.day === 'string' && /^[0-6]$/.test(params.day) ? Number(params.day) : undefined;
@@ -50,8 +53,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const load = useCallback(async () => {
     if (!owner) return;
     const token = ++request.current;
-    const [nextPlans, nextHistory, nextActive, nextVideos] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getActiveWorkout(owner), getScheduledWorkoutVideos(owner)]);
-    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setActive(nextActive); setError(''); }
+    const [nextPlans, nextHistory, nextActive, nextVideos, nextBodyChecks] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getActiveWorkout(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner)]);
+    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
   }, [owner]);
   useFocusEffect(useCallback(() => {
     visible.current = true; setLoading(true);
@@ -65,26 +68,44 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     try { await fn(); } catch (error) { if (visible.current) setError(error instanceof Error ? error.message : 'Could not update your workouts.'); }
     finally { locked.current = false; if (visible.current) setBusy(false); }
   };
-  const openSession = (id: string) => router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
+  const requireWeeklyCheckIn = async () => {
+    if (!owner) return false;
+    let latestBodyChecks: BodyStatsEntry[];
+    try { latestBodyChecks = await getBodyStatsHistory(owner); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not verify this week’s check-in. Try again.'); return false; }
+    if (!visible.current) return false;
+    setBodyChecks(latestBodyChecks);
+    if (latestBodyChecks.some(entry => entry.weekOf === weekStart(new Date()))) return true;
+    Alert.alert('Weekly body check-in required', 'Please complete your weekly body check-in before you start your workout.', [
+      { text: 'Later', style: 'cancel' },
+      { text: 'Enter check-in', onPress: () => { if (visible.current) router.push('/screens/BodyCheckInScreen' as Href); } },
+    ]);
+    return false;
+  };
+  const openSession = async (id: string, checkInAlreadyVerified = false) => {
+    if (!checkInAlreadyVerified && !await requireWeeklyCheckIn()) return;
+    if (visible.current) router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
+  };
   const begin = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;
     if (plan.customTemplate && !plan.exercises.length) {
       router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href);
       return;
     }
+    if (!await requireWeeklyCheckIn()) return;
     // Refresh the active pointer so another screen's completion is respected.
     const current = await getActiveWorkout(owner);
     if (!visible.current) return;
     setActive(current);
     if (current) {
-      if (current.plan.id === plan.id) openSession(current.id);
+      if (current.plan.id === plan.id) await openSession(current.id, true);
       else Alert.alert('A workout is already in progress', `“${current.plan.name}” is still active. Resume it and complete every exercise before finishing; then you can start “${plan.name}”.`, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Resume workout', onPress: () => { if (visible.current) openSession(current.id); } },
+        { text: 'Resume workout', onPress: () => { if (visible.current) void openSession(current.id, true); } },
       ]);
       return;
     }
-    const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); openSession(started.id); }
+    const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); await openSession(started.id, true); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
   const dayPlans = plans.filter(plan => plan.weekdays.includes(day));
@@ -95,6 +116,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const completedTodayPlans = dayPlans.filter(plan => completedTodayIds.has(plan.id));
   const scheduledPlans = dayPlans.filter(plan => !completedTodayIds.has(plan.id));
   const dayVideos = videos.filter(video => video.weekdays.includes(day));
+  const thisWeek = weekStart(new Date());
+  const hasCheckIn = bodyChecks.some(entry => entry.weekOf === thisWeek);
+  const showCheckIn = day === 0 || (isToday && !hasCheckIn);
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
   const card = (plan: WorkoutPlan, manage = false, completedToday = false) => <View key={plan.id} style={s.card}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ gap: 8 }}>
@@ -153,6 +177,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         {tab === 'plans' && <>
           <WorkoutWeekdayPicker value={[day]} multiple={false} onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>
+          {showCheckIn && <TouchableOpacity accessibilityRole="button" accessibilityLabel={hasCheckIn ? 'Weekly body check-in completed' : 'Complete weekly body check-in before starting workouts'} disabled={busy} onPress={() => router.push('/screens/BodyCheckInScreen' as Href)} style={[s.card, { borderColor: hasCheckIn ? '#438A55' : color(Colors.primary), borderWidth: 1.5 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Ionicons name={hasCheckIn ? 'checkmark-circle' : 'body-outline'} size={24} color={hasCheckIn ? '#438A55' : color(Colors.primary)} /><View style={{ flex: 1 }}><Text style={s.heading}>Weekly body check-in</Text><Text style={s.muted}>{hasCheckIn ? 'Completed this week' : 'Enter weight and body fat before your workout'}</Text></View><Text style={s.label}>{hasCheckIn ? 'Done' : 'Open'}</Text></View>
+          </TouchableOpacity>}
           {scheduledPlans.map(plan => card(plan))}
           {completedTodayPlans.length > 0 && <>
             <View style={{ height: 1, backgroundColor: Colors.border, marginTop: 8 }} />
@@ -160,7 +187,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
             {completedTodayPlans.map(plan => card(plan, false, true))}
           </>}
           {dayVideos.map(videoCard)}
-          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
+          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => void openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} busy={busy} onDelete={deleteHistorySession} /></>}

@@ -2432,7 +2432,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   quickActionPrimary: {
     flex: 1,
@@ -2507,7 +2507,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingTop: 4,
+    paddingBottom: 8,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(248,241,232,0.08)',
   },
@@ -2673,7 +2674,7 @@ const styles = StyleSheet.create({
   },
   calTodayBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: ORANGE },
 
-  scroll: { paddingHorizontal: 12, paddingTop: 16 },
+  scroll: { paddingHorizontal: 12, paddingTop: 10 },
 
   dailyHero: {
     borderRadius: 26,

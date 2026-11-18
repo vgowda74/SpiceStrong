@@ -224,7 +224,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
 }
 
 const styles = StyleSheet.create({
-  indicator: { width: '32%', minWidth: 104, maxWidth: 136, minHeight: 80, borderLeftWidth: 1, paddingLeft: 8, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  indicator: { width: '26%', minWidth: 82, maxWidth: 108, minHeight: 80, borderLeftWidth: 0, paddingLeft: 2, justifyContent: 'center', alignItems: 'center', gap: 3 },
   indicatorLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600' },
   indicatorAmount: { fontFamily: Typography.fontFamily, alignSelf: 'stretch', fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'center', alignItems: 'center', padding: 18 },
