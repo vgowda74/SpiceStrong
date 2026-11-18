@@ -1,6 +1,7 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
@@ -51,7 +52,17 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     if (!preview || disabled || opening) return;
     const target = preview.url;
     setOpeningUrl(target); setOpenError(null);
-    try { await Linking.openURL(target); }
+    try {
+      await WebBrowser.openBrowserAsync(target, {
+        dismissButtonStyle: 'close',
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+        toolbarColor: color(Colors.background),
+        controlsColor: color(Colors.text),
+        showTitle: true,
+        createTask: false,
+        showInRecents: false,
+      });
+    }
     catch {
       if (mounted.current) setOpenError({ key: target, message: 'Could not open this video. Please try again.' });
     } finally {
@@ -63,7 +74,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   return <View style={s.container}>
     <TouchableOpacity
       accessibilityRole="link"
-      accessibilityLabel={`${label}. Opens ${preview.providerLabel}.`}
+      accessibilityLabel={`${label}. Opens ${preview.providerLabel} in a browser. Close it to return to your workout.`}
       accessibilityState={{ disabled: disabled || opening, busy: opening }}
       disabled={disabled || opening}
       onPress={() => void open()}
@@ -81,7 +92,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
         /> : <Ionicons name={PROVIDER_ICON[preview.provider]} size={compact ? 24 : 30} color={color(Colors.textSecondary)} />}
         <View style={s.playBadge}><Ionicons name="play" size={13} color="#FFFFFF" /></View>
       </View>
-      <View style={s.details}><Text style={s.title} numberOfLines={2}>{label}</Text><Text style={s.provider} numberOfLines={1}>{preview.providerLabel} · Open original video</Text></View>
+      <View style={s.details}><Text style={s.title} numberOfLines={2}>{label}</Text><Text style={s.provider} numberOfLines={1}>{preview.providerLabel} · Watch video</Text></View>
       {opening ? <ActivityIndicator size="small" color={color(Colors.primary)} /> : <Ionicons name="open-outline" size={18} color={color(Colors.textSecondary)} />}
     </TouchableOpacity>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
