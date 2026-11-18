@@ -2,7 +2,7 @@ import { Typography } from '@/src/theme/typography';
 import { accountId, assertAccount } from '@/services/accountData';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { RecentFoodsModal } from '@/components/RecentFoodsModal';
-import { createMealCardLoader, mealCardDetails, fallbackMealSnapshot, type MacroOverride, type EnrichedEntry } from '@/services/trackerMealCards';
+import { createMealCardLoader, mealCardDetails, type MacroOverride, type EnrichedEntry } from '@/services/trackerMealCards';
 import { LoggedMealCard } from '@/components/LoggedMealCard';
 import { aggregateMicronutrients, recipeMicronutrients } from '@/src/utils/micronutrients';
 import { VoiceMealModal } from '@/components/VoiceMealModal';
@@ -46,10 +46,7 @@ import { File, Directory, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import {
   addToMealPlan,
-  copyTrackerMeal,
-  readCopiedMeal,
   saveMealNutrition,
-  type CopiedMeal,
   isMealConsumed,
   setMealConsumption,
   getMealPlanForDate,
@@ -376,20 +373,8 @@ export default function MealPlanScreen() {
   const activeLoadRef = useRef(0);
   const togglingMeals = useRef(new Set<string>());
   const [recentTarget, setRecentTarget] = useState<{ slot: MealSlot; date: string } | null>(null);
-  const [copiedMeal, setCopiedMeal] = useState<CopiedMeal | null>(null);
-  const [pastingSlot, setPastingSlot] = useState<MealSlot | null>(null);
-  const pendingCopy = useRef<Promise<CopiedMeal> | null>(null);
-  const pasteBusy = useRef(false);
   const visibleDate = useRef(currentDate);
   visibleDate.current = currentDate;
-
-  useEffect(() => {
-    let mounted = true;
-    readCopiedMeal().then(meal => {
-      if (mounted && meal) setCopiedMeal(current => current ?? meal);
-    }).catch(() => {});
-    return () => { mounted = false; };
-  }, []);
   const [macroTargets, setMacroTargets] = useState<MacroTargets | null>(null);
 
   // Macro correction modal state
@@ -1053,38 +1038,6 @@ export default function MealPlanScreen() {
     }
   }, []);
 
-  const copyMeal = async (entry: EnrichedEntry) => {
-    const snapshot = fallbackMealSnapshot(entry);
-    const copy = (pendingCopy.current ?? Promise.resolve()).catch(() => {}).then(() => copyTrackerMeal(entry, snapshot));
-    pendingCopy.current = copy;
-    try {
-      setCopiedMeal(await copy);
-    } catch {
-      Alert.alert('Could not copy meal', 'Please try again.');
-    } finally {
-      if (pendingCopy.current === copy) pendingCopy.current = null;
-    }
-  };
-
-  const pasteMeal = async (slot: MealSlot) => {
-    if (!copiedMeal || pasteBusy.current) return;
-    pasteBusy.current = true;
-    setPastingSlot(slot);
-    const date = currentDate;
-    try {
-      const meal = pendingCopy.current ? await pendingCopy.current : copiedMeal;
-      const result = await addToMealPlan(date, slot, { ...meal.recipe, mealType: slot },
-        { nutritionSnapshot: meal.nutritionSnapshot });
-      if (!result.success) throw new Error(result.error || 'Please try again.');
-      if (visibleDate.current === date) await loadEntries(date);
-    } catch (error) {
-      Alert.alert('Could not paste meal', error instanceof Error ? error.message : 'Please try again.');
-    } finally {
-      pasteBusy.current = false;
-      setPastingSlot(null);
-    }
-  };
-
   useFocusEffect(useCallback(() => {
     let cancelled = false;
     activeLoadRef.current += 1;
@@ -1496,16 +1449,7 @@ ${cookTimeInstruction}
                   </View>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add a recent food to ${SLOT_LABELS[slot]}`}
                     onPress={() => setRecentTarget({ slot, date: currentDate })} style={styles.recentFoodButton}>
-                    <Ionicons name="add-circle-outline" size={26} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
-                  </TouchableOpacity>
-                  <TouchableOpacity accessibilityRole="button"
-                    accessibilityLabel={copiedMeal ? `Paste ${copiedMeal.recipe.name} into ${SLOT_LABELS[slot]}` : `Paste into ${SLOT_LABELS[slot]}`}
-                    disabled={!copiedMeal || pastingSlot !== null} onPress={() => void pasteMeal(slot)}
-                    style={[styles.pasteButton, { opacity: copiedMeal && !pastingSlot ? 1 : 0.5 }]}>
-                    <Ionicons name="clipboard-outline" size={16} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
-                    <Text style={{ fontFamily: Typography.fontFamily, color: theme === 'performance' ? '#1664D9' : '#E8A87C', fontWeight: '700' }}>
-                      {pastingSlot === slot ? 'Pasting…' : 'Paste'}
-                    </Text>
+                    <Ionicons name="add-circle-outline" size={34} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
                   </TouchableOpacity>
                 </View>
 
@@ -1540,7 +1484,6 @@ ${cookTimeInstruction}
                     };
                     return (
                       <LoggedMealCard key={entry.id}
-                        onCopy={() => void copyMeal(entry)}
                         consumed={isMealConsumed(entry)}
                         onToggleConsumed={async () => {
                           if (togglingMeals.current.size > 0) return;
@@ -2914,8 +2857,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  recentFoodButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  pasteButton: { minHeight: 44, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  recentFoodButton: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   slotIconBadge: {
     width: 38,
     height: 38,

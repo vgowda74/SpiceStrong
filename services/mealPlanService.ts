@@ -7,7 +7,7 @@ import type { SavedRecipe } from '../src/store/recipes';
  * Meal categories allow unlimited entries, including repeat recipes.
  */
 
-import { accountId, assertAccount, accountPreferences, listRecords, saveRecords, deleteRecord, type AccountRecord } from './accountData';
+import { accountId, assertAccount, listRecords, saveRecords, deleteRecord, type AccountRecord } from './accountData';
 import { mealPhotos } from './accountFoodImages';
 import { supabase } from './supabase';
 import { useTrackerDay } from './subscriptionService';
@@ -112,38 +112,21 @@ export interface MealToAdd {
   servingCount?: number; loggedServings?: number; consumptionStatus?: MealConsumptionStatus;
 }
 
-const COPIED_MEAL_KEY = 'spicestrong_copied_meal';
-export interface CopiedMeal {
-  sourceId: string;
+interface ReusableMeal {
   recipe: MealToAdd;
   nutritionSnapshot?: string;
 }
 
-export async function readCopiedMeal(): Promise<CopiedMeal | null> {
-  const raw = await accountPreferences.getItem(COPIED_MEAL_KEY);
-  if (!raw) return null;
-  const meal: CopiedMeal = JSON.parse(raw);
-  return meal?.sourceId && meal.recipe?.id && meal.recipe.name ? meal : null;
-}
-
-async function readReusableMeal(owner: string, entry: MealPlanEntry, fallbackSnapshot?: string): Promise<CopiedMeal> {
+async function readReusableMeal(owner: string, entry: MealPlanEntry, fallbackSnapshot?: string): Promise<ReusableMeal> {
   const { data, error } = await supabase.from('account_records').select('nutrition')
     .eq('user_id', owner).eq('kind', 'meal').eq('id', entry.id).single();
   if (error) throw new Error(error.message);
   const snapshot = data.nutrition ?? (fallbackSnapshot ? await mealPhotos(owner, JSON.parse(fallbackSnapshot), true) : null);
   return {
-    sourceId: entry.id,
     recipe: { id: entry.recipeId, name: entry.recipeName, proteinName: entry.proteinName,
       proteinEmoji: entry.proteinEmoji, servingCount: entry.servingCount, loggedServings: snapshot?.loggedServings ?? entry.loggedServings },
     nutritionSnapshot: snapshot ? JSON.stringify(snapshot) : undefined,
   };
-}
-
-export async function copyTrackerMeal(entry: MealPlanEntry, fallbackSnapshot?: string): Promise<CopiedMeal> {
-  const owner = await accountId();
-  const meal = await readReusableMeal(owner, entry, fallbackSnapshot);
-  await saveRecords(owner, [{ kind: 'preference', id: COPIED_MEAL_KEY, value: JSON.stringify(meal) }]);
-  return meal;
 }
 
 export async function addRecentTrackerMeal(owner: string, date: string, slot: MealSlot, entry: MealPlanEntry, fallbackSnapshot?: string) {

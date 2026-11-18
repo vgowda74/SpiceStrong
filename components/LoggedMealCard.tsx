@@ -12,7 +12,7 @@ type CardDetails = {
 };
 type TrackerActions = {
   generating: boolean; pending: boolean; consumed: boolean; onToggleConsumed: () => void;
-  onOpen: () => void; onEdit: () => void; onRemove: () => void; onCopy: () => void;
+  onOpen: () => void; onEdit: () => void; onRemove: () => void;
 };
 type RecentFoodAction = { onAdd: () => void; adding: boolean; disabled: boolean };
 
@@ -33,11 +33,6 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={tracker.onOpen} disabled={tracker.generating} style={StyleSheet.absoluteFill} />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit nutrition for ${name}`} onPress={tracker.onEdit} style={[styles.photoAction, { top: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
           <Ionicons name="create-outline" size={18} color="#FFFFFF" /><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Edit</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Copy ${name}`} onPress={tracker.onCopy}
-          style={[styles.photoAction, { bottom: 8, backgroundColor: light ? '#1664D9' : '#9E3B22' }]}>
-          <Ionicons name="copy-outline" size={18} color="#FFF" />
-          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFF', fontSize: 13, fontWeight: '700' }}>Copy</Text>
         </TouchableOpacity>
       </>}
     </View>
