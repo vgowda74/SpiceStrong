@@ -12,24 +12,30 @@ export type WorkoutMuscleImageProps = {
   muscle: string;
   exercise?: Pick<WorkoutExercise, 'name' | 'equipment' | 'libraryId'>;
   size?: number;
+  width?: number;
+  height?: number;
+  contentFit?: 'contain' | 'cover';
   decorative?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Shared exercise-model picture with an inset blue anatomy badge. */
-export function WorkoutMuscleImage({ muscle, exercise, size = 112, decorative = false, style }: WorkoutMuscleImageProps) {
+export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height, contentFit = 'contain', decorative = false, style }: WorkoutMuscleImageProps) {
   const s = useThemedStyles(styles);
   const key = workoutMuscleImageKey(muscle);
   const source = exercise ? workoutExerciseImage(exercise) : undefined;
+  const frameWidth = width ?? size;
+  const frameHeight = height ?? size;
+  const badgeSize = Math.min(frameWidth, frameHeight) / 2;
   return <View accessible={!decorative} accessibilityRole={decorative ? undefined : 'image'}
     accessibilityLabel={decorative ? undefined : source ? `${exercise!.name} illustration with a muscle diagram` : `${key.replace(/_/g, ' ')} muscle diagram`}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
-    style={[s.frame, { width: size, height: size }, style]}>
-    {source ? <><Image key={`${exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />
-      <View pointerEvents="none" style={[s.muscleBadge, { width: size / 2, height: size / 2, borderRadius: size / 10 }]}>
-        <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={size / 2} />
+    style={[s.frame, { width: frameWidth, height: frameHeight }, style]}>
+    {source ? <><Image key={`${exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} style={StyleSheet.absoluteFill} contentFit={contentFit} accessible={false} />
+      <View pointerEvents="none" style={[s.muscleBadge, { width: badgeSize, height: badgeSize, borderRadius: badgeSize / 5 }]}>
+        <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={badgeSize} />
       </View></>
-      : <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={size} />}
+      : <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={Math.min(frameWidth, frameHeight)} />}
   </View>;
 }
 

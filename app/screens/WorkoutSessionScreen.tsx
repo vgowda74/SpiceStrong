@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
@@ -9,10 +10,11 @@ import { Colors } from '@/src/theme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
-import { WorkoutExerciseHeading, WorkoutCompletionControl } from '@/components/workouts/WorkoutExerciseHeading';
-import { STAGES, clock, formatSet, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
+import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
+import { clock, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
-import { finishWorkout, getActiveWorkout, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
+import { hasProgressionOpportunity } from '@/src/workouts/progression';
+import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -23,10 +25,13 @@ export default function WorkoutSessionScreen() {
 function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [session, setSession] = useState<WorkoutSession | null>(null);
+  const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
   const [retry, setRetry] = useState(0); const [, tick] = useState(0);
+  const pager = useRef<ScrollView | null>(null);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
   usePreventRemove(busy, ({ data }) => {
     if (allowLeave.current) navigation.dispatch(data.action);
@@ -35,14 +40,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   useEffect(() => {
     let current = true; alive.current = true; setLoading(true); setError('');
     if (!owner) { setLoading(false); setError('Sign in to resume your workout.'); return; }
-    void (id ? getWorkoutSession(owner, id) : getActiveWorkout(owner)).then(async value => {
+    void Promise.all([id ? getWorkoutSession(owner, id) : getActiveWorkout(owner), getWorkoutHistory(owner)]).then(async ([loadedSession, pastSessions]) => {
+      let value = loadedSession;
       if (value?.status === 'active') {
         const latestPlan = await getWorkoutPlan(owner, value.plan.id);
         if (latestPlan) {
           const activeSession = value;
           value = { ...value, plan: { ...value.plan, exercises: value.plan.exercises.map(exercise => {
             const hasResults = activeSession.results.some(row => row.exerciseId === exercise.id)
-              || activeSession.completedExercises?.some(item => item.exerciseId === exercise.id);
+              || activeSession.completedExercises?.some(item => item.exerciseId === exercise.id)
+              || activeSession.completedSets?.some(item => item.exerciseId === exercise.id);
             const latest = latestPlan.exercises.find(item => item.id === exercise.id
               && item.libraryId === exercise.libraryId && item.equipment === exercise.equipment && item.stage === exercise.stage);
             return !hasResults && latest ? { ...exercise, sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : exercise;
@@ -52,7 +59,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       if (!current) return;
       if (!value) setError('No active workout was found.');
       else if (value.status === 'completed') router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: value.id } } as Href);
-      else setSession(value);
+      else { setHistory(pastSessions); setSession(value); }
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load this workout.'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; alive.current = false; };
@@ -92,10 +99,39 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   );
   const completeActivity = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || isComplete(exercise)) return;
+    const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
+    const hasNext = exerciseIndex + 1 < session.plan.exercises.length;
     void perform(() => save({ ...session, completedExercises: [
       ...(session.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id),
       { exerciseId: exercise.id, completedAt: new Date().toISOString() },
-    ] }));
+    ], exerciseIndex: exerciseIndex + 1, setIndex: 0,
+      restUntil: hasNext ? Date.now() + 45_000 : null, restPausedSeconds: null }));
+  };
+  const completeSet = (exercise: WorkoutExercise) => {
+    if (!session || session.status !== 'active') return;
+    const planned = exercise.sets[session.setIndex];
+    if (!planned) return;
+    const alreadyDone = session.completedSets?.some(item => item.exerciseId === exercise.id && item.setId === planned.id);
+    const completedSets = alreadyDone ? session.completedSets ?? [] : [
+      ...(session.completedSets ?? []).filter(item => item.exerciseId !== exercise.id || item.setId !== planned.id),
+      { exerciseId: exercise.id, setId: planned.id, completedAt: new Date().toISOString() },
+    ];
+    const isLastSet = session.setIndex + 1 >= exercise.sets.length;
+    void perform(async () => {
+      await save({ ...session, completedSets, setIndex: isLastSet ? session.setIndex : session.setIndex + 1,
+        restUntil: isLastSet ? null : Date.now() + 45_000, restPausedSeconds: null });
+      if (isLastSet && alive.current) setLoggingId(exercise.id);
+    });
+  };
+  const skipRest = () => {
+    if (!session) return;
+    void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
+  };
+  const adjustRest = (amount: number) => {
+    if (!session) return;
+    const nextSeconds = Math.max(0, secondsLeft(session.restUntil, session.restPausedSeconds) + amount);
+    if (!nextSeconds) { skipRest(); return; }
+    void perform(() => save({ ...session, restUntil: Date.now() + nextSeconds * 1000, restPausedSeconds: null }));
   };
   const confirmExercise = async (rows: WorkoutVoiceDraft[], transcript: string) => {
     if (!session || !loggingId || session.status !== 'active') throw new Error('Reopen your active workout before recording completion.');
@@ -113,7 +149,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     next = { ...next, completedExercises: [
       ...(next.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt },
     ], notes: transcript.trim() ? [...next.notes, { exerciseId: exercise.id, transcript: transcript.trim(), recordedAt: completedAt }] : next.notes,
-      exerciseIndex: index, setIndex: 0 };
+      completedSets: (next.completedSets ?? []).filter(item => item.exerciseId !== exercise.id),
+      exerciseIndex: index + 1, setIndex: 0,
+      restUntil: index + 1 < next.plan.exercises.length ? Date.now() + 45_000 : null, restPausedSeconds: null };
     await save(next);
   };
   const requestFinish = () => {
@@ -134,59 +172,80 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     ]);
   };
   const loggingExercise = session?.plan.exercises.find(exercise => exercise.id === loggingId);
-  const restActive = session && (session.restUntil !== null || session.restPausedSeconds !== null);
+  const restRemaining = session ? secondsLeft(session.restUntil, session.restPausedSeconds) : 0;
+  const restActive = !!session && (session.restUntil !== null || session.restPausedSeconds !== null) && restRemaining > 0;
   const completedCount = session?.plan.exercises.filter(isComplete).length ?? 0;
+  const activeExercise = session?.plan.exercises[session.exerciseIndex];
+  const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
+  const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
+  const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
+  const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
+  useEffect(() => {
+    const page = restActive ? 1 : 0;
+    requestAnimationFrame(() => pager.current?.scrollTo({ x: page * screenWidth, animated: true }));
+  }, [restActive, screenWidth]);
+  useEffect(() => {
+    if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
+    void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
+  }, [session, restRemaining]);
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Leave session" disabled={busy} onPress={() => router.back()} /><Text style={s.title}>My workout</Text></View>
-    {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      {session && <>
-        <View style={s.card}><Text style={s.heading}>{session.plan.name}</Text>
-          <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed - {sessionTotals(session).sets} sets recorded</Text>
-          <Text style={s.muted}>Work at your own pace. Tap Completed after an exercise to record what you did.</Text>
+    <View style={s.header}><WorkoutButton title="Leave session" disabled={busy} onPress={() => router.back()} /><Text style={s.title}>{session?.plan.name ?? 'My workout'}</Text></View>
+    {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
+      <Text style={[s.muted, { textAlign: 'center', paddingHorizontal: 16 }]}>{completedCount} of {session.plan.exercises.length} exercises completed · {sessionTotals(session).sets} sets logged</Text>
+      <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
+        onMomentumScrollEnd={event => { if (restActive && event.nativeEvent.contentOffset.x < screenWidth * 0.5) skipRest(); }}
+        style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
+          {activeExercise ? <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={s.heading}>{activeExercise.stage === 'warmup' ? 'Warm-up' : activeExercise.stage === 'cooldown' ? 'Cool-down' : activeExercise.stage === 'cardio' ? 'Cardio' : 'Strength training'}</Text>
+              {activeExercise.stage === 'strength' && <Text style={s.label}>Set {(session.setIndex ?? 0) + 1} of {activeExercise.sets.length}</Text>}
+            </View>
+            <Text style={[s.title, { textAlign: 'center', flex: 0 }]}>{activeExercise.name}</Text>
+            <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
+              width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ alignSelf: 'center', borderRadius: 22 }} />
+            {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
+              <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
+            </View>}
+            {activeExercise.video && <WorkoutVideoReference url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy} />}
+            <Text style={s.muted}>{activeExercise.stage === 'strength' && activeSet
+              ? `Target: ${[activeSet.reps !== null ? `${activeSet.reps} reps` : '', activeSet.seconds !== null ? `${activeSet.seconds} seconds` : '', activeSet.weight !== null && activeSet.weight > 0 ? `${activeSet.weight} ${activeSet.unit}` : ''].filter(Boolean).join(' · ') || 'Complete this set'}`
+              : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
+            <View style={{ flex: 1 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={s.muted}>Swipe left after completing to continue</Text><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} />
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : 'Complete set' : `Complete ${activeExercise.stage}`}
+              accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
+                if (activeExercise.stage === 'strength') completeSet(activeExercise);
+                else completeActivity(activeExercise);
+              }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
+              <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : 'Complete set' : 'Complete'}</Text>
+              <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          </> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
+            <Text style={s.heading}>Workout complete</Text>
+            <Text style={s.muted}>{completedCount} exercises completed · {sessionTotals(session).sets} sets logged</Text>
+            <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
+          </View>}
         </View>
-        {restActive && <View style={s.card}>
-          <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' - paused' : ''}</Text>
-          <Text style={s.timer}>{clock(secondsLeft(session.restUntil, session.restPausedSeconds))}</Text>
-          <View style={s.actions}>
-            <WorkoutButton title="End rest" disabled={busy} onPress={() => void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }))} />
-            <WorkoutButton title={session.restPausedSeconds !== null ? 'Resume rest' : 'Pause rest'} disabled={busy}
-              onPress={() => void perform(() => save({ ...session, ...(session.restPausedSeconds !== null
-                ? { restUntil: Date.now() + session.restPausedSeconds * 1000, restPausedSeconds: null }
-                : { restUntil: null, restPausedSeconds: secondsLeft(session.restUntil, null) }) }))} />
+        <View style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
+          <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+          <Text style={[s.timer, { fontSize: 72 }]}>{clock(restRemaining)}</Text>
+          <Text style={s.muted}>{activeExercise ? `Up next: ${activeExercise.name}${activeExercise.stage === 'strength' ? ` · set ${session.setIndex + 1}` : ''}` : 'Workout complete'}</Text>
+          <View style={[s.actions, { alignItems: 'center' }]}>
+            <WorkoutButton title="− 15 sec" disabled={busy} onPress={() => adjustRest(-15)} />
+            <WorkoutButton title="+ 15 sec" disabled={busy} onPress={() => adjustRest(15)} />
           </View>
-        </View>}
-        {STAGES.map(stage => {
-          const exercises = session.plan.exercises.filter(exercise => exercise.stage === stage.id);
-          return exercises.length ? <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}>
-            <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-            {stage.id === 'strength' && <Text style={s.muted}>Work through your exercises at your own pace and record each one when complete.</Text>}
-            {exercises.map((exercise, index) => {
-              const actual = session.results.filter(row => row.exerciseId === exercise.id);
-              const simpleActivity = stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio';
-              const completionOnly = simpleActivity;
-              return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
-                {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
-                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} anatomyOnly={!!session.plan.customTemplate} showSetDetails={!completionOnly} disabled={busy} />
-                {!completionOnly && <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>}
-                {!!actual.length && <View style={s.divider}>
-                  <Text style={s.label}>Recorded sets</Text>
-                  {actual.map(result => <Text key={result.setId} style={s.text}>Set {exercise.sets.findIndex(set => set.id === result.setId) + 1}: {formatSet(result)}</Text>)}
-                </View>}
-                {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
-                {!completionOnly && <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
-                  onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />}
-                <WorkoutCompletionControl exercise={exercise} disabled={busy} isComplete={isComplete(exercise)}
-                  onComplete={() => completionOnly ? completeActivity(exercise) : setLoggingId(exercise.id)} />
-              </View>;
-            })}
-          </View> : null;
-        })}
-        <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
-        <Text style={s.muted}>Confirmed exercise completions, sets and notes are saved to your account. Planned targets stay separate from actual results.</Text>
-      </>}
+          <WorkoutButton title="Skip rest" primary disabled={busy} onPress={skipRest} />
+          <Text style={s.muted}>Swipe left to continue when you’re ready.</Text>
+        </View>
+      </ScrollView>
+      {!!error && <Text accessibilityRole="alert" style={[s.error, { paddingHorizontal: 16 }]}>{error}</Text>}
+    </> : <View style={s.content}>
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      {!session && !loading && <WorkoutButton title="Retry loading" onPress={() => setRetry(value => value + 1)} />}
-    </ScrollView>}
+      <WorkoutButton title="Retry loading" onPress={() => setRetry(value => value + 1)} />
+    </View>}
     {loggingExercise && session && owner && <WorkoutVoiceLogger key={`${session.id}:${loggingExercise.id}`} completionMode
       owner={owner} sessionId={session.id} exercise={loggingExercise} onClose={() => setLoggingId(null)} onConfirm={confirmExercise} />}
   </View>;

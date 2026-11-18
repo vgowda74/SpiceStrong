@@ -34,6 +34,7 @@ export interface WorkoutSession {
   id: string; version: 1; plan: WorkoutPlan; startedAt: string;
   finishedAt: string | null; status: 'active' | 'completed';
   completedExercises?: { exerciseId: string; completedAt: string }[];
+  completedSets?: { exerciseId: string; setId: string; completedAt: string }[];
   exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];
   restUntil: number | null; restPausedSeconds: number | null;
   movementUntil: number | null; movementPausedSeconds: number | null;

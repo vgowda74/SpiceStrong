@@ -7,8 +7,8 @@ export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   return (await listRecords<WorkoutPlan>(owner, 'workout_plan')).map(row => row.value).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 export async function getWorkoutPlan(owner: string, id: string) { return readRecord<WorkoutPlan>(owner, 'workout_plan', id); }
-export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options: { requireWeights?: boolean } = {}) {
-  const valid = validatePlan(plan, options);
+export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options: { requireWeights?: boolean; requireTargets?: boolean; requireName?: boolean } = {}) {
+  const valid = validatePlan(plan, { requireWeights: false, requireTargets: false, requireName: false, ...options });
   await saveRecords(owner, [{ kind: 'workout_plan', id: valid.id, value: valid }]);
   return valid;
 }
