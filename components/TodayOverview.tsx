@@ -186,10 +186,8 @@ function sleepSummary(result: DailySleep): string {
   if (result.status === 'no_data') return `No sleep data · Check ${Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}`;
   if (result.status === 'error') return 'Sleep unavailable';
   const hours = Math.floor(result.minutes / 60);
-  const minutes = result.minutes % 60;
   // Simple duration-only wellness label, not Apple’s sleep score or a sleep-quality assessment.
-  const rating = result.minutes >= 7 * 60 ? 'Good' : result.minutes >= 6 * 60 ? 'Average' : 'Bad';
-  return `${rating} · ${hours}h ${minutes}m`;
+  return hours >= 7 ? 'Good' : hours >= 6 ? 'Average' : 'Bad';
 }
 
 function caloriesBurnedSummary(result: HealthCalories): string {
