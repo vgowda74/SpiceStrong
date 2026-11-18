@@ -7,9 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup } from '@/components/BrandName';
 import { Colors } from '@/src/theme';
 import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
-import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
-import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
-import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { instagramEmbedUrl, isWorkoutBrowserUrl, selectedWorkoutVideoUrl, tiktokEmbedPlayerUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
@@ -34,15 +31,13 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   const open = async (platform: typeof platforms[number]) => {
     if (pending.current || !exercise.name.trim()) return;
     pending.current = true; setOpening(platform.name); setError('');
-    const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
-      || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
-    const movement = [...CARDIO_EXERCISE_TEMPLATES, ...COOLDOWN_EXERCISE_TEMPLATES].find(item => item.id === exercise.libraryId);
-    // Send exercise context, never the user's private notes or workout history.
-    const query = [exercise.name.trim(), exercise.equipment, exercise.muscle,
-      template ? EXERCISE_INSTRUCTIONS[template.id] : movement?.description ?? '', `${exercise.stage} exercise proper form tutorial`].filter(Boolean).join(' ');
-    const searchQuery = platform.name === 'Instagram' || platform.name === 'TikTok'
-      ? [exercise.name.trim(), exercise.equipment, 'exercise tutorial'].filter(Boolean).join(' ')
-      : query;
+    // Keep search terms short and relevant; never send private notes or workout history.
+    const stageLabel = exercise.stage === 'warmup' ? 'Warm up'
+      : exercise.stage === 'cooldown' ? 'Cool down'
+        : exercise.stage === 'cardio' ? 'Cardio' : '';
+    const genericStageName = /^(warm[ -]?up|cool[ -]?down)$/i.test(exercise.name.trim());
+    const searchQuery = [stageLabel, genericStageName ? '' : exercise.name.trim(), exercise.equipment, exercise.muscle]
+      .filter(Boolean).join(' ');
     setBrowserPlatform(platform.name);
     const searchUrl = platform.searchUrl(searchQuery);
     videoLoadRequest.current += 1;
