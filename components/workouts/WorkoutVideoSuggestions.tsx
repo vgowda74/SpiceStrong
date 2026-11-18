@@ -37,9 +37,15 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
       pending.current = false; setOpening('');
       return;
     }
-    try { await Linking.openURL(platform.searchUrl(query)); }
+    // Keep Instagram searches focused on a movement rather than a full paragraph.
+    // Use indexed public reels instead of a keyword route that can lose its query
+    // when the website hands off to the Instagram app.
+    const searchQuery = platform.name === 'Instagram'
+      ? [exercise.name.trim(), exercise.equipment, 'exercise tutorial'].filter(Boolean).join(' ')
+      : query;
+    try { await Linking.openURL(platform.searchUrl(searchQuery)); }
     catch { if (mounted.current) setError(`Could not open ${platform.name}. Please try again.`); }
-    finally { pending.current = false; if (mounted.current) setOpening(false); }
+    finally { pending.current = false; if (mounted.current) setOpening(''); }
   };
   const updateYoutubeSelection = (navigation: WebViewNavigation) => {
     setSelectedYoutubeUrl(isYoutubeVideoUrl(navigation.url) ? navigation.url : '');
@@ -51,11 +57,11 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   };
   return <View style={s.section}>
     <Text style={s.title}>Suggested videos</Text>
-    <Text style={s.hint}>Search on a platform. Choose a YouTube video here; paste links from other platforms.</Text>
+    <Text style={s.hint}>Choose a YouTube video here. Instagram searches public reels on the web; open a result and paste its video link below. Other platforms open their search results.</Text>
     <View style={s.grid}>
       {platforms.map(platform => <TouchableOpacity key={platform.name}
         accessibilityRole="link" accessibilityLabel={`Search ${platform.name} for ${exercise.name}`}
-        accessibilityHint={`Opens ${platform.name} search results. Copy a video link and paste it below.`}
+        accessibilityHint={platform.name === 'Instagram' ? 'Opens web search results for public Instagram reels about this exercise. Copy a video link and paste it below.' : `Opens ${platform.name} search results. Copy a video link and paste it below.`}
         accessibilityState={{ disabled: !!opening || !exercise.name.trim(), busy: opening === platform.name }}
         disabled={!!opening || !exercise.name.trim()} activeOpacity={0.8}
         onPress={() => void open(platform)} style={[s.platformButton, { borderColor: platformColor(platform) }, (opening || !exercise.name.trim()) && s.disabled]}>
@@ -111,7 +117,7 @@ function isYoutubeVideoUrl(rawUrl: string) {
 const platforms = [
   { name: 'YouTube', icon: 'logo-youtube' as const, color: '#FF0033', searchUrl: (q: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` },
   { name: 'TikTok', icon: 'logo-tiktok' as const, color: '#111111', searchUrl: (q: string) => `https://www.tiktok.com/search?q=${encodeURIComponent(q)}` },
-  { name: 'Instagram', icon: 'logo-instagram' as const, color: '#C13584', searchUrl: (q: string) => `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q)}` },
+  { name: 'Instagram', icon: 'logo-instagram' as const, color: '#C13584', searchUrl: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com/reel/ ${q}`)}` },
   { name: 'Facebook', icon: 'logo-facebook' as const, color: '#1877F2', searchUrl: (q: string) => `https://www.facebook.com/search/videos/?q=${encodeURIComponent(q)}` },
 ];
 
