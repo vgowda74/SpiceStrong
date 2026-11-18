@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
+import { isWorkoutBrowserUrl, selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl?: (url: string) => void }) {
@@ -16,9 +17,10 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   const { theme } = useAppTheme();
   const platformColor = (platform: typeof platforms[number]) => platform.name === 'TikTok' && theme === 'classic' ? '#F8F1E8' : platform.color;
   const [opening, setOpening] = useState(''); const [error, setError] = useState('');
-  const [youtubeSearchUrl, setYoutubeSearchUrl] = useState(''); const [selectedYoutubeUrl, setSelectedYoutubeUrl] = useState('');
+  const [browserSearchUrl, setBrowserSearchUrl] = useState(''); const [selectedVideoUrl, setSelectedVideoUrl] = useState('');
+  const [browserPlatform, setBrowserPlatform] = useState('YouTube');
   const [browserError, setBrowserError] = useState(false);
-  const [youtubeOpen, setYoutubeOpen] = useState(false);
+  const [browserOpen, setBrowserOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const mounted = useRef(false); const pending = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -31,36 +33,29 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
     // Send exercise context, never the user's private notes or workout history.
     const query = [exercise.name.trim(), exercise.equipment, exercise.muscle,
       template ? EXERCISE_INSTRUCTIONS[template.id] : movement?.description ?? '', `${exercise.stage} exercise proper form tutorial`].filter(Boolean).join(' ');
-    if (platform.name === 'YouTube') {
-      setYoutubeSearchUrl(platform.searchUrl(query)); setSelectedYoutubeUrl(''); setBrowserError(false); setError('');
-      setYoutubeOpen(true);
-      pending.current = false; setOpening('');
-      return;
-    }
-    // Keep social video searches focused on a movement rather than a paragraph.
-    // Indexed public video pages avoid losing the query during an app handoff.
     const searchQuery = platform.name === 'Instagram' || platform.name === 'TikTok'
       ? [exercise.name.trim(), exercise.equipment, 'exercise tutorial'].filter(Boolean).join(' ')
       : query;
-    try { await Linking.openURL(platform.searchUrl(searchQuery)); }
-    catch { if (mounted.current) setError(`Could not open ${platform.name}. Please try again.`); }
-    finally { pending.current = false; if (mounted.current) setOpening(''); }
+    setBrowserPlatform(platform.name);
+    setBrowserSearchUrl(platform.searchUrl(searchQuery));
+    setSelectedVideoUrl(''); setBrowserError(false); setBrowserOpen(true);
+    pending.current = false; setOpening('');
   };
-  const updateYoutubeSelection = (navigation: WebViewNavigation) => {
-    setSelectedYoutubeUrl(isYoutubeVideoUrl(navigation.url) ? navigation.url : '');
+  const updateVideoSelection = (navigation: WebViewNavigation) => {
+    setSelectedVideoUrl(selectedWorkoutVideoUrl(navigation.url, browserPlatform) ?? '');
   };
-  const saveYoutubeVideo = () => {
-    if (!selectedYoutubeUrl) return;
-    onSaveVideoUrl?.(selectedYoutubeUrl);
-    setYoutubeOpen(false);
+  const saveVideo = () => {
+    if (!selectedVideoUrl) return;
+    onSaveVideoUrl?.(selectedVideoUrl);
+    setBrowserOpen(false);
   };
   return <View style={s.section}>
     <Text style={s.title}>Suggested videos</Text>
-    <Text style={s.hint}>Choose a YouTube video here. Instagram and TikTok search public videos on the web; open a result and paste its video link below. Facebook opens its search results.</Text>
+    <Text style={s.hint}>Search, open a specific video, then tap Save Video. Instagram and TikTok start with web results. Some platforms may require sign-in; you can also paste a video link below.</Text>
     <View style={s.grid}>
       {platforms.map(platform => <TouchableOpacity key={platform.name}
         accessibilityRole="link" accessibilityLabel={`Search ${platform.name} for ${exercise.name}`}
-        accessibilityHint={platform.name === 'Instagram' || platform.name === 'TikTok' ? `Opens web search results for public ${platform.name} videos about this exercise. Copy a video link and paste it below.` : `Opens ${platform.name} search results. Copy a video link and paste it below.`}
+        accessibilityHint={`Opens ${platform.name} video search. Open a specific video to enable Save Video.`}
         accessibilityState={{ disabled: !!opening || !exercise.name.trim(), busy: opening === platform.name }}
         disabled={!!opening || !exercise.name.trim()} activeOpacity={0.8}
         onPress={() => void open(platform)} style={[s.platformButton, { borderColor: platformColor(platform) }, (opening || !exercise.name.trim()) && s.disabled]}>
@@ -69,23 +64,25 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
       </TouchableOpacity>)}
     </View>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    <Modal visible={youtubeOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setYoutubeOpen(false)}>
+    <Modal visible={browserOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setBrowserOpen(false)}>
       <View style={[s.browser, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.browserHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close YouTube search" onPress={() => setYoutubeOpen(false)} style={s.closeButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Close ${browserPlatform} search`} onPress={() => setBrowserOpen(false)} style={s.closeButton}>
             <Ionicons name="close" size={24} color={Colors.text} />
           </TouchableOpacity>
-          <Text numberOfLines={1} style={s.browserTitle}>Find a video on YouTube</Text>
+          <Text numberOfLines={1} style={s.browserTitle}>Find a video on {browserPlatform}</Text>
           <View style={s.headerSpacer} />
         </View>
-        {browserError ? <View style={s.browserMessage}><Text style={s.browserMessageText}>YouTube couldn’t load here. Close this window and use the YouTube search button again.</Text></View>
-          : <WebView source={{ uri: youtubeSearchUrl }} style={s.webView} onNavigationStateChange={updateYoutubeSelection}
-            onShouldStartLoadWithRequest={request => isYouTubeHost(request.url)} onError={() => setBrowserError(true)}
+        {browserError ? <View style={s.browserMessage}><Text style={s.browserMessageText}>{browserPlatform} couldn’t load here. Close this window and try again, or paste a video link into your exercise.</Text></View>
+          : <WebView source={{ uri: browserSearchUrl }} style={s.webView} onNavigationStateChange={updateVideoSelection}
+            onShouldStartLoadWithRequest={request => isWorkoutBrowserUrl(request.url, browserPlatform)}
+            onError={() => { setSelectedVideoUrl(''); setBrowserError(true); }}
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
-          <Text style={s.saveHint}>{selectedYoutubeUrl ? 'This video will be added to the exercise you’re editing.' : 'Open a video on YouTube to enable Save Video.'}</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save this YouTube video to the exercise" disabled={!selectedYoutubeUrl}
-            onPress={saveYoutubeVideo} style={[s.saveButton, !selectedYoutubeUrl && s.disabled]}>
+          {!!selectedVideoUrl && <Text numberOfLines={2} style={s.saveHint}>{selectedVideoUrl}</Text>}
+          <Text style={s.saveHint}>{selectedVideoUrl ? 'This video will be added to the exercise you’re editing.' : `Open a specific ${browserPlatform} video to enable Save Video.`}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the exercise`} disabled={!selectedVideoUrl}
+            onPress={saveVideo} style={[s.saveButton, !selectedVideoUrl && s.disabled]}>
             <Ionicons name="bookmark" size={18} color="#FFFFFF" />
             <Text style={s.saveButtonText}>Save Video</Text>
           </TouchableOpacity>
@@ -93,24 +90,6 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
       </View>
     </Modal>
   </View>;
-}
-
-function isYouTubeHost(rawUrl: string) {
-  try {
-    const host = new URL(rawUrl).hostname.toLowerCase();
-    return host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be';
-  } catch { return false; }
-}
-
-function isYoutubeVideoUrl(rawUrl: string) {
-  try {
-    const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase();
-    if (!(host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be')) return false;
-    return host === 'youtu.be' ? url.pathname.length > 1
-      : url.pathname === '/watch' ? !!url.searchParams.get('v')
-      : /^\/(shorts|live|embed)\/[^/]+/.test(url.pathname);
-  } catch { return false; }
 }
 
 const platforms = [
