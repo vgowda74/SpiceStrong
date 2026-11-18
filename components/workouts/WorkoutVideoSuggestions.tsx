@@ -102,7 +102,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
           {selectedVideoUrl ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open selected ${browserPlatform} video: ${selectedVideoUrl}`} onPress={() => void openExternally()} style={s.videoLinkTarget}>
-            <Text numberOfLines={1} ellipsizeMode="middle" style={s.videoLink}>{selectedVideoUrl}</Text>
+            <Text numberOfLines={1} ellipsizeMode="middle" style={[s.videoLink, { color: theme === 'classic' ? '#8AB4FF' : '#1255BC' }]}>{selectedVideoUrl}</Text>
           </TouchableOpacity> : <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${browserPlatform} search in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
             <Text style={s.saveHint}>Open search in app or browser ↗</Text>
           </TouchableOpacity>}
