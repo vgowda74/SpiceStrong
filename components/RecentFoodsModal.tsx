@@ -40,10 +40,11 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
       const rows = await getRecentTrackerRows(owner);
       const seenMeals = new Set<string>();
       const uniqueRows = rows.filter(row => {
-        const name = String(row.recipeName ?? '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
-        const protein = String(row.proteinName ?? '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+        const name = String(row.recipeName ?? '').normalize('NFKC').toLocaleLowerCase()
+          .replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[.,!?;:'"()\[\]{}<>_-]+/g, ' ')
+          .replace(/\//g, ' ').replace(/\\/g, ' ').replace(/\s+/g, ' ').trim();
         const fallbackId = String(row.recipeId ?? row.id ?? '').trim();
-        const identity = `${name || fallbackId}|${protein}`;
+        const identity = name || fallbackId;
         if (seenMeals.has(identity)) return false;
         seenMeals.add(identity);
         return true;
