@@ -7,6 +7,7 @@ import { localDay, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
+import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
 export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
   history: WorkoutSession[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
@@ -55,6 +56,10 @@ export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.heading}>{item.plan.name}</Text>
             <Text style={s.muted}>{new Date(item.finishedAt ?? item.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            {item.plan.exercises.length ? item.plan.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
+              : <WorkoutMuscleImage muscle={item.plan.targetMuscles?.[0] ?? 'Full body'} size={48} decorative />}
           </View>
           <WorkoutIconButton icon="trash-outline" label={`Delete ${item.plan.name} from history`} disabled={busy} destructive onPress={() => onDelete(item)} />
         </View>
