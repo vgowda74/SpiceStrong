@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,6 +49,10 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
     onSaveVideoUrl?.(selectedVideoUrl);
     setBrowserOpen(false);
   };
+  const openExternally = async () => {
+    try { await Linking.openURL(selectedVideoUrl || browserSearchUrl); }
+    catch { setError(`Could not open ${browserPlatform} outside the app. Please try again.`); setBrowserOpen(false); }
+  };
   return <View style={s.section}>
     <Text style={s.title}>Suggested videos</Text>
     <Text style={s.hint}>Search, open a specific video, then tap Save Video. Instagram and TikTok start with web results. Some platforms may require sign-in; you can also paste a video link below.</Text>
@@ -79,6 +83,9 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             onError={() => { setSelectedVideoUrl(''); setBrowserError(true); }}
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
+          <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${browserPlatform} in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
+            <Text style={s.saveHint}>Asked to sign in? Open in app or browser</Text>
+          </TouchableOpacity>
           {!!selectedVideoUrl && <Text numberOfLines={2} style={s.saveHint}>{selectedVideoUrl}</Text>}
           <Text style={s.saveHint}>{selectedVideoUrl ? 'This video will be added to the exercise you’re editing.' : `Open a specific ${browserPlatform} video to enable Save Video.`}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the exercise`} disabled={!selectedVideoUrl}
@@ -114,6 +121,7 @@ const styles = StyleSheet.create({
   webView: { flex: 1, backgroundColor: '#FFFFFF' },
   saveBar: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
   saveHint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  externalButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: 12, paddingHorizontal: 12 },
   saveButton: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   saveButtonText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   browserMessage: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
