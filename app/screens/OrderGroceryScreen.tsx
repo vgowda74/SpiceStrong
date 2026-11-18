@@ -15,6 +15,39 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 const SAVED_STORES_KEY = 'spicestrong_smart_shopping_stores_v1';
 type Store = NearbyGroceryStore & { selected: boolean };
 type TripItem = GroceryPriceSearchResult & { name: string; quantity: string };
+type SavedStoreChoice = { id: string; name: string; source: 'manual' | 'nearby'; selected: boolean };
+
+function parseSavedStores(raw: string | null): SavedStoreChoice[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const entries = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { stores?: unknown }).stores)
+        ? (parsed as { stores: unknown[] }).stores
+        : [];
+    return entries.flatMap((entry: any): SavedStoreChoice[] => {
+      if (typeof entry === 'string' && entry.trim()) {
+        return [{ id: entry, name: entry, source: entry.startsWith('custom:') ? 'manual' : 'nearby', selected: true }];
+      }
+      if (!entry || typeof entry.id !== 'string' || typeof entry.name !== 'string') return [];
+      const source = entry.source === 'manual' || entry.id.startsWith('custom:') ? 'manual' : 'nearby';
+      return [{ id: entry.id, name: entry.name, source, selected: typeof entry.selected === 'boolean' ? entry.selected : true }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function restoreSavedStore(store: SavedStoreChoice): Store {
+  return {
+    ...store,
+    address: store.source === 'manual' ? 'Added by you' : 'Saved store · refresh location for nearby branch',
+    latitude: 0,
+    longitude: 0,
+    distanceMiles: 0,
+  };
+}
 
 function recommendStore(itemName: string, quantity: string, stores: Store[]): TripItem {
   const name = itemName.toLowerCase();
@@ -66,6 +99,7 @@ export default function OrderGroceryScreen() {
   const [customStore, setCustomStore] = useState('');
   const [loadingLocation, setLoadingLocation] = useState(false);
   const [loadingStores, setLoadingStores] = useState(false);
+  const [loadingSavedStores, setLoadingSavedStores] = useState(true);
   const [locationReady, setLocationReady] = useState(false);
   const [locationMessage, setLocationMessage] = useState('Share your location to find nearby grocery stores. Your coordinates are used for this search only.');
   const [trip, setTrip] = useState<TripItem[] | null>(null);
@@ -90,6 +124,19 @@ export default function OrderGroceryScreen() {
 
   const refreshItems = useCallback(async () => setItems(await getGroceryList()), []);
   useFocusEffect(useCallback(() => { void refreshItems(); }, [refreshItems]));
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setLoadingSavedStores(true);
+    accountPreferences.getItem(SAVED_STORES_KEY).then(raw => {
+      if (active) setStores(parseSavedStores(raw).map(restoreSavedStore));
+    }).catch(() => {
+      // The user can still refresh nearby stores or add stores manually.
+    }).finally(() => {
+      if (active) setLoadingSavedStores(false);
+    });
+    return () => { active = false; };
+  }, []));
 
   const selectedStores = useMemo(() => stores.filter(store => store.selected), [stores]);
   const pendingItems = useMemo(() => items.filter(item => !item.checked), [items]);
@@ -131,15 +178,7 @@ export default function OrderGroceryScreen() {
       setLoadingStores(true);
       const found = await findNearbyGroceryStores(position.coords.latitude, position.coords.longitude, 25);
       const savedRaw = await accountPreferences.getItem(SAVED_STORES_KEY);
-      let savedStores: Array<{ id: string; name: string; source?: 'manual' | 'nearby'; selected: boolean }> = [];
-      try {
-        const parsed: unknown = savedRaw ? JSON.parse(savedRaw) : [];
-        if (Array.isArray(parsed)) savedStores = parsed.flatMap(value => {
-          if (typeof value === 'string') return [{ id: value, name: value, selected: true }];
-          return value && typeof value.id === 'string' && typeof value.name === 'string'
-            ? [{ id: value.id, name: value.name, source: value.source, selected: typeof value.selected === 'boolean' ? value.selected : true }] : [];
-        });
-      } catch { /* Ignore invalid saved value. */ }
+      const savedStores = parseSavedStores(savedRaw);
       const nearbyIds = new Set(found.map(store => store.id));
       const nearby = found.map(store => ({ ...store, selected: savedStores.find(saved => saved.id === store.id)?.selected ?? false }));
       const savedManual = savedStores.filter(saved => !nearbyIds.has(saved.id))
@@ -227,15 +266,17 @@ export default function OrderGroceryScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>1. Find stores near you</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={requestLocation} disabled={loadingLocation} style={styles.locationButton}>
-          {loadingLocation ? <ActivityIndicator color={themeColor(Premium.color.cream)} /> : <Ionicons name="location-outline" size={20} color={themeColor(Premium.color.cream)} />}
-          <Text style={styles.locationButtonText}>{locationReady ? 'Refresh nearby stores' : 'Use my current location'}</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={requestLocation} disabled={loadingLocation || loadingSavedStores} style={styles.locationButton}>
+          {loadingLocation || loadingSavedStores ? <ActivityIndicator color={themeColor(Premium.color.cream)} /> : <Ionicons name="location-outline" size={20} color={themeColor(Premium.color.cream)} />}
+          <Text style={styles.locationButtonText}>{loadingSavedStores ? 'Loading saved stores…' : locationReady ? 'Refresh nearby stores' : 'Use my current location'}</Text>
         </TouchableOpacity>
         {!!locationMessage && <Text style={styles.helperText}>{locationMessage}</Text>}
 
-        {locationReady && <>
+        {(locationReady || stores.length > 0) && <>
           <Text style={styles.sectionTitle}>2. Choose stores you shop at</Text>
-          <Text style={styles.bodyText}>Select one or more nearby stores. Your choices will be saved for next time.</Text>
+          <Text style={styles.bodyText}>{locationReady
+            ? 'Select one or more nearby stores. Your choices will be saved for next time.'
+            : 'Your saved stores are restored. Refresh your location to confirm nearby branches and enable trip planning.'}</Text>
           {loadingStores && <View style={styles.loadingRow}><ActivityIndicator color={themeColor(Premium.color.spice)} /><Text style={styles.helperText}>Searching nearby…</Text></View>}
           {stores.map(store => <View key={store.id} style={styles.storeRow}>
             <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: store.selected }} onPress={() => toggleStore(store.id)} style={styles.storeRowMain}>
@@ -250,7 +291,7 @@ export default function OrderGroceryScreen() {
             </TouchableOpacity>}
           </View>)}
           <View style={styles.addStoreRow}>
-            <TextInput value={customStore} onChangeText={setCustomStore} placeholder="Add another store" placeholderTextColor={themeColor(Premium.color.muted)} style={styles.storeInput} returnKeyType="done" onSubmitEditing={addStore} onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)} />
+          <TextInput value={customStore} onChangeText={setCustomStore} placeholder="Add another store" placeholderTextColor={themeColor(Premium.color.muted)} style={styles.storeInput} returnKeyType="done" onSubmitEditing={addStore} onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)} />
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add store" disabled={!customStore.trim()} onPress={addStore} style={[styles.addButton, !customStore.trim() && styles.disabled]}><Ionicons name="add" size={22} color={themeColor(Premium.color.cream)} /></TouchableOpacity>
           </View>
         </>}

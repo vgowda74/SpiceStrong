@@ -64,7 +64,16 @@ function cleanText(value: unknown, limit = 180): string {
 }
 
 function lookupKey(value: string): string {
-  return value.toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function parsePrice(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+  if (typeof value !== 'string') return null;
+  const match = value.replace(/,/g, '').match(/\d+(?:\.\d{1,2})?/);
+  if (!match) return null;
+  const price = Number(match[0]);
+  return Number.isFinite(price) && price >= 0 ? price : null;
 }
 
 function sourceLooksLikeStore(sourceUrl: string, storeName: string): boolean {
@@ -135,7 +144,12 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
     if (!raw || typeof raw !== 'object') return [];
     const requestedName = cleanText(raw.itemName, 100);
     const requestedKey = lookupKey(requestedName);
-    const item = items.find(candidate => lookupKey(candidate.name) === requestedKey);
+    const item = items.find(candidate => lookupKey(candidate.name) === requestedKey)
+      ?? items.find(candidate => {
+        const candidateKey = lookupKey(candidate.name);
+        return candidateKey.length >= 4 && requestedKey.length >= 4
+          && (candidateKey.startsWith(`${requestedKey} `) || requestedKey.startsWith(`${candidateKey} `));
+      });
     const storeId = cleanText(raw.storeId, 120);
     const returnedStoreName = cleanText(raw.storeName, 100);
     const store = allowedStores.get(storeId)
@@ -145,8 +159,10 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
     const itemName = item.name;
 
     const sourceUrlValue = typeof raw.sourceUrl === 'string' ? raw.sourceUrl : '';
-    const source = sources.get(sourceUrlValue) ?? null;
-    const parsedPrice = typeof raw.price === 'number' && Number.isFinite(raw.price) && raw.price >= 0 ? raw.price : null;
+    const source = sources.get(sourceUrlValue)
+      ?? [...sources.values()].find(candidate => sourceLooksLikeStore(candidate.url, store.name))
+      ?? null;
+    const parsedPrice = parsePrice(raw.price);
     let priceStatus: GroceryPriceSearchResult['priceStatus'] = raw.priceStatus === 'suggested' ? 'suggested' : 'unavailable';
     if (raw.priceStatus === 'verified' && parsedPrice !== null && source && sourceLooksLikeStore(source.url, store.name)) priceStatus = 'verified';
     else if (raw.priceStatus === 'verified' && parsedPrice !== null) priceStatus = 'suggested';
@@ -169,6 +185,9 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
   });
   if (parsed.items.length > 0 && results.length === 0) {
     throw new Error('Muse returned results, but their item or store names did not match your list. Please try again.');
+  }
+  if (results.length > 0 && results.every(result => result.price === null)) {
+    throw new Error('Muse searched, but returned no prices linked to cited sources. Try including the brand and package size.');
   }
   return results;
 }
