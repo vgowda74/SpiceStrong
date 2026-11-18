@@ -92,19 +92,25 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href);
       return;
     }
-    if (!await requireWeeklyCheckIn()) return;
     // Refresh the active pointer so another screen's completion is respected.
     const current = await getActiveWorkout(owner);
     if (!visible.current) return;
     setActive(current);
     if (current) {
-      if (current.plan.id === plan.id) await openSession(current.id, true);
+      if (current.plan.id === plan.id) {
+        if (await requireWeeklyCheckIn()) await openSession(current.id, true);
+      }
       else Alert.alert('A workout is already in progress', `“${current.plan.name}” is still active. Resume it and complete every exercise before finishing; then you can start “${plan.name}”.`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Resume workout', onPress: () => { if (visible.current) void openSession(current.id, true); } },
       ]);
       return;
     }
+    if (day !== new Date().getDay()) {
+      Alert.alert('Workout scheduled for later', `You can start “${plan.name}” on ${FULL_WEEKDAYS[day]}.`);
+      return;
+    }
+    if (!await requireWeeklyCheckIn()) return;
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); await openSession(started.id, true); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
@@ -120,16 +126,20 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const hasCheckIn = bodyChecks.some(entry => entry.weekOf === thisWeek);
   const showCheckIn = day === 0 || (isToday && !hasCheckIn);
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
-  const card = (plan: WorkoutPlan, manage = false, completedToday = false) => <View key={plan.id} style={s.card}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ gap: 8 }}>
+  const card = (plan: WorkoutPlan, manage = false, completedToday = false) => {
+    const canStart = isToday || active?.plan.id === plan.id;
+    const actionLabel = active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout';
+    return <View key={plan.id} style={s.card}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${plan.name}`} accessibilityState={{ disabled: busy || !canStart }} disabled={busy || !canStart} onPress={() => begin(plan)} style={{ gap: 8 }}>
       <Text style={s.heading}>{plan.name}</Text>
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
     </TouchableOpacity>
+    {!canStart && <Text style={s.muted}>Scheduled for {FULL_WEEKDAYS[day]}</Text>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${plan.name} exercise thumbnails`}>
       {plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
-    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && <WorkoutButton title={active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />}
+    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && canStart && <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
@@ -141,6 +151,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
       ]))}
     </View></View>;
+  };
   const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
     <WorkoutVideoReference url={video.url} title={video.title} compact disabled={busy} />
     <Text style={s.muted}>{[video.creator, video.minutes ? `~${video.minutes} min` : ''].filter(Boolean).join(' · ')}</Text>
