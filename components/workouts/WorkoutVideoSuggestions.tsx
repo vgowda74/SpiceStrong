@@ -9,7 +9,7 @@ import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
-import { isWorkoutBrowserUrl, selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
+import { isWorkoutBrowserUrl, selectedWorkoutVideoUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl?: (url: string) => void }) {
@@ -42,7 +42,17 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
     pending.current = false; setOpening('');
   };
   const updateVideoSelection = (navigation: WebViewNavigation) => {
+    if (browserPlatform === 'Instagram' || browserPlatform === 'TikTok') return;
     setSelectedVideoUrl(selectedWorkoutVideoUrl(navigation.url, browserPlatform) ?? '');
+  };
+  const selectSocialResult = (url: string) => {
+    if (browserPlatform !== 'Instagram' && browserPlatform !== 'TikTok') return false;
+    const video = workoutSearchResultUrl(url, browserPlatform);
+    if (!video) return false;
+    // Select the result before iOS can hand it to the provider's native app.
+    // The browser and Save Video bar remain mounted on the search page.
+    setSelectedVideoUrl(video);
+    return true;
   };
   const saveVideo = () => {
     if (!selectedVideoUrl) return;
@@ -55,7 +65,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   };
   return <View style={s.section}>
     <Text style={s.title}>Suggested videos</Text>
-    <Text style={s.hint}>Search, open a specific video, then tap Save Video. Instagram and TikTok start with web results. Some platforms may require sign-in; you can also paste a video link below.</Text>
+    <Text style={s.hint}>Search and choose a video, then tap Save Video. Instagram and TikTok let you select a video link from web results without leaving this screen. Use Open in app or browser to preview it.</Text>
     <View style={s.grid}>
       {platforms.map(platform => <TouchableOpacity key={platform.name}
         accessibilityRole="link" accessibilityLabel={`Search ${platform.name} for ${exercise.name}`}
@@ -79,10 +89,11 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
         </View>
         {browserError ? <View style={s.browserMessage}><Text style={s.browserMessageText}>{browserPlatform} couldn’t load here. Close this window and try again, or paste a video link into your exercise.</Text></View>
           : <WebView source={{ uri: browserSearchUrl }} style={s.webView} onNavigationStateChange={updateVideoSelection}
-            onShouldStartLoadWithRequest={request => isWorkoutBrowserUrl(request.url, browserPlatform)}
+            onShouldStartLoadWithRequest={request => !selectSocialResult(request.url) && isWorkoutBrowserUrl(request.url, browserPlatform)}
             setSupportMultipleWindows={false}
             onOpenWindow={({ nativeEvent }) => {
               const target = nativeEvent.targetUrl;
+              if (selectSocialResult(target)) return;
               if (isWorkoutBrowserUrl(target, browserPlatform)) {
                 setSelectedVideoUrl(''); setBrowserSearchUrl(target);
               }
@@ -94,7 +105,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             <Text style={s.saveHint}>Asked to sign in? Open in app or browser</Text>
           </TouchableOpacity>
           {!!selectedVideoUrl && <Text numberOfLines={2} style={s.saveHint}>{selectedVideoUrl}</Text>}
-          <Text style={s.saveHint}>{selectedVideoUrl ? 'This video will be added to the exercise you’re editing.' : `Open a specific ${browserPlatform} video to enable Save Video.`}</Text>
+          <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link. Save it to this exercise, or open it externally to preview.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the exercise`} disabled={!selectedVideoUrl}
             onPress={saveVideo} style={[s.saveButton, !selectedVideoUrl && s.disabled]}>
             <Ionicons name="bookmark" size={18} color="#FFFFFF" />

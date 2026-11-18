@@ -37,3 +37,14 @@ export function isWorkoutBrowserUrl(raw: string, platform: string): boolean {
       || host === 'accounts.google.com' || host === 'consent.google.com';
   } catch { return false; }
 }
+
+/** Google may wrap a result in /url; select only its validated provider target. */
+export function workoutSearchResultUrl(raw: string, platform: string): string | null {
+  const direct = selectedWorkoutVideoUrl(raw, platform);
+  if (direct) return direct;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || !['google.com', 'www.google.com'].includes(url.hostname) || url.pathname !== '/url') return null;
+    return selectedWorkoutVideoUrl(url.searchParams.get('url') || url.searchParams.get('q') || '', platform);
+  } catch { return null; }
+}
