@@ -11,7 +11,7 @@ import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
 
 export type WarmupExerciseEditorProps = {
   exercise: WorkoutExercise;
-  onSave: (exercise: WorkoutExercise) => void;
+  onSave: (exercise: WorkoutExercise) => void | Promise<void>;
   onCancel: () => void;
   onDelete?: () => void;
 };
@@ -25,11 +25,13 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const submitted = useRef(false);
+  const [applying, setApplying] = useState(false);
   const s = useThemedStyles(workoutStyles);
   const color = useAppThemeColor();
   const insets = useSafeAreaInsets();
 
   const close = () => {
+    if (submitted.current) return;
     if (!dirty) { onCancel(); return; }
     Alert.alert(`Discard ${title.toLowerCase()} edits?`, 'Return to your workout without applying these edits.', [
       { text: 'Keep editing', style: 'cancel' },
@@ -37,7 +39,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
     ]);
   };
 
-  const save = () => {
+  const save = async () => {
     if (submitted.current) return;
     try {
       const trimmedUrl = url.trim();
@@ -49,16 +51,16 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
         libraryId: undefined, description: '', warmupExerciseIds: undefined, video,
       };
       validatePlan({ ...emptyPlan(), name: `${title} validation`, exercises: [result] });
-      submitted.current = true;
-      onSave(result);
+      submitted.current = true; setApplying(true);
+      await onSave(result);
     } catch (failure) {
       submitted.current = false;
       setError(failure instanceof Error ? failure.message : `Check the ${title.toLowerCase()} details.`);
-    }
+    } finally { setApplying(false); }
   };
 
   return <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={close}>
-    <KeyboardAvoidingView accessibilityViewIsModal onAccessibilityEscape={close}
+    <KeyboardAvoidingView pointerEvents={applying ? 'none' : 'auto'} accessibilityViewIsModal onAccessibilityEscape={close}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <WorkoutButton title="Cancel" onPress={close} />
@@ -72,7 +74,7 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-        <WorkoutButton title={`Apply ${title.toLowerCase()}`} primary onPress={save} />
+        <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}
       </ScrollView>
     </KeyboardAvoidingView>
