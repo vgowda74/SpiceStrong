@@ -112,7 +112,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     };
     saving.current = true; setBusy(true);
     try {
-      const saved = await saveWorkoutPlan(owner, next);
+      const saved = await saveWorkoutPlan(owner, next, { requireWeights: false });
       if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); setEditing(null); }
     } finally { saving.current = false; if (mounted.current) setBusy(false); }
   };

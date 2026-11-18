@@ -55,7 +55,7 @@ export function validateValues(input: SetValues, actual = false): void {
   if (!Object.prototype.hasOwnProperty.call(BASIS_LABELS, value.basis)) throw new Error('This set has an unrecognized load format. Re-enter the set.');
   if (weight !== null && weight > 0 && value.basis === 'bodyweight') throw new Error('A weighted set cannot use bodyweight-only metadata. Re-enter its weight.');
 }
-export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
+export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: boolean } = {}): WorkoutPlan {
   if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
   if (!plan.name.trim() || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
@@ -91,7 +91,7 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     if (exercise.stage === 'strength' && !exercise.muscle.trim()) throw new Error(`Choose a muscle group for ${exercise.name}.`);
     if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
     if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
-    if (exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null || !Number.isFinite(set.weight) || set.weight <= 0)) {
+    if (options.requireWeights !== false && exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null || !Number.isFinite(set.weight) || set.weight <= 0)) {
       throw new Error(`Enter a weight greater than zero for every set of ${exercise.name}.`);
     }
     if (new Set(exercise.sets.map(set => set.id)).size !== exercise.sets.length) throw new Error('Each set must have a unique identifier.');
