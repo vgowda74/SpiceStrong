@@ -102,7 +102,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
           {selectedVideoUrl ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open selected ${browserPlatform} video: ${selectedVideoUrl}`} onPress={() => void openExternally()} style={s.videoLinkTarget}>
-            <Text numberOfLines={2} style={s.videoLink}>{selectedVideoUrl}</Text>
+            <Text numberOfLines={1} ellipsizeMode="middle" style={s.videoLink}>{selectedVideoUrl}</Text>
           </TouchableOpacity> : <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${browserPlatform} search in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
             <Text style={s.saveHint}>Open search in app or browser ↗</Text>
           </TouchableOpacity>}
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   saveHint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   externalButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: 12, paddingHorizontal: 12 },
   videoLinkTarget: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
-  videoLink: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 16, lineHeight: 23, textDecorationLine: 'underline' },
+  videoLink: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, lineHeight: 20, textDecorationLine: 'underline' },
   saveButton: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   saveButtonText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   browserMessage: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
