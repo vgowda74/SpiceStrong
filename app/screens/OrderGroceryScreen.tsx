@@ -107,8 +107,9 @@ export default function OrderGroceryScreen() {
     setStores(next);
     setSaving(true);
     try {
-      const savedStores = next.filter(store => store.source === 'manual' || store.selected)
-        .map(({ id, name, source, selected }) => ({ id, name, source, selected }));
+      // Keep the full list so unchecking a store changes only its selection,
+      // not whether its name is remembered for the next visit.
+      const savedStores = next.map(({ id, name, source, selected }) => ({ id, name, source, selected }));
       await accountPreferences.setItem(SAVED_STORES_KEY, JSON.stringify(savedStores));
     }
     catch { Alert.alert('Could not save stores', 'Please try again.'); }
@@ -141,7 +142,7 @@ export default function OrderGroceryScreen() {
       } catch { /* Ignore invalid saved value. */ }
       const nearbyIds = new Set(found.map(store => store.id));
       const nearby = found.map(store => ({ ...store, selected: savedStores.find(saved => saved.id === store.id)?.selected ?? false }));
-      const savedManual = savedStores.filter(saved => saved.source === 'manual' && !nearbyIds.has(saved.id))
+      const savedManual = savedStores.filter(saved => !nearbyIds.has(saved.id))
         .map(saved => ({ id: saved.id, name: saved.name, address: 'Added by you', latitude: 0, longitude: 0, distanceMiles: 0, source: 'manual' as const, selected: saved.selected }));
       setStores([...nearby, ...savedManual]);
       setLocationMessage(found.length ? `${found.length} nearby stores within 25 miles.` : 'No nearby stores were found. You can add a store by name.');
@@ -197,9 +198,10 @@ export default function OrderGroceryScreen() {
       const suggestedCount = recommendations.filter(item => item.priceStatus === 'suggested').length;
       const missingCount = recommendations.filter(item => item.price === null).length;
       setTripSearchMessage(`Online research complete · ${verifiedCount} verified · ${suggestedCount} suggested${missingCount ? ` · ${missingCount} without a price` : ''}.`);
-    } catch {
+    } catch (error) {
       setTrip(pendingItems.map(({ name, quantity }) => recommendStore(name, quantity, selectedStores)));
-      setTripSearchMessage('Live price search is unavailable right now. These are general store suggestions; no prices were found.');
+      const detail = error instanceof Error ? error.message : 'Unknown search error';
+      setTripSearchMessage(`Muse price research failed: ${detail} Store suggestions are shown without researched prices.`);
     } finally {
       setSearchingPrices(false);
     }

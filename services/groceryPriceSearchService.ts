@@ -63,6 +63,10 @@ function cleanText(value: unknown, limit = 180): string {
   return typeof value === 'string' ? value.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, limit) : '';
 }
 
+function lookupKey(value: string): string {
+  return value.toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
 function sourceLooksLikeStore(sourceUrl: string, storeName: string): boolean {
   try {
     const host = new URL(sourceUrl).hostname.toLocaleLowerCase();
@@ -126,14 +130,19 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
   const parsed = parseJsonObject(finalText);
   if (!Array.isArray(parsed?.items)) throw new Error('The grocery price search returned an unreadable result. Try again.');
 
-  const allowedItems = new Set(items.map(item => item.name.toLocaleLowerCase()));
   const allowedStores = new Map(stores.map(store => [store.id, store]));
-  return parsed.items.flatMap((raw: any): GroceryPriceSearchResult[] => {
+  const results = parsed.items.flatMap((raw: any): GroceryPriceSearchResult[] => {
     if (!raw || typeof raw !== 'object') return [];
-    const itemName = cleanText(raw.itemName, 100);
+    const requestedName = cleanText(raw.itemName, 100);
+    const requestedKey = lookupKey(requestedName);
+    const item = items.find(candidate => lookupKey(candidate.name) === requestedKey);
     const storeId = cleanText(raw.storeId, 120);
-    const store = allowedStores.get(storeId);
-    if (!itemName || !allowedItems.has(itemName.toLocaleLowerCase()) || !store) return [];
+    const returnedStoreName = cleanText(raw.storeName, 100);
+    const store = allowedStores.get(storeId)
+      ?? stores.find(candidate => lookupKey(candidate.name) === lookupKey(returnedStoreName))
+      ?? stores.find(candidate => lookupKey(candidate.name) === lookupKey(storeId));
+    if (!item || !store) return [];
+    const itemName = item.name;
 
     const sourceUrlValue = typeof raw.sourceUrl === 'string' ? raw.sourceUrl : '';
     const source = sources.get(sourceUrlValue) ?? null;
@@ -145,8 +154,8 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
 
     return [{
       itemName,
-      quantity: cleanText(raw.quantity, 100) || cleanText(raw.packageSize, 80) || items.find(item => item.name.toLocaleLowerCase() === itemName.toLocaleLowerCase())?.quantity || '1 package',
-      storeId,
+      quantity: cleanText(raw.quantity, 100) || cleanText(raw.packageSize, 80) || item.quantity || '1 package',
+      storeId: store.id,
       storeName: store.name,
       productName: cleanText(raw.productName, 140) || itemName,
       packageSize: cleanText(raw.packageSize, 80),
@@ -158,4 +167,8 @@ export async function searchGroceryPrices(input: GroceryPriceSearchInput): Promi
       sourceUrl: source?.url ?? null,
     }];
   });
+  if (parsed.items.length > 0 && results.length === 0) {
+    throw new Error('Muse returned results, but their item or store names did not match your list. Please try again.');
+  }
+  return results;
 }
