@@ -14,7 +14,7 @@ type TrackerActions = {
   generating: boolean; pending: boolean; consumed: boolean; onToggleConsumed: () => void;
   onOpen: () => void; onEdit: () => void; onRemove: () => void;
 };
-type RecentFoodAction = { onAdd: () => void; onHide?: () => void; adding: boolean; disabled: boolean; compactRecent?: boolean };
+type RecentFoodAction = { onAdd: () => void; onHide?: () => void; onPin?: () => void; pinned?: boolean; adding: boolean; disabled: boolean; compactRecent?: boolean };
 
 export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFoodAction)) {
   const { name, image, emoji, illustrated, calories, proteinG, carbsG, fatG, portion } = props;
@@ -65,6 +65,10 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
           style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
+        {recent?.onPin && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${recent.pinned ? 'Unpin' : 'Pin'} ${name} ${recent.pinned ? 'from' : 'to'} usual foods`} accessibilityState={{ selected: !!recent.pinned }} onPress={recent.onPin} style={[styles.pinRecentButton, { backgroundColor: light ? '#F4F6F9' : '#352C25' }]}>
+          <Ionicons name={recent.pinned ? 'star' : 'star-outline'} size={17} color={recent.pinned ? '#F2B84B' : secondary} />
+          <Text style={{ fontFamily: Typography.fontFamily, color: recent.pinned ? '#F2B84B' : secondary, fontSize: 11, fontWeight: '700' }}>{recent.pinned ? 'Usual' : 'Pin'}</Text>
+        </TouchableOpacity>}
         {recent?.onHide && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${name} from Recent Foods`} onPress={recent.onHide} style={[styles.hideRecentButton, { backgroundColor: light ? '#F4F6F9' : '#352C25' }]}>
           <Ionicons name="close" size={19} color={secondary} />
         </TouchableOpacity>}
@@ -87,6 +91,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 21, fontWeight: '700' },
   compactTitle: { fontSize: Typography.label, lineHeight: 18 },
   hideRecentButton: { width: 32, height: 32, borderRadius: 16, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
+  pinRecentButton: { minWidth: 56, height: 32, borderRadius: 16, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   iconButton: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },

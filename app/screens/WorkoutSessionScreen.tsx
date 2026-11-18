@@ -164,11 +164,24 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!session) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   };
+  const toggleRestPause = () => {
+    if (!session) return;
+    if (session.restPausedSeconds !== null) {
+      const remaining = secondsLeft(session.restUntil, session.restPausedSeconds);
+      if (!remaining) { skipRest(); return; }
+      void perform(() => save({ ...session, restUntil: Date.now() + remaining * 1000, restPausedSeconds: null }));
+      return;
+    }
+    const remaining = secondsLeft(session.restUntil, null);
+    if (!remaining) { skipRest(); return; }
+    void perform(() => save({ ...session, restUntil: null, restPausedSeconds: remaining }));
+  };
   const adjustRest = (amount: number) => {
     if (!session) return;
     const nextSeconds = Math.max(0, secondsLeft(session.restUntil, session.restPausedSeconds) + amount);
     if (!nextSeconds) { skipRest(); return; }
-    void perform(() => save({ ...session, restUntil: Date.now() + nextSeconds * 1000, restPausedSeconds: null }));
+    const paused = session.restPausedSeconds !== null;
+    void perform(() => save({ ...session, restUntil: paused ? null : Date.now() + nextSeconds * 1000, restPausedSeconds: paused ? nextSeconds : null }));
   };
   const confirmExercise = async (rows: WorkoutVoiceDraft[], transcript: string) => {
     if (!session || !loggingId || session.status !== 'active') throw new Error('Reopen your active workout before recording completion.');
@@ -294,16 +307,28 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         {renderExercisePage('exercise-current')}
         <View key="rest-screen" style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
           <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
-          <Text style={[s.timer, { fontSize: 72 }]}>{clock(restRemaining)}</Text>
+          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" disabled={busy} onPress={() => adjustRest(-15)} style={[s.button, { width: 70, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, busy && s.disabled]}>
+              <Text style={s.label}>−15s</Text>
+            </TouchableOpacity>
+            <Text accessibilityLabel={`Rest timer ${clock(restRemaining)}`} style={[s.timer, { flex: 1, fontSize: 56 }]}>{clock(restRemaining)}</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase rest by 15 seconds" disabled={busy} onPress={() => adjustRest(15)} style={[s.button, { width: 70, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, busy && s.disabled]}>
+              <Text style={s.label}>+15s</Text>
+            </TouchableOpacity>
+          </View>
           <View style={{ alignItems: 'center', gap: 6 }}>
             <Text style={[s.label, { fontSize: 17 }]}>Up next</Text>
             <Text style={s.heading}>{activeExercise?.name ?? 'Workout complete'}</Text>
           </View>
-          <View style={[s.actions, { alignItems: 'center' }]}>
-            <WorkoutButton title="− 15 sec" disabled={busy} onPress={() => adjustRest(-15)} />
-            <WorkoutButton title="+ 15 sec" disabled={busy} onPress={() => adjustRest(15)} />
+          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={session.restPausedSeconds !== null ? 'Resume rest timer' : 'Pause rest timer'} disabled={busy} onPress={toggleRestPause} style={[s.button, { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }, busy && s.disabled]}>
+              <Ionicons name={session.restPausedSeconds !== null ? 'play' : 'pause'} size={17} color={color(Colors.primary)} />
+              <Text style={s.label}>{session.restPausedSeconds !== null ? 'Resume' : 'Pause'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip rest" disabled={busy} onPress={skipRest} style={[s.button, s.primary, { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' }, busy && s.disabled]}>
+              <Text style={s.primaryText}>Skip Rest</Text>
+            </TouchableOpacity>
           </View>
-          <WorkoutButton title="Skip rest" primary disabled={busy} onPress={skipRest} />
         </View>
         {renderExercisePage('exercise-next')}
       </ScrollView>

@@ -119,7 +119,9 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {
   if (!plan.exercises.length) throw new Error('Fill in at least one exercise before starting this template.');
-  const snapshot = JSON.parse(JSON.stringify(validatePlan(plan))) as WorkoutPlan;
+  // A planned load is optional so people can start without guessing. The
+  // actual load is still required when logging each weighted strength set.
+  const snapshot = JSON.parse(JSON.stringify(validatePlan(plan, { requireWeights: false }))) as WorkoutPlan;
   return { id: newId(), version: 1, plan: snapshot, startedAt: new Date().toISOString(), finishedAt: null, status: 'active',
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
 }

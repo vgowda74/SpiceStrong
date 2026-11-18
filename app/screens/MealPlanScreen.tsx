@@ -53,6 +53,8 @@ import {
   trackerDateKey,
   removeFromMealPlan,
   SLOT_LABELS,
+  getTrackerLoggingPreferences,
+  updateTrackerLoggingPreferences,
   type MealPlanEntry,
   type MealSlot,
 } from '../../services/mealPlanService';
@@ -680,6 +682,7 @@ export default function MealPlanScreen() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [voiceMealOpen, setVoiceMealOpen] = useState(false);
   const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch_dinner');
+  const quickAddSlotRef = useRef<MealSlot>('lunch_dinner');
   const [quickAddName, setQuickAddName] = useState('');
   const [quickAddDescription, setQuickAddDescription] = useState('');
   const [quickAddPhotos, setQuickAddPhotos] = useState<{ uri: string; base64: string }[]>([]);
@@ -702,11 +705,24 @@ export default function MealPlanScreen() {
   const [quickAddRecalculating, setQuickAddRecalculating] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
   const [labelCameraReady, setLabelCameraReady] = useState(false);
+  const [labelCameraKey, setLabelCameraKey] = useState(0);
   const [labelCapturing, setLabelCapturing] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const labelCameraRef = useRef<CameraView>(null);
 
+  useEffect(() => {
+    let active = true;
+    void accountId().then(getTrackerLoggingPreferences).then(preferences => {
+      if (active && preferences.lastSlot && SLOT_ORDER.includes(preferences.lastSlot)) {
+        quickAddSlotRef.current = preferences.lastSlot;
+        setQuickAddSlot(preferences.lastSlot);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const openQuickAdd = (slot: MealSlot) => {
+    quickAddSlotRef.current = slot;
     setQuickAddSlot(slot);
     setQuickAddName('');
     setQuickAddDescription('');
@@ -730,9 +746,15 @@ export default function MealPlanScreen() {
     setQuickAddOpen(true);
   };
 
-  const openManualQuickAdd = (slot: MealSlot = 'lunch_dinner') => {
-    openQuickAdd(slot);
+  const openManualQuickAdd = (slot?: MealSlot) => {
+    openQuickAdd(slot ?? quickAddSlotRef.current);
     setQuickAddManualMode(true);
+  };
+
+  const selectQuickAddSlot = (slot: MealSlot) => {
+    quickAddSlotRef.current = slot;
+    setQuickAddSlot(slot);
+    void accountId().then(owner => updateTrackerLoggingPreferences(owner, { lastSlot: slot })).catch(() => {});
   };
 
   const openDiscoverRecipes = () => {
@@ -849,6 +871,7 @@ export default function MealPlanScreen() {
       return;
     }
     setLabelCameraReady(false);
+    setLabelCameraKey(key => key + 1);
     setLabelCameraOpen(true);
   };
 
@@ -1384,7 +1407,7 @@ ${cookTimeInstruction}
               <Ionicons name="mic-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Voice\nNote'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionSecondary} onPress={() => openManualQuickAdd('lunch_dinner')} activeOpacity={0.78}>
+            <TouchableOpacity style={styles.quickActionSecondary} onPress={() => openManualQuickAdd()} activeOpacity={0.78}>
               <Ionicons name="add-circle-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Quick\nAdd'}</Text>
             </TouchableOpacity>
@@ -1526,10 +1549,12 @@ ${cookTimeInstruction}
       <Modal visible={labelCameraOpen} animationType="slide" onRequestClose={() => setLabelCameraOpen(false)}>
         <View style={styles.labelCameraWrap}>
           <CameraView
+            key={labelCameraKey}
             ref={labelCameraRef}
             style={styles.labelCamera}
             facing="back"
             onCameraReady={() => setLabelCameraReady(true)}
+            onMountError={() => { setLabelCameraReady(false); Alert.alert('Camera unavailable', 'The camera could not start. Close the scanner and try again.'); }}
           />
           <View pointerEvents="box-none" style={styles.labelCameraOverlay}>
             <View style={styles.labelCameraTopRow}>
@@ -1574,7 +1599,6 @@ ${cookTimeInstruction}
       {recentTarget && <RecentFoodsModal slot={recentTarget.slot} date={recentTarget.date}
         onClose={() => setRecentTarget(null)}
         onAdded={() => {
-          setRecentTarget(null);
           if (visibleDate.current === recentTarget.date) void loadEntries(recentTarget.date);
         }} />}
 
@@ -1611,7 +1635,7 @@ ${cookTimeInstruction}
                   <TouchableOpacity
                     key={slot}
                     style={[styles.qaSlotOption, active && styles.qaSlotOptionActive]}
-                    onPress={() => setQuickAddSlot(slot)}
+                    onPress={() => selectQuickAddSlot(slot)}
                     activeOpacity={0.82}
                   >
                     <Ionicons name={slotMeta.icon} size={16} color={active ? '#FFFFFF' : themeColor(slotMeta.accent)} />

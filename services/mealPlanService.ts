@@ -96,6 +96,22 @@ export async function getRecentTrackerRows(owner: string) {
 }
 
 const HIDDEN_RECENT_FOODS_KEY = 'tracker_hidden_recent_food_names';
+const PINNED_RECENT_FOODS_KEY = 'tracker_pinned_recent_food_names';
+const LOGGING_PREFERENCES_KEY = 'tracker_logging_preferences';
+
+export type TrackerLoggingPreferences = {
+  lastSlot?: MealSlot;
+  lastScanPortion?: number;
+};
+
+export async function getTrackerLoggingPreferences(owner: string): Promise<TrackerLoggingPreferences> {
+  return await readRecord<TrackerLoggingPreferences>(owner, 'preference', LOGGING_PREFERENCES_KEY) ?? {};
+}
+
+export async function updateTrackerLoggingPreferences(owner: string, patch: Partial<TrackerLoggingPreferences>) {
+  const current = await getTrackerLoggingPreferences(owner);
+  await saveRecords(owner, [{ kind: 'preference', id: LOGGING_PREFERENCES_KEY, value: { ...current, ...patch } }]);
+}
 
 export function normalizeRecentFoodName(name: string) {
   return String(name ?? '').normalize('NFKC').toLocaleLowerCase()
@@ -120,6 +136,26 @@ export async function hideRecentFoodName(owner: string, name: string) {
   const hiddenNames = await getHiddenRecentFoodNames(owner);
   hiddenNames.add(normalizedName);
   await saveRecords(owner, [{ kind: 'preference', id: HIDDEN_RECENT_FOODS_KEY, value: JSON.stringify([...hiddenNames]) }]);
+}
+
+export async function getPinnedRecentFoodNames(owner: string) {
+  const stored = await readRecord<string>(owner, 'preference', PINNED_RECENT_FOODS_KEY);
+  try {
+    const names = stored ? JSON.parse(stored) : [];
+    return new Set<string>(Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string') : []);
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export async function togglePinnedRecentFoodName(owner: string, name: string) {
+  const normalizedName = normalizeRecentFoodName(name);
+  if (!normalizedName) throw new Error('This food does not have a name to pin.');
+  const pinnedNames = await getPinnedRecentFoodNames(owner);
+  if (pinnedNames.has(normalizedName)) pinnedNames.delete(normalizedName);
+  else pinnedNames.add(normalizedName);
+  await saveRecords(owner, [{ kind: 'preference', id: PINNED_RECENT_FOODS_KEY, value: JSON.stringify([...pinnedNames]) }]);
+  return pinnedNames;
 }
 
 export function getMealPlanForDate(date: string): Promise<MealPlanEntry[]> {

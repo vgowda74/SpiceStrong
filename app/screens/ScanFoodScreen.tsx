@@ -30,7 +30,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
-import { addToMealPlan, type MealSlot } from '../../services/mealPlanService';
+import { addToMealPlan, getTrackerLoggingPreferences, updateTrackerLoggingPreferences, type MealSlot } from '../../services/mealPlanService';
+import { accountId } from '@/services/accountData';
 import { trackEvent } from '../../services/analyticsService';
 import { requireFeatureAccess, recordUsage } from '@/services/subscriptionService';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
@@ -237,12 +238,22 @@ export default function ScanFoodScreen() {
   const cameraSession = useRef(0);
   const captureLock = useRef(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [cameraViewKey, setCameraViewKey] = useState(0);
   const [capturing, setCapturing] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<{ uri: string; label: boolean } | null>(null);
   const [portion, setPortion] = useState<ScanPortion | null>(null);
+  const [lastPortion, setLastPortion] = useState<ScanPortion>(1);
   const scanLock = useRef(false);
   const saveLock = useRef(false);
   const screenActive = useRef(true);
+  useEffect(() => {
+    let active = true;
+    void accountId().then(getTrackerLoggingPreferences).then(preferences => {
+      const saved = preferences.lastScanPortion;
+      if (active && [0.25, 0.5, 0.75, 1].includes(saved ?? -1)) setLastPortion(saved as ScanPortion);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     screenActive.current = true;
     return () => { screenActive.current = false; };
@@ -312,7 +323,7 @@ export default function ScanFoodScreen() {
     if (!screenActive.current || scanLock.current || saveLock.current) return;
     setAnalysis(null);
     setEditMode(false);
-    setPortion(null);
+    setPortion(lastPortion);
     setPendingPhoto({ uri, label });
   };
   const applyPhoto = async () => {
@@ -406,6 +417,7 @@ export default function ScanFoodScreen() {
       return;
     }
     setCameraReady(false);
+    setCameraViewKey(key => key + 1);
     setCameraMode(mode);
     setLabelCameraOpen(true);
     } catch { Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }
@@ -664,9 +676,13 @@ export default function ScanFoodScreen() {
       {(labelCameraOpen || pendingPhoto) && <Modal visible animationType="fade" transparent
         onRequestClose={() => { if (scanLock.current) return; if (pendingPhoto) setPendingPhoto(null); else closeCamera(); }}>
         {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
-          portion={portion} onSelect={setPortion} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
+          portion={portion} onSelect={value => {
+            setPortion(value);
+            setLastPortion(value);
+            void accountId().then(owner => updateTrackerLoggingPreferences(owner, { lastScanPortion: value })).catch(() => {});
+          }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
-          <CameraView ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
+          <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(false); closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
           <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
             <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>

@@ -140,6 +140,7 @@ export default function ScanLabelScreen() {
   const labelCamRef = useRef<CameraView>(null);
   const [labelCamOpen, setLabelCamOpen] = useState(true);
   const [labelCamReady, setLabelCamReady] = useState(false);
+  const [labelCamKey, setLabelCamKey] = useState(0);
   const [labelCamCapturing, setLabelCamCapturing] = useState(false);
   const [labelGalleryOpen, setLabelGalleryOpen] = useState(false);
   const [labelCameraError, setLabelCameraError] = useState<string | null>(null);
@@ -184,6 +185,7 @@ export default function ScanLabelScreen() {
         const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
         if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
         setLabelCamReady(false);
+        setLabelCamKey(key => key + 1);
         setLabelCamOpen(true);
         return;
       }
@@ -278,7 +280,7 @@ export default function ScanLabelScreen() {
 
   const analyzeLabelImage = async (uri: string) => {
     const access = await checkLimit('scan');
-    if (!access.allowed) { setLabelCamReady(false); setLabelCamOpen(true); setPaywallCheck(access); setPaywallVisible(true); return; }
+    if (!access.allowed) { setLabelCamReady(false); setLabelCamKey(key => key + 1); setLabelCamOpen(true); setPaywallCheck(access); setPaywallVisible(true); return; }
     let extractedLabel = false;
     setLabelData(null);
     setHealthScore(null);
@@ -845,7 +847,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
   // The camera is the scanner screen, not a modal over a landing page.
   if (labelCamOpen) return (
     <View style={styles.labelCamWrap}>
-      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)}
+      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView key={labelCamKey} ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)}
         onMountError={() => { setLabelCamReady(false); setLabelCameraError('The camera could not start. Try again or choose Photos.'); }} />}
       <View style={styles.labelCamOverlay}>
         <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
@@ -877,7 +879,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             if (cameraPermission?.canAskAgain === false) void Linking.openSettings().catch(() => Alert.alert('Open Settings', 'Allow camera access for SpiceStrong in your device settings.'));
             else void pickImage(true);
           }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, padding: 12 }}>{cameraPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow Camera Access'}</Text></TouchableOpacity>}
-          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCameraError(null); }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
+          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCamKey(key => key + 1); setLabelCameraError(null); }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Take label photo"
