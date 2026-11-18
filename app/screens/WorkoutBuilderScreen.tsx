@@ -56,7 +56,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : new Date().getDay();
     const name = `${setup.targetMinutes} min ${setup.location === 'gym' ? 'Gym' : 'Home'} · ${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout`;
     const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
-    return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} custom workout` : name, weekdays: [selectedDay] };
+    return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout template` : name, weekdays: [selectedDay] };
   });
   const [hasSaved, setHasSaved] = useState(false);
   const [loading, setLoading] = useState(!!id);
@@ -74,7 +74,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     templateSaveStarted.current = true;
     saving.current = true; setBusy(true);
     void saveWorkoutPlan(owner, plan).then(saved => {
-      if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); }
+      if (mounted.current) {
+        setPlan(saved); setHasSaved(true); setDirty(false); setError('');
+        allowLeave.current = true;
+        router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(saved.weekdays[0] ?? new Date().getDay()), selection: String(Date.now()) } });
+      }
     }).catch(failure => {
       if (mounted.current) { setDirty(true); setError(failure instanceof Error ? failure.message : 'Could not save your template. Tap Save plan to retry.'); }
     }).finally(() => { saving.current = false; if (mounted.current) setBusy(false); });
@@ -126,6 +130,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   return <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
     {!owner ? <View style={s.content}><Text style={s.text}>Sign in to create and save your workouts.</Text></View>
+      : !id && plan.customTemplate && !hasSaved && busy ? <View style={s.content}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.text}>Saving template to your schedule…</Text></View>
       : loading ? <ActivityIndicator color={color(Colors.primary)} />
       : !loaded ? <View style={s.content}><Text accessibilityRole="alert" style={s.error}>{error || 'Could not load this workout.'}</Text>
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />

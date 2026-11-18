@@ -102,9 +102,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
   const card = (plan: WorkoutPlan, manage = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 44, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
-    <Text style={s.muted}>{plan.exercises.length} movements · {plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets</Text>
+    <Text style={s.muted}>{plan.customTemplate && !plan.exercises.length ? `${plan.targetMuscles?.length ?? 0} muscle-group slots · Customize when ready` : `${plan.exercises.length} movements · ${plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets`}</Text>
     </TouchableOpacity>
-    <View style={s.actions}><WorkoutButton title={active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />
+    <View style={s.actions}><WorkoutButton title={plan.customTemplate && !plan.exercises.length ? 'Customize template' : active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
