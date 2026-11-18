@@ -105,7 +105,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             <Text style={s.saveHint}>{selectedVideoUrl ? 'Preview selected video ↗' : 'Open search in app or browser ↗'}</Text>
           </TouchableOpacity>
           {!!selectedVideoUrl && <Text numberOfLines={2} style={s.saveHint}>{selectedVideoUrl}</Text>}
-          <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link. Save it to this exercise, or open it externally to preview.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
+          <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link. Save it to this exercise.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the exercise`} disabled={!selectedVideoUrl}
             onPress={saveVideo} style={[s.saveButton, !selectedVideoUrl && s.disabled]}>
             <Ionicons name="bookmark" size={18} color="#FFFFFF" />
