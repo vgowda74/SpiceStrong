@@ -61,7 +61,10 @@ export async function persistWorkout(owner: string, session: WorkoutSession) {
 }
 export async function startWorkout(owner: string, plan: WorkoutPlan) {
   if (await getActiveWorkout(owner)) throw new Error('Resume or finish your current workout before starting another.');
-  return persistWorkout(owner, createSession(plan));
+  // Re-read the saved plan so a just-added video link is present in the
+  // session snapshot even if the planner card held an older copy.
+  const latestPlan = await getWorkoutPlan(owner, plan.id);
+  return persistWorkout(owner, createSession(latestPlan ?? plan));
 }
 export async function finishWorkout(owner: string, session: WorkoutSession) {
   if (!session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise))) {

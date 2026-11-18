@@ -53,7 +53,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               || activeSession.completedSets?.some(item => item.exerciseId === exercise.id);
             const latest = latestPlan.exercises.find(item => item.id === exercise.id
               && item.libraryId === exercise.libraryId && item.equipment === exercise.equipment && item.stage === exercise.stage);
-            return !hasResults && latest ? { ...exercise, sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : exercise;
+            if (!latest) return exercise;
+            return { ...exercise, video: latest.video,
+              ...(!hasResults ? { sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : {}) };
           }) } };
         }
         const firstUnfinishedIndex = value.plan.exercises.findIndex(exercise => {
