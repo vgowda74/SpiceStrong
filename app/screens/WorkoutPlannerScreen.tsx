@@ -18,7 +18,7 @@ import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -99,7 +99,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         if (!owner) return;
         await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
       })} />}
-      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Finish every exercise in an active session first. Your logged history will be kept.`, [
+      {trash(plan.name, () => Alert.alert('Delete this workout plan?', active?.plan.id === plan.id
+        ? `Remove “${plan.name}” from all scheduled days and discard its unfinished session? Logged progress in that session will be deleted.`
+        : `Remove “${plan.name}” from all scheduled days? Your logged history will be kept.`, [
         { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
       ]))}
     </View></View>;
@@ -135,7 +137,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>
           {dayPlans.map(plan => card(plan))}
           {dayVideos.map(videoCard)}
-          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}
+          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} /></>}

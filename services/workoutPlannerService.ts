@@ -15,15 +15,21 @@ export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options:
 export async function removeWorkoutPlan(owner: string, id: string) {
   await assertAccount(owner);
   const active = await getActiveWorkout(owner);
-  // End the session snapshot before removing its plan. Confirmed sets remain
-  // in history; unlogged targets are never converted to completed results.
+  // Keep complete sessions in history, but allow an unfinished session and its
+  // plan to be explicitly discarded from the planner.
   if (active?.plan.id === id) {
-    if (!active.plan.exercises.every(exercise => isWorkoutExerciseComplete(active, exercise))) {
-      throw new Error('Resume and complete every exercise before removing this workout plan.');
-    }
-    await finishWorkout(owner, active);
+    if (active.plan.exercises.every(exercise => isWorkoutExerciseComplete(active, exercise))) await finishWorkout(owner, active);
+    else await discardActiveWorkout(owner, active.id);
   }
   await deleteRecord(owner, 'workout_plan', id);
+  await assertAccount(owner);
+}
+export async function discardActiveWorkout(owner: string, sessionId: string) {
+  await assertAccount(owner);
+  const active = await getActiveWorkout(owner);
+  if (!active || active.id !== sessionId) throw new Error('This workout is no longer in progress. Refresh your workouts and try again.');
+  await deleteRecord(owner, 'workout_active', 'current');
+  await deleteRecord(owner, 'workout_session', sessionId);
   await assertAccount(owner);
 }
 export async function getActiveWorkout(owner: string) {
