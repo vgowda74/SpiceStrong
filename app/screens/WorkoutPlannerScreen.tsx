@@ -35,7 +35,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const [plans, setPlans] = useState<WorkoutPlan[]>([]); const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history' | 'progress'>('plans'); const [day, setDay] = useState(new Date().getDay());
-  const [showAll, setShowAll] = useState(false);
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
   const [editingVideo, setEditingVideo] = useState<string | null>(null);
   const [videoDays, setVideoDays] = useState<number[]>([]);
@@ -68,6 +67,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const openSession = (id: string) => router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
   const begin = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;
+    if (plan.customTemplate && !plan.exercises.length) {
+      router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href);
+      return;
+    }
     // Refresh the active pointer so another screen's completion is respected.
     const current = await getActiveWorkout(owner);
     if (!visible.current) return;
@@ -94,6 +97,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); openSession(started.id); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
+  const dayPlans = plans.filter(plan => plan.weekdays.includes(day));
+  const dayVideos = videos.filter(video => video.weekdays.includes(day));
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
   const card = (plan: WorkoutPlan, manage = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 44, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
@@ -139,11 +144,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         {tab === 'plans' && <>
           <WorkoutWeekdayPicker value={[day]} multiple={false} onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>
-          {plans.filter(plan => plan.weekdays.includes(day)).map(plan => card(plan))}
-          {videos.filter(video => video.weekdays.includes(day)).map(videoCard)}
-          {!plans.some(plan => plan.weekdays.includes(day)) && !videos.some(video => video.weekdays.includes(day)) && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showAll }} onPress={() => setShowAll(value => !value)} style={[s.button, { flexDirection: 'row', gap: 8 }]}><Ionicons name={showAll ? 'chevron-down' : 'chevron-forward'} size={18} color={color(Colors.text)} /><Text style={s.label}>All workouts ({plans.length + videos.length + (orphan ? 1 : 0)})</Text></TouchableOpacity>
-          {showAll && (plans.length + videos.length + (orphan ? 1 : 0) ? <>{plans.map(plan => card(plan, true))}{videos.map(videoCard)}{orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}</> : <View style={s.card}><Text style={s.text}>Your first workout starts here.</Text><Text style={s.muted}>Create a plan and choose repeat days to add it to your week.</Text></View>)}
+          {dayPlans.map(plan => card(plan))}
+          {dayVideos.map(videoCard)}
+          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} /></View>}
+          {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} /></>}
         {tab === 'progress' && <WorkoutProgressCharts history={history} />}

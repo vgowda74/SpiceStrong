@@ -67,7 +67,7 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     || plan.cardioPreferences.some(id => !CARDIO_TRAINING_OPTIONS.some(option => option.id === id)))) throw new Error('Choose recognized cardio preferences.');
   if (plan.healthRestrictions !== undefined && (!Array.isArray(plan.healthRestrictions) || plan.healthRestrictions.length > HEALTH_RESTRICTION_OPTIONS.length
     || plan.healthRestrictions.some(id => !HEALTH_RESTRICTION_OPTIONS.some(option => option.id === id)))) throw new Error('Review the selected movement restrictions.');
-  if (!plan.exercises.length) throw new Error('Add at least one exercise.');
+  if (!plan.exercises.length && !(plan.customTemplate === true && plan.targetMuscles?.length)) throw new Error('Add at least one exercise.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
   if (plan.targetMuscles !== undefined) {
@@ -107,6 +107,7 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     exercises: STAGES.flatMap(stage => normalizedExercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {
+  if (!plan.exercises.length) throw new Error('Fill in at least one exercise before starting this template.');
   const snapshot = JSON.parse(JSON.stringify(validatePlan(plan))) as WorkoutPlan;
   return { id: newId(), version: 1, plan: snapshot, startedAt: new Date().toISOString(), finishedAt: null, status: 'active',
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };

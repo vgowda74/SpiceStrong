@@ -67,7 +67,18 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const saving = useRef(false);
   const allowLeave = useRef(false);
   const mounted = useRef(true);
+  const templateSaveStarted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!owner || id || !plan.customTemplate || templateSaveStarted.current) return;
+    templateSaveStarted.current = true;
+    saving.current = true; setBusy(true);
+    void saveWorkoutPlan(owner, plan).then(saved => {
+      if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); }
+    }).catch(failure => {
+      if (mounted.current) { setDirty(true); setError(failure instanceof Error ? failure.message : 'Could not save your template. Tap Save plan to retry.'); }
+    }).finally(() => { saving.current = false; if (mounted.current) setBusy(false); });
+  }, [owner, id, plan]);
   useEffect(() => {
     if (!id || !owner) return;
     let active = true; setLoading(true); setLoaded(false); setError('');
