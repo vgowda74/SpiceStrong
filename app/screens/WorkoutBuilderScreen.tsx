@@ -237,20 +237,26 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     return initial;
   });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
-  const clipboardRequest = useRef(0); const readingClipboard = useRef(false);
-  useEffect(() => () => { clipboardRequest.current += 1; }, []);
-  const pasteVideoUrl = async () => {
-    if (url.trim() || readingClipboard.current) return;
+  const clipboardRequest = useRef(0); const readingClipboard = useRef(false); const editorMounted = useRef(true);
+  useEffect(() => () => { editorMounted.current = false; clipboardRequest.current += 1; }, []);
+  const pasteVideoUrl = async (explicit = false) => {
+    if ((!explicit && url.trim()) || readingClipboard.current) return;
     readingClipboard.current = true;
     const request = ++clipboardRequest.current;
     try {
       const copied = (await Clipboard.getString()).trim();
-      if (!copied || copied.length > 2000 || request !== clipboardRequest.current) return;
+      if (!copied) {
+        if (explicit && editorMounted.current) setError('No link found on the clipboard. Copy a video link first, then tap Paste link.');
+        return;
+      }
+      if (copied.length > 2000 || (!explicit && request !== clipboardRequest.current) || !editorMounted.current) return;
       const link = validReference(copied);
-      setUrl(current => current.trim() ? current : link);
-    } catch {
+      setUrl(current => explicit || !current.trim() ? link : current);
+      if (editorMounted.current) setError('');
+    } catch (failure) {
       // Permission denial, non-URL text and an unavailable clipboard leave
       // the field untouched; native Paste and manual entry remain available.
+      if (explicit && editorMounted.current) setError(failure instanceof Error ? failure.message : 'Could not paste this link. Copy the video URL and try again.');
     } finally { readingClipboard.current = false; }
   };
 
@@ -308,14 +314,22 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
       <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
-      <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={setUrl} />
+      <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
       <Text style={s.label}>Paste your video URL (optional)</Text>
-      <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
-        value={url} maxLength={2000} placeholder="Paste your chosen video link here"
-        placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { width: '100%', minHeight: 60 }]}
-        onFocus={() => void pasteVideoUrl()} onPressIn={() => void pasteVideoUrl()}
-        onBlur={() => { clipboardRequest.current += 1; }}
-        onChangeText={value => { clipboardRequest.current += 1; setUrl(value); }} />
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%' }}>
+        <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
+          value={url} maxLength={2000} placeholder="Paste your chosen video link here"
+          placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { flex: 1, minHeight: 56 }]}
+          onFocus={() => void pasteVideoUrl()} onPressIn={() => void pasteVideoUrl()}
+          onBlur={() => { clipboardRequest.current += 1; }}
+          onChangeText={value => { clipboardRequest.current += 1; setUrl(value); }} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Paste video link from clipboard"
+          onPress={() => void pasteVideoUrl(true)} activeOpacity={0.8}
+          style={{ minWidth: 96, minHeight: 56, paddingHorizontal: 12, borderRadius: 12, backgroundColor: color(Colors.primary), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <Ionicons accessible={false} name="clipboard-outline" size={17} color="#FFFFFF" />
+          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Paste link</Text>
+        </TouchableOpacity>
+      </View>
       <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact />
       {draft.stage === 'strength' && !voice && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>

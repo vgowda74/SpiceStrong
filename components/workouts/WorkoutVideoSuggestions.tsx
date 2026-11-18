@@ -12,7 +12,7 @@ import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { isWorkoutBrowserUrl, selectedWorkoutVideoUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
-export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl?: (url: string) => void }) {
+export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl: (url: string) => void }) {
   const s = useThemedStyles(styles);
   const { theme } = useAppTheme();
   const platformColor = (platform: typeof platforms[number]) => platform.name === 'TikTok' && theme === 'classic' ? '#F8F1E8' : platform.color;
@@ -56,7 +56,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   };
   const saveVideo = () => {
     if (!selectedVideoUrl) return;
-    onSaveVideoUrl?.(selectedVideoUrl);
+    onSaveVideoUrl(selectedVideoUrl);
     setBrowserOpen(false);
   };
   const openExternally = async () => {
