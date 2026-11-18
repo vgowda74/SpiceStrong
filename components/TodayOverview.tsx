@@ -9,6 +9,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
+import { readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
 import { readDailySteps } from '@/services/dailyStepsService';
 import { readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
@@ -38,6 +39,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [target, setTarget] = useState<MacroTargets | null>(null);
   const [totals, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
   const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
+  const [burnedCalories, setBurnedCalories] = useState('Loading…');
   const [steps, setSteps] = useState('Loading steps…');
   const [sleep, setSleep] = useState('Connect sleep');
   const openHealthApp = () => {
@@ -53,6 +55,10 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
       setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
+      setBurnedCalories('Loading…');
+      void readHealthCalories(today).then(result => {
+        if (alive) setBurnedCalories(caloriesBurnedSummary(result));
+      });
       void readDailySteps(today).then(result => {
         if (alive) setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
       });
@@ -144,25 +150,26 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </View>)}
       </ScrollView>}
     </TouchableOpacity>
-    <View style={{ flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 8 }}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for steps" onPress={openHealthApp} activeOpacity={0.8}
-        style={{ flex: 1, minWidth: 0, minHeight: 72, justifyContent: 'center', gap: 5, padding: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name="footsteps-outline" size={18} color="#3488F5" />
-          <Text style={s.label}>Steps</Text>
-          <Ionicons name="chevron-forward" size={14} color={color(Colors.border)} style={{ marginLeft: 'auto' }} />
-        </View>
-        <Text style={s.muted} numberOfLines={2}>{steps}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 4 }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for calories burned. ${burnedCalories}`} onPress={openHealthApp} activeOpacity={0.8}
+        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        <Ionicons name="flame-outline" size={17} color="#E85D26" />
+        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]} numberOfLines={2}>Calories burned</Text>
+        <Text style={[s.muted, { fontSize: 10, textAlign: 'center' }]} numberOfLines={2}>{burnedCalories}</Text>
       </TouchableOpacity>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for sleep" onPress={openHealthApp} activeOpacity={0.8}
-        style={{ flex: 1, minWidth: 0, minHeight: 72, justifyContent: 'center', gap: 5, padding: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name="moon-outline" size={18} color="#8F3A1F" />
-          <Text style={s.label}>Sleep</Text>
-          <Ionicons name="chevron-forward" size={14} color={color(Colors.border)} style={{ marginLeft: 'auto' }} />
-        </View>
-        <Text style={s.muted} numberOfLines={2}>{sleep}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for steps. ${steps}`} onPress={openHealthApp} activeOpacity={0.8}
+        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
+        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]}>Steps</Text>
+        <Text style={[s.muted, { fontSize: 10, textAlign: 'center' }]} numberOfLines={2}>{steps}</Text>
+      </TouchableOpacity>
+      <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for sleep. ${sleep}`} onPress={openHealthApp} activeOpacity={0.8}
+        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
+        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]}>Sleep</Text>
+        <Text style={[s.muted, { fontSize: 10, textAlign: 'center' }]} numberOfLines={2}>{sleep}</Text>
       </TouchableOpacity>
     </View>
   </View>;
@@ -178,4 +185,13 @@ function sleepSummary(result: DailySleep): string {
   // Simple duration-only wellness label, not Apple’s sleep score or a sleep-quality assessment.
   const rating = result.minutes >= 7 * 60 ? 'Good' : result.minutes >= 6 * 60 ? 'Average' : 'Bad';
   return `${rating} · ${hours}h ${minutes}m`;
+}
+
+function caloriesBurnedSummary(result: HealthCalories): string {
+  if (result.status === 'ready') return `${Math.round(result.calories)} kcal`;
+  if (result.status === 'disconnected') return 'Connect';
+  if (result.status === 'no_data') return 'No data yet';
+  if (result.status === 'permission') return 'Allow access';
+  if (result.status === 'unavailable') return 'Unavailable';
+  return 'Try again';
 }
