@@ -145,21 +145,25 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </View>)}
       </ScrollView>}
     </TouchableOpacity>
-    <View style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 8 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for steps" onPress={openHealthApp} activeOpacity={0.8}
-        style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="footsteps-outline" size={18} color="#3488F5" />
-        <Text style={s.label}>Steps</Text>
-        <Text style={[s.muted, { marginLeft: 'auto', flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>{steps}</Text>
-        <Ionicons name="chevron-forward" size={16} color={color(Colors.border)} />
+        style={{ flex: 1, minWidth: 0, minHeight: 72, justifyContent: 'center', gap: 5, padding: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="footsteps-outline" size={18} color="#3488F5" />
+          <Text style={s.label}>Steps</Text>
+          <Ionicons name="chevron-forward" size={14} color={color(Colors.border)} style={{ marginLeft: 'auto' }} />
+        </View>
+        <Text style={s.muted} numberOfLines={2}>{steps}</Text>
       </TouchableOpacity>
-      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border) }} />
+      <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for sleep" onPress={openHealthApp} activeOpacity={0.8}
-        style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="moon-outline" size={18} color="#8F3A1F" />
-        <Text style={s.label}>Sleep</Text>
-        <Text style={[s.muted, { marginLeft: 'auto', flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>{sleep}</Text>
-        <Ionicons name="chevron-forward" size={16} color={color(Colors.border)} />
+        style={{ flex: 1, minWidth: 0, minHeight: 72, justifyContent: 'center', gap: 5, padding: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="moon-outline" size={18} color="#8F3A1F" />
+          <Text style={s.label}>Sleep</Text>
+          <Ionicons name="chevron-forward" size={14} color={color(Colors.border)} style={{ marginLeft: 'auto' }} />
+        </View>
+        <Text style={s.muted} numberOfLines={2}>{sleep}</Text>
       </TouchableOpacity>
     </View>
   </View>;
