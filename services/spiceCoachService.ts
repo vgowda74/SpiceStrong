@@ -1,0 +1,159 @@
+import { assertAccount, listRecords, saveRecords } from './accountData';
+import { getFitnessProfile, getBodyStatsHistory } from './fitnessProfileService';
+import { getMealsForRange, trackerDateKey } from './mealPlanService';
+import { getWorkoutHistory } from './workoutPlannerService';
+import { getTrackerSupplementLog, getTrackerSupplements } from './trackerSupplementService';
+import { invokeAnthropicMessages } from './anthropicService';
+import type { MealPlanEntry } from './mealPlanService';
+import type { WorkoutSession } from '@/src/workouts/types';
+
+export type SpiceCoachMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: number;
+};
+
+export type SpiceCoachConversation = {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messages: SpiceCoachMessage[];
+};
+
+export type SpiceCoachSnapshot = {
+  asOf: string;
+  profile: Record<string, unknown> | null;
+  bodyMeasurements: Record<string, unknown>[];
+  meals: Record<string, unknown>[];
+  workouts: Record<string, unknown>[];
+  supplements: { name: string; dose?: string; takenToday: boolean }[];
+};
+
+function dateOffset(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return trackerDateKey(date);
+}
+
+function mealNutrition(entry: MealPlanEntry) {
+  if (!entry.nutritionSnapshot) return null;
+  try {
+    const nutrition = JSON.parse(entry.nutritionSnapshot);
+    return Object.fromEntries(['calories', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'sugarG', 'sodiumMg']
+      .filter(key => Number.isFinite(Number(nutrition[key])))
+      .map(key => [key, Number(nutrition[key])]));
+  } catch { return null; }
+}
+
+function summarizeWorkout(session: WorkoutSession) {
+  return {
+    date: session.finishedAt ?? session.startedAt,
+    name: session.plan.name,
+    status: session.status,
+    exercises: session.plan.exercises.map(exercise => ({
+      name: exercise.name,
+      sets: session.results.filter(set => set.exerciseId === exercise.id).map(set => ({
+        reps: set.reps,
+        weight: set.weight,
+        unit: set.weight === null ? null : set.unit,
+        seconds: set.seconds,
+      })),
+    })),
+  };
+}
+
+export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSnapshot> {
+  await assertAccount(owner);
+  const today = trackerDateKey(new Date());
+  const [profile, measurements, meals, workoutHistory, supplementList, supplementLog] = await Promise.all([
+    getFitnessProfile(),
+    getBodyStatsHistory(owner),
+    getMealsForRange(dateOffset(-29), today),
+    getWorkoutHistory(owner),
+    getTrackerSupplements(owner),
+    getTrackerSupplementLog(today, owner),
+  ]);
+  await assertAccount(owner);
+
+  const latestMeasurements = [...measurements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  const recentWorkouts = workoutHistory.slice(0, 100);
+  const cleanMeals = meals.map(entry => ({
+    date: entry.date,
+    meal: entry.recipeName,
+    slot: entry.slot,
+    status: entry.consumptionStatus ?? 'planned',
+    loggedServings: entry.loggedServings ?? entry.servingCount ?? null,
+    nutrition: mealNutrition(entry),
+  }));
+  const cleanProfile = profile ? {
+    goal: profile.goal,
+    age: profile.age,
+    heightCm: profile.heightCm,
+    weightKg: profile.weightKg,
+    targetWeightKg: profile.targetWeightKg ?? null,
+    bodyFatPercent: profile.bodyFatPercent ?? null,
+    updatedAt: profile.updatedAt,
+  } : null;
+
+  return {
+    asOf: today,
+    profile: cleanProfile,
+    bodyMeasurements: latestMeasurements.map(entry => ({
+      date: entry.date,
+      weightKg: entry.weightKg,
+      bodyFatPercent: entry.bodyFatPercent ?? null,
+      waistCm: entry.waistCm ?? null,
+      chestCm: entry.chestCm ?? null,
+      hipCm: entry.hipCm ?? null,
+      upperArmCm: entry.upperArmCm ?? null,
+      forearmCm: entry.forearmCm ?? null,
+      thighCm: entry.thighCm ?? null,
+      calfCm: entry.calfCm ?? null,
+    })),
+    meals: cleanMeals,
+    workouts: recentWorkouts.map(summarizeWorkout),
+    supplements: supplementList.map(item => ({
+      name: item.name,
+      dose: item.dose,
+      takenToday: supplementLog.checkedIds.includes(item.id),
+    })),
+  };
+}
+
+export async function getSpiceCoachConversations(owner: string): Promise<SpiceCoachConversation[]> {
+  const rows = await listRecords<SpiceCoachConversation>(owner, 'spice_coach_conversation');
+  return rows.map(row => row.value).filter(item => item && Array.isArray(item.messages))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function saveSpiceCoachConversation(owner: string, conversation: SpiceCoachConversation) {
+  await saveRecords(owner, [{ kind: 'spice_coach_conversation', id: conversation.id, value: conversation }]);
+  await assertAccount(owner);
+}
+
+export async function replyFromSpiceCoach(snapshot: SpiceCoachSnapshot, messages: SpiceCoachMessage[]) {
+  const response = await invokeAnthropicMessages<{
+    content?: { type: string; text?: string }[];
+    stop_reason?: string | null;
+  }>({
+    model: 'claude-haiku-5-5',
+    max_tokens: 1200,
+    system: `You are SpiceStrong's personal fitness and nutrition coach. Answer questions about this person's own SpiceStrong records using only the data snapshot below. If a value is absent, say it is not recorded or unavailable; never fill in a guess. State the date when reporting a measurement or log. Distinguish logged facts from estimates and planned meals from consumed meals. Give concise, supportive explanations. You may discuss general fitness and nutrition habits, but do not diagnose conditions, prescribe or change medication, or present estimates as medical advice. Do not claim you can see data outside SpiceStrong. If a question requires older information than the snapshot contains, say the available history does not cover it yet.
+
+Current personal data snapshot (JSON):
+${JSON.stringify(snapshot)}`,
+    messages: messages.slice(-12).map(message => ({ role: message.role, content: message.text })),
+  });
+  const answer = (Array.isArray(response?.content) ? response.content : [])
+    .filter(block => block.type === 'text')
+    .map(block => block.text ?? '')
+    .join('\n')
+    .trim();
+  if (!answer) {
+    throw new Error(response?.stop_reason === 'refusal'
+      ? 'The coach could not answer that request. Try asking in a different way.'
+      : 'The AI service returned an empty reply. Please try again.');
+  }
+  return answer;
+}

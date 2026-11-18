@@ -131,6 +131,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   const handleBodyScan = () => closeMenu(() => router.push('/screens/BodyScanScreen'));
   const handleScanLabel = () => closeMenu(() => router.push('/screens/ScanLabelScreen'));
   const handleProgressReport = () => closeMenu(() => router.push('/screens/ProgressReportScreen'));
+  const handleSpiceCoach = () => closeMenu(() => router.push('/screens/SpiceCoachScreen'));
   const handleFoodOrder = () => closeMenu(() => router.push('/screens/FoodOrderScreen'));
   const handleLogout = () => closeMenu(() => {
     if (loggingOut.current) return;
@@ -170,6 +171,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
         { icon: 'star-outline', label: subscriptionLabel, onPress: handleSubscription },
+        { icon: 'sparkles-outline', label: 'Spice Coach', onPress: handleSpiceCoach },
         { icon: 'log-out-outline', label: 'Logout', onPress: handleLogout },
       ],
     },

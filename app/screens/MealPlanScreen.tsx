@@ -1244,10 +1244,16 @@ ${cookTimeInstruction}
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
+        <View style={[styles.headerCenter, { flex: 1, alignItems: 'flex-start', paddingLeft: 10 }]}>
           <Text style={styles.headerTitle}>Cal Tracker</Text>
         </View>
-        <HomeButton />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 13, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Ionicons name="sparkles" size={15} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Spice Coach</Text>
+          </TouchableOpacity>
+          <HomeButton />
+        </View>
       </View>
 
       {/* Day navigator */}
