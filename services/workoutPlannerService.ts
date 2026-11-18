@@ -1,5 +1,6 @@
 import { accountId, assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
 import { createSession, isWorkoutExerciseComplete, localDay, validatePlan } from '@/src/workouts/domain';
+import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
@@ -66,8 +67,39 @@ export async function finishWorkout(owner: string, session: WorkoutSession) {
   if (!session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise))) {
     throw new Error('Complete every exercise before finishing this workout. Your session is still saved and can be resumed.');
   }
-  return persistWorkout(owner, { ...session, status: 'completed', finishedAt: new Date().toISOString(),
-    restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null });
+  const finished = { ...session, status: 'completed' as const, finishedAt: new Date().toISOString(),
+    restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
+  const savedPlan = await getWorkoutPlan(owner, session.plan.id);
+  const sessionExercises = new Map(session.plan.exercises.map(exercise => [exercise.id, exercise]));
+  const loggedSets = new Map(session.results.map(result => [`${result.exerciseId}:${result.setId}`, result]));
+  const nextPlan = savedPlan ? {
+    ...savedPlan,
+    updatedAt: finished.finishedAt!,
+    exercises: savedPlan.exercises.map(exercise => {
+      const sessionExercise = sessionExercises.get(exercise.id);
+      if (!sessionExercise) return exercise;
+      const tracksWeight = exerciseTracksWeight(exercise);
+      const sets = [...exercise.sets];
+      for (const sessionSet of sessionExercise.sets) {
+        if (!sets.some(set => set.id === sessionSet.id) && sessionSet.addedDuringSession) sets.push(sessionSet);
+      }
+      return { ...exercise, sets: sets.map(set => {
+        const result = loggedSets.get(`${exercise.id}:${set.id}`);
+        if (!result) return set;
+        return { ...set, reps: result.reps, seconds: result.seconds,
+          weight: tracksWeight ? result.weight : null,
+          unit: tracksWeight ? result.unit : set.unit,
+          basis: tracksWeight ? result.basis : set.basis };
+      }) };
+    }),
+  } : null;
+  await saveRecords(owner, [
+    ...(nextPlan ? [{ kind: 'workout_plan', id: nextPlan.id, value: nextPlan }] : []),
+    { kind: 'workout_session', id: finished.id, day: localDay(finished.startedAt), value: finished },
+    { kind: 'workout_active', id: 'current', value: finished },
+  ]);
+  await assertAccount(owner);
+  return finished;
 }
 
 export { accountId };
