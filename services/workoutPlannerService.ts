@@ -37,8 +37,8 @@ export async function getActiveWorkout(owner: string) {
   const active = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
   return active?.status === 'active' ? active : null;
 }
-export async function getWorkoutHistory(owner: string): Promise<WorkoutSession[]> {
-  const rows = await listRecords<WorkoutSession>(owner, 'workout_session');
+export async function getWorkoutHistory(owner: string, range?: { from?: string; through?: string }): Promise<WorkoutSession[]> {
+  const rows = await listRecords<WorkoutSession>(owner, 'workout_session', range);
   return rows.map(row => row.value).filter(row => row.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 export async function getWorkoutSession(owner: string, id: string) { return readRecord<WorkoutSession>(owner, 'workout_session', id); }

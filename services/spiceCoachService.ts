@@ -2,6 +2,7 @@ import { assertAccount, listRecords, saveRecords } from './accountData';
 import { getFitnessProfile, getBodyStatsHistory } from './fitnessProfileService';
 import { getMealsForRange, trackerDateKey } from './mealPlanService';
 import { getWorkoutHistory } from './workoutPlannerService';
+import { localDay } from '@/src/workouts/domain';
 import { getTrackerSupplementLog, getTrackerSupplements } from './trackerSupplementService';
 import { invokeAnthropicMessages } from './anthropicService';
 import type { MealPlanEntry } from './mealPlanService';
@@ -36,6 +37,12 @@ function dateOffset(days: number) {
   return trackerDateKey(date);
 }
 
+function dateMonthsAgo(months: number) {
+  const date = new Date();
+  date.setMonth(date.getMonth() - months);
+  return trackerDateKey(date);
+}
+
 function mealNutrition(entry: MealPlanEntry) {
   if (!entry.nutritionSnapshot) return null;
   try {
@@ -48,12 +55,13 @@ function mealNutrition(entry: MealPlanEntry) {
 
 function summarizeWorkout(session: WorkoutSession) {
   return {
-    date: session.finishedAt ?? session.startedAt,
+    date: localDay(session.finishedAt ?? session.startedAt),
     name: session.plan.name,
     status: session.status,
     exercises: session.plan.exercises.map(exercise => ({
       name: exercise.name,
       sets: session.results.filter(set => set.exerciseId === exercise.id).map(set => ({
+        setNumber: exercise.sets.findIndex(planned => planned.id === set.setId) + 1,
         reps: set.reps,
         weight: set.weight,
         unit: set.weight === null ? null : set.unit,
@@ -70,14 +78,13 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
     getFitnessProfile(),
     getBodyStatsHistory(owner),
     getMealsForRange(dateOffset(-29), today),
-    getWorkoutHistory(owner),
+    getWorkoutHistory(owner, { from: dateMonthsAgo(6), through: today }),
     getTrackerSupplements(owner),
     getTrackerSupplementLog(today, owner),
   ]);
   await assertAccount(owner);
 
   const latestMeasurements = [...measurements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
-  const recentWorkouts = workoutHistory.slice(0, 100);
   const cleanMeals = meals.map(entry => ({
     date: entry.date,
     meal: entry.recipeName,
@@ -112,7 +119,7 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
       calfCm: entry.calfCm ?? null,
     })),
     meals: cleanMeals,
-    workouts: recentWorkouts.map(summarizeWorkout),
+    workouts: workoutHistory.map(summarizeWorkout),
     supplements: supplementList.map(item => ({
       name: item.name,
       dose: item.dose,
