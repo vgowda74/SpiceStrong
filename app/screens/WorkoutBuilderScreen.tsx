@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors, Spacing } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
@@ -57,7 +57,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
     return { ...draft, name, weekdays: [selectedDay] };
   });
-  const { theme } = useAppTheme();
   const [hasSaved, setHasSaved] = useState(false);
   const [loading, setLoading] = useState(!!id);
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
@@ -156,20 +155,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       <Text style={s.label}>Repeat on these days</Text>
       <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
-      <TouchableOpacity accessibilityRole="checkbox"
-        accessibilityLabel={hasSaved && !dirty ? 'Workout plan saved' : 'Completed. Save workout plan'}
-        accessibilityHint="Saves your plan and selected days. This does not mark a workout session as performed."
-        accessibilityState={{ checked: hasSaved && !dirty, busy, disabled: busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length) }}
-        disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)}
-        onPress={() => void save()}
-        style={[s.card, { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12,
-          borderWidth: 1, borderColor: hasSaved && !dirty ? (theme === 'classic' ? '#86EFAC' : '#166534') : (theme === 'classic' ? '#FCA5A5' : '#B91C1C') }]}>
-        <Ionicons name={hasSaved && !dirty ? 'checkbox' : 'square-outline'} size={24}
-          color={hasSaved && !dirty ? (theme === 'classic' ? '#86EFAC' : '#166534') : (theme === 'classic' ? '#FCA5A5' : '#B91C1C')} />
-        <Text style={[s.label, { color: hasSaved && !dirty ? (theme === 'classic' ? '#86EFAC' : '#166534') : (theme === 'classic' ? '#FCA5A5' : '#B91C1C') }]}>
-          {busy ? 'Saving…' : hasSaved && !dirty ? 'Saved' : 'Completed'}
-        </Text>
-      </TouchableOpacity>
+      <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
+        disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={editing.id} exercise={editing}
       onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'cardio' ? 'cardio' : editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [

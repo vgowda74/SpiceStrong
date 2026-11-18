@@ -138,7 +138,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {session && <>
         <View style={s.card}><Text style={s.heading}>{session.plan.name}</Text>
           <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed - {sessionTotals(session).sets} sets recorded</Text>
-          <Text style={s.muted}>Work at your own pace. Tap Planned after an exercise to record what you did.</Text>
+          <Text style={s.muted}>Work at your own pace. Tap Completed after an exercise to record what you did.</Text>
         </View>
         {restActive && <View style={s.card}>
           <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' - paused' : ''}</Text>
