@@ -44,22 +44,20 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
     <View style={styles.details}>
       <View style={styles.heading}>
         <Text accessibilityRole={tracker ? 'button' : undefined} onPress={tracker && !tracker.generating ? tracker.onOpen : undefined}
-          style={[styles.title, { color: ink, flex: 1 }]} numberOfLines={1}>{name}</Text>
+          style={[styles.title, { color: ink, flex: 1 }]} numberOfLines={2}>{name}</Text>
         {tracker && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${name}`} onPress={tracker.onRemove} style={styles.iconButton}>
           <Ionicons name="close" size={18} color={secondary} />
         </TouchableOpacity>}
       </View>
-      <View style={styles.portionCalories}>
-        <Text numberOfLines={1} style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption, lineHeight: 17, flex: 1 }}>{portion}</Text>
-        <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, fontWeight: '700' }}>{Math.round(calories).toLocaleString()} <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption, fontWeight: '500' }}>kcal</Text></Text>
-      </View>
+      <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption, lineHeight: 17 }}>{portion}</Text>
+      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>{Math.round(calories).toLocaleString()} <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: Typography.caption, fontWeight: '500' }}>kcal</Text></Text>
       <View style={styles.macros}>
         {[
           { label: 'P', name: 'Protein', value: proteinG, color: light ? '#A93250' : '#FF9AAF', background: light ? '#FCECF0' : '#45232D' },
           { label: 'C', name: 'Carbs', value: carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
           { label: 'F', name: 'Fat', value: fatG, color: light ? '#285E9B' : '#9FC8FF', background: light ? '#EAF2FC' : '#20344D' },
         ].map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams`}
-          style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
+          style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
         {recent && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${name}`} disabled={recent.disabled}
@@ -80,14 +78,13 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', flexDirection: 'row', borderRadius: 16, borderWidth: 1, overflow: 'hidden', marginBottom: 8, minHeight: 128 },
+  card: { width: '100%', flexDirection: 'row', borderRadius: 20, borderWidth: 1, overflow: 'hidden', marginBottom: 14, minHeight: 160 },
   photo: { width: '40%', alignSelf: 'stretch' },
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  details: { flex: 1, minWidth: 0, padding: 8, gap: 2 },
-  heading: { flexDirection: 'row', alignItems: 'center' },
-  portionCalories: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
-  title: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 19, fontWeight: '700' },
-  iconButton: { width: 40, height: 40, marginTop: -8, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
+  details: { flex: 1, minWidth: 0, padding: 10, gap: 4 },
+  heading: { flexDirection: 'row', alignItems: 'flex-start' },
+  title: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 21, fontWeight: '700' },
+  iconButton: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   photoAction: { position: 'absolute', left: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 12, flexDirection: 'row', gap: 5, alignItems: 'center' },
