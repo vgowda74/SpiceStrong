@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -9,8 +9,8 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
-import { connectDailySteps, readDailySteps } from '@/services/dailyStepsService';
-import { connectDailySleep, readDailySleep, type DailySleep } from '@/services/dailySleepService';
+import { readDailySteps } from '@/services/dailyStepsService';
+import { readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './workouts/WorkoutMuscleImage';
@@ -38,8 +38,16 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [target, setTarget] = useState<MacroTargets | null>(null);
   const [totals, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
   const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
-  const [steps, setSteps] = useState('Loading steps…'); const [connecting, setConnecting] = useState(false);
-  const [sleep, setSleep] = useState('Connect sleep'); const [connectingSleep, setConnectingSleep] = useState(false);
+  const [steps, setSteps] = useState('Loading steps…');
+  const [sleep, setSleep] = useState('Connect sleep');
+  const openHealthApp = () => {
+    if (Platform.OS === 'ios') {
+      void Linking.openURL('x-apple-health://').catch(() => router.push('/screens/HealthConnectionScreen'));
+    } else {
+      void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings())
+        .catch(() => router.push('/screens/HealthConnectionScreen'));
+    }
+  };
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
     const load = () => {
@@ -101,7 +109,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </TouchableOpacity>;
       })}
     </View>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}
+      activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = target?.[macro.key];
@@ -122,42 +131,35 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 6 }} />
+    <Text accessibilityRole="header" style={s.heading}>Workout summary</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-      style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}>
-      <Text accessibilityRole="header" style={s.heading}>Workout summary</Text>
+      activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12, gap: 10 }}>
       <Text style={s.text}>{workout}</Text>
+      {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+        {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 3 }}>
+            {item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
+              : item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" /> : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />}
+          </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
+        </View>)}
+      </ScrollView>}
     </TouchableOpacity>
-    {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-      {workoutNames.map(item => <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Open workout plan: ${item.name}`}
-        onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-        style={{ width: 112, gap: 4 }}>
-        <View style={{ flexDirection: 'row', gap: 3 }}>
-          {item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
-            : item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" /> : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />}
-        </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
-      </TouchableOpacity>)}
-    </ScrollView>}
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <TouchableOpacity accessibilityRole="button" disabled={connecting} accessibilityLabel="Connect or refresh steps"
-        onPress={() => {
-          setConnecting(true);
-          void connectDailySteps().then(() => readDailySteps(selectedDay)).then(result => setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : 'No accessible step data'))
-            .catch(error => setSteps(error instanceof Error ? error.message : 'Steps unavailable')).finally(() => setConnecting(false));
-        }} style={{ flex: 1, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface), borderRadius: 14, padding: 11, gap: 3, minHeight: 72 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="footsteps-outline" size={16} color="#3488F5" /><Text style={s.label}>Steps</Text></View>
-        <Text style={s.muted} numberOfLines={2}>{connecting ? 'Connecting…' : steps}</Text>
+    <View style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 12 }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for steps" onPress={openHealthApp} activeOpacity={0.8}
+        style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="footsteps-outline" size={18} color="#3488F5" />
+        <Text style={s.label}>Steps</Text>
+        <Text style={[s.muted, { marginLeft: 'auto', flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>{steps}</Text>
+        <Ionicons name="chevron-forward" size={16} color={color(Colors.border)} />
       </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" disabled={connectingSleep} accessibilityLabel="Connect or refresh sleep"
-        onPress={() => {
-          setConnectingSleep(true);
-          void readDailySleep(selectedDay).then(current => current.status === 'disconnected'
-            ? connectDailySleep().then(() => readDailySleep(selectedDay))
-            : current).then(result => setSleep(sleepSummary(result)))
-            .catch(error => setSleep(error instanceof Error ? error.message : 'Sleep unavailable')).finally(() => setConnectingSleep(false));
-        }} style={{ flex: 1, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface), borderRadius: 14, padding: 11, gap: 3, minHeight: 72 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="moon-outline" size={16} color="#8F3A1F" /><Text style={s.label}>Sleep</Text></View>
-        <Text style={s.muted} numberOfLines={2}>{connectingSleep ? 'Connecting…' : sleep}</Text>
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border) }} />
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Apple Health for sleep" onPress={openHealthApp} activeOpacity={0.8}
+        style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="moon-outline" size={18} color="#8F3A1F" />
+        <Text style={s.label}>Sleep</Text>
+        <Text style={[s.muted, { marginLeft: 'auto', flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>{sleep}</Text>
+        <Ionicons name="chevron-forward" size={16} color={color(Colors.border)} />
       </TouchableOpacity>
     </View>
   </View>;
