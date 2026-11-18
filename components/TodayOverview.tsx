@@ -130,7 +130,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
-    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 6 }} />
     <Text accessibilityRole="header" style={s.heading}>Workout summary</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
@@ -173,7 +172,7 @@ function sleepSummary(result: DailySleep): string {
   if (result.status === 'disconnected') return 'Connect sleep';
   if (result.status === 'unavailable') return Platform.OS === 'ios' ? 'Sleep requires an updated app build' : 'Health Connect is unavailable';
   if (result.status === 'no_data') return `No sleep data · Check ${Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}`;
-  if (result.status === 'error') return 'Sleep unavailable · Tap to retry';
+  if (result.status === 'error') return 'Sleep unavailable';
   const hours = Math.floor(result.minutes / 60);
   const minutes = result.minutes % 60;
   // Simple duration-only wellness label, not Apple’s sleep score or a sleep-quality assessment.
