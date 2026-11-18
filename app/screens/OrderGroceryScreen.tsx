@@ -86,7 +86,7 @@ function recommendStore(itemName: string, quantity: string, stores: Store[]): Tr
 function formatPrice(item: TripItem): string {
   if (item.price === null) return `Qty ${item.quantity || '1 package'} · Price unavailable`;
   const amount = item.currency.toUpperCase() === 'USD' ? `$${item.price.toFixed(2)}` : `${item.currency.toUpperCase()} ${item.price.toFixed(2)}`;
-  return `Qty ${item.quantity || item.packageSize || '1 package'} · ${amount} · ${item.priceStatus === 'verified' ? 'Verified' : 'Suggested'}`;
+  return `Qty ${item.quantity || item.packageSize || '1 package'} · ${amount}`;
 }
 
 export default function OrderGroceryScreen() {
@@ -233,14 +233,11 @@ export default function OrderGroceryScreen() {
         return { ...result, name, quantity };
       });
       setTrip(recommendations);
-      const verifiedCount = recommendations.filter(item => item.priceStatus === 'verified').length;
-      const suggestedCount = recommendations.filter(item => item.priceStatus === 'suggested').length;
-      const missingCount = recommendations.filter(item => item.price === null).length;
-      setTripSearchMessage(`Online research complete · ${verifiedCount} verified · ${suggestedCount} suggested${missingCount ? ` · ${missingCount} without a price` : ''}.`);
+      setTripSearchMessage('All prices are estimates based on available retailer listings and may vary by branch or date.');
     } catch (error) {
       setTrip(pendingItems.map(({ name, quantity }) => recommendStore(name, quantity, selectedStores)));
       const detail = error instanceof Error ? error.message : 'Unknown search error';
-      setTripSearchMessage(`Muse price research failed: ${detail} Store suggestions are shown without researched prices.`);
+      setTripSearchMessage(`Price research failed: ${detail} Store suggestions are shown without researched prices.`);
     } finally {
       setSearchingPrices(false);
     }
@@ -297,7 +294,7 @@ export default function OrderGroceryScreen() {
         </>}
 
         {trip && <View style={styles.tripCard}>
-          <Text style={styles.sectionTitle}>Suggested shopping plan</Text>
+          <Text style={styles.estimatedPricesTitle}>Estimated prices</Text>
           <Text style={styles.priceNotice}>{tripSearchMessage} Online prices can differ by branch.</Text>
           {tripGroups.map((group, groupIndex) => <View key={group.storeId} style={styles.tripGroup}>
             <View style={[styles.storeHeader, { backgroundColor: themeColor(STORE_HEADER_COLORS[groupIndex % STORE_HEADER_COLORS.length]) }]}>
@@ -311,7 +308,6 @@ export default function OrderGroceryScreen() {
                   <Text style={styles.sourceLink}>View source</Text>
                 </TouchableOpacity>}
               </View>
-              <Text style={styles.suggestionTag}>{item.priceStatus === 'verified' ? 'Verified' : item.priceStatus === 'suggested' ? 'Suggested' : 'No price'}</Text>
             </View>)}
           </View>)}
         </View>}
@@ -322,7 +318,7 @@ export default function OrderGroceryScreen() {
         {!locationReady && <Text style={styles.helperText}>Share your location to enable trip planning.</Text>}
         {locationReady && selectedStores.length === 0 && <Text style={styles.helperText}>Choose at least one store to enable trip planning.</Text>}
         {locationReady && selectedStores.length > 0 && pendingItems.length === 0 && <Text style={styles.helperText}>Add unchecked items to your grocery list to plan a trip.</Text>}
-        <Text style={styles.disclaimer}>Prices are researched online. Verified prices link to a retailer listing; Suggested prices are research-based estimates. Branch prices and availability can change.</Text>
+        <Text style={styles.disclaimer}>Prices are research-based estimates from online listings. Actual prices and availability can vary by store and date.</Text>
       </ScrollView>
       <Modal visible={searchingPrices} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
         <View style={styles.searchOverlay}>
@@ -369,6 +365,7 @@ const baseStyles = StyleSheet.create({
   planButtonText: { color: Premium.color.cream, fontSize: 16, fontWeight: '700' },
   disclaimer: { color: Premium.color.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
   tripCard: { marginTop: 12, padding: 14, gap: 10, borderRadius: 16, backgroundColor: Premium.color.surface, borderWidth: 1, borderColor: Premium.color.line },
+  estimatedPricesTitle: { color: Premium.color.cream, fontSize: 22, fontWeight: '800', marginBottom: 2 },
   priceNotice: { color: Premium.color.cream, fontSize: 13, lineHeight: 18, padding: 11, backgroundColor: Premium.color.ink, borderRadius: 10 },
   tripGroup: { gap: 8, paddingTop: 8 },
   storeHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
@@ -377,7 +374,6 @@ const baseStyles = StyleSheet.create({
   tripItemName: { color: Premium.color.cream, fontSize: 14, fontWeight: '600', marginBottom: 2 },
   priceText: { color: Premium.color.brass, fontSize: 14, fontWeight: '700', marginBottom: 3 },
   sourceLink: { color: Premium.color.herb, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', marginTop: 4 },
-  suggestionTag: { color: Premium.color.herb, fontSize: 11, fontWeight: '700', paddingLeft: 4 },
   searchOverlay: { flex: 1, backgroundColor: 'rgba(8, 7, 6, 0.76)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   searchModal: { width: '100%', maxWidth: 380, borderRadius: 24, borderWidth: 1, borderColor: Premium.color.line, backgroundColor: Premium.color.surface, alignItems: 'center', padding: 24, gap: 12 },
   searchIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: Premium.color.spice, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
