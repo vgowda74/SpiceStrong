@@ -10,7 +10,7 @@ import { MuscleFocusIcon } from './MuscleFocusIcon';
 
 export type WorkoutMuscleImageProps = {
   muscle: string;
-  exercise?: WorkoutExercise;
+  exercise?: Pick<WorkoutExercise, 'name' | 'equipment' | 'libraryId'>;
   size?: number;
   decorative?: boolean;
   style?: StyleProp<ViewStyle>;

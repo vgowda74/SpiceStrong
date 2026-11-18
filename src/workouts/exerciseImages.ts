@@ -14,7 +14,7 @@ const EXACT_IMAGES: Readonly<Record<string, WorkoutMuscleImageKey>> = {
   'standing-hip-abduction': 'hips', 'lateral-raise': 'shoulders',
 };
 
-export function workoutExerciseImage(exercise: WorkoutExercise) {
+export function workoutExerciseImage(exercise: Pick<WorkoutExercise, 'name' | 'equipment' | 'libraryId'>) {
   const template = exercise.libraryId
     ? EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId)
     : EXERCISE_TEMPLATES.find(item => item.name.trim().toLowerCase() === exercise.name.trim().toLowerCase());

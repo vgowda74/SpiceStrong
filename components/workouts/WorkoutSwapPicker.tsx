@@ -80,6 +80,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
           <Text style={w.muted}>{[option.equipment, ...(getMovementProfile(option.id)?.requiredEquipment ?? [])].filter((value, index, values) => values.indexOf(value) === index).join(' + ')}</Text>
           <Text style={w.muted}>{EXERCISE_INSTRUCTIONS[option.id]}</Text>
         </View>
+        <WorkoutMuscleImage muscle={exercise.muscle} exercise={option} size={64} decorative />
         <WorkoutButton title="Swap" onPress={() => select(option.id)} />
       </View>)}
       {!!eligible.length && effectiveFilter === null && <Text style={w.muted}>Select equipment above to see alternatives for {exercise.muscle}.</Text>}
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   current: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 },
   nameBlock: { flex: 1, minWidth: 0, gap: 5 },
   currentName: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 21, lineHeight: 27, fontWeight: '700' },
-  option: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  optionText: { flex: 1, minWidth: 140, gap: 4 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  optionText: { flex: 1, minWidth: 0, gap: 4 },
   optionName: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
 });
