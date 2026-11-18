@@ -11,6 +11,10 @@ export async function dailyStepsEnabled(): Promise<boolean> {
   return (await accountPreferences.getItem(KEY)) === 'true';
 }
 
+export async function disconnectDailySteps(): Promise<void> {
+  await accountPreferences.setItem(KEY, 'false');
+}
+
 export async function connectDailySteps() {
   const owner = await accountId();
   if (Platform.OS === 'ios') {
