@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -304,9 +304,6 @@ export default function OrderGroceryScreen() {
               <View style={styles.flex}>
                 <Text style={styles.tripItemName}>{item.name}</Text>
                 <Text style={styles.priceText}>{formatPrice(item)}</Text>
-                {!!item.sourceUrl && <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(item.sourceUrl!); }}>
-                  <Text style={styles.sourceLink}>View source</Text>
-                </TouchableOpacity>}
               </View>
             </View>)}
           </View>)}
@@ -373,7 +370,6 @@ const baseStyles = StyleSheet.create({
   tripItem: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Premium.color.line, paddingTop: 8 },
   tripItemName: { color: Premium.color.cream, fontSize: 14, fontWeight: '600', marginBottom: 2 },
   priceText: { color: Premium.color.brass, fontSize: 14, fontWeight: '700', marginBottom: 3 },
-  sourceLink: { color: Premium.color.herb, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', marginTop: 4 },
   searchOverlay: { flex: 1, backgroundColor: 'rgba(8, 7, 6, 0.76)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   searchModal: { width: '100%', maxWidth: 380, borderRadius: 24, borderWidth: 1, borderColor: Premium.color.line, backgroundColor: Premium.color.surface, alignItems: 'center', padding: 24, gap: 12 },
   searchIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: Premium.color.spice, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
