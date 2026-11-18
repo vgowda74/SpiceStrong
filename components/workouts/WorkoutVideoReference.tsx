@@ -1,11 +1,13 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { BrandLockup } from '@/components/BrandName';
+import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { describeWorkoutVideoReference, getWorkoutVideoPreview, type WorkoutVideoPreview, type WorkoutVideoProvider } from '@/services/workoutVideoPreview';
 
 export type WorkoutVideoReferenceProps = {
@@ -24,11 +26,15 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
+  const { theme } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const fallback = useMemo(() => describeWorkoutVideoReference(url), [url]);
   const [resolved, setResolved] = useState<{ key: string; preview: WorkoutVideoPreview | null } | null>(null);
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const [openingUrl, setOpeningUrl] = useState<string | null>(null);
-  const [openError, setOpenError] = useState<{ key: string; message: string } | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerLoading, setViewerLoading] = useState(false);
+  const [viewerError, setViewerError] = useState(false);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -47,34 +53,25 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   const preview = resolved?.key === fallback?.url ? resolved?.preview ?? fallback : fallback;
   const thumbnailUrl = preview?.thumbnailUrl;
   const opening = !!preview && openingUrl === preview.url;
-  const error = openError?.key === preview?.url ? openError?.message : null;
-  const open = async () => {
+  const open = () => {
     if (!preview || disabled || opening) return;
     const target = preview.url;
-    setOpeningUrl(target); setOpenError(null);
-    try {
-      await WebBrowser.openBrowserAsync(target, {
-        dismissButtonStyle: 'close',
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-        toolbarColor: color(Colors.background),
-        controlsColor: color(Colors.text),
-        showTitle: true,
-        createTask: false,
-        showInRecents: false,
-      });
-    }
-    catch {
-      if (mounted.current) setOpenError({ key: target, message: 'Could not open this video. Please try again.' });
-    } finally {
-      if (mounted.current) setOpeningUrl(current => current === target ? null : current);
-    }
+    setOpeningUrl(target);
+    setViewerError(false);
+    setViewerLoading(true);
+    setViewerOpen(true);
+  };
+  const closeViewer = () => {
+    setViewerOpen(false);
+    setViewerLoading(false);
+    setOpeningUrl(null);
   };
   if (!preview) return url.trim() ? <Text style={s.invalid}>Use a public HTTPS video link to show its preview.</Text> : null;
   const label = title?.trim() || 'Open video reference';
   return <View style={s.container}>
     <TouchableOpacity
       accessibilityRole="link"
-      accessibilityLabel={`${label}. Opens ${preview.providerLabel} in a browser. Close it to return to your workout.`}
+      accessibilityLabel={`${label}. Opens inside SpiceStrong. Use the back arrow to return to your workout.`}
       accessibilityState={{ disabled: disabled || opening, busy: opening }}
       disabled={disabled || opening}
       onPress={() => void open()}
@@ -93,9 +90,40 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
         <View style={s.playBadge}><Ionicons name="play" size={13} color="#FFFFFF" /></View>
       </View>
       <View style={s.details}><Text style={s.title} numberOfLines={2}>{label}</Text><Text style={s.provider} numberOfLines={1}>{preview.providerLabel} · Watch video</Text></View>
-      {opening ? <ActivityIndicator size="small" color={color(Colors.primary)} /> : <Ionicons name="open-outline" size={18} color={color(Colors.textSecondary)} />}
+      {opening ? <ActivityIndicator size="small" color={color(Colors.primary)} /> : <Ionicons name="play-circle-outline" size={21} color={color(Colors.textSecondary)} />}
     </TouchableOpacity>
-    {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+    <Modal visible={viewerOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={closeViewer}>
+      <View style={[s.viewer, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View style={s.viewerHeader}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout" onPress={closeViewer} style={s.backButton}>
+            <Ionicons name="arrow-back" size={29} color={color(Colors.text)} />
+          </TouchableOpacity>
+          <BrandLockup fontSize={18} logoSize={30} theme={theme} circularLogo />
+        </View>
+        {viewerError ? <View style={s.viewerMessage}>
+          <Text style={s.viewerErrorTitle}>Video page couldn’t load</Text>
+          <Text style={s.viewerErrorText}>Close this page to return to your workout, or try opening the link again.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { setViewerError(false); setViewerLoading(true); }} style={s.retryButton}>
+            <Text style={s.retryText}>Try again</Text>
+          </TouchableOpacity>
+        </View> : <View style={s.webContent}>
+          {viewerLoading && <View pointerEvents="none" style={s.loadingOverlay}><ActivityIndicator size="large" color={color(Colors.primary)} /></View>}
+          <WebView
+            key={preview.url}
+            source={{ uri: preview.url }}
+            style={s.webView}
+            onLoadStart={() => { setViewerLoading(true); setViewerError(false); }}
+            onLoadEnd={() => setViewerLoading(false)}
+            onError={() => { setViewerLoading(false); setViewerError(true); }}
+            onHttpError={event => { if (event.nativeEvent.statusCode >= 500) { setViewerLoading(false); setViewerError(true); } }}
+            onShouldStartLoadWithRequest={request => /^https?:\/\//i.test(request.url)}
+            setSupportMultipleWindows={false}
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction
+          />
+        </View>}
+      </View>
+    </Modal>
   </View>;
 }
 
@@ -112,5 +140,15 @@ const styles = StyleSheet.create({
   provider: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
   disabled: { opacity: 0.5 },
   invalid: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
-  error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: Typography.caption, lineHeight: 18 },
+  viewer: { flex: 1, backgroundColor: Colors.background },
+  viewerHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  backButton: { width: 44, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  webContent: { flex: 1, backgroundColor: '#FFFFFF' },
+  webView: { flex: 1, backgroundColor: '#FFFFFF' },
+  loadingOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  viewerMessage: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 },
+  viewerErrorTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
+  viewerErrorText: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.body, lineHeight: 21, textAlign: 'center' },
+  retryButton: { marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, borderRadius: 12, backgroundColor: Colors.primary },
+  retryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
 });
