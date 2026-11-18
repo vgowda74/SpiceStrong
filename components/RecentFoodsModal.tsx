@@ -109,7 +109,7 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
       {!!addError && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', paddingHorizontal: 16 }}>{addError}</Text>}
       <FlatList data={visibleFoods} keyExtractor={entry => entry.id}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}
-        renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)}
+        renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)} compactRecent
           onAdd={() => void add(item)} adding={adding === item.id} disabled={!!adding} />}
         ListEmptyComponent={!loading && !loadError ? <Text style={{ color: secondary }}>{normalizedSearch ? `No recent foods match “${searchQuery.trim()}”.` : 'No foods logged in Cal Tracker in the last 30 days.'}</Text> : null}
         ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>
