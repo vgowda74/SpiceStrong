@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,14 +8,15 @@ import { HomeButton } from '@/components/HomeButton';
 import { accountPreferences } from '@/services/accountData';
 import { getGroceryList, type GroceryItem } from '@/services/pantryService';
 import { findNearbyGroceryStores, type NearbyGroceryStore } from '@/services/nearbyGroceryStoresService';
+import { searchGroceryPrices, type GroceryPriceSearchResult } from '@/services/groceryPriceSearchService';
 import { Premium } from '@/src/theme/premium';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 
 const SAVED_STORES_KEY = 'spicestrong_smart_shopping_stores_v1';
 type Store = NearbyGroceryStore & { selected: boolean };
-type TripItem = { name: string; storeId: string; storeName: string; reason: string };
+type TripItem = GroceryPriceSearchResult & { name: string; quantity: string };
 
-function recommendStore(itemName: string, stores: Store[]): TripItem {
+function recommendStore(itemName: string, quantity: string, stores: Store[]): TripItem {
   const name = itemName.toLowerCase();
   const match = (pattern: RegExp) => stores.find(store => pattern.test(store.name));
   const warehouse = match(/\b(costco|sam'?s club|bj'?s wholesale|warehouse)\b/i);
@@ -45,8 +46,14 @@ function recommendStore(itemName: string, stores: Store[]): TripItem {
   // Every item gets a practical suggestion, while the note makes clear this
   // is a store-type fit rather than a live inventory or price comparison.
   const chosen = store ?? stores[0];
-  if (!chosen) return { name: itemName, storeId: 'unassigned', storeName: 'Choose a store', reason: 'Select at least one store to get a suggestion.' };
-  return { name: itemName, storeId: chosen.id, storeName: chosen.name, reason };
+  if (!chosen) return { itemName, name: itemName, quantity, storeId: 'unassigned', storeName: 'Choose a store', productName: itemName, packageSize: '', price: null, currency: 'USD', priceStatus: 'unavailable', reason: 'Select at least one store to get a suggestion.', sourceTitle: null, sourceUrl: null };
+  return { itemName, name: itemName, quantity, storeId: chosen.id, storeName: chosen.name, productName: itemName, packageSize: '', price: null, currency: 'USD', priceStatus: 'unavailable', reason, sourceTitle: null, sourceUrl: null };
+}
+
+function formatPrice(item: TripItem): string {
+  if (item.price === null) return `Qty ${item.quantity || '1 package'} · Price unavailable`;
+  const amount = item.currency.toUpperCase() === 'USD' ? `$${item.price.toFixed(2)}` : `${item.currency.toUpperCase()} ${item.price.toFixed(2)}`;
+  return `Qty ${item.quantity || item.packageSize || '1 package'} · ${amount} · ${item.priceStatus === 'verified' ? 'Verified' : 'Suggested'}`;
 }
 
 export default function OrderGroceryScreen() {
@@ -62,8 +69,24 @@ export default function OrderGroceryScreen() {
   const [locationReady, setLocationReady] = useState(false);
   const [locationMessage, setLocationMessage] = useState('Share your location to find nearby grocery stores. Your coordinates are used for this search only.');
   const [trip, setTrip] = useState<TripItem[] | null>(null);
+  const [tripSearchMessage, setTripSearchMessage] = useState('');
+  const [searchingPrices, setSearchingPrices] = useState(false);
   const [saving, setSaving] = useState(false);
   const scrollRef = React.useRef<ScrollView>(null);
+  const searchPulse = useRef(new Animated.Value(0.94)).current;
+
+  useEffect(() => {
+    if (!searchingPrices) {
+      searchPulse.setValue(0.94);
+      return;
+    }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(searchPulse, { toValue: 1.04, duration: 700, useNativeDriver: true }),
+      Animated.timing(searchPulse, { toValue: 0.94, duration: 700, useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [searchingPrices, searchPulse]);
 
   const refreshItems = useCallback(async () => setItems(await getGroceryList()), []);
   useFocusEffect(useCallback(() => { void refreshItems(); }, [refreshItems]));
@@ -83,7 +106,11 @@ export default function OrderGroceryScreen() {
   const saveSelectedStores = async (next: Store[]) => {
     setStores(next);
     setSaving(true);
-    try { await accountPreferences.setItem(SAVED_STORES_KEY, JSON.stringify(next.filter(store => store.selected).map(({ id, name, source }) => ({ id, name, source })))); }
+    try {
+      const savedStores = next.filter(store => store.source === 'manual' || store.selected)
+        .map(({ id, name, source, selected }) => ({ id, name, source, selected }));
+      await accountPreferences.setItem(SAVED_STORES_KEY, JSON.stringify(savedStores));
+    }
     catch { Alert.alert('Could not save stores', 'Please try again.'); }
     finally { setSaving(false); }
   };
@@ -103,19 +130,19 @@ export default function OrderGroceryScreen() {
       setLoadingStores(true);
       const found = await findNearbyGroceryStores(position.coords.latitude, position.coords.longitude, 25);
       const savedRaw = await accountPreferences.getItem(SAVED_STORES_KEY);
-      let savedStores: Array<{ id: string; name: string; source?: 'manual' | 'nearby' }> = [];
+      let savedStores: Array<{ id: string; name: string; source?: 'manual' | 'nearby'; selected: boolean }> = [];
       try {
         const parsed: unknown = savedRaw ? JSON.parse(savedRaw) : [];
         if (Array.isArray(parsed)) savedStores = parsed.flatMap(value => {
-          if (typeof value === 'string') return [{ id: value, name: value }];
+          if (typeof value === 'string') return [{ id: value, name: value, selected: true }];
           return value && typeof value.id === 'string' && typeof value.name === 'string'
-            ? [{ id: value.id, name: value.name, source: value.source }] : [];
+            ? [{ id: value.id, name: value.name, source: value.source, selected: typeof value.selected === 'boolean' ? value.selected : true }] : [];
         });
       } catch { /* Ignore invalid saved value. */ }
       const nearbyIds = new Set(found.map(store => store.id));
-      const nearby = found.map(store => ({ ...store, selected: savedStores.some(saved => saved.id === store.id) }));
+      const nearby = found.map(store => ({ ...store, selected: savedStores.find(saved => saved.id === store.id)?.selected ?? false }));
       const savedManual = savedStores.filter(saved => saved.source === 'manual' && !nearbyIds.has(saved.id))
-        .map(saved => ({ id: saved.id, name: saved.name, address: 'Added by you', latitude: 0, longitude: 0, distanceMiles: 0, source: 'manual' as const, selected: true }));
+        .map(saved => ({ id: saved.id, name: saved.name, address: 'Added by you', latitude: 0, longitude: 0, distanceMiles: 0, source: 'manual' as const, selected: saved.selected }));
       setStores([...nearby, ...savedManual]);
       setLocationMessage(found.length ? `${found.length} nearby stores within 25 miles.` : 'No nearby stores were found. You can add a store by name.');
     } catch (error) {
@@ -149,9 +176,33 @@ export default function OrderGroceryScreen() {
     setCustomStore('');
   };
 
-  const planTrip = () => {
+  const planTrip = async () => {
     if (!locationReady || selectedStores.length === 0 || pendingItems.length === 0) return;
-    setTrip(pendingItems.map(({ name }) => recommendStore(name, selectedStores)));
+    setSearchingPrices(true);
+    setTrip(null);
+    setTripSearchMessage('Searching selected stores for online prices…');
+    try {
+      const searched = await searchGroceryPrices({
+        items: pendingItems.map(({ name, quantity }) => ({ name, quantity })),
+        stores: selectedStores.map(({ id, name, address }) => ({ id, name, address })),
+      });
+      const byItem = new Map(searched.map(result => [result.itemName.toLocaleLowerCase(), result]));
+      const recommendations = pendingItems.map(({ name, quantity }) => {
+        const result = byItem.get(name.toLocaleLowerCase());
+        if (!result || result.priceStatus === 'unavailable') return recommendStore(name, quantity, selectedStores);
+        return { ...result, name, quantity };
+      });
+      setTrip(recommendations);
+      const verifiedCount = recommendations.filter(item => item.priceStatus === 'verified').length;
+      const suggestedCount = recommendations.filter(item => item.priceStatus === 'suggested').length;
+      const missingCount = recommendations.filter(item => item.price === null).length;
+      setTripSearchMessage(`Online research complete · ${verifiedCount} verified · ${suggestedCount} suggested${missingCount ? ` · ${missingCount} without a price` : ''}.`);
+    } catch {
+      setTrip(pendingItems.map(({ name, quantity }) => recommendStore(name, quantity, selectedStores)));
+      setTripSearchMessage('Live price search is unavailable right now. These are general store suggestions; no prices were found.');
+    } finally {
+      setSearchingPrices(false);
+    }
   };
 
   return (
@@ -169,7 +220,7 @@ export default function OrderGroceryScreen() {
           <View style={styles.savingsIcon}><Ionicons name="pricetag-outline" size={22} color={themeColor(Premium.color.spice)} /></View>
           <View style={styles.flex}>
             <Text style={styles.savingsTitle}>Smart store suggestions</Text>
-            <Text style={styles.bodyText}>Match items to the stores you selected. Without live prices, suggestions use general product and store patterns.</Text>
+            <Text style={styles.bodyText}>Search selected stores for online prices, then suggest where each item may fit best. Prices and stock can vary by branch.</Text>
           </View>
         </View>
 
@@ -204,26 +255,44 @@ export default function OrderGroceryScreen() {
 
         {trip && <View style={styles.tripCard}>
           <Text style={styles.sectionTitle}>Suggested shopping plan</Text>
-          <Text style={styles.priceNotice}>These are general store-fit suggestions, not verified prices or inventory. Check availability at each store.</Text>
+          <Text style={styles.priceNotice}>{tripSearchMessage} Online prices can differ by branch.</Text>
           {tripGroups.map((group, groupIndex) => <View key={group.storeId} style={styles.tripGroup}>
             <View style={[styles.storeHeader, { backgroundColor: themeColor(STORE_HEADER_COLORS[groupIndex % STORE_HEADER_COLORS.length]) }]}>
               <Text style={styles.storeHeaderText}>{group.storeName}</Text>
             </View>
             {group.items.map((item, index) => <View key={`${item.name}-${index}`} style={styles.tripItem}>
-              <View style={styles.flex}><Text style={styles.tripItemName}>{item.name}</Text><Text style={styles.helperText}>{item.reason}</Text></View>
-              <Text style={styles.suggestionTag}>Suggested</Text>
+              <View style={styles.flex}>
+                <Text style={styles.tripItemName}>{item.name}</Text>
+                <Text style={styles.priceText}>{formatPrice(item)}</Text>
+                {!!item.sourceUrl && <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(item.sourceUrl!); }}>
+                  <Text style={styles.sourceLink}>View source</Text>
+                </TouchableOpacity>}
+              </View>
+              <Text style={styles.suggestionTag}>{item.priceStatus === 'verified' ? 'Verified' : item.priceStatus === 'suggested' ? 'Suggested' : 'No price'}</Text>
             </View>)}
           </View>)}
         </View>}
 
-        <TouchableOpacity accessibilityRole="button" disabled={!locationReady || selectedStores.length === 0 || pendingItems.length === 0 || saving} onPress={planTrip} style={[styles.planButton, (!locationReady || selectedStores.length === 0 || pendingItems.length === 0 || saving) && styles.disabled]}>
-          <Text style={styles.planButtonText}>{trip ? 'Refresh trip preview' : 'Plan My Shopping Trip'}</Text>
+        <TouchableOpacity accessibilityRole="button" disabled={!locationReady || selectedStores.length === 0 || pendingItems.length === 0 || saving || searchingPrices} onPress={() => { void planTrip(); }} style={[styles.planButton, (!locationReady || selectedStores.length === 0 || pendingItems.length === 0 || saving || searchingPrices) && styles.disabled]}>
+          {searchingPrices ? <ActivityIndicator color={themeColor(Premium.color.cream)} /> : <Text style={styles.planButtonText}>{trip ? 'Refresh trip preview' : 'Plan My Shopping Trip'}</Text>}
         </TouchableOpacity>
         {!locationReady && <Text style={styles.helperText}>Share your location to enable trip planning.</Text>}
         {locationReady && selectedStores.length === 0 && <Text style={styles.helperText}>Choose at least one store to enable trip planning.</Text>}
         {locationReady && selectedStores.length > 0 && pendingItems.length === 0 && <Text style={styles.helperText}>Add unchecked items to your grocery list to plan a trip.</Text>}
-        <Text style={styles.disclaimer}>Item prices may vary by store, package size, and date. Price comparisons will be added when reliable retailer data is available.</Text>
+        <Text style={styles.disclaimer}>Prices are researched online. Verified prices link to a retailer listing; Suggested prices are research-based estimates. Branch prices and availability can change.</Text>
       </ScrollView>
+      <Modal visible={searchingPrices} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+        <View style={styles.searchOverlay}>
+          <View style={styles.searchModal}>
+            <Animated.View style={[styles.searchIcon, { transform: [{ scale: searchPulse }] }]}>
+              <Ionicons name="search" size={27} color={themeColor(Premium.color.cream)} />
+            </Animated.View>
+            <Text style={styles.searchTitle}>Researching grocery prices</Text>
+            <Text style={styles.searchDescription}>SpiceStrong is searching your selected stores, matching items to package sizes, and comparing available prices.</Text>
+            <View style={styles.searchProgressRow}><ActivityIndicator color={themeColor(Premium.color.spice)} /><Text style={styles.searchProgressText}>This may take a little while.</Text></View>
+          </View>
+        </View>
+      </Modal>
       </View>
     </KeyboardAvoidingView>
   );
@@ -263,7 +332,16 @@ const baseStyles = StyleSheet.create({
   storeHeaderText: { color: Premium.color.cream, fontSize: 15, fontWeight: '700' },
   tripItem: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Premium.color.line, paddingTop: 8 },
   tripItemName: { color: Premium.color.cream, fontSize: 14, fontWeight: '600', marginBottom: 2 },
-  suggestionTag: { color: Premium.color.herb, fontSize: 11, fontWeight: '700' },
+  priceText: { color: Premium.color.brass, fontSize: 14, fontWeight: '700', marginBottom: 3 },
+  sourceLink: { color: Premium.color.herb, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', marginTop: 4 },
+  suggestionTag: { color: Premium.color.herb, fontSize: 11, fontWeight: '700', paddingLeft: 4 },
+  searchOverlay: { flex: 1, backgroundColor: 'rgba(8, 7, 6, 0.76)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  searchModal: { width: '100%', maxWidth: 380, borderRadius: 24, borderWidth: 1, borderColor: Premium.color.line, backgroundColor: Premium.color.surface, alignItems: 'center', padding: 24, gap: 12 },
+  searchIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: Premium.color.spice, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
+  searchTitle: { color: Premium.color.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  searchDescription: { color: Premium.color.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  searchProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  searchProgressText: { color: Premium.color.brass, fontSize: 13, fontWeight: '600' },
 });
 
 const STORE_HEADER_COLORS = [Premium.color.spice, Premium.color.herb, Premium.color.brass, '#526D8A'];
