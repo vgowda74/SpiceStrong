@@ -86,6 +86,26 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     if (!checkInAlreadyVerified && !await requireWeeklyCheckIn()) return;
     if (visible.current) router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
   };
+  const switchWorkoutToToday = (plan: WorkoutPlan) => void perform(async () => {
+    if (!owner) return;
+    const today = new Date();
+    const todayKey = localDay(today.toISOString());
+    await saveWorkoutPlan(owner, {
+      ...plan,
+      id: newId(),
+      weekdays: [],
+      oneTimeDate: todayKey,
+      updatedAt: new Date().toISOString(),
+      exercises: plan.exercises.map(exercise => ({
+        ...exercise,
+        id: newId(),
+        sets: exercise.sets.map(set => ({ ...set, id: newId() })),
+      })),
+    });
+    if (!visible.current) return;
+    setDay(today.getDay());
+    await load();
+  });
   const begin = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;
     if (plan.customTemplate && !plan.exercises.length) {
@@ -114,9 +134,11 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); await openSession(started.id, true); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
-  const dayPlans = plans.filter(plan => plan.weekdays.includes(day));
-  const isToday = day === new Date().getDay();
   const todayKey = localDay(new Date().toISOString());
+  const isToday = day === new Date().getDay();
+  const dayPlans = plans.filter(plan => plan.oneTimeDate
+    ? plan.oneTimeDate === todayKey && isToday
+    : plan.weekdays.includes(day));
   const completedTodayIds = new Set(isToday ? history.filter(item => item.status === 'completed'
     && localDay(item.finishedAt ?? item.startedAt) === todayKey).map(item => item.plan.id) : []);
   const completedTodayPlans = dayPlans.filter(plan => completedTodayIds.has(plan.id));
@@ -134,12 +156,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       <Text style={s.heading}>{plan.name}</Text>
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
     </TouchableOpacity>
-    {!canStart && <Text style={s.muted}>Scheduled for {FULL_WEEKDAYS[day]}</Text>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${plan.name} exercise thumbnails`}>
       {plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
-    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && canStart && <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />}
+    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && (canStart
+      ? <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />
+      : <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} />)}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;

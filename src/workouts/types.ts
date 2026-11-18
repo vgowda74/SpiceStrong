@@ -24,7 +24,7 @@ export interface WorkoutPlan {
   targetMuscles?: MuscleFocusId[];
   cardioPreferences?: CardioPreferenceId[]; healthRestrictions?: HealthRestrictionId[];
   hasUnknownHealthRestrictions?: true;
-  weekdays: number[]; exercises: WorkoutExercise[]; updatedAt: string;
+  weekdays: number[]; oneTimeDate?: string; exercises: WorkoutExercise[]; updatedAt: string;
 }
 export interface LoggedSet extends SetValues {
   exerciseId: string; setId: string; completedAt: string; source: 'manual' | 'voice';

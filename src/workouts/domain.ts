@@ -62,6 +62,7 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 7, 10, 15, 25, 35 or 45 minutes.');
   if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
   if (plan.workoutType !== undefined && plan.workoutType !== 'strength') throw new Error('Choose Strength Training for this workout.');
+  if (plan.oneTimeDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(plan.oneTimeDate)) throw new Error('Choose a valid date for this one-time workout.');
   if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
     || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
   if (plan.cardioPreferences !== undefined && (!Array.isArray(plan.cardioPreferences) || plan.cardioPreferences.length > CARDIO_TRAINING_OPTIONS.length
