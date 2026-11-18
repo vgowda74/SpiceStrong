@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { TrackerWaterLog } from './TrackerWaterLog';
 import { TrackerBurnedCalories } from './TrackerBurnedCalories';
+import { TrackerSupplementLog } from './TrackerSupplementLog';
 
 interface NutritionTotals {
   calories: number;
@@ -89,11 +90,15 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
             <View style={styles.calorieCopy}>
               <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
               <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {displayLabel(calories, calorieGoal)}</Text>
-              <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()} kcal`}</Text>
+              <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()}`}</Text>
             </View>
-            <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 54 : 72} color={palette.ink} track={palette.track} icon="flame" />
+            <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
           </View>
         )}
+        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: palette.border }]} />}
+        {mode !== 'burned' && <TrackerSupplementLog key={date + '-supplements'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
+          card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} />}
+        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: palette.border }]} />}
         <TrackerWaterLog key={date + '-water'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} waterColor={light ? '#287CB9' : '#86BBED'} />
       </View>
@@ -105,7 +110,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
             <View key={macro.key} style={[styles.macroCard, cardStyle]} accessible accessibilityLabel={`${macro.label}: ${Math.round(displayValue(consumed, target))} grams ${displayLabel(consumed, target)}. ${Math.round(consumed)} of ${Math.round(target)} grams consumed.`}>
               <Text style={[styles.macroNumber, { color: palette.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{Math.round(displayValue(consumed, target))}<Text style={styles.unit}>g</Text></Text>
               <Text style={[styles.macroLabel, { color: palette.secondary }]}>{macro.label} {displayLabel(consumed, target)}</Text>
-              <NutritionRing consumed={consumed} target={target} size={58} color={macro.color} track={palette.track} icon={macro.icon} />
+              <NutritionRing consumed={consumed} target={target} size={54} color={macro.color} track={palette.track} icon={macro.icon} />
             </View>
           );
         })}
@@ -124,7 +129,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
       </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -12 }}>
         {PAGES.map((label, index) => <TouchableOpacity key={label}
           accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of ${PAGES.length}`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
@@ -142,15 +147,16 @@ const styles = StyleSheet.create({
   nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6 },
-  calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 16, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  calorieCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 10, paddingVertical: 14, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  divider: { width: 1, height: 74 },
   calorieGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   calorieCopy: { flex: 1, minWidth: 0 },
-  calorieNumber: { fontFamily: Typography.fontFamily, fontSize: 38, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  calorieLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '500', marginTop: 3 },
-  goalCaption: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, marginTop: 10, fontVariant: ['tabular-nums'] },
+  calorieNumber: { fontFamily: Typography.fontFamily, fontSize: 31, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  calorieLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body - 1, fontWeight: '500', marginTop: 3 },
+  goalCaption: { fontFamily: Typography.fontFamily, fontSize: Typography.caption - 1, marginTop: 6, fontVariant: ['tabular-nums'] },
   macros: { flexDirection: 'row', gap: 10 },
-  macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 12, alignItems: 'center', gap: 10 },
-  macroNumber: { fontFamily: Typography.fontFamily, fontSize: 23, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
+  macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', gap: 4 },
+  macroNumber: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
   unit: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '500' },
   macroLabel: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14, minHeight: 28, fontWeight: '500', textAlign: 'center', marginTop: -7 },
 });
