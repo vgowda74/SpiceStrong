@@ -101,8 +101,8 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
             onError={() => { setSelectedVideoUrl(''); setBrowserError(true); }}
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
-          <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${browserPlatform} in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
-            <Text style={s.saveHint}>Asked to sign in? Open in app or browser</Text>
+          <TouchableOpacity accessibilityRole="link" accessibilityLabel={selectedVideoUrl ? `Preview selected ${browserPlatform} video` : `Open ${browserPlatform} search in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
+            <Text style={s.saveHint}>{selectedVideoUrl ? 'Preview selected video ↗' : 'Open search in app or browser ↗'}</Text>
           </TouchableOpacity>
           {!!selectedVideoUrl && <Text numberOfLines={2} style={s.saveHint}>{selectedVideoUrl}</Text>}
           <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link. Save it to this exercise, or open it externally to preview.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
