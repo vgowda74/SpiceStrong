@@ -50,10 +50,19 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
         return true;
       });
       const enrich = createMealCardLoader();
+      const seenNutrition = new Set<string>();
       // Show the newest cards first while older photos and recipes resolve.
       for (let i = 0; active && i < uniqueRows.length; i += 8) {
         const batch = await Promise.all(uniqueRows.slice(i, i + 8).map(async row => enrich(await readTrackerEntry(owner, row))));
-        if (active) setFoods(previous => [...previous, ...batch]);
+        const uniqueBatch = batch.filter(entry => {
+          const values = [entry.calories, entry.proteinG, entry.carbsG, entry.fatG];
+          if (values.some(value => !Number.isFinite(value)) || values.every(value => value === 0)) return true;
+          const nutritionKey = `${values.map(value => Number(value).toFixed(2)).join('|')}|${Number(entry.loggedServings ?? 1).toFixed(2)}`;
+          if (seenNutrition.has(nutritionKey)) return false;
+          seenNutrition.add(nutritionKey);
+          return true;
+        });
+        if (active) setFoods(previous => [...previous, ...uniqueBatch]);
       }
     };
     void load().catch(error => {

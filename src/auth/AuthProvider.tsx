@@ -8,7 +8,7 @@ import { supabase } from '@/services/supabase';
 
 const INTRO_KEY = 'spicestrong_feature_intro_seen';
 const TERMS_KEY = 'spicestrong_terms_accepted_version';
-const TERMS_VERSION = '2026-11-11-third-party-content';
+const TERMS_VERSION = '2026-11-17-workout-video-terms';
 interface AuthState {
   ready: boolean;
   session: Session | null;

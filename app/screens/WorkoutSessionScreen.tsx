@@ -30,6 +30,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
+  const wasResting = useRef(false); const advancingFromRest = useRef(false);
   const [retry, setRetry] = useState(0); const [, tick] = useState(0);
   const pager = useRef<ScrollView | null>(null);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
@@ -227,13 +228,49 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
     : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
   useEffect(() => {
-    const page = restActive ? 1 : 0;
-    requestAnimationFrame(() => pager.current?.scrollTo({ x: page * screenWidth, animated: true }));
+    if (restActive) {
+      wasResting.current = true;
+      requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth, animated: true }));
+      return;
+    }
+    if (wasResting.current) {
+      wasResting.current = false;
+      advancingFromRest.current = true;
+      requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth * 2, animated: true }));
+    }
   }, [restActive, screenWidth]);
   useEffect(() => {
     if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
+  const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
+    {activeExercise ? <>
+      <Text numberOfLines={1} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
+      <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
+        width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ alignSelf: 'center', borderRadius: 22 }} />
+      {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
+        <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
+      </View>}
+      {activeExercise.video && <WorkoutVideoReference url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy} />}
+      <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
+        ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
+        : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
+      <View style={{ flex: 1 }} />
+      <View style={{ alignItems: 'flex-end' }}><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} /></View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
+        accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
+          if (activeExercise.stage === 'strength') completeSet(activeExercise);
+          else completeActivity(activeExercise);
+        }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
+        <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
+        <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
+      </TouchableOpacity>
+    </> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
+      <Text style={s.heading}>Workout complete</Text>
+      <Text style={s.muted}>{completedCount} exercises completed · {sessionTotals(session!).sets} sets logged</Text>
+      <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
+    </View>}
+  </View>;
   return <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
@@ -244,37 +281,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
-        onMomentumScrollEnd={event => { if (restActive && event.nativeEvent.contentOffset.x < screenWidth * 0.5) skipRest(); }}
+        onMomentumScrollEnd={event => {
+          const offset = event.nativeEvent.contentOffset.x;
+          if (restActive && offset < screenWidth * 0.5) skipRest();
+          else if (restActive && offset > screenWidth * 1.5) pager.current?.scrollTo({ x: screenWidth, animated: false });
+          else if (advancingFromRest.current && offset > screenWidth * 1.5) {
+            advancingFromRest.current = false;
+            requestAnimationFrame(() => pager.current?.scrollTo({ x: 0, animated: false }));
+          }
+        }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
-          {activeExercise ? <>
-            <Text numberOfLines={1} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
-            <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
-              width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ alignSelf: 'center', borderRadius: 22 }} />
-            {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
-              <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
-            </View>}
-            {activeExercise.video && <WorkoutVideoReference url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy} />}
-            <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
-              ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
-              : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
-            <View style={{ flex: 1 }} />
-            <View style={{ alignItems: 'flex-end' }}><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} /></View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
-              accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
-                if (activeExercise.stage === 'strength') completeSet(activeExercise);
-                else completeActivity(activeExercise);
-              }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
-              <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session.setIndex + 1} completed` : 'Complete'}</Text>
-              <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          </> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
-            <Text style={s.heading}>Workout complete</Text>
-            <Text style={s.muted}>{completedCount} exercises completed · {sessionTotals(session).sets} sets logged</Text>
-            <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
-          </View>}
-        </View>
-        <View style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
+        {renderExercisePage('exercise-current')}
+        <View key="rest-screen" style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
           <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
           <Text style={[s.timer, { fontSize: 72 }]}>{clock(restRemaining)}</Text>
           <View style={{ alignItems: 'center', gap: 6 }}>
@@ -287,6 +305,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           </View>
           <WorkoutButton title="Skip rest" primary disabled={busy} onPress={skipRest} />
         </View>
+        {renderExercisePage('exercise-next')}
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={[s.error, { paddingHorizontal: 16 }]}>{error}</Text>}
     </> : <View style={s.content}>

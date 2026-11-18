@@ -1,9 +1,9 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useThemedStyles } from '@/src/theme/AppTheme';
-import { localDay, sessionTotals } from '@/src/workouts/domain';
+import { localDay } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
@@ -50,20 +50,15 @@ export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
     </View>)}</View>
     <Text accessibilityRole="header" style={s.heading}>{selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</Text>
     {sessions.length ? sessions.map(item => {
-      const totals = sessionTotals(item);
       return <View key={item.id} style={s.card}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.heading}>{item.plan.name}</Text>
-            <Text style={s.muted}>{new Date(item.finishedAt ?? item.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {item.plan.exercises.length ? item.plan.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
-              : <WorkoutMuscleImage muscle={item.plan.targetMuscles?.[0] ?? 'Full body'} size={48} decorative />}
-          </View>
+          <Text style={[s.heading, { flex: 1 }]}>{item.plan.name}</Text>
           <WorkoutIconButton icon="trash-outline" label={`Delete ${item.plan.name} from history`} disabled={busy} destructive onPress={() => onDelete(item)} />
         </View>
-        <Text style={s.text}>{totals.sets} logged sets · {totals.exercises} exercises · {totals.reps} reps</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${item.plan.name} exercise thumbnails`}>
+          {item.plan.exercises.length ? item.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
+            : <WorkoutMuscleImage muscle={item.plan.targetMuscles?.[0] ?? 'Full body'} size={48} decorative />}
+        </ScrollView>
         <WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} />
       </View>;
     }) : <Text style={s.muted}>No workouts completed on this day.</Text>}

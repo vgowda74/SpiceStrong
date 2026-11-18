@@ -96,15 +96,15 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const scheduledPlans = dayPlans.filter(plan => !completedTodayIds.has(plan.id));
   const dayVideos = videos.filter(video => video.weekdays.includes(day));
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
-  const card = (plan: WorkoutPlan, manage = false, completedToday = false) => <View key={plan.id} style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-    <View style={{ flex: 1, gap: 8 }}><Text style={s.heading}>{plan.name}</Text>
+  const card = (plan: WorkoutPlan, manage = false, completedToday = false) => <View key={plan.id} style={s.card}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'}: ${plan.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => begin(plan)} style={{ gap: 8 }}>
+      <Text style={s.heading}>{plan.name}</Text>
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
-    </View>
-    <View style={{ flexDirection: 'row', gap: 4 }}>
-      {plan.exercises.length ? plan.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
+    </TouchableOpacity>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${plan.name} exercise thumbnails`}>
+      {plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
-    </View>
-  </TouchableOpacity>
+    </ScrollView>
     <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && <WorkoutButton title={active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
@@ -160,7 +160,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
             {completedTodayPlans.map(plan => card(plan, false, true))}
           </>}
           {dayVideos.map(videoCard)}
-          {orphan && <View style={s.card}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text></View><View style={{ flexDirection: 'row', gap: 4 }}>{orphan.plan.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</View></View><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
+          {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} busy={busy} onDelete={deleteHistorySession} /></>}

@@ -32,7 +32,7 @@ const FEATURES = [
   { emoji: '💪', label: 'Fitness Profile with AI Body Composition Scan', soon: false },
 ];
 
-const TERMS_VERSION = '2026-11-11-third-party-content';
+const TERMS_VERSION = '2026-11-17-workout-video-terms';
 const TERMS_ACCEPTANCE_KEY = 'spicestrong_terms_accepted_version';
 const LEGACY_DISCLAIMER_KEY = 'spicestrong_disclaimer_accepted';
 
@@ -308,7 +308,7 @@ export default function Index() {
                   I have read and agree to the{' '}
                   <Text
                     style={styles.linkText}
-                    onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}
+                    onPress={() => Linking.openURL('https://www.spicestrong.app/terms.html')}
                   >
                     Terms of Service
                   </Text>

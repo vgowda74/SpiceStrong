@@ -1449,7 +1449,7 @@ ${cookTimeInstruction}
                   </View>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add a recent food to ${SLOT_LABELS[slot]}`}
                     onPress={() => setRecentTarget({ slot, date: currentDate })} style={styles.recentFoodButton}>
-                    <Ionicons name="add-circle-outline" size={34} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
+                    <Ionicons name="add-circle-outline" size={38} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
                   </TouchableOpacity>
                 </View>
 
@@ -2857,7 +2857,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  recentFoodButton: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  recentFoodButton: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   slotIconBadge: {
     width: 38,
     height: 38,
