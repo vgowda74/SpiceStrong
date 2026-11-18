@@ -160,14 +160,14 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <Ionicons name="flame-outline" size={17} color="#E85D26" />
         <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]} numberOfLines={2}>Calories burned</Text>
-        <Text style={[s.muted, { fontSize: 10, textAlign: 'center', fontWeight: hasBurnedCalories ? '800' : '400', color: hasBurnedCalories ? '#E85D26' : undefined }]} numberOfLines={2}>{burnedCalories}</Text>
+        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasBurnedCalories ? '900' : '400', color: hasBurnedCalories ? '#E85D26' : undefined }]} numberOfLines={2}>{burnedCalories}</Text>
       </TouchableOpacity>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for steps. ${steps}`} onPress={openHealthApp} activeOpacity={0.8}
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
         <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]}>Steps</Text>
-        <Text style={[s.muted, { fontSize: 10, textAlign: 'center', fontWeight: hasSteps ? '800' : '400', color: hasSteps ? '#3488F5' : undefined }]} numberOfLines={2}>{steps}</Text>
+        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '400', color: hasSteps ? '#3488F5' : undefined }]} numberOfLines={2}>{steps}</Text>
       </TouchableOpacity>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for sleep. ${sleep}`} onPress={openHealthApp} activeOpacity={0.8}
