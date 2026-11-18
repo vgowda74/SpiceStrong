@@ -14,7 +14,7 @@ type TrackerActions = {
   generating: boolean; pending: boolean; consumed: boolean; onToggleConsumed: () => void;
   onOpen: () => void; onEdit: () => void; onRemove: () => void;
 };
-type RecentFoodAction = { onAdd: () => void; adding: boolean; disabled: boolean; compactRecent?: boolean };
+type RecentFoodAction = { onAdd: () => void; onHide?: () => void; adding: boolean; disabled: boolean; compactRecent?: boolean };
 
 export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFoodAction)) {
   const { name, image, emoji, illustrated, calories, proteinG, carbsG, fatG, portion } = props;
@@ -65,6 +65,9 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
           style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
+        {recent?.onHide && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${name} from Recent Foods`} onPress={recent.onHide} style={[styles.hideRecentButton, { backgroundColor: light ? '#F4F6F9' : '#352C25' }]}>
+          <Ionicons name="close" size={19} color={secondary} />
+        </TouchableOpacity>}
         {tracker && <>
           {tracker.generating ? <ActivityIndicator color={accent} size="small" accessibilityLabel="Generating recipe" /> : tracker.pending ? <Text style={{ fontFamily: Typography.fontFamily, color: secondary, fontSize: 11, flex: 1 }}>Tap to generate</Text> : null}
         </>}
@@ -83,6 +86,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'flex-start' },
   title: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 21, fontWeight: '700' },
   compactTitle: { fontSize: Typography.label, lineHeight: 18 },
+  hideRecentButton: { width: 32, height: 32, borderRadius: 16, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
   iconButton: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },

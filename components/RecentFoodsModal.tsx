@@ -1,16 +1,16 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { addRecentTrackerMeal, getRecentTrackerRows, readTrackerEntry, SLOT_LABELS, type MealSlot } from '@/services/mealPlanService';
+import { addRecentTrackerMeal, getHiddenRecentFoodNames, getRecentTrackerRows, hideRecentFoodName, normalizeRecentFoodName, readTrackerEntry, type MealSlot } from '@/services/mealPlanService';
 import { createMealCardLoader, fallbackMealSnapshot, mealCardDetails, type EnrichedEntry } from '@/services/trackerMealCards';
 import { LoggedMealCard } from './LoggedMealCard';
 
-export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
-  slot: MealSlot; date: string; dateLabel: string; onClose: () => void; onAdded: () => void;
+export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
+  slot: MealSlot; date: string; onClose: () => void; onAdded: () => void;
 }) {
   const owner = useAuth().session?.user.id;
   const light = useAppTheme().theme === 'performance';
@@ -38,12 +38,12 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
     const load = async () => {
       if (!owner) throw new Error('Sign in to see your recent foods.');
       const rows = await getRecentTrackerRows(owner);
+      const hiddenNames = await getHiddenRecentFoodNames(owner);
       const seenMeals = new Set<string>();
       const uniqueRows = rows.filter(row => {
-        const name = String(row.recipeName ?? '').normalize('NFKC').toLocaleLowerCase()
-          .replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[.,!?;:'"()\[\]{}<>_-]+/g, ' ')
-          .replace(/\//g, ' ').replace(/\\/g, ' ').replace(/\s+/g, ' ').trim();
-        const fallbackId = String(row.recipeId ?? row.id ?? '').trim();
+        const name = normalizeRecentFoodName(row.value.recipeName);
+        if (hiddenNames.has(name)) return false;
+        const fallbackId = String(row.value.recipeId ?? row.id ?? '').trim();
         const identity = name || fallbackId;
         if (seenMeals.has(identity)) return false;
         seenMeals.add(identity);
@@ -87,12 +87,30 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
     }
   };
 
+  const confirmHide = (entry: EnrichedEntry) => {
+    Alert.alert('Remove from Recent Foods?', 'This only hides the food from this picker. Existing calendar and history entries will stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => { void hide(entry); } },
+    ]);
+  };
+
+  const hide = async (entry: EnrichedEntry) => {
+    if (!owner) return;
+    setAddError('');
+    try {
+      await hideRecentFoodName(owner, entry.recipeName);
+      const hiddenName = normalizeRecentFoodName(entry.recipeName);
+      setFoods(previous => previous.filter(food => normalizeRecentFoodName(food.recipeName) !== hiddenName));
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'Could not remove this food from Recent Foods.');
+    }
+  };
+
   return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!addingRef.current) onClose(); }}>
     <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }]}>
       <View style={styles.header}>
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>Recent foods</Text>
-          <Text style={{ color: secondary }}>{SLOT_LABELS[slot]} · {dateLabel}</Text>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close recent foods" onPress={onClose} disabled={!!adding} style={styles.close}>
           <Ionicons name="close" size={24} color={ink} />
@@ -109,7 +127,7 @@ export function RecentFoodsModal({ slot, date, dateLabel, onClose, onAdded }: {
       {!!addError && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', paddingHorizontal: 16 }}>{addError}</Text>}
       <FlatList data={visibleFoods} keyExtractor={entry => entry.id}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}
-        renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)} compactRecent
+        renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)} compactRecent onHide={() => confirmHide(item)}
           onAdd={() => void add(item)} adding={adding === item.id} disabled={!!adding} />}
         ListEmptyComponent={!loading && !loadError ? <Text style={{ color: secondary }}>{normalizedSearch ? `No recent foods match “${searchQuery.trim()}”.` : 'No foods logged in Cal Tracker in the last 30 days.'}</Text> : null}
         ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>

@@ -1566,7 +1566,7 @@ ${cookTimeInstruction}
       </Modal>
 
       {recentTarget && <RecentFoodsModal slot={recentTarget.slot} date={recentTarget.date}
-        dateLabel={formatDisplayDate(recentTarget.date)} onClose={() => setRecentTarget(null)}
+        onClose={() => setRecentTarget(null)}
         onAdded={() => {
           setRecentTarget(null);
           if (visibleDate.current === recentTarget.date) void loadEntries(recentTarget.date);

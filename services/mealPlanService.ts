@@ -7,7 +7,7 @@ import type { SavedRecipe } from '../src/store/recipes';
  * Meal categories allow unlimited entries, including repeat recipes.
  */
 
-import { accountId, assertAccount, listRecords, saveRecords, deleteRecord, type AccountRecord } from './accountData';
+import { accountId, assertAccount, listRecords, readRecord, saveRecords, deleteRecord, type AccountRecord } from './accountData';
 import { mealPhotos } from './accountFoodImages';
 import { supabase } from './supabase';
 import { useTrackerDay } from './subscriptionService';
@@ -93,6 +93,33 @@ export async function getRecentTrackerRows(owner: string) {
   first.setDate(first.getDate() - 29);
   const rows = await listRecords<MealPlanEntry>(owner, 'meal', { from: trackerDateKey(first), through: trackerDateKey(today) });
   return rows.sort((a, b) => b.value.date.localeCompare(a.value.date) || b.id.localeCompare(a.id));
+}
+
+const HIDDEN_RECENT_FOODS_KEY = 'tracker_hidden_recent_food_names';
+
+export function normalizeRecentFoodName(name: string) {
+  return String(name ?? '').normalize('NFKC').toLocaleLowerCase()
+    .replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[.,!?;:'"()\[\]{}<>_-]+/g, ' ')
+    .replace(/\//g, ' ').replace(/\\/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export async function getHiddenRecentFoodNames(owner: string) {
+  const stored = await readRecord<string>(owner, 'preference', HIDDEN_RECENT_FOODS_KEY);
+  if (!stored) return new Set<string>();
+  try {
+    const names = JSON.parse(stored);
+    return new Set<string>(Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string') : []);
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export async function hideRecentFoodName(owner: string, name: string) {
+  const normalizedName = normalizeRecentFoodName(name);
+  if (!normalizedName) throw new Error('This food does not have a name to hide.');
+  const hiddenNames = await getHiddenRecentFoodNames(owner);
+  hiddenNames.add(normalizedName);
+  await saveRecords(owner, [{ kind: 'preference', id: HIDDEN_RECENT_FOODS_KEY, value: JSON.stringify([...hiddenNames]) }]);
 }
 
 export function getMealPlanForDate(date: string): Promise<MealPlanEntry[]> {
