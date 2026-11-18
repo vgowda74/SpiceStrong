@@ -31,7 +31,7 @@ import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerServic
 
 type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
-  recommend?: string; fromSetup?: string; area?: string; muscles?: string;
+  recommend?: string; template?: string; fromSetup?: string; area?: string; muscles?: string;
 };
 
 export default function WorkoutBuilderScreen() {
@@ -44,7 +44,7 @@ export default function WorkoutBuilderScreen() {
 }
 
 function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; params: WorkoutBuilderParams }) {
-  const { id, location, minutes, intensity, equipment, cardio, restrictions, day, recommend, area: setupArea, muscles: setupMuscles } = params;
+  const { id, location, minutes, intensity, equipment, cardio, restrictions, day, recommend, template, area: setupArea, muscles: setupMuscles } = params;
   const router = useRouter(); const navigation = useNavigation();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   // Generate a new draft once. Editing a saved plan or re-rendering never
@@ -100,22 +100,22 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     finally { if (mounted.current) setBusy(false); saving.current = false; }
   };
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
     {!owner ? <View style={s.content}><Text style={s.text}>Sign in to create and save your workouts.</Text></View>
       : loading ? <ActivityIndicator color={color(Colors.primary)} />
       : !loaded ? <View style={s.content}><Text accessibilityRole="alert" style={s.error}>{error || 'Could not load this workout.'}</Text>
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
       </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
-        <Text style={s.muted}>{id ? 'Your workout plan' : 'Here are your suggested workouts.'}</Text>
+        <Text style={s.muted}>{id ? 'Your workout plan' : template === '1' ? 'Start blank, then add the exercises you want.' : 'Here are your suggested workouts.'}</Text>
         <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
-      {!plan.exercises.length && <Text style={s.error}>No exercises match these choices. Add an exercise or restart setup.</Text>}
+      {!plan.exercises.length && <Text style={s.error}>{template === '1' ? 'Your template is empty. Add exercises to build your workout.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
       {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or find one on YouTube.' : stage.id === 'cooldown' ? 'Add a cool-down video or find one on YouTube.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Add a cardio video or find one on YouTube.'}</Text>
+        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'cooldown' ? 'Add a cool-down video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Add a cardio video or search YouTube, TikTok, Instagram, or Facebook.'}</Text>
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
           {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
@@ -265,7 +265,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
       <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
-      <WorkoutVideoSuggestions exercise={draft} />
+      <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={setUrl} />
       <Text style={s.label}>Paste your video URL (optional)</Text>
       <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
         value={url} maxLength={2000} placeholder="Paste your chosen video link here"
