@@ -22,13 +22,13 @@ function NumberBox({ value, label, placeholder, disabled, onChange }: {
     if (!Object.is(readNumber(text), value)) setText(value !== null && Number.isFinite(value) ? String(value) : '');
   }, [value]);
   return <TextInput accessibilityLabel={label} keyboardType="decimal-pad" editable={!disabled} maxLength={8}
-    value={text} placeholder={placeholder} placeholderTextColor={color(Colors.textSecondary)} style={s.input}
+    value={text} placeholder={placeholder} placeholderTextColor={color(Colors.textSecondary)} style={[s.input, disabled && s.disabled]}
     onChangeText={next => { setText(next); onChange(readNumber(next)); }} />;
 }
 
 /** One editable row per reviewed set, with no separate edit screen. */
-export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
-  row: ReviewSetValues; disabled?: boolean; onChange: (patch: ReviewSetPatch) => void;
+export function WorkoutSetReviewRow({ row, disabled = false, showWeight = true, onChange }: {
+  row: ReviewSetValues; disabled?: boolean; showWeight?: boolean; onChange: (patch: ReviewSetPatch) => void;
 }) {
   const s = useThemedStyles(styles);
   const timed = row.reps === null && row.seconds !== null;
@@ -39,7 +39,7 @@ export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
         placeholder={timed ? 'Seconds' : 'Reps'} disabled={disabled} onChange={value => onChange(timed ? { seconds: value } : { reps: value })} />
       <Text style={s.suffix}>{timed ? 'sec' : 'reps'}</Text>
     </View>
-    <View style={s.field}>
+    {showWeight ? <View style={s.field}>
       <NumberBox value={row.weight} label={`Set ${row.setNumber} weight`} placeholder="Weight" disabled={disabled} onChange={weight => onChange({ weight })} />
       {row.unit ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Set ${row.setNumber} unit ${row.unit}. Change unit`}
         disabled={disabled} onPress={() => onChange({ unit: row.unit === 'lb' ? 'kg' : 'lb' })} style={s.unit}>
@@ -47,7 +47,9 @@ export function WorkoutSetReviewRow({ row, disabled = false, onChange }: {
       </TouchableOpacity> : <View style={s.units}>{(['lb', 'kg'] as const).map(unit => <TouchableOpacity key={unit}
         accessibilityRole="button" accessibilityLabel={`Set ${row.setNumber} use ${unit}`} disabled={disabled}
         onPress={() => onChange({ unit })} style={s.unit}><Text style={s.suffix}>{unit}</Text></TouchableOpacity>)}</View>}
-    </View>
+    </View> : <View accessibilityLabel={`Set ${row.setNumber} weight not used`} style={[s.field, s.disabledField]}>
+      <Text style={s.disabledText}>Weight</Text><Text style={s.disabledText}>—</Text>
+    </View>}
     {row.reps !== null && row.seconds !== null && <View style={s.field}>
       <NumberBox value={row.seconds} label={`Set ${row.setNumber} seconds`} placeholder="Seconds" disabled={disabled} onChange={seconds => onChange({ seconds })} />
       <Text style={s.suffix}>sec</Text>
@@ -65,6 +67,9 @@ const styles = StyleSheet.create({
   field: { flex: 1, flexBasis: 90, minWidth: 80, flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: Colors.border, borderRadius: 9, backgroundColor: Colors.background },
   input: { fontFamily: Typography.fontFamily, color: Colors.text, minHeight: 44, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15 },
+  disabled: { opacity: 0.45 },
+  disabledField: { minHeight: 44, justifyContent: 'space-between', paddingHorizontal: 8, backgroundColor: Colors.surfaceLight, opacity: 0.6 },
+  disabledText: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption },
   suffix: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, paddingRight: 6 },
   unit: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   units: { flexDirection: 'row' },

@@ -22,6 +22,7 @@ import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHea
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { AREAS, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from '@/src/workouts/exercises';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
@@ -234,6 +235,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
         initial.sets = initial.sets.map(set => ({ ...set, reps: null, seconds: set.seconds ?? 30, weight: null, basis: 'bodyweight' }));
       }
     }
+    if (!exerciseTracksWeight(initial)) initial.sets = initial.sets.map(set => ({ ...set, weight: null, basis: 'bodyweight' }));
     return initial;
   });
   const [url, setUrl] = useState(exercise.video?.url ?? '');
@@ -309,9 +311,14 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
         {exerciseTemplates.map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
         setDraft(old => ({ ...old, libraryId: item.id, name: item.name, muscle: item.muscle, equipment: item.equipment,
           ...('description' in item && typeof item.description === 'string' ? { description: item.description } : {}),
-          sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || old.stage === 'cooldown' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: item.equipment === 'Bodyweight' ? 'bodyweight' : 'unspecified' })) })); setTemplates(false);
+          sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || old.stage === 'cooldown' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: exerciseTracksWeight({ stage: old.stage, name: item.name, libraryId: item.id, equipment: item.equipment }) ? 'unspecified' : 'bodyweight' })) })); setTemplates(false);
       }} />)}</View>}
-      {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => setDraft({ ...draft, name, libraryId: undefined })} /></>
+      {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => {
+        const nextTimed = exerciseUsesTimedSets({ name, libraryId: undefined });
+        const currentTimed = exerciseUsesTimedSets(draft);
+        setDraft(current => ({ ...current, name, libraryId: undefined, sets: currentTimed === nextTimed ? current.sets : current.sets.map(set => ({ ...set,
+          reps: nextTimed ? null : set.reps ?? 10, seconds: nextTimed ? set.seconds ?? 30 : null, weight: null, basis: 'bodyweight' })) }));
+      }} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
       <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
       <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
@@ -330,7 +337,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Paste link</Text>
         </TouchableOpacity>
       </View>
-      <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact />
+      <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact
+        onSaveVideoUrl={value => { setUrl(value); setError(''); }} />
       {draft.stage === 'strength' && !voice && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
         <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>
@@ -342,7 +350,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       </TouchableOpacity>}
       {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft}
         onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
-      {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} onChange={sets => setDraft({ ...draft, sets })} /> : <>
+      {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} allowWeight={exerciseTracksWeight(draft)} timed={exerciseUsesTimedSets(draft)} onChange={sets => setDraft({ ...draft, sets })} /> : <>
       <Text style={s.heading}>Planned sets</Text>
       {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
         <Text style={s.label}>Rest after this set (seconds)</Text><TextInput accessibilityLabel={`Set ${index + 1} rest seconds`} keyboardType="number-pad"

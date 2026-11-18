@@ -9,6 +9,7 @@ import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { mergeVoiceTranscript } from '@/src/workouts/liveTranscript';
 import { applyPlannedVoiceDrafts, type PlannedSetVoiceDraft } from '@/src/workouts/plannedVoice';
+import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { PlannedSet, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutButton } from './WorkoutUi';
@@ -18,6 +19,7 @@ import { WorkoutSetReviewRow } from './WorkoutSetReviewRow';
 export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
   owner: string; exercise: WorkoutExercise; onApply: (sets: PlannedSet[]) => void; onClose: () => void;
 }) {
+  const allowWeight = exerciseTracksWeight(exercise);
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const [note, setNote] = useState('');
   const [rows, setRows] = useState<PlannedSetVoiceDraft[] | null>(null);
@@ -63,8 +65,9 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
   };
   const close = () => { request.current += 1; stopRecording(); onClose(); };
   const previewRows = (nextRows: PlannedSetVoiceDraft[]) => {
-    if (nextRows.some(row => row.weight !== null && row.weight > 0 && row.unit === null)) return;
-    try { onApply(applyPlannedVoiceDrafts(latestExercise.current.sets, nextRows)); }
+    const safeRows = allowWeight ? nextRows : nextRows.map(row => ({ ...row, weight: null, basis: 'bodyweight' as const }));
+    if (safeRows.some(row => row.weight !== null && row.weight > 0 && row.unit === null)) return;
+    try { onApply(applyPlannedVoiceDrafts(latestExercise.current.sets, safeRows)); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Review your set values.'); }
   };
   const dictate = async () => {
@@ -117,13 +120,13 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
     const start = setTimeout(() => void dictate(), 0);
     return () => clearTimeout(start);
   }, []);
-  const missingUnits = rows?.some(row => row.weight !== null && row.weight > 0 && row.unit === null) ?? false;
+  const missingUnits = allowWeight && (rows?.some(row => row.weight !== null && row.weight > 0 && row.unit === null) ?? false);
 
   return <View style={s.inline}>
       <View style={s.header}><Text accessibilityRole="header" style={s.title}>Voice Notes</Text>
         <WorkoutIconButton icon="close" label="Close voice input" onPress={close} />
       </View>
-        <Text style={s.hint}>Say the set number, reps and weight. For example: “Three sets: 12, 10 and 8 reps, all at 25 pounds.”</Text>
+        <Text style={s.hint}>{allowWeight ? 'Say the set number, reps and weight. For example: “Three sets: 12, 10 and 8 reps, all at 25 pounds.”' : 'Say the set number and repetitions or hold time. Weight is not used for this exercise.'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy || phase === 'finishing' }}
           disabled={busy || phase === 'finishing'} onPress={() => void dictate()}
           style={[s.record, (busy || phase === 'finishing') && s.disabled]}>
@@ -142,7 +145,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
         {rows && <View style={s.review}>
           <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
-          {rows.map(row => <WorkoutSetReviewRow key={row.setNumber} row={row} disabled={busy}
+          {rows.map(row => <WorkoutSetReviewRow key={row.setNumber} row={row} disabled={busy} showWeight={allowWeight}
             onChange={patch => {
               const next = rows.map(value => value.setNumber === row.setNumber ? { ...value, ...patch } : value);
               setRows(next); previewRows(next);

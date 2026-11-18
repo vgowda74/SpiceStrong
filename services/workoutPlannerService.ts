@@ -1,5 +1,5 @@
 import { accountId, assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
-import { createSession, localDay, validatePlan } from '@/src/workouts/domain';
+import { createSession, isWorkoutExerciseComplete, localDay, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
@@ -17,7 +17,12 @@ export async function removeWorkoutPlan(owner: string, id: string) {
   const active = await getActiveWorkout(owner);
   // End the session snapshot before removing its plan. Confirmed sets remain
   // in history; unlogged targets are never converted to completed results.
-  if (active?.plan.id === id) await finishWorkout(owner, active);
+  if (active?.plan.id === id) {
+    if (!active.plan.exercises.every(exercise => isWorkoutExerciseComplete(active, exercise))) {
+      throw new Error('Resume and complete every exercise before removing this workout plan.');
+    }
+    await finishWorkout(owner, active);
+  }
   await deleteRecord(owner, 'workout_plan', id);
   await assertAccount(owner);
 }
@@ -43,6 +48,9 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   return persistWorkout(owner, createSession(plan));
 }
 export async function finishWorkout(owner: string, session: WorkoutSession) {
+  if (!session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise))) {
+    throw new Error('Complete every exercise before finishing this workout. Your session is still saved and can be resumed.');
+  }
   return persistWorkout(owner, { ...session, status: 'completed', finishedAt: new Date().toISOString(),
     restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null });
 }

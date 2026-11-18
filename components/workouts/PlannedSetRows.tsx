@@ -12,14 +12,15 @@ export type PlannedSetRowsProps = {
   defaultRestSeconds: number;
   onChange: (sets: PlannedSet[]) => void;
   disabled?: boolean;
+  allowWeight?: boolean;
+  timed?: boolean;
 };
 
-export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = false }: PlannedSetRowsProps) {
+export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = false, allowWeight = true, timed = false }: PlannedSetRowsProps) {
   const s = useThemedStyles(styles);
   const [unitChangedWithWeights, setUnitChangedWithWeights] = useState(false);
   const commonUnit = sets.length && sets.every(set => set.unit === sets[0].unit) ? sets[0].unit : null;
   const mixedUnits = sets.length > 1 && commonUnit === null;
-  const timedOnly = sets.some(set => set.reps === null && set.seconds !== null);
   const update = (id: string, patch: Partial<PlannedSet>) => {
     if (!disabled) onChange(sets.map(set => set.id === id ? { ...set, ...patch } : set));
   };
@@ -40,7 +41,7 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
   return <View style={s.box}>
     <View style={s.header}>
       <Text accessibilityRole="header" style={s.title}>Planned sets</Text>
-      <View style={s.units}>
+      {allowWeight && <View style={s.units}>
         {(['lb', 'kg'] as const).map(unit => <TouchableOpacity key={unit} accessibilityRole="radio"
           accessibilityLabel={`Weight unit ${unit === 'lb' ? 'pounds' : 'kilograms'}`}
           accessibilityHint="Changes units for every set. Entered weight numbers are not converted."
@@ -48,13 +49,13 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
           onPress={() => changeUnit(unit)} style={[s.unit, commonUnit === unit && s.selected, disabled && s.disabled]}>
           <Text style={s.unitLabel}>{unit.toUpperCase()}</Text>
         </TouchableOpacity>)}
-      </View>
+      </View>}
     </View>
-    {unitChangedWithWeights && <Text style={s.note}>Unit changed; entered numbers are unchanged. Check the weights.</Text>}
+    {allowWeight && unitChangedWithWeights && <Text style={s.note}>Unit changed; entered numbers are unchanged. Check the weights.</Text>}
     <View accessible={false} style={s.columns}>
       <Text style={[s.columnLabel, s.setLabel]}>Set</Text>
-      <Text style={[s.columnLabel, s.numericCell]}>Reps</Text>
-      <Text style={[s.columnLabel, s.numericCell]}>Weight</Text>
+      <Text style={[s.columnLabel, s.numericCell]}>{timed ? 'Hold (s)' : 'Reps'}</Text>
+      <Text style={[s.columnLabel, s.numericCell]}>{allowWeight ? 'Weight' : 'Weight (not used)'}</Text>
       <View style={s.restActions}>
         <Text style={[s.columnLabel, s.restCell]}>Rest (s)</Text>
         <View style={s.iconSpace} />
@@ -62,14 +63,14 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
     </View>
     {sets.map((set, index) => <View key={set.id} style={s.row}>
       <Text style={s.setLabel}>Set {index + 1}</Text>
-      <BufferedNumber label={`Set ${index + 1} reps`} value={set.reps} disabled={disabled} cellStyle={s.numericCell}
-        onChange={reps => update(set.id, { reps, ...(reps !== null && Number.isFinite(reps) && reps > 0 ? { seconds: null } : {}) })} />
+      <BufferedNumber label={`Set ${index + 1} ${timed ? 'hold seconds' : 'reps'}`} value={timed ? set.seconds : set.reps} disabled={disabled} cellStyle={s.numericCell}
+        onChange={value => update(set.id, timed ? { seconds: value, reps: null } : { reps: value, ...(value !== null && Number.isFinite(value) && value > 0 ? { seconds: null } : {}) })} />
       <View style={s.numericCell}>
-        <BufferedNumber label={`Set ${index + 1} weight in ${set.unit === 'lb' ? 'pounds' : 'kilograms'}`}
-          value={set.weight} disabled={disabled} onChange={weight => update(set.id, {
+        <BufferedNumber label={`Set ${index + 1} weight${allowWeight ? ` in ${set.unit === 'lb' ? 'pounds' : 'kilograms'}` : ', not used'}`}
+          value={allowWeight ? set.weight : null} disabled={disabled || !allowWeight} onChange={weight => update(set.id, {
             weight, ...(weight !== null && Number.isFinite(weight) && weight > 0 && set.basis === 'bodyweight' ? { basis: 'unspecified' } : {}),
           })} />
-        {mixedUnits && <Text style={s.rowUnit}>{set.unit}</Text>}
+        {allowWeight && mixedUnits && <Text style={s.rowUnit}>{set.unit}</Text>}
       </View>
       <View style={s.restActions}>
         <BufferedNumber label={`Set ${index + 1} rest seconds; blank uses ${defaultRestSeconds} seconds`}
@@ -79,7 +80,6 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
           onPress={() => { if (!disabled && sets.length > 1) onChange(sets.filter(item => item.id !== set.id)); }} />
       </View>
     </View>)}
-    {timedOnly && <Text style={s.note}>Existing timed targets are kept until reps are entered.</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add set" accessibilityState={{ disabled: disabled || sets.length >= 20 }}
       disabled={disabled || sets.length >= 20} onPress={add} style={[s.add, (disabled || sets.length >= 20) && s.disabled]}>
       <Text style={s.addLabel}>+ Add set</Text>

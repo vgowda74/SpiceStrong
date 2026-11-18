@@ -8,6 +8,7 @@ import { emptyPlan, validReference, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
+import { WorkoutVideoReference } from './WorkoutVideoReference';
 
 export type WarmupExerciseEditorProps = {
   exercise: WorkoutExercise;
@@ -68,11 +69,13 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
         <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage,
-          name: title, description: '', equipment: 'Bodyweight', muscle: 'Full body' }} />
+          name: title, description: '', equipment: 'Bodyweight', muscle: 'Full body' }}
+          onSaveVideoUrl={value => { setUrl(value); setDirty(true); setError(''); }} />
         <Text style={s.label}>Video link (optional)</Text>
         <TextInput accessibilityLabel={`${title} video link, optional`} value={url} maxLength={2000} keyboardType="url"
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
+        <WorkoutVideoReference url={url.trim()} title={`${title} video`} compact />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}

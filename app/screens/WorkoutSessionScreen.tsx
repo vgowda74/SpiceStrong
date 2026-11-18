@@ -124,9 +124,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       void perform(() => save(session, true));
       return;
     }
-    Alert.alert('Some exercises are unfinished', `${remaining} ${remaining === 1 ? 'exercise is' : 'exercises are'} not marked completed. Finish anyway?`, [
-      { text: 'Keep going', style: 'cancel' },
-      { text: 'Finish workout', onPress: () => void perform(() => save(session, true)) },
+    Alert.alert('Some exercises are unfinished', `${remaining} ${remaining === 1 ? 'exercise is' : 'exercises are'} not marked completed. Your progress will stay saved and this workout will remain active so you can resume it from My Workouts.`, [
+      { text: 'Keep working', style: 'cancel' },
+      { text: 'Save and leave', onPress: () => void perform(async () => {
+        await save(session);
+        allowLeave.current = true;
+        router.replace('/screens/WorkoutPlannerScreen' as Href);
+      }) },
     ]);
   };
   const loggingExercise = session?.plan.exercises.find(exercise => exercise.id === loggingId);
@@ -159,8 +163,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             {exercises.map((exercise, index) => {
               const actual = session.results.filter(row => row.exerciseId === exercise.id);
               const simpleActivity = stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio';
-              const completionOnly = simpleActivity || ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(exercise.equipment)
-                && exercise.sets.every(set => set.basis === 'bodyweight' && (set.weight === null || set.weight === 0));
+              const completionOnly = simpleActivity;
               return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
                 {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
                 <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} anatomyOnly={!!session.plan.customTemplate} showSetDetails={!completionOnly} disabled={busy} />

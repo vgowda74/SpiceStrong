@@ -19,7 +19,7 @@ export function selectedWorkoutVideoUrl(raw: string, platform: string): string |
     let video = false;
     if (platform === 'YouTube') video = url.hostname === 'youtu.be' ? /^\/[^/]+\/?$/.test(path)
       : path === '/watch' ? !!url.searchParams.get('v') : /^\/(shorts|live|embed)\/[^/]+/.test(path);
-    if (platform === 'Instagram') video = /^\/(reel|reels)\/[^/]+\/?$/.test(path);
+    if (platform === 'Instagram') video = /^\/(reel|reels|p)\/[^/]+\/?$/.test(path);
     if (platform === 'TikTok') video = /^\/@[^/]+\/video\/\d+\/?$/.test(path);
     if (platform === 'Facebook') video = url.hostname === 'fb.watch' ? /^\/[^/]+\/?$/.test(path)
       : /^\/(reel|share\/r|share\/v)\/[^/]+\/?$/.test(path) || /^\/[^/]+\/videos\/[^/]+\/?$/.test(path)
@@ -36,6 +36,27 @@ export function isWorkoutBrowserUrl(raw: string, platform: string): boolean {
     return providerHost(host, platform) || host === 'www.google.com' || host === 'google.com'
       || host === 'accounts.google.com' || host === 'consent.google.com';
   } catch { return false; }
+}
+
+/** Use TikTok's official embeddable player for direct video links. */
+export function tiktokEmbedPlayerUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || !onHost(url.hostname.toLowerCase(), 'tiktok.com')) return null;
+    const videoId = /^\/@[^/]+\/video\/(\d+)\/?$/.exec(url.pathname)?.[1]
+      ?? /^\/player\/v1\/(\d+)\/?$/.exec(url.pathname)?.[1];
+    return videoId ? `https://www.tiktok.com/player/v1/${videoId}?controls=1&description=1&music_info=1` : null;
+  } catch { return null; }
+}
+
+/** Keep Instagram posts inside the branded viewer using Instagram's public embed route. */
+export function instagramEmbedUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || !onHost(url.hostname.toLowerCase(), 'instagram.com')) return null;
+    const shortcode = /^\/(?:reel|reels|p)\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+    return shortcode ? `https://www.instagram.com/p/${encodeURIComponent(shortcode)}/embed/` : null;
+  } catch { return null; }
 }
 
 /** Google may wrap a result in /url; select only its validated provider target. */

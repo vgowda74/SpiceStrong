@@ -1,15 +1,16 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BrandLockup } from '@/components/BrandName';
 import { Colors } from '@/src/theme';
 import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
-import { isWorkoutBrowserUrl, selectedWorkoutVideoUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
+import { instagramEmbedUrl, isWorkoutBrowserUrl, selectedWorkoutVideoUrl, tiktokEmbedPlayerUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl: (url: string) => void }) {
@@ -18,9 +19,15 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   const platformColor = (platform: typeof platforms[number]) => platform.name === 'TikTok' && theme === 'classic' ? '#F8F1E8' : platform.color;
   const [opening, setOpening] = useState(''); const [error, setError] = useState('');
   const [browserSearchUrl, setBrowserSearchUrl] = useState(''); const [selectedVideoUrl, setSelectedVideoUrl] = useState('');
+  const [browserHtml, setBrowserHtml] = useState<string | null>(null);
+  const [instagramLoading, setInstagramLoading] = useState(false);
   const [browserPlatform, setBrowserPlatform] = useState('YouTube');
   const [browserError, setBrowserError] = useState(false);
   const [browserOpen, setBrowserOpen] = useState(false);
+  const [browserCanGoBack, setBrowserCanGoBack] = useState(false);
+  const browserRef = useRef<WebView>(null);
+  const searchPageUrl = useRef('');
+  const videoLoadRequest = useRef(0);
   const insets = useSafeAreaInsets();
   const mounted = useRef(false); const pending = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -37,35 +44,80 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
       ? [exercise.name.trim(), exercise.equipment, 'exercise tutorial'].filter(Boolean).join(' ')
       : query;
     setBrowserPlatform(platform.name);
-    setBrowserSearchUrl(platform.searchUrl(searchQuery));
-    setSelectedVideoUrl(''); setBrowserError(false); setBrowserOpen(true);
+    const searchUrl = platform.searchUrl(searchQuery);
+    videoLoadRequest.current += 1;
+    searchPageUrl.current = searchUrl;
+    setBrowserSearchUrl(searchUrl);
+    setBrowserHtml(null); setInstagramLoading(false);
+    setSelectedVideoUrl(''); setBrowserCanGoBack(false); setBrowserError(false); setBrowserOpen(true);
     pending.current = false; setOpening('');
   };
   const updateVideoSelection = (navigation: WebViewNavigation) => {
-    if (browserPlatform === 'Instagram' || browserPlatform === 'TikTok') return;
-    setSelectedVideoUrl(selectedWorkoutVideoUrl(navigation.url, browserPlatform) ?? '');
+    const video = selectedWorkoutVideoUrl(navigation.url, browserPlatform);
+    if (video) setSelectedVideoUrl(video);
+    else if (navigation.url === searchPageUrl.current) setSelectedVideoUrl('');
+    setBrowserCanGoBack(navigation.canGoBack);
+  };
+  const loadVideoInViewer = async (videoUrl: string) => {
+    const requestId = ++videoLoadRequest.current;
+    setSelectedVideoUrl(videoUrl);
+    setBrowserCanGoBack(false);
+    setBrowserError(false);
+    setBrowserHtml(null);
+    if (browserPlatform === 'Instagram') {
+      setInstagramLoading(true);
+      try {
+        const endpoint = new URL('https://graph.facebook.com/v27.0/instagram_oembed');
+        endpoint.searchParams.set('url', videoUrl);
+        endpoint.searchParams.set('hidecaption', 'true');
+        const response = await fetch(endpoint.href, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('Instagram embed unavailable');
+        const payload: unknown = await response.json();
+        if (!payload || typeof payload !== 'object') throw new Error('Invalid Instagram embed response');
+        const result = payload as Record<string, unknown>;
+        const markup = typeof result.html === 'string' ? result.html : '';
+        if (result.provider_name !== 'Instagram' || !markup.includes('instagram.com')) throw new Error('Invalid Instagram embed markup');
+        const embedMarkup = /instagram\.com\/embed\.js/.test(markup)
+          ? markup : `${markup}<script async src="https://www.instagram.com/embed.js"></script>`;
+        const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{margin:0;min-height:100%;background:#fff}body{display:flex;justify-content:center;padding:8px;box-sizing:border-box}blockquote.instagram-media{width:100%!important;max-width:540px!important;min-width:0!important;margin:0 auto!important}</style></head><body>${embedMarkup}</body></html>`;
+        if (videoLoadRequest.current === requestId) setBrowserHtml(html);
+      } catch {
+        if (videoLoadRequest.current === requestId) setBrowserSearchUrl(instagramEmbedUrl(videoUrl) ?? videoUrl);
+      } finally {
+        if (videoLoadRequest.current === requestId) setInstagramLoading(false);
+      }
+      return;
+    }
+    const playbackUrl = tiktokEmbedPlayerUrl(videoUrl);
+    setBrowserSearchUrl(playbackUrl ?? videoUrl);
   };
   const selectSocialResult = (url: string) => {
-    if (browserPlatform !== 'Instagram' && browserPlatform !== 'TikTok') return false;
     const video = workoutSearchResultUrl(url, browserPlatform);
     if (!video) return false;
-    // Select the result before iOS can hand it to the provider's native app.
-    // The browser and Save Video bar remain mounted on the search page.
-    setSelectedVideoUrl(video);
+    void loadVideoInViewer(video);
     return true;
+  };
+  const goBack = () => {
+    if (browserCanGoBack) { browserRef.current?.goBack(); return; }
+    if (selectedVideoUrl && searchPageUrl.current) {
+      videoLoadRequest.current += 1;
+      setSelectedVideoUrl(''); setBrowserSearchUrl(searchPageUrl.current); setBrowserCanGoBack(false); return;
+    }
+    setBrowserOpen(false);
   };
   const saveVideo = () => {
     if (!selectedVideoUrl) return;
+    videoLoadRequest.current += 1;
     onSaveVideoUrl(selectedVideoUrl);
     setBrowserOpen(false);
   };
-  const openExternally = async () => {
-    try { await Linking.openURL(selectedVideoUrl || browserSearchUrl); }
-    catch { setError(`Could not open ${browserPlatform} outside the app. Please try again.`); setBrowserOpen(false); }
+  const openSelectedVideo = () => {
+    if (!selectedVideoUrl) return;
+    void loadVideoInViewer(selectedVideoUrl);
   };
   return <View style={s.section}>
     <Text style={s.title}>Suggested videos</Text>
-    <Text style={s.hint}>Search and choose a video, then tap Save Video. Instagram and TikTok let you select a video link from web results without leaving this screen. Use Open in app or browser to preview it.</Text>
+    <Text style={s.hint}>Open a video to watch it here. Use the back arrow to return to results, or tap Save Video in the SpiceStrong bar to attach it to this exercise.</Text>
     <View style={s.grid}>
       {platforms.map(platform => <TouchableOpacity key={platform.name}
         accessibilityRole="link" accessibilityLabel={`Search ${platform.name} for ${exercise.name}`}
@@ -78,18 +130,36 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
       </TouchableOpacity>)}
     </View>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    <Modal visible={browserOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setBrowserOpen(false)}>
+    <Modal visible={browserOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { videoLoadRequest.current += 1; setBrowserOpen(false); }}>
       <View style={[s.browser, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.browserHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Close ${browserPlatform} search`} onPress={() => setBrowserOpen(false)} style={s.closeButton}>
-            <Ionicons name="close" size={24} color={Colors.text} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Back from ${browserPlatform} video`} onPress={goBack} style={s.closeButton}>
+            <Ionicons name="arrow-back" size={27} color={Colors.text} />
           </TouchableOpacity>
-          <Text numberOfLines={1} style={s.browserTitle}>Find a video on {browserPlatform}</Text>
-          <View style={s.headerSpacer} />
+          <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the current exercise`} disabled={!selectedVideoUrl}
+            onPress={saveVideo} style={[s.headerSaveButton, !selectedVideoUrl && s.disabled]}>
+            <Ionicons name="bookmark" size={16} color="#FFFFFF" />
+            <Text style={s.headerSaveText}>Save Video</Text>
+          </TouchableOpacity>
         </View>
         {browserError ? <View style={s.browserMessage}><Text style={s.browserMessageText}>{browserPlatform} couldn’t load here. Close this window and try again, or paste a video link into your exercise.</Text></View>
-          : <WebView source={{ uri: browserSearchUrl }} style={s.webView} onNavigationStateChange={updateVideoSelection}
-            onShouldStartLoadWithRequest={request => !selectSocialResult(request.url) && isWorkoutBrowserUrl(request.url, browserPlatform)}
+          : instagramLoading ? <View style={s.browserMessage}><Text style={s.browserMessageText}>Loading video in SpiceStrong…</Text></View>
+          : <WebView ref={browserRef} source={browserHtml ? { html: browserHtml, baseUrl: 'https://www.instagram.com' } : { uri: browserSearchUrl }} style={s.webView} onNavigationStateChange={updateVideoSelection}
+            onShouldStartLoadWithRequest={request => {
+              const video = workoutSearchResultUrl(request.url, browserPlatform);
+              if (video) {
+                setSelectedVideoUrl(video);
+                const playbackUrl = browserPlatform === 'Instagram'
+                  ? instagramEmbedUrl(video) ?? video
+                  : tiktokEmbedPlayerUrl(video) ?? video;
+                if (request.url !== playbackUrl) {
+                  void loadVideoInViewer(video);
+                  return false;
+                }
+              }
+              return isWorkoutBrowserUrl(request.url, browserPlatform);
+            }}
             setSupportMultipleWindows={false}
             onOpenWindow={({ nativeEvent }) => {
               const target = nativeEvent.targetUrl;
@@ -98,20 +168,13 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
                 setSelectedVideoUrl(''); setBrowserSearchUrl(target);
               }
             }}
-            onError={() => { setSelectedVideoUrl(''); setBrowserError(true); }}
+            onError={() => setBrowserError(true)}
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
-          {selectedVideoUrl ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open selected ${browserPlatform} video: ${selectedVideoUrl}`} onPress={() => void openExternally()} style={s.videoLinkTarget}>
+          {selectedVideoUrl ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Watch selected ${browserPlatform} video inside SpiceStrong`} onPress={openSelectedVideo} style={s.videoLinkTarget}>
             <Text numberOfLines={1} ellipsizeMode="middle" style={[s.videoLink, { color: theme === 'classic' ? '#8AB4FF' : '#1255BC' }]}>{selectedVideoUrl}</Text>
-          </TouchableOpacity> : <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${browserPlatform} search in your app or browser`} onPress={() => void openExternally()} style={s.externalButton}>
-            <Text style={s.saveHint}>Open search in app or browser ↗</Text>
-          </TouchableOpacity>}
-          <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link. Save it to this exercise.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the exercise`} disabled={!selectedVideoUrl}
-            onPress={saveVideo} style={[s.saveButton, !selectedVideoUrl && s.disabled]}>
-            <Ionicons name="bookmark" size={18} color="#FFFFFF" />
-            <Text style={s.saveButtonText}>Save Video</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> : <Text style={s.saveHint}>Open a video result to preview and save it here.</Text>}
+          <Text style={s.saveHint}>{selectedVideoUrl ? 'Selected video link is ready to save to this exercise.' : `Choose a specific ${browserPlatform} video to enable Save Video.`}</Text>
         </View>
       </View>
     </Modal>
@@ -133,18 +196,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, backgroundColor: Colors.surface },
   platformLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700' },
   browser: { flex: 1, backgroundColor: Colors.background },
-  browserHeader: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  browserHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  browserTitle: { flex: 1, textAlign: 'center', fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.body, fontWeight: '700' },
-  headerSpacer: { width: 44 },
+  headerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 12, backgroundColor: Colors.primary },
+  headerSaveText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   webView: { flex: 1, backgroundColor: '#FFFFFF' },
   saveBar: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
   saveHint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 17, textAlign: 'center' },
-  externalButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: 12, paddingHorizontal: 12 },
   videoLinkTarget: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
   videoLink: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, lineHeight: 21, textDecorationLine: 'underline' },
-  saveButton: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  saveButtonText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   browserMessage: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   browserMessageText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.body, textAlign: 'center', lineHeight: 22 },
   hint: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },

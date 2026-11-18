@@ -1,5 +1,6 @@
 import { newId, validateValues } from './domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
+import { exerciseTracksWeight } from './setRules';
 import { avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
 import type { PlannedSet, WorkoutExercise } from './types';
 
@@ -61,7 +62,7 @@ export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string)
     throw new Error('Rest must be from 0 to 1,800 seconds.');
   }
   const timed = TIMED_TEMPLATES.has(template.id);
-  const bodyweight = ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(template.equipment);
+  const usesLoad = exerciseTracksWeight({ ...exercise, libraryId: template.id, name: template.name, equipment: template.equipment });
   const sets = exercise.sets.map((set): PlannedSet => {
     if (set.restSeconds !== undefined && (!Number.isInteger(set.restSeconds) || set.restSeconds < 0 || set.restSeconds > 3600)) {
       throw new Error('Rest for each set must be from 0 to 3,600 seconds.');
@@ -71,7 +72,7 @@ export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string)
     const next: PlannedSet = {
       id: newId(), reps: timed ? null : validReps ? set.reps : 10,
       seconds: timed ? validSeconds ? set.seconds : 20 : null,
-      weight: null, unit: set.unit, basis: bodyweight ? 'bodyweight' : 'unspecified',
+      weight: null, unit: set.unit, basis: usesLoad ? 'unspecified' : 'bodyweight',
       ...(set.restSeconds !== undefined ? { restSeconds: set.restSeconds } : {}),
     };
     validateValues(next);

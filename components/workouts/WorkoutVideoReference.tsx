@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/src/theme';
 import { BrandLockup } from '@/components/BrandName';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { instagramEmbedUrl, tiktokEmbedPlayerUrl } from '@/src/workouts/videoSelection';
 import { describeWorkoutVideoReference, getWorkoutVideoPreview, type WorkoutVideoPreview, type WorkoutVideoProvider } from '@/services/workoutVideoPreview';
 
 export type WorkoutVideoReferenceProps = {
@@ -16,6 +17,7 @@ export type WorkoutVideoReferenceProps = {
   compact?: boolean;
   disabled?: boolean;
   unframed?: boolean;
+  onSaveVideoUrl?: (url: string) => void;
 };
 
 const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -23,7 +25,7 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 };
 
 /** A thumbnail/link only; never auto-plays, embeds provider HTML, or alters the URL. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false }: WorkoutVideoReferenceProps) {
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, onSaveVideoUrl }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -66,6 +68,11 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     setViewerLoading(false);
     setOpeningUrl(null);
   };
+  const saveVideo = () => {
+    if (!preview || !onSaveVideoUrl) return;
+    onSaveVideoUrl(preview.url);
+    closeViewer();
+  };
   if (!preview) return url.trim() ? <Text style={s.invalid}>Use a public HTTPS video link to show its preview.</Text> : null;
   const label = title?.trim() || 'Open video reference';
   return <View style={s.container}>
@@ -96,9 +103,13 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
       <View style={[s.viewer, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.viewerHeader}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout" onPress={closeViewer} style={s.backButton}>
-            <Ionicons name="arrow-back" size={29} color={color(Colors.text)} />
+            <Ionicons name="arrow-back" size={27} color={color(Colors.text)} />
           </TouchableOpacity>
-          <BrandLockup fontSize={18} logoSize={30} theme={theme} circularLogo />
+          <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          {onSaveVideoUrl && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save ${label} to this exercise`} onPress={saveVideo} style={s.viewerSaveButton}>
+            <Ionicons name="bookmark" size={16} color="#FFFFFF" />
+            <Text style={s.viewerSaveText}>Save Video</Text>
+          </TouchableOpacity>}
         </View>
         {viewerError ? <View style={s.viewerMessage}>
           <Text style={s.viewerErrorTitle}>Video page couldn’t load</Text>
@@ -110,7 +121,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
           {viewerLoading && <View pointerEvents="none" style={s.loadingOverlay}><ActivityIndicator size="large" color={color(Colors.primary)} /></View>}
           <WebView
             key={preview.url}
-            source={{ uri: preview.url }}
+            source={{ uri: instagramEmbedUrl(preview.url) ?? tiktokEmbedPlayerUrl(preview.url) ?? preview.url }}
             style={s.webView}
             onLoadStart={() => { setViewerLoading(true); setViewerError(false); }}
             onLoadEnd={() => setViewerLoading(false)}
@@ -141,8 +152,10 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   invalid: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.caption, lineHeight: 18 },
   viewer: { flex: 1, backgroundColor: Colors.background },
-  viewerHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  viewerHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   backButton: { width: 44, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  viewerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 12, backgroundColor: Colors.primary },
+  viewerSaveText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   webContent: { flex: 1, backgroundColor: '#FFFFFF' },
   webView: { flex: 1, backgroundColor: '#FFFFFF' },
   loadingOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },

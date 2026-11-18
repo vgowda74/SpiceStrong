@@ -10,6 +10,7 @@ import { assertAccount } from '@/services/accountData';
 import { clearWorkoutVoiceDraft, readWorkoutVoiceDraft, saveWorkoutVoiceDraft } from '@/services/workoutVoiceDraftService';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { validateValues } from '@/src/workouts/domain';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import type { WorkoutExercise, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutSetReviewRow } from './WorkoutSetReviewRow';
@@ -19,9 +20,15 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
 }) {
   const s = useThemedStyles(workoutStyles); const insets = useSafeAreaInsets();
   const freeform = exercise.stage === 'warmup' || exercise.stage === 'cooldown';
-  const [manualRows] = useState<WorkoutVoiceDraft[]>(() => exercise.sets.map((set, index) => ({
+  const allowWeight = exerciseTracksWeight(exercise);
+  const timed = exerciseUsesTimedSets(exercise);
+  const normalizeRows = (rows: WorkoutVoiceDraft[]) => rows.map(row => ({ ...row,
+    reps: timed ? null : row.reps, seconds: timed ? row.seconds ?? 30 : row.seconds,
+    weight: allowWeight ? row.weight : null, basis: allowWeight ? row.basis : 'bodyweight' as const,
+  }));
+  const [manualRows] = useState<WorkoutVoiceDraft[]>(() => normalizeRows(exercise.sets.map((set, index) => ({
     setNumber: index + 1, reps: set.reps, weight: set.weight, seconds: set.seconds, unit: set.unit, basis: set.basis,
-  })));
+  }))));
   const [note, setNote] = useState(''); const [rows, setRows] = useState<WorkoutVoiceDraft[] | null>(freeform ? null : manualRows);
   const visibleRows = rows ?? manualRows;
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -53,7 +60,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     let current = true; const initialRevision = revision.current;
     void readWorkoutVoiceDraft(owner, sessionId, exercise.id).then(saved => {
       if (!current || !alive.current || revision.current !== initialRevision || !saved) return;
-      const restored = saved.rows ?? (!saved.note.trim() && !freeform ? manualRows : null);
+      const restored = saved.rows ? normalizeRows(saved.rows) : !saved.note.trim() && !freeform ? manualRows : null;
       noteRef.current = saved.note; rowsRef.current = restored; setNote(saved.note); setRows(restored);
     }).catch(() => {
       if (current && alive.current) setStorageError('Could not restore the saved draft. You can type a new note; it will not be replaced by a late restore.');
@@ -134,19 +141,20 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       }
       const result = await Promise.race([interpretWorkoutNote(source, exercise), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('This took too long. Your note is still here; please try again.')), 50000); })]);
       await assertAccount(owner);
-      if (alive.current && revision.current === atRevision) { changeDraft(source, result); }
+      if (alive.current && revision.current === atRevision) { changeDraft(source, normalizeRows(result)); }
     } catch (error) { if (alive.current) setError(error instanceof Error ? error.message : 'Could not interpret the note.'); }
     finally { clearTimeout(timer); parsing.current = false; if (alive.current) setBusy(false); }
   };
-  const confirm = async (withoutSets = false) => {
-    if (parsing.current || !ready || recording.current || (!confirmed.current && !withoutSets && !freeform && !rowsRef.current?.length)) return;
+  const confirm = async () => {
+    if (parsing.current || !ready || recording.current || (!confirmed.current && !freeform && !rowsRef.current?.length)) return;
     try {
-      const draft = freeform || withoutSets || confirmed.current ? [] : rowsRef.current!;
+      const draft = freeform || confirmed.current ? [] : rowsRef.current!;
       const numbers = new Set<number>();
       for (const row of draft) {
         if (!Number.isInteger(row.setNumber) || row.setNumber < 1 || row.setNumber > 20 || numbers.has(row.setNumber)) throw new Error('Use a different set number from 1 to 20 for each row.');
         numbers.add(row.setNumber);
         if (row.weight !== null && row.weight > 0 && row.unit === null) throw new Error('Choose lb or kg for every weighted set.');
+        if (allowWeight && (row.weight === null || !Number.isFinite(row.weight) || row.weight <= 0)) throw new Error(`Enter a weight for every completed set of ${exercise.name}.`);
         validateValues({ ...row, unit: row.unit ?? 'lb' }, true);
       }
       parsing.current = true; setBusy(true); setError('');
@@ -166,7 +174,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}>
       <Text style={s.heading}>{exercise.name}</Text>
-      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : 'Optionally record your sets, or simply mark completed.'}</Text>
+      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : allowWeight ? 'Record completed sets with a weight for each set.' : 'Record repetitions or hold time for each set. Weight is not used for this exercise.'}</Text>
       {!ready && <Text style={s.muted}>Loading...</Text>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
         accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
@@ -190,7 +198,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         }} />}
       {!freeform && <>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
-        <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase}
+        <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase} showWeight={allowWeight}
           onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}</View>
         <WorkoutButton title="+ Add set" primary disabled={!ready || busy || !!phase || confirmed.current || visibleRows.length >= 20}
           onPress={() => {

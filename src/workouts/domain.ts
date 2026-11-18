@@ -4,6 +4,7 @@ import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './set
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
 import { normalizeWarmupExerciseIds } from './warmups';
+import { exerciseTracksWeight } from './setRules';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -90,6 +91,9 @@ export function validatePlan(plan: WorkoutPlan): WorkoutPlan {
     if (exercise.stage === 'strength' && !exercise.muscle.trim()) throw new Error(`Choose a muscle group for ${exercise.name}.`);
     if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
     if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
+    if (exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null || !Number.isFinite(set.weight) || set.weight <= 0)) {
+      throw new Error(`Enter a weight greater than zero for every set of ${exercise.name}.`);
+    }
     if (new Set(exercise.sets.map(set => set.id)).size !== exercise.sets.length) throw new Error('Each set must have a unique identifier.');
     exercise.sets.forEach(set => {
       validateValues(set);
@@ -112,11 +116,18 @@ export function createSession(plan: WorkoutPlan): WorkoutSession {
   return { id: newId(), version: 1, plan: snapshot, startedAt: new Date().toISOString(), finishedAt: null, status: 'active',
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
 }
+export function isWorkoutExerciseComplete(session: WorkoutSession, exercise: WorkoutExercise): boolean {
+  return !!session.completedExercises?.some(item => item.exerciseId === exercise.id)
+    || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
+}
 export function logSet(session: WorkoutSession, exerciseId: string, setId: string, values: SetValues, source: LoggedSet['source'] = 'manual'): WorkoutSession {
   const normalizedValues = normalizeActualSetValues(values);
   validateValues(normalizedValues, true);
   const exercise = session.plan.exercises.find(item => item.id === exerciseId);
   if (session.status !== 'active' || !exercise?.sets.some(set => set.id === setId)) throw new Error('This set is no longer active.');
+  if (exerciseTracksWeight(exercise) && (normalizedValues.weight === null || normalizedValues.weight <= 0)) {
+    throw new Error(`Enter a weight for ${exercise.name} before saving this set.`);
+  }
   const entry: LoggedSet = { ...normalizedValues, exerciseId, setId, source, completedAt: new Date().toISOString() };
   return { ...session, results: [...session.results.filter(item => item.exerciseId !== exerciseId || item.setId !== setId), entry] };
 }

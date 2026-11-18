@@ -1,5 +1,6 @@
 import { STAGES, emptyPlan, newId } from './domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
+import { exerciseTracksWeight } from './setRules';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus, type MuscleFocusId } from './muscleFocus';
 import { parseWorkoutSetup, type WorkoutIntensity, type WorkoutLocation } from './setup';
 import { CARDIO_EXERCISE_TEMPLATES, CARDIO_TRAINING_OPTIONS, avoidedMovementTags, getMovementProfile,
@@ -150,7 +151,8 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
       restSeconds: cardio ? 30 : targets.restSeconds,
       sets: Array.from({ length: 1 }, (): PlannedSet => ({
         id: newId(), reps: timed ? null : targets.reps, seconds: cardio ? 30 : timed ? targets.holdSeconds : null,
-        weight: null, unit: 'lb', basis: ['Bodyweight', 'Chair', 'Bench', 'Adjustable bench'].includes(template.equipment) ? 'bodyweight' : 'unspecified',
+        weight: null, unit: 'lb', basis: exerciseTracksWeight({ stage: cardio ? 'cardio' : 'strength',
+          libraryId: template.id, name: template.name, equipment: template.equipment }) ? 'unspecified' : 'bodyweight',
       })),
     };
     if (estimateWorkoutMinutes({ exercises: [...exercises, exercise] }) <= setup.targetMinutes) exercises.push(exercise);

@@ -18,7 +18,7 @@ import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -77,20 +77,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     setActive(current);
     if (current) {
       if (current.plan.id === plan.id) openSession(current.id);
-      else Alert.alert('A workout is already in progress', `“${current.plan.name}” still has an active session. Resume it, or end it and start “${plan.name}”. Only the sets you logged will be kept in history.`, [
+      else Alert.alert('A workout is already in progress', `“${current.plan.name}” is still active. Resume it and complete every exercise before finishing; then you can start “${plan.name}”.`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Resume workout', onPress: () => { if (visible.current) openSession(current.id); } },
-        { text: 'End previous & start', onPress: () => void perform(async () => {
-          if (!visible.current) return;
-          const latest = await getActiveWorkout(owner);
-          if (latest && latest.id !== current.id) {
-            await load(); throw new Error('Your active workout changed. Please try starting again.');
-          }
-          if (latest) await finishWorkout(owner, latest);
-          if (visible.current) setActive(null);
-          const started = await startWorkout(owner, plan);
-          if (visible.current) { setActive(started); openSession(started.id); }
-        }) },
       ]);
       return;
     }
@@ -104,13 +93,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     {(plan.location || plan.targetMinutes) && <Text style={s.muted}>{[plan.location === 'gym' ? 'Gym' : plan.location === 'home' ? 'Home' : '', plan.targetMinutes ? `${plan.targetMinutes} min target` : ''].filter(Boolean).join(' · ')}</Text>}
     <Text style={s.muted}>{plan.customTemplate && !plan.exercises.length ? `${plan.targetMuscles?.length ?? 0} muscle-group slots · Customize when ready` : `${plan.exercises.length} movements · ${plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} planned sets`}</Text>
     </TouchableOpacity>
-    <View style={s.actions}><WorkoutButton title={plan.customTemplate && !plan.exercises.length ? 'Customize template' : active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />
+    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && <WorkoutButton title={active?.plan.id === plan.id ? 'Resume workout' : 'Start workout'} primary disabled={busy} onPress={() => begin(plan)} />}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
         await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
       })} />}
-      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Any in-progress session for this plan will end. Your logged sets and completed session history will be kept.`, [
+      {trash(plan.name, () => Alert.alert('Delete this workout plan?', `Remove “${plan.name}” from all scheduled days? Finish every exercise in an active session first. Your logged history will be kept.`, [
         { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
       ]))}
     </View></View>;
