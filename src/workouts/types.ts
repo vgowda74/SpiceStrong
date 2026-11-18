@@ -17,6 +17,7 @@ export interface WorkoutExercise {
   warmupExerciseIds?: WarmupExerciseId[];
 }
 export interface WorkoutPlan {
+  customTemplate?: boolean;
   id: string; version: 1; name: string; area: WorkoutArea;
   location?: WorkoutLocation; targetMinutes?: number;
   intensity?: WorkoutIntensity; availableEquipment?: string[]; workoutType?: 'strength';

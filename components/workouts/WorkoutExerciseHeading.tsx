@@ -28,8 +28,8 @@ function plannedSummary(exercise: WorkoutExercise): string {
     ...weights].filter(Boolean).join(' · ');
 }
 
-export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onComplete, isComplete = false, showSetDetails = false, editDisabled = false, disabled = false }: {
-  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean;
+export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onComplete, isComplete = false, showSetDetails = false, editDisabled = false, disabled = false, anatomyOnly = false }: {
+  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean; anatomyOnly?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
@@ -45,7 +45,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
       </View>}
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
-      <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={112} decorative />
+      <WorkoutMuscleImage muscle={exercise.muscle} exercise={anatomyOnly ? undefined : exercise} size={112} decorative />
       {(onSwap || onEdit) && <View style={s.editActions}>
       {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
         accessibilityHint="Choose another exercise for the same muscle group."

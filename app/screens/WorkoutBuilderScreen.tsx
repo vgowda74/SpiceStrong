@@ -14,6 +14,7 @@ import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSugge
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
+import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
@@ -55,7 +56,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : new Date().getDay();
     const name = `${setup.targetMinutes} min ${setup.location === 'gym' ? 'Gym' : 'Home'} · ${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout`;
     const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
-    return { ...draft, name, weekdays: [selectedDay] };
+    return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} custom workout` : name, weekdays: [selectedDay] };
   });
   const [hasSaved, setHasSaved] = useState(false);
   const [loading, setLoading] = useState(!!id);
@@ -119,17 +120,28 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
       </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
-        <Text style={s.muted}>{id ? 'Your workout plan' : template === '1' ? 'Start blank, then add the exercises you want.' : 'Here are your suggested workouts.'}</Text>
+        <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Fill in one exercise for each selected muscle group. Add your own names, videos, sets and weights.' : 'Here are your suggested workouts.'}</Text>
         <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
-      {!plan.exercises.length && <Text style={s.error}>{template === '1' ? 'Your template is empty. Add exercises to build your workout.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
+      {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
       {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
         <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'cooldown' ? 'Add a cool-down video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Add a cardio video or search YouTube, TikTok, Instagram, or Facebook.'}</Text>
+        {stage.id === 'strength' && plan.customTemplate && MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
+          && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option =>
+          <View key={`slot:${option.id}`} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <View style={{ flex: 1, gap: 8 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Add your exercise name, video and set details.</Text>
+              <WorkoutButton title="Add details" disabled={busy} onPress={() => {
+                const exercise = newExercise('strength');
+                setCreating(true); setEditing({ ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
+                  sets: exercise.sets.map(set => ({ ...set, reps: null, seconds: null, basis: 'unspecified' })) });
+              }} />
+            </View><WorkoutMuscleImage muscle={option.muscles[0]} size={112} decorative />
+          </View>)}
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
-          {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
+          {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} anatomyOnly={!!plan.customTemplate} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
             onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
             ? 'Warm-up'
             : stage.id === 'cooldown' ? 'Cool-down' : 'Cardio'}</Text>}

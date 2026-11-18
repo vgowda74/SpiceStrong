@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,15 +68,25 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     s.choice, { backgroundColor: selected ? colors.selected : colors.surface, borderColor: selected ? colors.selected : colors.border },
   ];
   // Back from review keeps these choices. Saving dismisses both screens to the calendar.
-  const startCreating = () => {
+  const startCreating = (emptyTemplate = false) => {
     if (!canCreate) return;
-    router.push({
-      pathname: '/screens/WorkoutBuilderScreen',
-      params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
-        cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
-        ...(selectedDay !== undefined ? { day: selectedDay } : {}),
-        area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1', recommend: '1' },
-    });
+    Alert.alert(
+      emptyTemplate ? 'Create Empty Template' : 'Create My Workout',
+      emptyTemplate
+        ? 'Create one blank exercise box for each selected muscle group. Add your own exercise names, videos and set details. Duration will not determine the template.'
+        : 'SpiceStrong will choose exercises based on your selected muscle groups, equipment, workout time, and intensity. You can review and edit the plan before saving.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Okay', onPress: () => router.push({
+          pathname: '/screens/WorkoutBuilderScreen',
+          params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
+            cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
+            ...(selectedDay !== undefined ? { day: selectedDay } : {}),
+            area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
+            ...(emptyTemplate ? { template: '1' } : { recommend: '1' }) },
+        }) },
+      ],
+    );
   };
 
   const changeArea = (area: WorkoutArea) => setFocus(current => current.area === area ? current : parseWorkoutFocus(area, undefined));
@@ -143,11 +153,19 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
       <Text accessibilityLiveRegion="polite" style={[s.summary, { color: colors.muted }]}>{!focus.targetMuscles.length
         ? 'Select at least one muscle group.' : !equipment.length ? 'Select at least one equipment option.'
           : `${focus.targetMuscles.length} muscle group${focus.targetMuscles.length === 1 ? '' : 's'} · ${minutes} min target`}</Text>
+      <Text style={[s.actionHint, { color: colors.muted }]}>Get a suggested workout you can edit.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create My Workout" accessibilityHint="Generate an editable workout to review."
-        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={startCreating} activeOpacity={0.85}
+        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={() => startCreating(false)} activeOpacity={0.85}
         style={[s.create, { backgroundColor: colors.selected, opacity: canCreate ? 1 : 0.45 }]}>
         <Text style={s.createText}>Create My Workout</Text>
         <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+      </TouchableOpacity>
+      <Text style={[s.actionHint, { color: colors.muted }]}>Or start with a blank plan and add exercises yourself.</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create Empty Template" accessibilityHint="Open a blank workout plan to add exercises yourself."
+        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={() => startCreating(true)} activeOpacity={0.85}
+        style={[s.template, { backgroundColor: colors.surface, borderColor: colors.border, opacity: canCreate ? 1 : 0.45 }]}>
+        <Ionicons name="document-text-outline" size={18} color={colors.text} />
+        <Text style={[s.templateText, { color: colors.text }]}>Create Empty Template</Text>
       </TouchableOpacity>
     </View>
   </View>;
@@ -167,8 +185,11 @@ const s = StyleSheet.create({
   choice: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
   choiceText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   helper: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 },
-  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 8 },
+  footer: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 5 },
   summary: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17, textAlign: 'center' },
+  actionHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 16, textAlign: 'center' },
   create: { minHeight: 50, borderRadius: 15, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   createText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  template: { minHeight: 46, borderRadius: 15, padding: 10, borderWidth: 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  templateText: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
 });

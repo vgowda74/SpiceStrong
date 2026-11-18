@@ -163,7 +163,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 && exercise.sets.every(set => set.basis === 'bodyweight' && (set.weight === null || set.weight === 0));
               return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
                 {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
-                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy} />
+                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} anatomyOnly={!!session.plan.customTemplate} showSetDetails={!completionOnly} disabled={busy} />
                 {!completionOnly && <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>}
                 {!!actual.length && <View style={s.divider}>
                   <Text style={s.label}>Recorded sets</Text>
