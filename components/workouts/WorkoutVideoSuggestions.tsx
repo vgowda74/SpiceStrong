@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/src/theme';
-import { useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
 import { CARDIO_EXERCISE_TEMPLATES } from '@/src/workouts/preferences';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
@@ -13,6 +13,8 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl?: (url: string) => void }) {
   const s = useThemedStyles(styles);
+  const { theme } = useAppTheme();
+  const platformColor = (platform: typeof platforms[number]) => platform.name === 'TikTok' && theme === 'classic' ? '#F8F1E8' : platform.color;
   const [opening, setOpening] = useState(''); const [error, setError] = useState('');
   const [youtubeSearchUrl, setYoutubeSearchUrl] = useState(''); const [selectedYoutubeUrl, setSelectedYoutubeUrl] = useState('');
   const [browserError, setBrowserError] = useState(false);
@@ -56,9 +58,9 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
         accessibilityHint={`Opens ${platform.name} search results. Copy a video link and paste it below.`}
         accessibilityState={{ disabled: !!opening || !exercise.name.trim(), busy: opening === platform.name }}
         disabled={!!opening || !exercise.name.trim()} activeOpacity={0.8}
-        onPress={() => void open(platform)} style={[s.platformButton, { borderColor: platform.color }, (opening || !exercise.name.trim()) && s.disabled]}>
-        <Ionicons accessible={false} name={platform.icon} size={21} color={platform.color} />
-        <Text style={[s.platformLabel, { color: platform.color }]}>{opening === platform.name ? 'Opening…' : platform.name}</Text>
+        onPress={() => void open(platform)} style={[s.platformButton, { borderColor: platformColor(platform) }, (opening || !exercise.name.trim()) && s.disabled]}>
+        <Ionicons accessible={false} name={platform.icon} size={21} color={platformColor(platform)} />
+        <Text style={[s.platformLabel, { color: platformColor(platform) }]}>{opening === platform.name ? 'Opening…' : platform.name}</Text>
       </TouchableOpacity>)}
     </View>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
