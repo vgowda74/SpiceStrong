@@ -32,8 +32,6 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
   exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
-  const { theme } = useAppTheme();
-  const completionColor = isComplete ? (theme === 'classic' ? '#86EFAC' : '#166534') : (theme === 'classic' ? '#FCA5A5' : '#B91C1C');
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
     || item.name.toLowerCase() === exercise.name.trim().toLowerCase());
   const instruction = template ? EXERCISE_INSTRUCTIONS[template.id] : exercise.description.trim();
@@ -65,14 +63,23 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
 
     </View>
   </View>
-    {onComplete && <TouchableOpacity accessibilityRole="checkbox"
-      accessibilityLabel={`${isComplete ? 'Review saved completion for' : 'Record completion for'} ${exercise.name}`}
-      accessibilityState={{ checked: isComplete, disabled }} disabled={disabled} onPress={onComplete}
-      style={[s.swap, s.completeButton, { borderColor: completionColor }, disabled && s.disabled]}>
-      <Ionicons accessible={false} name={isComplete ? 'checkbox' : 'square-outline'} size={24} color={completionColor} />
-      <Text style={[s.swapLabel, { color: completionColor, fontSize: 15 }]}>{isComplete ? 'Saved' : 'Completed'}</Text>
-    </TouchableOpacity>}
+    {onComplete && <WorkoutCompletionControl exercise={exercise} isComplete={isComplete} disabled={disabled} onComplete={onComplete} />}
   </View>;
+}
+
+export function WorkoutCompletionControl({ exercise, isComplete, disabled = false, onComplete }: {
+  exercise: WorkoutExercise; isComplete: boolean; disabled?: boolean; onComplete: () => void;
+}) {
+  const s = useThemedStyles(styles);
+  const { theme } = useAppTheme();
+  const completionColor = isComplete ? (theme === 'classic' ? '#86EFAC' : '#166534') : (theme === 'classic' ? '#FCA5A5' : '#B91C1C');
+  return <TouchableOpacity accessibilityRole="checkbox"
+    accessibilityLabel={`${isComplete ? 'Review saved completion for' : 'Record completion for'} ${exercise.name}`}
+    accessibilityState={{ checked: isComplete, disabled }} disabled={disabled} onPress={onComplete}
+    style={[s.swap, s.completeButton, { borderColor: completionColor }, disabled && s.disabled]}>
+    <Ionicons accessible={false} name={isComplete ? 'checkbox' : 'square-outline'} size={24} color={completionColor} />
+    <Text style={[s.swapLabel, { color: completionColor, fontSize: 15 }]}>{isComplete ? 'Saved' : 'Completed'}</Text>
+  </TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({

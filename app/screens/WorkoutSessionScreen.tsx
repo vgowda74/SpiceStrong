@@ -9,7 +9,7 @@ import { Colors } from '@/src/theme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
-import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
+import { WorkoutExerciseHeading, WorkoutCompletionControl } from '@/components/workouts/WorkoutExerciseHeading';
 import { STAGES, clock, formatSet, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { finishWorkout, getActiveWorkout, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
@@ -163,8 +163,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 && exercise.sets.every(set => set.basis === 'bodyweight' && (set.weight === null || set.weight === 0));
               return <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
                 {!completionOnly && <Text style={s.muted}>Planned targets</Text>}
-                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy}
-                  isComplete={isComplete(exercise)} onComplete={() => completionOnly ? completeActivity(exercise) : setLoggingId(exercise.id)} />
+                <WorkoutExerciseHeading exercise={simpleActivity ? { ...exercise, libraryId: undefined, name: stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down', description: '' } : exercise} number={simpleActivity ? undefined : index + 1} showSetDetails={!completionOnly} disabled={busy} />
                 {!completionOnly && <Text style={s.muted}>{actual.length} sets recorded{isComplete(exercise) && !actual.length ? ' - completed without set details' : ''}</Text>}
                 {!!actual.length && <View style={s.divider}>
                   <Text style={s.label}>Recorded sets</Text>
@@ -173,6 +172,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
                 {!completionOnly && <WorkoutButton title={`Rest timer - ${exercise.restSeconds} seconds`} disabled={busy || exercise.restSeconds <= 0}
                   onPress={() => void perform(() => save({ ...session, restUntil: Date.now() + exercise.restSeconds * 1000, restPausedSeconds: null }))} />}
+                <WorkoutCompletionControl exercise={exercise} disabled={busy} isComplete={isComplete(exercise)}
+                  onComplete={() => completionOnly ? completeActivity(exercise) : setLoggingId(exercise.id)} />
               </View>;
             })}
           </View> : null;
