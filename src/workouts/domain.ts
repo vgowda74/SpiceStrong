@@ -4,7 +4,7 @@ import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './set
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
 import { normalizeWarmupExerciseIds } from './warmups';
-import { exerciseTracksWeight } from './setRules';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -96,7 +96,14 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
     }
     if (new Set(exercise.sets.map(set => set.id)).size !== exercise.sets.length) throw new Error('Each set must have a unique identifier.');
     exercise.sets.forEach(set => {
-      validateValues(set, false, options.requireTargets !== false && exercise.stage === 'strength');
+      const requireTarget = options.requireTargets !== false && exercise.stage === 'strength';
+      validateValues(set, false, requireTarget);
+      if (requireTarget && exerciseUsesTimedSets(exercise) && (set.seconds === null || set.reps !== null)) {
+        throw new Error(`Enter a duration for every set of ${exercise.name}.`);
+      }
+      if (requireTarget && !exerciseUsesTimedSets(exercise) && (set.reps === null || set.seconds !== null)) {
+        throw new Error(`Enter repetitions for every set of ${exercise.name}.`);
+      }
       if (set.restSeconds !== undefined && (!Number.isFinite(set.restSeconds) || !Number.isInteger(set.restSeconds)
         || set.restSeconds < 0 || set.restSeconds > 3600)) throw new Error('Rest for each set must be from 0 to 3,600 seconds.');
     });

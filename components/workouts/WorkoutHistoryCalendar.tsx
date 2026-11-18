@@ -6,8 +6,11 @@ import { useThemedStyles } from '@/src/theme/AppTheme';
 import { localDay, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutIconButton } from './WorkoutIconButton';
 
-export function WorkoutHistoryCalendar({ history }: { history: WorkoutSession[] }) {
+export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
+  history: WorkoutSession[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
+}) {
   const s = useThemedStyles(workoutStyles); const router = useRouter();
   const [selected, setSelected] = useState(() => localDay(new Date().toISOString()));
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -48,8 +51,13 @@ export function WorkoutHistoryCalendar({ history }: { history: WorkoutSession[] 
     {sessions.length ? sessions.map(item => {
       const totals = sessionTotals(item);
       return <View key={item.id} style={s.card}>
-        <Text style={s.heading}>{item.plan.name}</Text>
-        <Text style={s.muted}>{new Date(item.finishedAt ?? item.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={s.heading}>{item.plan.name}</Text>
+            <Text style={s.muted}>{new Date(item.finishedAt ?? item.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
+          </View>
+          <WorkoutIconButton icon="trash-outline" label={`Delete ${item.plan.name} from history`} disabled={busy} destructive onPress={() => onDelete(item)} />
+        </View>
         <Text style={s.text}>{totals.sets} logged sets · {totals.exercises} exercises · {totals.reps} reps</Text>
         <WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} />
       </View>;

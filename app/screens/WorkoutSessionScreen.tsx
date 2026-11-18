@@ -55,6 +55,25 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             return !hasResults && latest ? { ...exercise, sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : exercise;
           }) } };
         }
+        const firstUnfinishedIndex = value.plan.exercises.findIndex(exercise => {
+          const explicitlyCompleted = value!.completedExercises?.some(item => item.exerciseId === exercise.id);
+          const allSetsLogged = exercise.sets.length > 0 && exercise.sets.every(set =>
+            value!.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
+          return !explicitlyCompleted && !allSetsLogged;
+        });
+        if (firstUnfinishedIndex >= 0) {
+          const nextExercise = value.plan.exercises[firstUnfinishedIndex];
+          const completedSetIds = new Set(value.completedSets?.filter(item => item.exerciseId === nextExercise.id).map(item => item.setId) ?? []);
+          const firstUncompletedSet = nextExercise.stage === 'strength'
+            ? nextExercise.sets.findIndex(set => !completedSetIds.has(set.id))
+            : -1;
+          const awaitingLog = nextExercise.stage === 'strength' && nextExercise.sets.length > 0
+            && nextExercise.sets.every(set => completedSetIds.has(set.id))
+            && !value.results.some(row => row.exerciseId === nextExercise.id);
+          value = { ...value, exerciseIndex: firstUnfinishedIndex,
+            setIndex: awaitingLog ? nextExercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0 };
+          if (awaitingLog) setLoggingId(nextExercise.id);
+        }
       }
       if (!current) return;
       if (!value) setError('No active workout was found.');
@@ -97,6 +116,23 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     session.completedExercises?.some(item => item.exerciseId === exercise.id)
     || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))
   );
+  const resumeAtExercise = (exercise: WorkoutExercise) => {
+    if (!session) return;
+    const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
+    const completedSetIds = new Set(session.completedSets?.filter(item => item.exerciseId === exercise.id).map(item => item.setId) ?? []);
+    const firstUncompletedSet = exercise.stage === 'strength'
+      ? exercise.sets.findIndex(set => !completedSetIds.has(set.id))
+      : -1;
+    const awaitingLog = exercise.stage === 'strength' && exercise.sets.length > 0
+      && exercise.sets.every(set => completedSetIds.has(set.id))
+      && !session.results.some(row => row.exerciseId === exercise.id);
+    void perform(async () => {
+      await save({ ...session, exerciseIndex,
+        setIndex: awaitingLog ? exercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0,
+        restUntil: null, restPausedSeconds: null });
+      if (awaitingLog && alive.current) setLoggingId(exercise.id);
+    });
+  };
   const completeActivity = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || isComplete(exercise)) return;
     const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
@@ -156,14 +192,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   };
   const requestFinish = () => {
     if (!session || busy) return;
-    const completed = session.plan.exercises.filter(isComplete).length;
-    const remaining = session.plan.exercises.length - completed;
-    if (!remaining) {
+    const incomplete = session.plan.exercises.filter(exercise => !isComplete(exercise));
+    if (!incomplete.length) {
       void perform(() => save(session, true));
       return;
     }
-    Alert.alert('Some exercises are unfinished', `${remaining} ${remaining === 1 ? 'exercise is' : 'exercises are'} not marked completed. Your progress will stay saved and this workout will remain active so you can resume it from My Workouts.`, [
-      { text: 'Keep working', style: 'cancel' },
+    const names = incomplete.slice(0, 5).map(exercise => `• ${exercise.name}`).join('\n');
+    const more = incomplete.length > 5 ? `\n…and ${incomplete.length - 5} more` : '';
+    Alert.alert('Some exercises are unfinished', `Still to log or complete:\n${names}${more}\n\nYour progress stays saved.`, [
+      { text: 'Keep working', style: 'cancel', onPress: () => resumeAtExercise(incomplete[0]) },
       { text: 'Save and leave', onPress: () => void perform(async () => {
         await save(session);
         allowLeave.current = true;
@@ -180,6 +217,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
   const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
   const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
+  const targetFor = (set: NonNullable<typeof activeSet>) => [
+    set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
+    set.weight !== null && set.weight > 0 ? `${set.weight} ${set.unit}` : '',
+  ].filter(Boolean).join(' · ');
+  const setTargets = activeExercise?.stage === 'strength' ? activeExercise.sets.map(targetFor) : [];
+  const allTargetsMatch = setTargets.length > 0 && setTargets.every(target => target === setTargets[0]);
+  const targetSummary = allTargetsMatch
+    ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
+    : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
   useEffect(() => {
     const page = restActive ? 1 : 0;
     requestAnimationFrame(() => pager.current?.scrollTo({ x: page * screenWidth, animated: true }));
@@ -189,38 +235,37 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Leave session" disabled={busy} onPress={() => router.back()} /><Text style={s.title}>{session?.plan.name ?? 'My workout'}</Text></View>
+    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <WorkoutButton title="Leave session" primary disabled={busy} onPress={() => router.back()} />
+        {activeExercise?.stage === 'strength' && <Text style={[s.label, { fontSize: 16 }]}>{`Set ${(session?.setIndex ?? 0) + 1} of ${activeExercise.sets.length}`}</Text>}
+      </View>
+    </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
-      <Text style={[s.muted, { textAlign: 'center', paddingHorizontal: 16 }]}>{completedCount} of {session.plan.exercises.length} exercises completed · {sessionTotals(session).sets} sets logged</Text>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
         onMomentumScrollEnd={event => { if (restActive && event.nativeEvent.contentOffset.x < screenWidth * 0.5) skipRest(); }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
           {activeExercise ? <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={s.heading}>{activeExercise.stage === 'warmup' ? 'Warm-up' : activeExercise.stage === 'cooldown' ? 'Cool-down' : activeExercise.stage === 'cardio' ? 'Cardio' : 'Strength training'}</Text>
-              {activeExercise.stage === 'strength' && <Text style={s.label}>Set {(session.setIndex ?? 0) + 1} of {activeExercise.sets.length}</Text>}
-            </View>
-            <Text style={[s.title, { textAlign: 'center', flex: 0 }]}>{activeExercise.name}</Text>
+            <Text numberOfLines={1} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
             <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
               width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ alignSelf: 'center', borderRadius: 22 }} />
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
               <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
             </View>}
             {activeExercise.video && <WorkoutVideoReference url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy} />}
-            <Text style={s.muted}>{activeExercise.stage === 'strength' && activeSet
-              ? `Target: ${[activeSet.reps !== null ? `${activeSet.reps} reps` : '', activeSet.seconds !== null ? `${activeSet.seconds} seconds` : '', activeSet.weight !== null && activeSet.weight > 0 ? `${activeSet.weight} ${activeSet.unit}` : ''].filter(Boolean).join(' · ') || 'Complete this set'}`
+            <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
+              ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
               : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
             <View style={{ flex: 1 }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={s.muted}>Swipe left after completing to continue</Text><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} />
-            </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : 'Complete set' : `Complete ${activeExercise.stage}`}
+            <View style={{ alignItems: 'flex-end' }}><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} /></View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
               accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
                 if (activeExercise.stage === 'strength') completeSet(activeExercise);
                 else completeActivity(activeExercise);
               }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
-              <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : 'Complete set' : 'Complete'}</Text>
+              <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session.setIndex + 1} completed` : 'Complete'}</Text>
               <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
             </TouchableOpacity>
           </> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
@@ -232,13 +277,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <View style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
           <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
           <Text style={[s.timer, { fontSize: 72 }]}>{clock(restRemaining)}</Text>
-          <Text style={s.muted}>{activeExercise ? `Up next: ${activeExercise.name}${activeExercise.stage === 'strength' ? ` · set ${session.setIndex + 1}` : ''}` : 'Workout complete'}</Text>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Text style={[s.label, { fontSize: 17 }]}>Up next</Text>
+            <Text style={s.heading}>{activeExercise?.name ?? 'Workout complete'}</Text>
+          </View>
           <View style={[s.actions, { alignItems: 'center' }]}>
             <WorkoutButton title="− 15 sec" disabled={busy} onPress={() => adjustRest(-15)} />
             <WorkoutButton title="+ 15 sec" disabled={busy} onPress={() => adjustRest(15)} />
           </View>
           <WorkoutButton title="Skip rest" primary disabled={busy} onPress={skipRest} />
-          <Text style={s.muted}>Swipe left to continue when you’re ready.</Text>
         </View>
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={[s.error, { paddingHorizontal: 16 }]}>{error}</Text>}

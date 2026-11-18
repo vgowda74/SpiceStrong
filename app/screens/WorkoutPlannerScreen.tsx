@@ -18,7 +18,7 @@ import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -116,6 +116,12 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       {trash(video.title, () => Alert.alert('Delete this scheduled video?', `Remove “${video.title}” from all scheduled days? The video will still be available in Explore Workouts.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeScheduledWorkoutVideo(owner, video.id); await load(); } }) }]))}
     </View>
   </View>;
+  const deleteHistorySession = (item: WorkoutSession) => Alert.alert('Delete this workout record?', `Remove “${item.plan.name}” from workout history? This cannot be undone.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete record', style: 'destructive', onPress: () => void perform(async () => {
+      if (owner) { await removeCompletedWorkoutSession(owner, item.id); await load(); }
+    }) },
+  ]);
   return <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>My Workout</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
@@ -140,7 +146,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress · {orphan.results.length} sets logged</Text><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
-        {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} /></>}
+        {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} busy={busy} onDelete={deleteHistorySession} /></>}
         {tab === 'progress' && <WorkoutProgressCharts history={history} />}
       </>}
     </ScrollView>

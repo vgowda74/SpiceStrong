@@ -41,6 +41,15 @@ export async function getWorkoutHistory(owner: string): Promise<WorkoutSession[]
   return rows.map(row => row.value).filter(row => row.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 export async function getWorkoutSession(owner: string, id: string) { return readRecord<WorkoutSession>(owner, 'workout_session', id); }
+export async function removeCompletedWorkoutSession(owner: string, id: string) {
+  await assertAccount(owner);
+  const session = await getWorkoutSession(owner, id);
+  if (!session || session.status !== 'completed') throw new Error('Only completed history sessions can be deleted here.');
+  await deleteRecord(owner, 'workout_session', id);
+  const activePointer = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
+  if (activePointer?.id === id) await deleteRecord(owner, 'workout_active', 'current');
+  await assertAccount(owner);
+}
 export async function persistWorkout(owner: string, session: WorkoutSession) {
   await saveRecords(owner, [
     { kind: 'workout_session', id: session.id, day: localDay(session.startedAt), value: session },
