@@ -80,6 +80,13 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
         {browserError ? <View style={s.browserMessage}><Text style={s.browserMessageText}>{browserPlatform} couldn’t load here. Close this window and try again, or paste a video link into your exercise.</Text></View>
           : <WebView source={{ uri: browserSearchUrl }} style={s.webView} onNavigationStateChange={updateVideoSelection}
             onShouldStartLoadWithRequest={request => isWorkoutBrowserUrl(request.url, browserPlatform)}
+            setSupportMultipleWindows={false}
+            onOpenWindow={({ nativeEvent }) => {
+              const target = nativeEvent.targetUrl;
+              if (isWorkoutBrowserUrl(target, browserPlatform)) {
+                setSelectedVideoUrl(''); setBrowserSearchUrl(target);
+              }
+            }}
             onError={() => { setSelectedVideoUrl(''); setBrowserError(true); }}
             allowsInlineMediaPlayback mediaPlaybackRequiresUserAction />}
         <View style={s.saveBar}>
