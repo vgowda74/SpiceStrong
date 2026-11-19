@@ -5,6 +5,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
+import { WorkoutImageSearch } from '@/components/workouts/WorkoutImageSearch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
@@ -203,10 +204,11 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         {stage === 'strength' && <>
           <Text style={s.label}>Machine photo (optional)</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take a machine photo or choose from Photos" onPress={() => void openCamera()} disabled={busy}
-              style={[s.card, { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderColor: color(Colors.primary), borderWidth: 1 }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take a photo" onPress={() => void openCamera()} disabled={busy}
+              style={[s.card, { flex: 1, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderColor: color(Colors.primary), borderWidth: 1 }]}>
               <Ionicons name="camera-outline" size={25} color={color(Colors.primary)} /><Text style={s.label}>Take a photo</Text>
             </TouchableOpacity>
+            <WorkoutImageSearch exercise={{ name, equipment, muscle }} onSaveImage={setPhotoUri} />
           </View>
           {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
