@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
@@ -22,6 +23,8 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   const insets = useSafeAreaInsets();
   const s = useThemedStyles(workoutStyles);
   const color = useAppThemeColor();
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [equipment, setEquipment] = useState('');
@@ -33,6 +36,12 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
   const [showSavedExercises, setShowSavedExercises] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraCapturing, setCameraCapturing] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [cameraKey, setCameraKey] = useState(0);
+  const [cameraError, setCameraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [videoExerciseBase] = useState(() => newExercise(stage));
@@ -53,14 +62,34 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
     }).catch(() => { if (active) setSavedExercises([]); });
     return () => { active = false; };
   }, [owner, stage, muscle]);
-  const choosePhoto = async (camera: boolean) => {
+  const openCamera = async () => {
     try {
-      const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) { setError(camera ? 'Allow camera access to take a machine photo.' : 'Allow photo access to choose a machine photo.'); return; }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, quality: 0.75 };
-      const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if (!result.canceled && result.assets[0]) { setPhotoUri(result.assets[0].uri); setError(''); }
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not open the photo picker.'); }
+      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!permission.granted) { setError('Allow camera access to take a machine photo.'); return; }
+      setCameraReady(false); setCameraError(''); setCameraOpen(true);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not open the camera.'); }
+  };
+  const pickFromGallery = async () => {
+    if (galleryOpen || cameraCapturing) return;
+    setGalleryOpen(true); setCameraReady(false);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.75 });
+      if (!result.canceled && result.assets[0]) {
+        setPhotoUri(result.assets[0].uri); setCameraOpen(false); setError('');
+      } else setCameraKey(value => value + 1);
+    } catch (failure) {
+      setCameraError(failure instanceof Error ? failure.message : 'Could not open photos.');
+      setCameraKey(value => value + 1);
+    } finally { setGalleryOpen(false); }
+  };
+  const capturePhoto = async () => {
+    if (!cameraReady || cameraCapturing || galleryOpen) return;
+    setCameraCapturing(true);
+    try {
+      const result = await cameraRef.current?.takePictureAsync({ quality: 0.75 });
+      if (result?.uri) { setPhotoUri(result.uri); setCameraOpen(false); setError(''); }
+    } catch (failure) { setCameraError(failure instanceof Error ? failure.message : 'Could not take this photo. Try again or choose Photos.'); }
+    finally { setCameraCapturing(false); }
   };
 
   const save = async () => {
@@ -120,7 +149,31 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   return <Modal animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[s.screen, { paddingTop: insets.top }]}>
       <View style={s.header}><WorkoutButton title="Cancel" disabled={busy} onPress={onClose} /><Text style={s.title}>{stage === 'warmup' ? 'Add warm-up' : 'Add exercise'}</Text></View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      {cameraOpen ? <View style={{ flex: 1, backgroundColor: '#080808' }}>
+        {cameraPermission?.granted && !galleryOpen && !cameraError && <CameraView key={cameraKey} ref={cameraRef} style={StyleSheet.absoluteFillObject}
+          facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(false); setCameraError('Camera couldn’t start. Try again or choose Photos.'); }} />}
+        <View style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { setCameraOpen(false); setCameraReady(false); }}
+              style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101010BB' }}>
+              <Ionicons name="close" size={25} color="#FFFFFF" />
+            </TouchableOpacity>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Machine photo</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose a photo from the gallery" disabled={galleryOpen || cameraCapturing}
+              onPress={() => void pickFromGallery()} style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#101010BB' }}>
+              <Ionicons name="images-outline" size={20} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Photos</Text>
+            </TouchableOpacity>
+          </View>
+          {!!cameraError && <Text accessibilityRole="alert" style={[s.error, { alignSelf: 'center', backgroundColor: '#101010CC', padding: 12 }]}>{cameraError}</Text>}
+          <View style={{ alignItems: 'center', gap: 12 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 14 }}>Take a clear photo of the machine or equipment</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take machine photo" disabled={!cameraReady || cameraCapturing || galleryOpen}
+              onPress={() => void capturePhoto()} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', opacity: cameraReady && !cameraCapturing ? 1 : 0.55 }}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' }} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : 'Set up this exercise now. Planned weight is optional; enter the actual load when you log your sets.'}</Text>
         {!!savedExercises.length && <>
           <WorkoutButton title={showSavedExercises ? 'Hide saved exercises' : 'Use a saved exercise'} onPress={() => setShowSavedExercises(value => !value)} />
@@ -150,13 +203,9 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         {stage === 'strength' && <>
           <Text style={s.label}>Machine photo (optional)</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => void choosePhoto(true)} disabled={busy}
-              style={[s.card, { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, borderColor: color(Colors.primary), borderWidth: 1 }]}>
-              <Ionicons name="camera-outline" size={28} color={color(Colors.primary)} /><Text style={s.label}>Take photo</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" onPress={() => void choosePhoto(false)} disabled={busy}
-              style={[s.card, { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, borderColor: color(Colors.primary), borderWidth: 1 }]}>
-              <Ionicons name="images-outline" size={28} color={color(Colors.primary)} /><Text style={s.label}>Choose photo</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take a machine photo or choose from Photos" onPress={() => void openCamera()} disabled={busy}
+              style={[s.card, { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderColor: color(Colors.primary), borderWidth: 1 }]}>
+              <Ionicons name="camera-outline" size={25} color={color(Colors.primary)} /><Text style={s.label}>Take a photo</Text>
             </TouchableOpacity>
           </View>
           {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
@@ -167,7 +216,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         <TextInput accessibilityLabel="Video link" value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={input} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />
-      </ScrollView>
+      </ScrollView>}
     </KeyboardAvoidingView>
   </Modal>;
 }
