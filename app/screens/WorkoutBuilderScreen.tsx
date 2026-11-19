@@ -8,7 +8,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors, Spacing } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
-import { Choice, SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
+import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
@@ -20,7 +20,7 @@ import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
-import { AREAS, STAGES, emptyPlan, formatSet, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { AREAS, STAGES, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from '@/src/workouts/exercises';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
@@ -29,7 +29,7 @@ import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFo
 import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
-import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { getWorkoutPlan, getWorkoutPlans, saveWorkoutPlan } from '@/services/workoutPlannerService';
 
 type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
@@ -59,6 +59,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
     return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout template` : name, weekdays: [selectedDay] };
   });
+  const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
   const [hasSaved, setHasSaved] = useState(false);
   const [loading, setLoading] = useState(!!id);
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
@@ -70,6 +71,23 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const mounted = useRef(true);
   const templateSaveStarted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!owner) return;
+    let active = true;
+    void getWorkoutPlans(owner).then(plans => {
+      if (!active) return;
+      const seen = new Set<string>();
+      const reusable = plans.flatMap(savedPlan => savedPlan.exercises).filter(exercise => {
+        if (exercise.libraryId) return false;
+        const key = `${exercise.stage}:${exercise.name.trim().toLocaleLowerCase()}:${exercise.equipment.trim().toLocaleLowerCase()}`;
+        if (!exercise.name.trim() || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setSavedExercises(reusable);
+    }).catch(() => { if (active) setSavedExercises([]); });
+    return () => { active = false; };
+  }, [owner]);
   useEffect(() => {
     if (!owner || id || !plan.customTemplate || templateSaveStarted.current) return;
     templateSaveStarted.current = true;
@@ -113,7 +131,13 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     saving.current = true; setBusy(true);
     try {
       const saved = await saveWorkoutPlan(owner, next, { requireWeights: false });
-      if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); setEditing(null); }
+      if (mounted.current) {
+        setPlan(saved); setHasSaved(true); setDirty(false); setError(''); setEditing(null);
+        if (!exercise.libraryId) setSavedExercises(current => {
+          const key = `${exercise.stage}:${exercise.name.trim().toLocaleLowerCase()}:${exercise.equipment.trim().toLocaleLowerCase()}`;
+          return [exercise, ...current.filter(item => `${item.stage}:${item.name.trim().toLocaleLowerCase()}:${item.equipment.trim().toLocaleLowerCase()}` !== key)];
+        });
+      }
     } finally { saving.current = false; if (mounted.current) setBusy(false); }
   };
   const save = async () => {
@@ -199,7 +223,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       onClose={() => setSwapping(null)} onSelect={replacement => {
         change({ ...plan, availableEquipment: [...new Set([...(plan.availableEquipment ?? []), replacement.equipment, ...(getMovementProfile(replacement.libraryId)?.requiredEquipment ?? [])])], exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
       }} />}
-    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment}
+    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment} savedExercises={savedExercises}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },
@@ -211,8 +235,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   </View>;
 }
 
-function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRestrictions, swappingDisabled, onSave, onCancel, onDelete }: {
-  owner: string; exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[];
+function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExercises, healthRestrictions, swappingDisabled, onSave, onCancel, onDelete }: {
+  owner: string; exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[]; savedExercises: WorkoutExercise[];
   healthRestrictions?: HealthRestrictionId[]; swappingDisabled?: boolean; onSave: (exercise: WorkoutExercise) => void | Promise<void>; onCancel: () => void; onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState<WorkoutExercise>(() => {
@@ -272,8 +296,10 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
       && (item.equipment === 'Bodyweight' || !availableEquipment?.length || availableEquipment.includes(item.equipment))
       && (!availableEquipment?.length || (profile.requiredEquipment ?? []).every(required => availableEquipment.includes(required)));
   });
+  const reusableExercises = savedExercises.filter(item => item.stage === draft.stage);
   const [error, setError] = useState('');
   const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
+  const [savedPickerOpen, setSavedPickerOpen] = useState(false);
   const [voice, setVoice] = useState(false); const [swapping, setSwapping] = useState(false);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
   const close = () => {
@@ -305,6 +331,19 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, healthRe
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled}
         onSwap={draft.name.trim() ? () => setSwapping(true) : undefined} />}
+      {!!reusableExercises.length && <>
+        <WorkoutButton title={savedPickerOpen ? 'Hide my saved exercises' : 'Use an exercise from my plans'} onPress={() => setSavedPickerOpen(value => !value)} />
+        {savedPickerOpen && <View style={s.card}>
+          <Text style={s.muted}>Choose one to reuse its name, equipment, instructions, video, and set setup. You can edit everything before applying.</Text>
+          {reusableExercises.map(item => <WorkoutButton key={`${item.id}:${item.name}`} title={`${item.name} · ${item.equipment}`}
+            onPress={() => {
+              const nextMuscle = muscles.includes(item.muscle) ? item.muscle : muscles[0] ?? item.muscle;
+              const copied = JSON.parse(JSON.stringify(item)) as WorkoutExercise;
+              setDraft({ ...copied, id: draft.id, muscle: nextMuscle, sets: copied.sets.map(set => ({ ...set, id: newId() })) });
+              setUrl(item.video?.url ?? ''); setError(''); setSavedPickerOpen(false); setTemplates(false);
+            }} />)}
+        </View>}
+      </>}
       {(draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise choices' : draft.stage === 'cardio' ? 'Choose a cardio exercise' : draft.stage === 'cooldown' ? 'Choose a cooldown exercise' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
       {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
         {!exerciseTemplates.length && <Text style={s.muted}>No template matches this focus yet. Enter your exercise below.</Text>}

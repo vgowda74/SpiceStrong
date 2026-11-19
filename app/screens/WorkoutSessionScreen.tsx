@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Modal, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
+  const [showExerciseList, setShowExerciseList] = useState(false);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
   const wasResting = useRef(false); const advancingFromRest = useRef(false);
@@ -195,8 +196,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     const last = rows.length ? Math.max(...rows.map(row => row.setNumber)) : 0;
     while (exercise.sets.length < last) exercise.sets.push({ id: newId(), reps: null, seconds: null,
       weight: null, unit: 'lb', basis: 'unspecified', addedDuringSession: true });
-    for (const row of rows) next = logSet(next, exercise.id, exercise.sets[row.setNumber - 1].id,
-      { ...row, unit: row.unit ?? 'lb' }, 'voice');
+    for (const row of rows) {
+      next = logSet(next, exercise.id, exercise.sets[row.setNumber - 1].id,
+        { ...row, unit: row.unit ?? 'lb' }, 'voice');
+      // Commit each confirmed set separately so an interruption cannot lose
+      // earlier rows from this exercise's log.
+      await save(next);
+    }
     const completedAt = new Date().toISOString();
     next = { ...next, completedExercises: [
       ...(next.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt },
@@ -228,6 +234,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const restRemaining = session ? secondsLeft(session.restUntil, session.restPausedSeconds) : 0;
   const restActive = !!session && (session.restUntil !== null || session.restPausedSeconds !== null) && restRemaining > 0;
   const completedCount = session?.plan.exercises.filter(isComplete).length ?? 0;
+  const exerciseProgress = (exercise: WorkoutExercise) => {
+    if (!session) return { status: 'Not started', done: 0 };
+    const doneSets = new Set([
+      ...(session.completedSets ?? []).filter(item => item.exerciseId === exercise.id).map(item => item.setId),
+      ...session.results.filter(item => item.exerciseId === exercise.id).map(item => item.setId),
+    ]);
+    return { status: isComplete(exercise) ? 'Completed' : doneSets.size ? 'In progress' : 'Not started', done: doneSets.size };
+  };
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
@@ -293,6 +307,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <WorkoutButton title="Leave session" primary disabled={busy} onPress={() => router.back()} />
         {activeExercise?.stage === 'strength' && <Text style={[s.label, { fontSize: 16 }]}>{`Set ${(session?.setIndex ?? 0) + 1} of ${activeExercise.sets.length}`}</Text>}
       </View>
+      {session && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Workout list, ${completedCount} of ${session.plan.exercises.length} completed`}
+        disabled={busy} onPress={() => setShowExerciseList(true)} style={[s.button, { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, busy && s.disabled]}>
+        <Text style={s.label}>Workout list</Text>
+        <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} completed</Text>
+        <Ionicons name="list" size={18} color={color(Colors.primary)} />
+      </TouchableOpacity>}
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
@@ -341,5 +361,35 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </View>}
     {loggingExercise && session && owner && <WorkoutVoiceLogger key={`${session.id}:${loggingExercise.id}`} completionMode
       owner={owner} sessionId={session.id} exercise={loggingExercise} onClose={() => setLoggingId(null)} onConfirm={confirmExercise} />}
+    {session && <Modal visible={showExerciseList} animationType="slide" onRequestClose={() => setShowExerciseList(false)}>
+      <View style={[s.screen, { paddingTop: insets.top }]}>
+        <View style={s.header}><WorkoutButton title="Back to workout" primary onPress={() => setShowExerciseList(false)} /><Text style={s.title}>Workout list</Text></View>
+        <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+          <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed. Choose any unfinished exercise to continue.</Text>
+          {session.plan.exercises.filter(exercise => !isComplete(exercise)).map(exercise => {
+            const progress = exerciseProgress(exercise);
+            const count = exercise.stage === 'strength' ? `${progress.done} of ${exercise.sets.length} sets` : progress.status;
+            return <TouchableOpacity key={exercise.id} accessibilityRole="button" accessibilityLabel={`${exercise.name}, ${progress.status}, ${count}`}
+              disabled={busy} onPress={() => { setShowExerciseList(false); resumeAtExercise(exercise); }}
+              style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, busy && s.disabled]}>
+              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise.stage === 'strength' ? exercise : undefined} size={58} decorative />
+              <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{progress.status} · {count}</Text></View>
+              <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
+            </TouchableOpacity>;
+          })}
+          {!!completedCount && <>
+            <View style={{ height: 1, backgroundColor: Colors.border, marginTop: 8 }} />
+            <Text style={s.heading}>Completed</Text>
+            {session.plan.exercises.filter(isComplete).map(exercise => <View key={exercise.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.78 }]}>
+              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise.stage === 'strength' ? exercise : undefined} size={48} decorative />
+              <Text style={[s.heading, { flex: 1 }]}>{exercise.name}</Text>
+              <Text style={s.label}>Completed</Text>
+              <Ionicons name="checkmark-circle" size={20} color="#438A55" />
+            </View>)}
+          </>}
+          {!session.plan.exercises.length && <Text style={s.muted}>No exercises in this workout yet.</Text>}
+        </ScrollView>
+      </View>
+    </Modal>}
   </View>;
 }
