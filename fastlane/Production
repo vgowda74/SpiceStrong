@@ -199,6 +199,17 @@ platform :ios do
     version = build.fetch("appVersion")
     number = build.fetch("appBuildVersion")
     eas_command("submit", "--platform", "ios", "--profile", "production-fastlane", "--id", build.fetch("id"), "--wait", "--non-interactive") unless options[:skip_upload].to_s == "true"
+    pilot(
+      api_key: key, app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
+      distribute_only: true, groups: ["Team (Expo)"], distribute_external: false,
+      skip_waiting_for_build_processing: false
+    )
+    pilot(
+      api_key: key, app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
+      distribute_only: true, groups: ["My Test Group"], distribute_external: true,
+      submit_beta_review: true, notify_external_testers: true, changelog: notes,
+      skip_waiting_for_build_processing: false
+    )
     # Select exactly this EAS build; never implicitly submit the latest TestFlight build.
     upload_to_app_store(
       api_key: key, app_identifier: "com.spicestrong.app",

@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const renderer=path.join(root,'_internal/store-renderer');
 const sibling=path.resolve(root,'../SpiceChef/_internal');
 const {chromium}=require(require.resolve('playwright',{paths:[renderer,path.join(sibling,'screenshot-renderer')]}));
-const scenes=[['01-discover','protein','performance'],['02-recipes','recipes','performance'],['03-recipe-details','recipe','performance'],['04-guided-cooking','cook','performance'],['05-ingredients','checklist','performance'],['06-meal-tracker','mealplan','performance'],['07-spicebuilder','builder','performance'],['08-fitness-targets','fitness','performance'],['09-pantry','pantry','performance'],['10-groceries','grocery','performance']];
+const scenes=[['01-dashboard','home','performance'],['02-meal-tracker','mealplan','performance'],['03-discover','protein','performance'],['04-recipes','recipes','performance'],['05-recipe-details','recipe','performance'],['06-guided-cooking','cook','performance'],['07-pantry','pantry','performance'],['08-groceries','grocery','performance'],['09-workout-planner','workoutplanner','performance'],['10-workout-session','workoutsession','performance']];
 const devices=[{name:'iphone',width:430,height:932,scale:3},{name:'iphone-medium',width:402,height:874,scale:3},{name:'ipad',width:1024,height:1366,scale:2},{name:'android',width:432,height:960,scale:2.5}].filter(d=>!process.argv[2]||d.name===process.argv[2]);
 (async()=>{
 const {createServer}=await import(pathToFileURL(require.resolve('vite',{paths:[renderer,path.join(sibling,'website-publish')]})));
@@ -17,8 +17,8 @@ const manifest=process.argv[2]&&fs.existsSync(manifestPath)?JSON.parse(fs.readFi
 manifest.files=manifest.files.filter(f=>!devices.some(d=>d.name===f.device));
 try{await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});
 for(const device of devices)for(const [name,scene,theme]of scenes){
-const screen=device.name==='android'&&scene==='protein'?'home':scene;
-if(device.name==='android'&&['checklist','fitness'].includes(screen))continue;
+const screen=scene;
+if(device.name==='android'&&['protein','pantry'].includes(screen))continue;
 const page=await browser.newPage({viewport:{width:device.width,height:device.height},deviceScaleFactor:device.scale});const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
 await page.goto(`http://127.0.0.1:5193/?screen=${screen}&theme=${theme}`);

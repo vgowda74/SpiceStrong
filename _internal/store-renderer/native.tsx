@@ -3,12 +3,15 @@ import {View,Image as RNImage,Text} from 'react-native';
 export const SafeAreaView=({children,style,...p}:any)=><View {...p} style={[{flex:1},style]}>{children}</View>;
 export const SafeAreaProvider=({children}:any)=>children;
 export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});
+export const useNavigation=()=>({dispatch:()=>{},goBack:()=>{}});
+export const usePreventRemove=()=>{};
 export const StatusBar=()=>null;
 export const Image=Object.assign(({source,style,contentFit,...p}:any)=><RNImage {...p} source={source} style={style} resizeMode={contentFit||'cover'}/>,{prefetch:async()=>true});
 export const LinearGradient=({colors,style,children,...p}:any)=><View {...p} style={[style,{backgroundImage:`linear-gradient(180deg,${colors.join(',')})`}]}>{children}</View>;
 export const router={push:()=>{},replace:()=>{},back:()=>{},canGoBack:()=>true};
 export const useRouter=()=>router;
-export const useLocalSearchParams=()=>({recipeId:'spicestrong-pepper-chicken',proteinId:new URLSearchParams(location.search).get('screen')==='recipes'?'all':'chicken',proteinName:new URLSearchParams(location.search).get('screen')==='recipes'?'Discover Recipes':'Chicken',proteinEmoji:'🍽️',servings:'2'});
+const screenParams=new URLSearchParams(location.search);
+export const useLocalSearchParams=()=>({recipeId:'spicestrong-pepper-chicken',id:screenParams.get('screen')==='workoutsession'?'store-session':undefined,proteinId:screenParams.get('screen')==='recipes'?'all':'chicken',proteinName:screenParams.get('screen')==='recipes'?'Discover Recipes':'Chicken',proteinEmoji:'🍽️',servings:'2'});
 export const useFocusEffect=(callback:any)=>React.useEffect(callback,[callback]);
 export const CameraView=()=>null;
 export const useCameraPermissions=()=>[{granted:false},async()=>({granted:false})];
@@ -18,6 +21,14 @@ export class File{};export class Directory{};export const Paths={document:''};
 export const MediaTypeOptions={Images:'Images'};
 const previewAuth = {ready:true,session:{user:{id:'store-preview'}},introSeen:true,termsAccepted:true};
 export const useAuth=()=>previewAuth;
+const today=new Date();
+const workoutExercise={id:'store-exercise-shoulder-press',name:'Dumbbell Shoulder Press',description:'Press with control and keep your core braced.',stage:'strength',muscle:'Shoulders',equipment:'Dumbbells',video:null,restSeconds:45,sets:[
+  {id:'store-set-1',reps:12,weight:20,seconds:null,unit:'lb',basis:'per_hand'},
+  {id:'store-set-2',reps:12,weight:20,seconds:null,unit:'lb',basis:'per_hand'},
+  {id:'store-set-3',reps:12,weight:20,seconds:null,unit:'lb',basis:'per_hand'}
+]};
+export const previewWorkoutPlan={id:'store-upper-body',version:1,name:'35-Minute Home Upper Body',area:'upper',targetMinutes:35,weekdays:[today.getDay()],exercises:[workoutExercise],targetMuscles:['shoulders'],updatedAt:today.toISOString()};
+export const previewWorkoutSession={id:'store-session',version:1,plan:previewWorkoutPlan,startedAt:today.toISOString(),finishedAt:null,status:'active',exerciseIndex:0,setIndex:0,results:[],notes:[],restUntil:null,restPausedSeconds:null,movementUntil:null,movementPausedSeconds:null};
 export const Audio={Sound:class{async loadAsync(){} async unloadAsync(){}},setAudioModeAsync:async()=>{}};
 export const setNotificationHandler=()=>{};
 export const getPermissionsAsync=async()=>({status:'denied'});
@@ -34,4 +45,13 @@ export const getLocales=()=>[{languageCode:'en'}];
 export const shareAsync=async()=>{};
 export const isAvailableAsync=async()=>false;
 export const captureRef=async()=>'';
+export const SdkAvailabilityStatus={SDK_AVAILABLE:3};
+export const SleepStageType={SLEEPING:1,LIGHT:2,DEEP:3,REM:4};
+export const getSdkStatus=async()=>SdkAvailabilityStatus.SDK_AVAILABLE;
+export const initialize=async()=>true;
+export const requestPermission=async()=>[];
+export const getGrantedPermissions=async()=>[];
+export const aggregateRecord=async()=>({});
+export const readRecords=async()=>({records:[]});
+export const openHealthConnectSettings=async()=>{};
 export default Object.assign(({children}:any)=>children,{appOwnership:'expo',expoConfig:{extra:{}},ExecutionEnvironment:{StoreClient:'storeClient'}});

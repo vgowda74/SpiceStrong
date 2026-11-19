@@ -3,346 +3,346 @@
   "sample_data": true,
   "files": [
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/01-discover.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/01-dashboard.png",
       "device": "iphone",
-      "screen": "protein",
+      "screen": "home",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "224213051fe758ae6bbb7d2ff62599e11428dd339e73eff1bb5ba45863a419b4"
+      "sha256": "28c7ff51552fe9dabf8051b935003800d05db759c866aab70f031997965ccd48"
     },
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/02-recipes.png",
-      "device": "iphone",
-      "screen": "recipes",
-      "theme": "performance",
-      "width": 1290,
-      "height": 2796,
-      "sha256": "acfa3211bc816037abe22d11fb873b6aba5346a0dc8dcb629755750e538e8030"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone/en-US/03-recipe-details.png",
-      "device": "iphone",
-      "screen": "recipe",
-      "theme": "performance",
-      "width": 1290,
-      "height": 2796,
-      "sha256": "26823a3f84bdbf35a110bb4072b2f75203c35b4e28b6630a37852f61391d2f9e"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone/en-US/04-guided-cooking.png",
-      "device": "iphone",
-      "screen": "cook",
-      "theme": "performance",
-      "width": 1290,
-      "height": 2796,
-      "sha256": "8979f69ec02a6892fa1899e7f559552cb16565b7496a14e16eb9585763e596af"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone/en-US/05-ingredients.png",
-      "device": "iphone",
-      "screen": "checklist",
-      "theme": "performance",
-      "width": 1290,
-      "height": 2796,
-      "sha256": "a3f767f55825bb83b79501b87abe0d5cc496296e44a9e09ae83d5e7ff174a45c"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone/en-US/06-meal-tracker.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/02-meal-tracker.png",
       "device": "iphone",
       "screen": "mealplan",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "801e97b968db00dbc9a274638e4a41d533baa94f6faaf279dd9579a956ab3869"
+      "sha256": "227061589dcaa0107be931f15e1fc59d7dd92b2859e266bc150a0521c7247f9f"
     },
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/07-spicebuilder.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/03-discover.png",
       "device": "iphone",
-      "screen": "builder",
+      "screen": "protein",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "8834ba71d0ef436f8c2a241cc7b453f4840937ab03a3bfb5f643a1ab88952f2b"
+      "sha256": "e96cb74d8fe8450ff623f469cfbb94931b5a026abe5c2a965d72b3b028f2c873"
     },
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/08-fitness-targets.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/04-recipes.png",
       "device": "iphone",
-      "screen": "fitness",
+      "screen": "recipes",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "0623c13b66982c77961b9fdf4fb29ed8c7a01ced9909af6eece211bde7730a5f"
+      "sha256": "afc7b9db6a871d2792a49f9e6f04f1ba3758071e2eb397344e0e7e7473b0c1e7"
     },
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/09-pantry.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/05-recipe-details.png",
+      "device": "iphone",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "74d8a7342d0da15f6093d909c2577cfc597addc5d7b731aadd28f3620717f1c2"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/06-guided-cooking.png",
+      "device": "iphone",
+      "screen": "cook",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "79b1edd8776c3666c7e4caf63f4ded8a9140da20c275d1010b621dd2dbef4bf8"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/07-pantry.png",
       "device": "iphone",
       "screen": "pantry",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "7a83a77f6a17e9480f636728d0ed9a3f4a68171c34b592b99edc855208b8a888"
+      "sha256": "73d22bdf60ae3b22261a08383bf320f069decc9b60fe9679d7272a2f10d8badf"
     },
     {
-      "file": "fastlane/store-screenshots/iphone/en-US/10-groceries.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/08-groceries.png",
       "device": "iphone",
       "screen": "grocery",
       "theme": "performance",
       "width": 1290,
       "height": 2796,
-      "sha256": "fb9077d9e01b0e7c3103116f40514b5ff8fcf7e1257b828333afcdb82bce70ad"
+      "sha256": "ca398591050b5e96435fc32b4da7067d08ab4b71f7b10dbe55dc08b223430d0b"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/01-discover.png",
+      "file": "fastlane/store-screenshots/iphone/en-US/09-workout-planner.png",
+      "device": "iphone",
+      "screen": "workoutplanner",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "c1f73f8af367a8f127a1e7f719d8b8005705e4b19f5b9c3c4e94c9ed924e2ef0"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone/en-US/10-workout-session.png",
+      "device": "iphone",
+      "screen": "workoutsession",
+      "theme": "performance",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "c03c0653658ca634c0f99ddbefc2ea82a9683eaf09a2fd218f5da7c79693583a"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/01-dashboard.png",
       "device": "iphone-medium",
-      "screen": "protein",
+      "screen": "home",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "4a7e3247f8f6959aceb61b2b703c379206e475d88e360183f9ad23eda9945e7d"
+      "sha256": "87a6606ee58006441f3296e1716d4a109748a43d6659c2c61411583be5aaa957"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/02-recipes.png",
-      "device": "iphone-medium",
-      "screen": "recipes",
-      "theme": "performance",
-      "width": 1206,
-      "height": 2622,
-      "sha256": "525bd6280e8a27b594af7e6e3f7bb34ebd0d8124ed6101d5ae27ef1b8c3f15a8"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/03-recipe-details.png",
-      "device": "iphone-medium",
-      "screen": "recipe",
-      "theme": "performance",
-      "width": 1206,
-      "height": 2622,
-      "sha256": "45e0013e07b1c921652bba46290dbabc6a68dcf6fecaa6f29b85b53eb2bf4acc"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/04-guided-cooking.png",
-      "device": "iphone-medium",
-      "screen": "cook",
-      "theme": "performance",
-      "width": 1206,
-      "height": 2622,
-      "sha256": "580c1cc9a57b2efe484aa1a7508cf1d2e3f5fb35a16cb3fdb076c940d6163314"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/05-ingredients.png",
-      "device": "iphone-medium",
-      "screen": "checklist",
-      "theme": "performance",
-      "width": 1206,
-      "height": 2622,
-      "sha256": "67c9ba5818bed8888a546d1704d4489220c8fe40a5b10ed9008f608615b96fde"
-    },
-    {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/06-meal-tracker.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/02-meal-tracker.png",
       "device": "iphone-medium",
       "screen": "mealplan",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "9ecf98bbdcf15620d6a91858e066443ab2b734f832b88a3174acd8f84845bd0f"
+      "sha256": "fc207fa02acabdd5d62e0f594e66ab775b537cbf1d12363ded7ff78582146ff9"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/07-spicebuilder.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/03-discover.png",
       "device": "iphone-medium",
-      "screen": "builder",
+      "screen": "protein",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "b79cc6cb815dcf82f9adad21a4fc5da655e7f3d06f3f16303e7a7e921443a6bb"
+      "sha256": "de2821f217c2c4602bdddef726e6961027e21ab73107cda2319634f24e81f233"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/08-fitness-targets.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/04-recipes.png",
       "device": "iphone-medium",
-      "screen": "fitness",
+      "screen": "recipes",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "802834f27bbf7d95958accb43c349980b687e39e89929c9e4b8fa1e4eb7f7ba3"
+      "sha256": "d4a7de6266b8314318575682376ea0705442bca38fb4364ea6a7521c47192398"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/09-pantry.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/05-recipe-details.png",
+      "device": "iphone-medium",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "940f033b0c2efd1f7d5bf818fa4183e5c28656f5086275650f89506b667d2385"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/06-guided-cooking.png",
+      "device": "iphone-medium",
+      "screen": "cook",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "424c6de89d8c8040140d5e85e50eb657af5e9ff0a63bcda534217c9b8bb3a8c0"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/07-pantry.png",
       "device": "iphone-medium",
       "screen": "pantry",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "cbf21b022eb586028e0f5b6ed3d24867e3ed4d3968e85c958b0dd14ba9be9bfc"
+      "sha256": "0fad55db55e269cc667f107fff35724d26302e240e689daf9fc1548bbb153099"
     },
     {
-      "file": "fastlane/store-screenshots/iphone-medium/en-US/10-groceries.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/08-groceries.png",
       "device": "iphone-medium",
       "screen": "grocery",
       "theme": "performance",
       "width": 1206,
       "height": 2622,
-      "sha256": "0347bd0a72a86f3b4b76660fffab6daff7dee88fa965b995263de9253b1ed1b3"
+      "sha256": "4b59c6a40775b81601207523b081e18bd54ee69b53f926966425e558707f0722"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/01-discover.png",
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/09-workout-planner.png",
+      "device": "iphone-medium",
+      "screen": "workoutplanner",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "55a2fc15e0e23ae4225b5e9855b7c309f58d618c2ae8d1481541187e838367fa"
+    },
+    {
+      "file": "fastlane/store-screenshots/iphone-medium/en-US/10-workout-session.png",
+      "device": "iphone-medium",
+      "screen": "workoutsession",
+      "theme": "performance",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "808ff268c6aef94ef86ec14d56bb9803f13d6f230a56d7145d3b2d64cc344455"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/01-dashboard.png",
       "device": "ipad",
-      "screen": "protein",
+      "screen": "home",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "f82f68ff3d62d767163d566748decdcd04e712bfe322a6816c9c150ae7e13fcb"
+      "sha256": "30ba5de330fdf7f5aecb48be3f8c207c8c0e5f60c55861759e2232c23df6cf5f"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/02-recipes.png",
-      "device": "ipad",
-      "screen": "recipes",
-      "theme": "performance",
-      "width": 2048,
-      "height": 2732,
-      "sha256": "9ae697f051cd6da97c23cf8bcd921908b82a0c2a5b6d340d8075af640bf8da90"
-    },
-    {
-      "file": "fastlane/store-screenshots/ipad/en-US/03-recipe-details.png",
-      "device": "ipad",
-      "screen": "recipe",
-      "theme": "performance",
-      "width": 2048,
-      "height": 2732,
-      "sha256": "03a018697e1224761798f2f52f574048ff371f45db1aeebfb512439a93e130e5"
-    },
-    {
-      "file": "fastlane/store-screenshots/ipad/en-US/04-guided-cooking.png",
-      "device": "ipad",
-      "screen": "cook",
-      "theme": "performance",
-      "width": 2048,
-      "height": 2732,
-      "sha256": "8a491037a4147fd2d92f79552f91965f3ebfd030bd08279d6590171644390318"
-    },
-    {
-      "file": "fastlane/store-screenshots/ipad/en-US/05-ingredients.png",
-      "device": "ipad",
-      "screen": "checklist",
-      "theme": "performance",
-      "width": 2048,
-      "height": 2732,
-      "sha256": "c08291df659ff50051d9f83a184d32a5dd50db866ad46f08ca03670d2b99945e"
-    },
-    {
-      "file": "fastlane/store-screenshots/ipad/en-US/06-meal-tracker.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/02-meal-tracker.png",
       "device": "ipad",
       "screen": "mealplan",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "9d7defda23423512a473b2bb8209e790e89833b9698d74e3c21c089feb45c143"
+      "sha256": "a2df44a6a57ea70dd6f425add49e0e7693412e78c73a16755340b8ad590e1c84"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/07-spicebuilder.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/03-discover.png",
       "device": "ipad",
-      "screen": "builder",
+      "screen": "protein",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "8e8bb2e74f045818a12d783504262804249c2c0d278383ea9ad37c2256b1027a"
+      "sha256": "913c08440c567de83f999ed7b9bfea4513c350dfcbbb4e4bc571cb32fa5b5e3c"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/08-fitness-targets.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/04-recipes.png",
       "device": "ipad",
-      "screen": "fitness",
+      "screen": "recipes",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "9cc3354e0d898fb6c480fb947c72751fb9562f165a6a6505b64c612299224ddb"
+      "sha256": "fa6b0281389397a9e90f150c514fb03c89df24ea7805b13488dd67cd543b89fa"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/09-pantry.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/05-recipe-details.png",
+      "device": "ipad",
+      "screen": "recipe",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "88802f2e2725a01bda83bcf863a0a14f7ede5b4186abe2161b74efcf9a6243df"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/06-guided-cooking.png",
+      "device": "ipad",
+      "screen": "cook",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "868fab95e9f3546d8c06dc82d17be2aa8df0bb6648683bb77d237221504ceecd"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/07-pantry.png",
       "device": "ipad",
       "screen": "pantry",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "7a45a4ec450354d66304428ab81a3a86ced8836a7ae03d584e75d1d8ebe17754"
+      "sha256": "8f7db67b0d041124044dd6dc4940900a34ce6631c55c3d2ade0bbbb83362e10a"
     },
     {
-      "file": "fastlane/store-screenshots/ipad/en-US/10-groceries.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/08-groceries.png",
       "device": "ipad",
       "screen": "grocery",
       "theme": "performance",
       "width": 2048,
       "height": 2732,
-      "sha256": "be5381cf6c45def6a122352aa40a842c7befe7d637cab2d5d2543723db8c0e5a"
+      "sha256": "e2d9a47d69ecb8d522012a6a6e73d1581361dc102f4d551891131688492d1e9e"
     },
     {
-      "file": "fastlane/store-screenshots/android/en-US/01-discover.png",
+      "file": "fastlane/store-screenshots/ipad/en-US/09-workout-planner.png",
+      "device": "ipad",
+      "screen": "workoutplanner",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "8f6afd8e087354ae8ad9f49b392ff0bc8f7d07ec1761b8a2d1a5b72724534def"
+    },
+    {
+      "file": "fastlane/store-screenshots/ipad/en-US/10-workout-session.png",
+      "device": "ipad",
+      "screen": "workoutsession",
+      "theme": "performance",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "1af826ec0ec72a6ec570e016a3a834be771e4c3e18fef35294feea8f743b7ecd"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/01-dashboard.png",
       "device": "android",
       "screen": "home",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "40153e5bb564a93e8bece04f2e10308cf639895c2f7e72cfc9d7ac426692efc9"
+      "sha256": "ff036648c37afc3bbd1a22e3fced966c6043d065339e7c689c38e6025c0f9f65"
     },
     {
-      "file": "fastlane/store-screenshots/android/en-US/02-recipes.png",
-      "device": "android",
-      "screen": "recipes",
-      "theme": "performance",
-      "width": 1080,
-      "height": 2400,
-      "sha256": "c4e89d54513594ef32fc6207aefc399a763e21ca38d758540774ac66db734ff9"
-    },
-    {
-      "file": "fastlane/store-screenshots/android/en-US/03-recipe-details.png",
-      "device": "android",
-      "screen": "recipe",
-      "theme": "performance",
-      "width": 1080,
-      "height": 2400,
-      "sha256": "c7cca4be34c8417546ce09ffae83e76359a696f744236af4c33c81f83c4ba021"
-    },
-    {
-      "file": "fastlane/store-screenshots/android/en-US/04-guided-cooking.png",
-      "device": "android",
-      "screen": "cook",
-      "theme": "performance",
-      "width": 1080,
-      "height": 2400,
-      "sha256": "4ef596bef6fb06813fea4217065e6e24c0bdbbc92e3b3264b23d72c6db0fc604"
-    },
-    {
-      "file": "fastlane/store-screenshots/android/en-US/06-meal-tracker.png",
+      "file": "fastlane/store-screenshots/android/en-US/02-meal-tracker.png",
       "device": "android",
       "screen": "mealplan",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "fe2e45946f9cfadbdbff5cca312f693eb4bad3624d52611fce03acd008427dce"
+      "sha256": "8edb4f68ce5d86ca31ef4d306143bb0ad62027e08cfb79766b2be6411c3dd0c2"
     },
     {
-      "file": "fastlane/store-screenshots/android/en-US/07-spicebuilder.png",
+      "file": "fastlane/store-screenshots/android/en-US/04-recipes.png",
       "device": "android",
-      "screen": "builder",
+      "screen": "recipes",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "7828de7c91c6027b831d3043ad9840412ea03d6ad7a9519142a32c429970cfa0"
+      "sha256": "ff775fdf01f2d8972a6bdf6369da942eb2fb63b6d7fa8487e9cf9d4b8f589e81"
     },
     {
-      "file": "fastlane/store-screenshots/android/en-US/09-pantry.png",
+      "file": "fastlane/store-screenshots/android/en-US/05-recipe-details.png",
       "device": "android",
-      "screen": "pantry",
+      "screen": "recipe",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "a2049986e5f16d96dec34418c25e8dbddf7fed04b886321c105913a4756db440"
+      "sha256": "1a546db17d1ccf2f2bb88a2d37f1d406930a9049179c6ef2042610b608138433"
     },
     {
-      "file": "fastlane/store-screenshots/android/en-US/10-groceries.png",
+      "file": "fastlane/store-screenshots/android/en-US/06-guided-cooking.png",
+      "device": "android",
+      "screen": "cook",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "d6b586e546cb2efb59844faf2016cb8ee990e9d5e3d5d0ee9bc331c364eb2e4f"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/08-groceries.png",
       "device": "android",
       "screen": "grocery",
       "theme": "performance",
       "width": 1080,
       "height": 2400,
-      "sha256": "e38db5093a0b61b49e0cdade47a98c541a812ee0c00821fca8223c7fa32eea95"
+      "sha256": "c06218c867a04b0bab33c3536e78eca169ad7fe30b05439af7902b8d2f83bb75"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/09-workout-planner.png",
+      "device": "android",
+      "screen": "workoutplanner",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "5d70467552385b984fbc42edb3fa79ca27fc93237cb98ec883950525a6b39801"
+    },
+    {
+      "file": "fastlane/store-screenshots/android/en-US/10-workout-session.png",
+      "device": "android",
+      "screen": "workoutsession",
+      "theme": "performance",
+      "width": 1080,
+      "height": 2400,
+      "sha256": "7c88411cd7421d89d12a7bf3eac8d195994f0837d9bb52782b989d8828fdfbb9"
     }
   ]
 }
