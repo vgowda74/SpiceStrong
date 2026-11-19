@@ -160,15 +160,15 @@ platform :android do
     UI.user_error!("Unexpected pending app or track.") unless pending.fetch("package_name") == "com.spicestrong.app" && pending.fetch("track") == "production"
     Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, {
       package_name: pending.fetch("package_name"), json_key: release_file("GOOGLE_PLAY_SERVICE_ACCOUNT"),
-      changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false
+      changes_not_sent_for_review: true, rescue_changes_not_sent_for_review: true
     })
     client = Supply::Client.make_from_config
     client.current_package_name = pending.fetch("package_name")
     client.current_edit = client.client.get_edit(pending.fetch("package_name"), pending.fetch("edit_id"))
-    client.validate_current_edit!
-    client.commit_current_edit!
+    UI.message("Committing the preserved edit with Google Play review held for Console submission")
+    client.client.commit_edit(pending.fetch("package_name"), pending.fetch("edit_id"), changes_not_sent_for_review: true)
     File.delete(pending_path)
-    UI.success("Production edit committed and sent for review.")
+    UI.success("Production edit saved. Send it for review from Google Play Console.")
   end
 end
 
@@ -199,20 +199,22 @@ platform :ios do
     version = build.fetch("appVersion")
     number = build.fetch("appBuildVersion")
     eas_command("submit", "--platform", "ios", "--profile", "production-fastlane", "--id", build.fetch("id"), "--wait", "--non-interactive") unless options[:skip_upload].to_s == "true"
+    unless options[:skip_internal_testflight].to_s == "true"
+      pilot(
+        api_key: key, app_platform: "ios", app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
+        distribute_only: true, groups: ["Team (Expo)"], distribute_external: false,
+        skip_waiting_for_build_processing: false
+      )
+    end
     pilot(
-      api_key: key, app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
-      distribute_only: true, groups: ["Team (Expo)"], distribute_external: false,
-      skip_waiting_for_build_processing: false
-    )
-    pilot(
-      api_key: key, app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
+      api_key: key, app_platform: "ios", app_identifier: "com.spicestrong.app", app_version: version, build_number: number,
       distribute_only: true, groups: ["My Test Group"], distribute_external: true,
       submit_beta_review: true, notify_external_testers: true, changelog: notes,
       skip_waiting_for_build_processing: false
     )
     # Select exactly this EAS build; never implicitly submit the latest TestFlight build.
     upload_to_app_store(
-      api_key: key, app_identifier: "com.spicestrong.app",
+      api_key: key, platform: "ios", app_identifier: "com.spicestrong.app",
       app_version: version, build_number: number,
       skip_binary_upload: true, skip_screenshots: options[:skip_assets].to_s == "true", skip_metadata: false,
       screenshots_path: File.join(PROJECT_ROOT, "fastlane/apple-screenshots"), overwrite_screenshots: true,
