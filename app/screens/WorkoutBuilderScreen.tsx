@@ -313,7 +313,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       url: validReference(url),
     } : null;
     const result = { ...candidate, video, name: candidate.name.trim(), description: candidate.description.trim() };
-    validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] });
+    validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] }, { requireWeights: false });
     await onSave(result);
   };
   const [applying, setApplying] = useState(false);

@@ -427,7 +427,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>
     </Modal>}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
-      stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
+      owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
   </View>;
 }

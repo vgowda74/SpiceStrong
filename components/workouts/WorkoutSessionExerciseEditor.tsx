@@ -1,36 +1,58 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
-import { EQUIPMENT, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { keepWorkoutExercisePhoto } from '@/services/workoutExercisePhotoFiles';
+import { getWorkoutPlans } from '@/services/workoutPlannerService';
 
 type SessionStage = 'warmup' | 'strength';
 
-export function WorkoutSessionExerciseEditor({ stage, muscle, onClose, onSave }: {
-  stage: SessionStage; muscle?: string; onClose: () => void; onSave: (exercise: WorkoutExercise) => Promise<void>;
+export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, onSave }: {
+  owner: string; stage: SessionStage; muscle?: string; onClose: () => void; onSave: (exercise: WorkoutExercise) => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
   const s = useThemedStyles(workoutStyles);
   const color = useAppThemeColor();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [equipment, setEquipment] = useState('Bodyweight');
+  const [equipment, setEquipment] = useState('');
   const [setsText, setSetsText] = useState('3');
   const [repsText, setRepsText] = useState('12');
   const [weightText, setWeightText] = useState('');
   const [minutesText, setMinutesText] = useState('5');
   const [videoUrl, setVideoUrl] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
+  const [showSavedExercises, setShowSavedExercises] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [videoExerciseBase] = useState(() => newExercise(stage));
   const tracksWeight = exerciseTracksWeight({ stage: 'strength', name, equipment });
+  useEffect(() => {
+    let active = true;
+    void getWorkoutPlans(owner).then(plans => {
+      if (!active) return;
+      const seen = new Set<string>();
+      const matches = plans.flatMap(plan => plan.exercises).filter(exercise => {
+        if (exercise.stage !== stage || exercise.libraryId || (muscle && exercise.muscle !== muscle)) return false;
+        const key = `${exercise.name.trim().toLowerCase()}:${exercise.equipment.trim().toLowerCase()}`;
+        if (!exercise.name.trim() || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setSavedExercises(matches);
+    }).catch(() => { if (active) setSavedExercises([]); });
+    return () => { active = false; };
+  }, [owner, stage, muscle]);
   const choosePhoto = async (camera: boolean) => {
     try {
       const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -45,12 +67,13 @@ export function WorkoutSessionExerciseEditor({ stage, muscle, onClose, onSave }:
     if (busy) return;
     const trimmedName = name.trim();
     if (!trimmedName) { setError(stage === 'warmup' ? 'Name the warm-up activity.' : 'Name the exercise you’re doing.'); return; }
+    if (stage === 'strength' && !equipment.trim()) { setError('Enter the equipment, or type Bodyweight.'); return; }
     const exercise = newExercise(stage);
     exercise.addedDuringSession = true;
     exercise.name = trimmedName;
     exercise.description = description.trim();
     exercise.muscle = stage === 'warmup' ? 'Full body' : muscle?.trim() || 'Full body';
-    exercise.equipment = stage === 'warmup' ? 'Bodyweight' : equipment;
+    exercise.equipment = stage === 'warmup' ? 'Bodyweight' : equipment.trim();
     if (videoUrl.trim()) {
       try { exercise.video = { source: 'external', url: validReference(videoUrl) }; }
       catch (failure) { setError(failure instanceof Error ? failure.message : 'Enter a valid HTTPS video link.'); return; }
@@ -81,23 +104,40 @@ export function WorkoutSessionExerciseEditor({ stage, muscle, onClose, onSave }:
   };
 
   const input = { ...s.input, minHeight: 50 };
+  const selectSavedExercise = (saved: WorkoutExercise) => {
+    setName(saved.name);
+    setDescription(saved.description);
+    setEquipment(saved.equipment);
+    setSetsText(String(saved.sets.length));
+    setRepsText(String(saved.sets[0]?.reps ?? 12));
+    setWeightText(saved.sets[0]?.weight == null ? '' : String(saved.sets[0].weight));
+    setMinutesText(String(Math.max(1, Math.round((saved.sets[0]?.seconds ?? 300) / 60))));
+    setVideoUrl(saved.video?.url ?? '');
+    setPhotoUri(saved.imageUri ?? null);
+    setShowSavedExercises(false);
+    setError('');
+  };
   return <Modal animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[s.screen, { paddingTop: insets.top }]}>
       <View style={s.header}><WorkoutButton title="Cancel" disabled={busy} onPress={onClose} /><Text style={s.title}>{stage === 'warmup' ? 'Add warm-up' : 'Add exercise'}</Text></View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : 'Set up this exercise now. Planned weight is optional; enter the actual load when you log your sets.'}</Text>
+        {!!savedExercises.length && <>
+          <WorkoutButton title={showSavedExercises ? 'Hide saved exercises' : 'Use a saved exercise'} onPress={() => setShowSavedExercises(value => !value)} />
+          {showSavedExercises && <View style={s.card}>
+            {savedExercises.map(saved => <WorkoutButton key={`${saved.id}:${saved.name}`} title={`${saved.name} · ${saved.equipment}`} onPress={() => selectSavedExercise(saved)} />)}
+          </View>}
+        </>}
+        {stage === 'strength' && !!muscle && <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <Text style={s.label}>Muscle group:</Text><Text style={s.heading}>{muscle}</Text>
+        </View>}
         <Text style={s.label}>{stage === 'warmup' ? 'Activity name' : 'Exercise name'}</Text>
         <TextInput accessibilityLabel={stage === 'warmup' ? 'Warm-up activity name' : 'Exercise name'} value={name} onChangeText={setName}
           placeholder={stage === 'warmup' ? 'For example, jumping jacks' : 'For example, shoulder press'} placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
         {stage === 'strength' && <>
-          {!!muscle && <><Text style={s.label}>Muscle group</Text><Text style={s.text}>{muscle}</Text></>}
           <Text style={s.label}>Equipment</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {EQUIPMENT.map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: equipment === option }}
-              onPress={() => setEquipment(option)} style={[s.button, { minHeight: 42, paddingHorizontal: 11 }, equipment === option && s.selected]}>
-              <Text style={s.label}>{option}</Text>
-            </TouchableOpacity>)}
-          </View>
+          <TextInput accessibilityLabel="Equipment" value={equipment} onChangeText={setEquipment}
+            placeholder="Type equipment or Bodyweight" placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Text style={s.label}>Sets</Text><TextInput accessibilityLabel="Number of sets" keyboardType="number-pad" value={setsText} onChangeText={setSetsText} style={input} /></View>
             <View style={{ flex: 1 }}><Text style={s.label}>Reps per set</Text><TextInput accessibilityLabel="Repetitions per set" keyboardType="number-pad" value={repsText} onChangeText={setRepsText} style={input} /></View>
@@ -110,13 +150,20 @@ export function WorkoutSessionExerciseEditor({ stage, muscle, onClose, onSave }:
         {stage === 'strength' && <>
           <Text style={s.label}>Machine photo (optional)</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <WorkoutButton title="Take photo" disabled={busy} onPress={() => void choosePhoto(true)} />
-            <WorkoutButton title="Choose photo" disabled={busy} onPress={() => void choosePhoto(false)} />
+            <TouchableOpacity accessibilityRole="button" onPress={() => void choosePhoto(true)} disabled={busy}
+              style={[s.card, { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, borderColor: color(Colors.primary), borderWidth: 1 }]}>
+              <Ionicons name="camera-outline" size={28} color={color(Colors.primary)} /><Text style={s.label}>Take photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={() => void choosePhoto(false)} disabled={busy}
+              style={[s.card, { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, borderColor: color(Colors.primary), borderWidth: 1 }]}>
+              <Ionicons name="images-outline" size={28} color={color(Colors.primary)} /><Text style={s.label}>Choose photo</Text>
+            </TouchableOpacity>
           </View>
           {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
         </>}
-        <Text style={s.label}>Video link (optional)</Text>
+        <WorkoutVideoSuggestions exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }} onSaveVideoUrl={setVideoUrl} />
+        <Text style={s.label}>Or paste a video link (optional)</Text>
         <TextInput accessibilityLabel="Video link" value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={input} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />

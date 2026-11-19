@@ -6,7 +6,12 @@ export function exerciseTracksWeight(exercise: Pick<WorkoutExercise, 'name' | 'l
   if (exercise.stage !== 'strength') return false;
   const identity = `${exercise.libraryId ?? ''} ${exercise.name}`.toLowerCase();
   if (/\bhip[- ]?thrust\b/.test(identity) || /\bplank\b/.test(identity)) return false;
-  return ['dumbbells', 'kettlebell', 'barbell', 'cable', 'machine'].includes(exercise.equipment.trim().toLowerCase());
+  const equipment = exercise.equipment.trim().toLowerCase();
+  if (!equipment || /^(body ?weight|resistance band|band|exercise mat|mat|chair|bench|adjustable bench|no equipment|none|other)$/.test(equipment)) return false;
+  // Recognize free-text gym equipment too (for example, a Smith machine).
+  // Unknown nonempty equipment is treated as weighted so actual loads aren't
+  // silently skipped when the user enters a custom machine name.
+  return true;
 }
 
 /** Timed exercise targets are recorded as seconds per set instead of reps. */
