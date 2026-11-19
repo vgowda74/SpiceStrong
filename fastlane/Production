@@ -115,7 +115,7 @@ platform :android do
       upload_to_play_store(
         package_name: "com.spicestrong.app", json_key: key, aab: aab,
         track: "production", release_status: "completed",
-        changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false,
+        changes_not_sent_for_review: true, rescue_changes_not_sent_for_review: true,
         skip_upload_metadata: true, skip_upload_images: true,
         metadata_path: File.join(PROJECT_ROOT, "fastlane/android-metadata"),
         skip_upload_screenshots: skip_assets, skip_upload_changelogs: false,
@@ -166,9 +166,9 @@ platform :android do
     client.current_package_name = pending.fetch("package_name")
     client.current_edit = client.client.get_edit(pending.fetch("package_name"), pending.fetch("edit_id"))
     UI.message("Committing the preserved edit with Google Play review held for Console submission")
-    client.client.commit_edit(pending.fetch("package_name"), pending.fetch("edit_id"), changes_not_sent_for_review: true)
+    client.commit_current_edit!
     File.delete(pending_path)
-    UI.success("Production edit saved. Send it for review from Google Play Console.")
+    UI.success("Production edit committed to Google Play.")
   end
 end
 
