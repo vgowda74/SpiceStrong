@@ -19,7 +19,7 @@ export async function removeWorkoutPlan(owner: string, id: string) {
   // Keep complete sessions in history, but allow an unfinished session and its
   // plan to be explicitly discarded from the planner.
   if (active?.plan.id === id) {
-    if (active.plan.exercises.every(exercise => isWorkoutExerciseComplete(active, exercise))) await finishWorkout(owner, active);
+    if (active.plan.exercises.length > 0 && active.plan.exercises.every(exercise => isWorkoutExerciseComplete(active, exercise))) await finishWorkout(owner, active);
     else await discardActiveWorkout(owner, active.id);
   }
   await deleteRecord(owner, 'workout_plan', id);
@@ -67,6 +67,7 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   return persistWorkout(owner, createSession(latestPlan ?? plan));
 }
 export async function finishWorkout(owner: string, session: WorkoutSession) {
+  if (!session.plan.exercises.length) throw new Error('Add at least one activity before finishing this workout.');
   if (!session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise))) {
     throw new Error('Complete every exercise before finishing this workout. Your session is still saved and can be resumed.');
   }
@@ -75,26 +76,29 @@ export async function finishWorkout(owner: string, session: WorkoutSession) {
   const savedPlan = await getWorkoutPlan(owner, session.plan.id);
   const sessionExercises = new Map(session.plan.exercises.map(exercise => [exercise.id, exercise]));
   const loggedSets = new Map(session.results.map(result => [`${result.exerciseId}:${result.setId}`, result]));
+  const applyResultsToPlan = (exercise: WorkoutPlan['exercises'][number]) => {
+    const tracksWeight = exerciseTracksWeight(exercise);
+    return { ...exercise, addedDuringSession: undefined, sets: exercise.sets.map(set => {
+      const result = loggedSets.get(`${exercise.id}:${set.id}`);
+      if (!result) return set;
+      return { ...set, reps: result.reps, seconds: result.seconds,
+        weight: tracksWeight ? result.weight : null,
+        unit: tracksWeight ? result.unit : set.unit,
+        basis: tracksWeight ? result.basis : set.basis };
+    }) };
+  };
   const nextPlan = savedPlan ? {
     ...savedPlan,
     updatedAt: finished.finishedAt!,
     exercises: savedPlan.exercises.map(exercise => {
       const sessionExercise = sessionExercises.get(exercise.id);
       if (!sessionExercise) return exercise;
-      const tracksWeight = exerciseTracksWeight(exercise);
       const sets = [...exercise.sets];
       for (const sessionSet of sessionExercise.sets) {
         if (!sets.some(set => set.id === sessionSet.id) && sessionSet.addedDuringSession) sets.push(sessionSet);
       }
-      return { ...exercise, sets: sets.map(set => {
-        const result = loggedSets.get(`${exercise.id}:${set.id}`);
-        if (!result) return set;
-        return { ...set, reps: result.reps, seconds: result.seconds,
-          weight: tracksWeight ? result.weight : null,
-          unit: tracksWeight ? result.unit : set.unit,
-          basis: tracksWeight ? result.basis : set.basis };
-      }) };
-    }),
+      return applyResultsToPlan({ ...exercise, sets });
+    }).concat(session.plan.exercises.filter(exercise => exercise.addedDuringSession).map(applyResultsToPlan)),
   } : null;
   await saveRecords(owner, [
     ...(nextPlan ? [{ kind: 'workout_plan', id: nextPlan.id, value: nextPlan }] : []),

@@ -148,6 +148,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
   const confirm = async () => {
     if (parsing.current || !ready || recording.current || (!confirmed.current && !freeform && !rowsRef.current?.length)) return;
     try {
+      if (freeform && exercise.addedDuringSession && !noteRef.current.trim()) throw new Error('Describe what you did before marking this activity complete.');
       const draft = freeform || confirmed.current ? [] : rowsRef.current!;
       const numbers = new Set<number>();
       for (const row of draft) {
@@ -174,7 +175,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}>
       <Text style={s.heading}>{exercise.name}</Text>
-      <Text style={s.text}>{freeform ? 'Add a note about how it went, or simply mark completed.' : allowWeight ? 'Record completed sets with a weight for each set.' : 'Record repetitions or hold time for each set. Weight is not used for this exercise.'}</Text>
+      <Text style={s.text}>{freeform ? exercise.addedDuringSession ? 'Describe what you did and how long it took, then save to complete this activity.' : 'Add a note about how it went, or simply mark completed.' : allowWeight ? 'Record completed sets with a weight for each set.' : 'Record repetitions or hold time for each set. Weight is not used for this exercise.'}</Text>
       {!ready && <Text style={s.muted}>Loading...</Text>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={phase ? 'Stop voice note' : 'Voice Notes'}
         accessibilityState={{ disabled: !ready || busy || confirmed.current || phase === 'finishing' }}
@@ -191,7 +192,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
           if (recording.current) { stopInput.current?.abort(); return; }
           void parse();
         }} />}
-      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : note.trim() ? 'Save & mark completed' : 'Mark completed'} primary
+      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : exercise.addedDuringSession ? 'Save & mark completed' : note.trim() ? 'Save & mark completed' : 'Mark completed'} primary
         disabled={!ready || busy || phase === 'finishing'} onPress={() => {
           if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
           void confirm();

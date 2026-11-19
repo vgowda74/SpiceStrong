@@ -10,7 +10,7 @@ import { MuscleFocusIcon } from './MuscleFocusIcon';
 
 export type WorkoutMuscleImageProps = {
   muscle: string;
-  exercise?: Pick<WorkoutExercise, 'name' | 'equipment' | 'libraryId'>;
+  exercise?: Pick<WorkoutExercise, 'name' | 'equipment' | 'libraryId'> & { imageUri?: string };
   size?: number;
   width?: number;
   height?: number;
@@ -23,12 +23,12 @@ export type WorkoutMuscleImageProps = {
 export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height, contentFit = 'contain', decorative = false, style }: WorkoutMuscleImageProps) {
   const s = useThemedStyles(styles);
   const key = workoutMuscleImageKey(muscle);
-  const source = exercise ? workoutExerciseImage(exercise) : undefined;
+  const source = exercise?.imageUri ? { uri: exercise.imageUri } : exercise ? workoutExerciseImage(exercise) : undefined;
   const frameWidth = width ?? size;
   const frameHeight = height ?? size;
   const badgeSize = Math.min(frameWidth, frameHeight) / 2;
   return <View accessible={!decorative} accessibilityRole={decorative ? undefined : 'image'}
-    accessibilityLabel={decorative ? undefined : source ? `${exercise!.name} illustration with a muscle diagram` : `${key.replace(/_/g, ' ')} muscle diagram`}
+    accessibilityLabel={decorative ? undefined : source ? `${exercise!.name} image with a muscle diagram` : `${key.replace(/_/g, ' ')} muscle diagram`}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
     style={[s.frame, { width: frameWidth, height: frameHeight }, style]}>
     {source ? <><Image key={`${exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} style={StyleSheet.absoluteFill} contentFit={contentFit} accessible={false} />

@@ -10,7 +10,7 @@ export type WeightBasis = 'per_hand' | 'total' | 'bodyweight' | 'unspecified';
 export type SetValues = { reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit; basis: WeightBasis };
 export type PlannedSet = SetValues & { id: string; addedDuringSession?: boolean; restSeconds?: number };
 export interface WorkoutExercise {
-  id: string; libraryId?: string; name: string; description: string;
+  id: string; libraryId?: string; addedDuringSession?: boolean; imageUri?: string; name: string; description: string;
   stage: WorkoutStage; muscle: string; equipment: string;
   video: { source: 'external' | 'spicestrong'; url: string } | null;
   sets: PlannedSet[]; restSeconds: number;

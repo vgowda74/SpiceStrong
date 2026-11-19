@@ -11,10 +11,12 @@ import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
+import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import { clock, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
+import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -29,6 +31,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
+  const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
   const wasResting = useRef(false); const advancingFromRest = useRef(false);
@@ -139,13 +142,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   };
   const completeActivity = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || isComplete(exercise)) return;
-    const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
-    const hasNext = exerciseIndex + 1 < session.plan.exercises.length;
-    void perform(() => save({ ...session, completedExercises: [
-      ...(session.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id),
-      { exerciseId: exercise.id, completedAt: new Date().toISOString() },
-    ], exerciseIndex: exerciseIndex + 1, setIndex: 0,
-      restUntil: hasNext ? Date.now() + 45_000 : null, restPausedSeconds: null }));
+    setLoggingId(exercise.id);
   };
   const completeSet = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active') return;
@@ -212,6 +209,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       restUntil: index + 1 < next.plan.exercises.length ? Date.now() + 45_000 : null, restPausedSeconds: null };
     await save(next);
   };
+  const addSessionExercise = async (exercise: WorkoutExercise) => {
+    if (!session || session.status !== 'active' || !session.plan.customTemplate) throw new Error('This workout cannot add activities during the session.');
+    const exerciseIndex = session.plan.exercises.length;
+    await save({ ...session, plan: { ...session.plan, exercises: [...session.plan.exercises, exercise] },
+      exerciseIndex, setIndex: 0, restUntil: null, restPausedSeconds: null });
+    if (alive.current) { setAddExerciseRequest(null); setShowExerciseList(false); }
+  };
   const requestFinish = () => {
     if (!session || busy) return;
     const incomplete = session.plan.exercises.filter(exercise => !isComplete(exercise));
@@ -256,6 +260,28 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const targetSummary = allTargetsMatch
     ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
     : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
+  const addableMuscles = session?.plan.customTemplate
+    ? MUSCLE_FOCUS_OPTIONS.filter(option => session.plan.targetMuscles?.includes(option.id)
+      && !session.plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle)))
+    : [];
+  const renderTemplateChoices = () => session?.plan.customTemplate ? <View style={{ width: '100%', gap: 10 }}>
+    <Text style={s.heading}>Choose what you want to work on</Text>
+    {!session.plan.exercises.some(exercise => exercise.stage === 'warmup') && <TouchableOpacity accessibilityRole="button"
+      onPress={() => setAddExerciseRequest({ stage: 'warmup' })} style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <WorkoutMuscleImage muscle="Full body" size={52} decorative />
+      <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>Warm-up</Text><Text style={s.muted}>Not started</Text></View>
+      <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
+    </TouchableOpacity>}
+    {addableMuscles.map(option => <TouchableOpacity key={option.id} accessibilityRole="button" accessibilityLabel={`Add ${option.label} exercise`}
+      onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: option.muscles[0] })}
+      style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <WorkoutMuscleImage muscle={option.muscles[0]} size={52} decorative />
+      <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Not started</Text></View>
+      <Ionicons name="add-circle-outline" size={22} color={color(Colors.primary)} />
+    </TouchableOpacity>)}
+    {!addableMuscles.length && !!session.plan.targetMuscles?.length && <Text style={s.muted}>All selected muscle groups have an exercise. You can finish now or reopen the workout list to continue an unfinished one.</Text>}
+    {!session.plan.targetMuscles?.length && <WorkoutButton title="Add strength exercise" onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: 'Full body' })} />}
+  </View> : null;
   useEffect(() => {
     if (restActive) {
       wasResting.current = true;
@@ -294,7 +320,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
         <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
       </TouchableOpacity>
-    </> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
+    </> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
+      <Text style={[s.heading, { textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>
+      <Text style={[s.muted, { textAlign: 'center' }]}>Your workout is ready. Add each activity as you go, and choose muscle groups in any order.</Text>
+      <WorkoutMuscleImage muscle={session!.plan.exercises.find(exercise => exercise.stage === 'strength')?.muscle || 'Full body'}
+        width={screenWidth - 32} height={Math.min(screenHeight * 0.34, 300)} contentFit="contain" decorative style={{ alignSelf: 'center' }} />
+      {renderTemplateChoices()}
+      {session!.plan.exercises.length > 0 && session!.plan.exercises.every(isComplete) && <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />}
+    </ScrollView> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
       <Text style={s.heading}>Workout complete</Text>
       <Text style={s.muted}>{completedCount} exercises completed · {sessionTotals(session!).sets} sets logged</Text>
       <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
@@ -387,9 +420,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               <Ionicons name="checkmark-circle" size={20} color="#438A55" />
             </View>)}
           </>}
+          {renderTemplateChoices()}
+          {session.plan.exercises.length > 0 && session.plan.exercises.every(isComplete) && <WorkoutButton title="Finish workout" primary disabled={busy} onPress={() => { setShowExerciseList(false); requestFinish(); }} />}
           {!session.plan.exercises.length && <Text style={s.muted}>No exercises in this workout yet.</Text>}
         </ScrollView>
       </View>
     </Modal>}
+    {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
+      stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
+      onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
   </View>;
 }

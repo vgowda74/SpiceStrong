@@ -108,10 +108,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   });
   const begin = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;
-    if (plan.customTemplate && !plan.exercises.length) {
-      router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href);
-      return;
-    }
     // Refresh the active pointer so another screen's completion is respected.
     const current = await getActiveWorkout(owner);
     if (!visible.current) return;
@@ -160,7 +156,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       {plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
-    <View style={s.actions}>{(!plan.customTemplate || !!plan.exercises.length) && (canStart
+    <View style={s.actions}>{(canStart
       ? <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />
       : <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} />)}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
