@@ -141,7 +141,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
-    <Text accessibilityRole="header" style={s.heading}>Workout summary</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12, gap: 10 }}>
@@ -158,22 +157,28 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     <View style={{ flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 4 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for calories burned. ${burnedCalories}`} onPress={openHealthApp} activeOpacity={0.8}
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
-        <Ionicons name="flame-outline" size={17} color="#E85D26" />
-        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]} numberOfLines={2}>Calories burned</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Ionicons name="flame-outline" size={17} color="#E85D26" />
+          <Text style={[s.label, { fontSize: 10, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1}>Calories burned</Text>
+        </View>
         <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasBurnedCalories ? '900' : '400', color: hasBurnedCalories ? '#E85D26' : undefined }]} numberOfLines={2}>{burnedCalories}</Text>
       </TouchableOpacity>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for steps. ${steps}`} onPress={openHealthApp} activeOpacity={0.8}
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
-        <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
-        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]}>Steps</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
+          <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
+        </View>
         <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '400', color: hasSteps ? '#3488F5' : undefined }]} numberOfLines={2}>{steps}</Text>
       </TouchableOpacity>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for sleep. ${sleep}`} onPress={openHealthApp} activeOpacity={0.8}
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
-        <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
-        <Text style={[s.label, { fontSize: 11, textAlign: 'center' }]}>Sleep</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
+          <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>
+        </View>
         <Text style={[s.muted, { fontSize: 10, textAlign: 'center' }]} numberOfLines={2}>{sleep}</Text>
       </TouchableOpacity>
     </View>
