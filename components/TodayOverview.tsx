@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,8 +36,18 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     shadowOpacity: light ? 0.16 : 0.28, shadowRadius: 6, elevation: 5 } as const);
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
-  const weekStart = new Date(); weekStart.setHours(12, 0, 0, 0);
-  const week = Array.from({ length: 7 }, (_, index) => { const date = new Date(weekStart); date.setDate(date.getDate() + index); return date; });
+  const todayKey = trackerDateKey(new Date());
+  const dateRange = useMemo(() => {
+    const start = new Date(`${todayKey}T12:00:00`);
+    const dayOfMonth = start.getDate();
+    start.setDate(1); start.setMonth(start.getMonth() - 6);
+    start.setDate(Math.min(dayOfMonth, new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate()));
+    const end = new Date(`${todayKey}T12:00:00`); end.setDate(end.getDate() + 6);
+    const dates: Date[] = [];
+    for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) dates.push(new Date(date));
+    return dates;
+  }, [todayKey]);
+  const todayIndex = dateRange.findIndex(date => trackerDateKey(date) === todayKey);
   const [nutrition, setNutrition] = useState<string>('Loading meals…');
   const [workout, setWorkout] = useState<string>('Loading workouts…');
   const [target, setTarget] = useState<MacroTargets | null>(null);
@@ -90,6 +100,19 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       }).catch(() => { if (alive) setNutrition('Meals unavailable. Open Cal Tracker to retry.'); });
       void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner), getActiveWorkout(owner)]).then(async ([plans, videos, history, active]) => {
         await assertAccount(owner);
+        const completedThatDay = history.filter(session => session.status === 'completed'
+          && localDay(session.finishedAt ?? session.startedAt) === today);
+        if (today < trackerDateKey(new Date())) {
+          if (alive) {
+            setWorkout(completedThatDay.length === 0 ? 'No workouts completed' : `${completedThatDay.length} workout${completedThatDay.length === 1 ? '' : 's'} completed`);
+            setWorkoutNames(completedThatDay.map(session => ({
+              id: session.id,
+              name: session.plan.name,
+              exercises: session.plan.exercises.filter(exercise => exercise.stage === 'strength'),
+            })));
+          }
+          return;
+        }
         const day = new Date(`${today}T12:00:00`).getDay();
         const scheduled = plans.filter(plan => plan.weekdays.includes(day)).length + videos.filter(video => video.weekdays.includes(day)).length;
         const scheduledPlanIds = new Set(plans.filter(plan => plan.weekdays.includes(day)).map(plan => plan.id));
@@ -110,13 +133,15 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     return () => { alive = false; clearInterval(timer); };
   }, [owner, selectedDay]));
   return <View style={s.card}>
-    <Text accessibilityRole="header" style={s.heading}>{selectedDay === trackerDateKey(new Date()) ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
-    <View style={{ flexDirection: 'row', gap: 4 }}>
-      {week.map(date => {
+    <Text accessibilityRole="header" style={s.heading}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
+    <ScrollView key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator
+      contentOffset={{ x: Math.max(0, todayIndex) * 48, y: 0 }}
+      contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }} accessibilityLabel="Daily dashboard dates, six months of history">
+      {dateRange.map(date => {
         const key = trackerDateKey(date); const selected = key === selectedDay;
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
-          style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
+          style={{ width: 48, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10 }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           <View style={[s.button, { width: 30, height: 30, minHeight: 30, paddingHorizontal: 0, paddingVertical: 0, borderRadius: 15 }, selected && s.selected]}>
             <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{date.getDate()}</Text>
