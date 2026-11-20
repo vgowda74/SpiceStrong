@@ -17,6 +17,8 @@ import type { SavedRecipe } from '@/src/store/recipes';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 import { RecipeImportTutorial, type ImportTutorialKind } from '@/components/RecipeImportTutorial';
+import { getSavedWorkoutVideos, saveWorkoutVideo, workoutVideoPlatform, WORKOUT_VIDEO_GROUPS, type WorkoutVideoGroup } from '@/services/workoutVideoLibraryService';
+import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 
 const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 'SpiceStrong Rejected', unverified: 'SpiceStrong Not Verified' };
 
@@ -30,6 +32,12 @@ export default function SocialRecipeImportScreen() {
   const [progress, setProgress] = useState('');
   const [draft, setDraft] = useState<SocialRecipeDraft | null>(null);
   const [tutorial, setTutorial] = useState<ImportTutorialKind | null>(null);
+  const [importMode, setImportMode] = useState<'recipe' | 'workout'>('recipe');
+  const [workoutTitle, setWorkoutTitle] = useState('');
+  const [workoutDuration, setWorkoutDuration] = useState('30');
+  const [workoutGroup, setWorkoutGroup] = useState<WorkoutVideoGroup>('Full body');
+  const [workoutMuscle, setWorkoutMuscle] = useState<string>(MUSCLE_FOCUS_OPTIONS[0].label);
+  const [savingWorkout, setSavingWorkout] = useState(false);
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
@@ -40,6 +48,7 @@ export default function SocialRecipeImportScreen() {
       request.current?.abort();
       setDraft(null);
       setUrl(link);
+      setImportMode('recipe');
     } catch {}
   }, [sharedUrl, shareId]);
   useEffect(() => { active.current = true; return () => { active.current = false; request.current?.abort(); }; }, []);
@@ -99,6 +108,32 @@ export default function SocialRecipeImportScreen() {
       if (active.current) Alert.alert('Could not save recipe', error instanceof Error ? error.message : 'Please try again.');
     } finally { savingRef.current = false; if (active.current) setSaving(false); }
   };
+  const importWorkout = async () => {
+    if (savingWorkout) return;
+    const durationMinutes = Number(workoutDuration);
+    if (!url.trim()) { Alert.alert('Video link needed', 'Share or paste a public workout video link first.'); return; }
+    if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in My Workouts.'); return; }
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 240) {
+      Alert.alert('Check the duration', 'Enter a workout length from 1 to 240 minutes.'); return;
+    }
+    const platform = workoutVideoPlatform(url);
+    if (!platform) { Alert.alert('Supported video link needed', 'Use a direct YouTube, Instagram, TikTok, or Facebook video link.'); return; }
+    setSavingWorkout(true);
+    try {
+      const owner = await accountId();
+      const existing = await getSavedWorkoutVideos(owner);
+      const duplicate = existing.find(item => item.url === url.trim());
+      if (duplicate) { Alert.alert('Already in My Workouts', 'This video is already saved in your library.'); return; }
+      await saveWorkoutVideo(owner, {
+        id: `workout-video-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform, durationMinutes,
+        group: workoutGroup, ...(workoutGroup === 'One muscle group' ? { muscle: workoutMuscle } : {}),
+      });
+      router.replace('/screens/MyWorkoutVideosScreen');
+    } catch (error) {
+      Alert.alert('Could not import workout', error instanceof Error ? error.message : 'Please check the link and try again.');
+    } finally { setSavingWorkout(false); }
+  };
   const approved = draft?.certification.status === 'certified';
   const statusColor = approved ? '#248044' : '#C83232';
   const decisionBody = draft && <>
@@ -117,8 +152,15 @@ export default function SocialRecipeImportScreen() {
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
     <RecipeCreationHeader title="Social Media Imports" titleSize={22} />
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {!draft && <View accessibilityRole="tablist" style={[styles.importTabs, { borderColor: color.border, backgroundColor: color.card }]}>
+        {(['recipe', 'workout'] as const).map(mode => <TouchableOpacity key={mode} accessibilityRole="tab" accessibilityState={{ selected: importMode === mode }}
+          onPress={() => setImportMode(mode)} style={[styles.importTab, importMode === mode && { backgroundColor: color.primary }]}>
+          <Ionicons name={mode === 'recipe' ? 'restaurant-outline' : 'barbell-outline'} size={19} color={importMode === mode ? '#FFFFFF' : color.secondary} />
+          <Text style={[styles.importTabText, { color: importMode === mode ? '#FFFFFF' : color.secondary }]}>{mode === 'recipe' ? 'Recipe' : 'Workout'}</Text>
+        </TouchableOpacity>)}
+      </View>}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {!draft ? <>
+        {!draft && importMode === 'recipe' ? <>
           <View style={[styles.platforms, { backgroundColor: color.background === '#FFFFFF' ? '#FCEADD' : '#352116' }]}>
             {([
               { label: 'Instagram', icon: 'logo-instagram', tint: '#D83F70' },
@@ -147,6 +189,32 @@ export default function SocialRecipeImportScreen() {
             <TouchableOpacity accessibilityRole="button" onPress={() => request.current?.abort()} style={styles.secondaryButton}><Text style={{ color: color.danger }}>Cancel import</Text></TouchableOpacity>
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Ionicons name="sparkles" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
           <Text style={[styles.small, { color: color.secondary }]}>Use a public post or recipe website with accessible ingredients, directions, and servings. One AI recipe credit is used after a successful import. Review before saving.</Text>
+        </> : !draft ? <>
+          <View style={[styles.workoutImportCard, { backgroundColor: color.card, borderColor: color.border }]}>
+            <Ionicons name="videocam-outline" size={30} color={color.primary} />
+            <Text style={[styles.heading, { color: color.text }]}>Add a workout video</Text>
+            <Text style={[styles.body, { color: color.secondary }]}>Choose how this video should be categorized. SpiceStrong won’t guess from the video.</Text>
+          </View>
+          <Text style={[styles.linkLabel, { color: color.primary }]}>VIDEO LINK</Text>
+          <TextInput accessibilityLabel="Workout video link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a public workout video link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" />
+          <Text style={[styles.label, { color: color.text }]}>Workout name</Text>
+          <TextInput accessibilityLabel="Workout video name" style={fieldStyle} value={workoutTitle} onChangeText={setWorkoutTitle} placeholder="For example, 30-minute upper-body workout" placeholderTextColor={color.secondary} maxLength={100} />
+          <Text style={[styles.label, { color: color.text }]}>Duration in minutes</Text>
+          <TextInput accessibilityLabel="Workout duration in minutes" style={fieldStyle} value={workoutDuration} onChangeText={value => setWorkoutDuration(value.replace(/[^0-9]/g, '').slice(0, 3))} keyboardType="number-pad" maxLength={3} />
+          <Text style={[styles.label, { color: color.text }]}>What does this video focus on?</Text>
+          <View style={styles.choiceGrid}>{WORKOUT_VIDEO_GROUPS.map(group => <TouchableOpacity key={group} accessibilityRole="radio" accessibilityState={{ selected: workoutGroup === group }} onPress={() => setWorkoutGroup(group)} style={[styles.choiceChip, { borderColor: color.border, backgroundColor: workoutGroup === group ? color.primary : color.card }]}>
+            <Text style={{ color: workoutGroup === group ? '#FFFFFF' : color.text, fontFamily: Typography.fontFamily, fontWeight: '700' }}>{group}</Text>
+          </TouchableOpacity>)}</View>
+          {workoutGroup === 'One muscle group' && <>
+            <Text style={[styles.label, { color: color.text }]}>Target muscle group</Text>
+            <View style={styles.choiceGrid}>{MUSCLE_FOCUS_OPTIONS.map(option => <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ selected: workoutMuscle === option.label }} onPress={() => setWorkoutMuscle(option.label)} style={[styles.choiceChip, { borderColor: color.border, backgroundColor: workoutMuscle === option.label ? color.primary : color.card }]}>
+              <Text style={{ color: workoutMuscle === option.label ? '#FFFFFF' : color.text, fontFamily: Typography.fontFamily, fontWeight: '700' }}>{option.label}</Text>
+            </TouchableOpacity>)}</View>
+          </>}
+          <TouchableOpacity accessibilityRole="button" onPress={() => void importWorkout()} disabled={savingWorkout} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: savingWorkout ? 0.6 : 1 }]}>
+            {savingWorkout ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="download-outline" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Workout</Text></>}
+          </TouchableOpacity>
+          <Text style={[styles.small, { color: color.secondary }]}>Saved to your My Workouts library. The video remains hosted by its original platform.</Text>
         </> : <>
           <View style={[styles.previewCard, { backgroundColor: color.card, borderColor: color.border }]}>
             {draft.recipe.sourceImageUrl
@@ -171,6 +239,12 @@ export default function SocialRecipeImportScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingTop: 4, gap: 14, paddingBottom: 40 },
+  importTabs: { flexDirection: 'row', gap: 6, marginHorizontal: 20, marginTop: 2, marginBottom: 10, padding: 5, borderRadius: 16, borderWidth: 1 },
+  importTab: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, paddingHorizontal: 10 },
+  importTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700' },
+  workoutImportCard: { alignItems: 'center', gap: 8, padding: 18, borderWidth: 1, borderRadius: 18 },
+  choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choiceChip: { minHeight: 42, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderRadius: 20, justifyContent: 'center' },
   heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', lineHeight: 30 }, body: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
   small: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 19 }, label: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', marginTop: 6 },
   platforms: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, padding: 16, borderRadius: 22, marginBottom: 12 },
