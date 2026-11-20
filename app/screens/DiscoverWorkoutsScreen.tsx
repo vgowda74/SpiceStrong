@@ -25,7 +25,7 @@ export function WorkoutDiscovery({ title = 'Explore Workouts' }: { title?: strin
 }
 
 const EXPLORE_WORKOUT_CARDS = [
-  { id: 'my-workouts', name: 'Workout Video Library', icon: '🎬', description: 'Your saved workout video library' },
+  { id: 'my-workouts', name: 'My Video Library', icon: '🎬', description: 'Your saved workout video library' },
   ...WORKOUTS.filter(item => item.id !== 'running'),
 ];
 
@@ -141,7 +141,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => item.id === 'my-workouts' ? router.push('/screens/MyWorkoutVideosScreen') : setCategory(item as WorkoutCategory)} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
           {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} resizeMode="cover" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
           {item.id === 'my-workouts' && <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} resizeMode="cover" style={StyleSheet.absoluteFillObject} />}
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient pointerEvents="none" colors={item.id === 'my-workouts' ? ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.42)'] : ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
         </TouchableOpacity>;
       })}</View>
