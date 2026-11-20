@@ -19,7 +19,9 @@ export interface SavedWorkoutVideo {
   createdAt: string;
 }
 
-const KIND = 'workout_video';
+// Keep user-imported library items separate from curated videos scheduled
+// on the calendar, which use the legacy `workout_video` record kind.
+const KIND = 'workout_library_video';
 
 export function workoutVideoPlatform(raw: string): SavedWorkoutVideo['platform'] | null {
   try {
