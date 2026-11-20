@@ -203,6 +203,10 @@ function proteinDensity(item: Pick<FoodOrderItem, 'calories' | 'proteinG'>): num
   return item.calories > 0 ? (item.proteinG / item.calories) * 100 : 0;
 }
 
+function meetsSpiceStrongStandard(item: Pick<FoodOrderItem, 'calories' | 'proteinG'>): boolean {
+  return proteinDensity(item) >= MIN_SPICESTRONG_PROTEIN_DENSITY;
+}
+
 function isVegetarianSafeDish(item: Pick<FoodOrderItem, 'name' | 'description' | 'reason'>): boolean {
   return !hasNonVegText(`${item.name ?? ''} ${item.description ?? ''} ${item.reason ?? ''}`);
 }
@@ -431,10 +435,12 @@ ${restaurantDietContext}
 ${extraRestaurantInfo}
 
 SpiceStrong minimum criteria:
-- Only return dishes with proteinG / calories * 100 >= ${MIN_SPICESTRONG_PROTEIN_DENSITY}
+- A SpiceStrong-recommended dish has proteinG / calories * 100 >= ${MIN_SPICESTRONG_PROTEIN_DENSITY}.
+- Return qualifying dishes first. If fewer than 5 qualify, fill remaining spots with verified menu options that honor the user's dietary preferences and restrictions, even if they are below the minimum. Do not describe below-minimum options as high-protein or SpiceStrong-recommended; the app will label them as other options.
+- Consider realistic combinations the restaurant actually offers, such as an entrée with a side. When returning a combination, total the listed serving calories and macros for every included item, and name the components and portions clearly. Do not invent customizations, availability, or nutrition values.
 - Estimate restaurant portions conservatively. Rice-heavy, dosa/idli/vada, sweets, fried snacks, and carb-forward dishes usually fail unless paired with enough protein.
-- If fewer than 5 dishes pass, return only the dishes that pass.
-- If no dishes pass, return [].
+- Use official nutrition data where available. If exact macros are unavailable, use a clearly conservative estimate only when supported by reliable menu information; otherwise omit the macros-dependent item.
+- If no dishes meet the minimum but verified dietary-compatible options exist, set status to "no_good_options", return those alternatives in "items", and clearly say they are below the SpiceStrong standard. Return an empty items array only when no suitable menu items can be identified.
 
 Restaurant match rules:
 - If a direct restaurant website/menu URL, or fetched page text is provided, use that as the primary menu source. Do not block only because you cannot independently verify the exact map location.
@@ -468,7 +474,7 @@ After searching, your final response must be ONLY one raw JSON object. Do not wr
   ]
 }
 
-Rank by best protein-to-calorie ratio for their goal. Use real menu nutrition data when available. Never include an item below the SpiceStrong minimum protein density.`,
+Rank SpiceStrong-recommended items first by protein-to-calorie ratio, then below-standard alternatives by protein-to-calorie ratio. Use real menu nutrition data when available. Do not claim below-standard items meet the SpiceStrong minimum.`,
         messages: [{
           role: 'user',
           content: [
@@ -479,7 +485,7 @@ Location context: ${resolvedLocationContext}
 ${searchInfo.trim() ? `Website/menu/details: ${searchInfo.trim()}` : 'Website/menu/details: not provided'}
 ${fetchedMenuDetails ? `Fetched website/menu page text:\n${fetchedMenuDetails}` : 'Fetched website/menu page text: not available'}
 ${goalDesc}
-Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu text is provided, prioritize it over map certainty. If you cannot identify real menu items, ask for a clearer menu link through the JSON status/message.`,
+Find qualifying SpiceStrong menu options first, then verified dietary-compatible alternatives if fewer than five qualify. If a direct menu URL or fetched menu text is provided, prioritize it over map certainty. If you cannot identify real menu items, ask for a clearer menu link through the JSON status/message.`,
             },
           ],
         }],
@@ -544,16 +550,17 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         .filter((item) => {
           const passesDietChoice = dietPreference !== 'veg' || isVegetarianSafeDish(item);
           const passesRestaurantDiet = !restaurantIsVegetarianOnly || isVegetarianSafeDish(item);
-          return passesDietChoice && passesRestaurantDiet && proteinDensity(item) >= MIN_SPICESTRONG_PROTEIN_DENSITY;
+          return passesDietChoice && passesRestaurantDiet;
         })
-        .sort((a, b) => proteinDensity(b) - proteinDensity(a))
+        .sort((a, b) => Number(meetsSpiceStrongStandard(b)) - Number(meetsSpiceStrongStandard(a))
+          || proteinDensity(b) - proteinDensity(a))
         .slice(0, 5);
 
       if (items.length === 0) {
         setIssue({
           type: 'no_good_options',
-          title: 'No strong SpiceStrong options found',
-          message: responseMessage || `We do not have good high-protein options here. Nothing passed the ${MIN_SPICESTRONG_PROTEIN_DENSITY}g protein per 100 calorie minimum${dietPreference === 'veg' || restaurantIsVegetarianOnly ? ' with vegetarian-safe filtering applied' : ''}.`,
+          title: status === 'no_good_options' ? 'No suitable menu options found' : 'No SpiceStrong options found',
+          message: responseMessage || `We could not verify menu options that fit your dietary preferences${dietPreference === 'veg' || restaurantIsVegetarianOnly ? ' with vegetarian-safe filtering applied' : ''}.`,
         });
         return;
       }
@@ -645,6 +652,8 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
       setSavingId(null);
     }
   };
+
+  const recommendedCount = results?.filter(meetsSpiceStrongStandard).length ?? 0;
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
@@ -809,8 +818,19 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
 
         {results && !analyzing && (
           <View style={styles.resultsSection}>
-            <Text style={styles.resultsTitle}>{results.length >= 5 ? 'Top 5 for your goals' : 'Best options found'}</Text>
+            <Text style={styles.resultsTitle}>{recommendedCount === 0
+              ? 'Other options to consider'
+              : recommendedCount < results.length ? 'SpiceStrong picks and other options' : 'SpiceStrong picks'}</Text>
             <Text style={styles.resultsSubtitle}>{restaurantName} · {locationDisplay}</Text>
+
+            <View style={[styles.disclaimerCard, recommendedCount === 0 && styles.belowStandardNotice]}>
+              <Ionicons name={recommendedCount > 0 ? 'information-circle-outline' : 'alert-circle-outline'} size={18} color={recommendedCount > 0 ? themeColor('#E8A87C') : '#F6C66A'} />
+              <Text style={styles.disclaimerText}>{recommendedCount === 0
+                ? `No options met the SpiceStrong standard of ${MIN_SPICESTRONG_PROTEIN_DENSITY} g protein per 100 calories. These menu options are below the standard.`
+                : recommendedCount < results.length
+                  ? `SpiceStrong recommended items meet at least ${MIN_SPICESTRONG_PROTEIN_DENSITY} g protein per 100 calories. Items labeled below standard do not.`
+                  : `All listed SpiceStrong picks meet at least ${MIN_SPICESTRONG_PROTEIN_DENSITY} g protein per 100 calories.`}</Text>
+            </View>
 
             <View style={styles.disclaimerCard}>
               <Ionicons name="information-circle-outline" size={16} color={themeColor("#E8A87C")} />
@@ -858,6 +878,11 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                   </View>
 
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View order details for ${item.name}`} onPress={() => setSelectedDish(item)} activeOpacity={0.85} style={styles.itemBody}>
+                    <View style={[styles.recommendationBadge, meetsSpiceStrongStandard(item) ? styles.recommendedBadge : styles.otherOptionBadge]}>
+                      <Text style={[styles.recommendationBadgeText, !meetsSpiceStrongStandard(item) && styles.otherOptionBadgeText]}>
+                        {meetsSpiceStrongStandard(item) ? 'SPICESTRONG RECOMMENDED' : 'BELOW SPICESTRONG STANDARD'}
+                      </Text>
+                    </View>
                     <Text style={styles.itemName} numberOfLines={3}>{cleanMenuText(item.name)}</Text>
                     <Text style={styles.itemCalories}>{item.calories} kcal <Text style={styles.servingCaption}>/ serving</Text></Text>
                     <View style={styles.macroRow}>
@@ -1122,6 +1147,10 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
   },
+  belowStandardNotice: {
+    backgroundColor: 'rgba(246,198,106,0.12)',
+    borderColor: 'rgba(246,198,106,0.42)',
+  },
   disclaimerText: { fontFamily: Typography.fontFamily, flex: 1, color: 'rgba(248,241,232,0.60)', fontSize: Typography.caption, fontWeight: '600', lineHeight: 17 },
   itemCard: {
     borderRadius: 20,
@@ -1177,6 +1206,11 @@ const styles = StyleSheet.create({
   },
   savedOverlayText: { fontFamily: Typography.fontFamily, color: '#22C55E', fontSize: Typography.caption, fontWeight: '700' },
   itemBody: { flex: 1, minWidth: 0, padding: 12, gap: 5 },
+  recommendationBadge: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1 },
+  recommendedBadge: { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: 'rgba(34,197,94,0.55)' },
+  otherOptionBadge: { backgroundColor: 'rgba(246,198,106,0.12)', borderColor: 'rgba(246,198,106,0.50)' },
+  recommendationBadgeText: { fontFamily: Typography.fontFamily, color: '#86EFAC', fontSize: 9, fontWeight: '900', letterSpacing: 0.35 },
+  otherOptionBadgeText: { color: '#F6C66A' },
   detailsLink: { fontFamily: Typography.fontFamily, color: '#E8A87C', fontSize: 11, fontWeight: '700', marginTop: 2 },
   detailsScreen: { flex: 1, backgroundColor: '#0D0B09' }, detailsHeader: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   detailsClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#2A211B', alignItems: 'center', justifyContent: 'center' }, detailsEyebrow: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '700' }, detailsTitle: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800' },

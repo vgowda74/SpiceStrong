@@ -26,7 +26,8 @@ export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height
   const source = exercise?.imageUri ? { uri: exercise.imageUri } : exercise ? workoutExerciseImage(exercise) : undefined;
   const frameWidth = width ?? size;
   const frameHeight = height ?? size;
-  const badgeSize = Math.min(frameWidth, frameHeight) / 2;
+  // Keep the focus diagram legible without letting it obscure the exercise photo.
+  const badgeSize = Math.min(Math.min(frameWidth, frameHeight) / 2, 72);
   return <View accessible={!decorative} accessibilityRole={decorative ? undefined : 'image'}
     accessibilityLabel={decorative ? undefined : source ? `${exercise!.name} image with a muscle diagram` : `${key.replace(/_/g, ' ')} muscle diagram`}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
@@ -40,8 +41,7 @@ export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height
 }
 
 const styles = StyleSheet.create({
-  // Half the image width and height gives the anatomy badge one quarter of its area.
-  muscleBadge: { position: 'absolute', right: 0, bottom: 0, backgroundColor: '#FFFFFF',
+  muscleBadge: { position: 'absolute', right: 8, top: 8, backgroundColor: '#FFFFFF',
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   frame: { flexShrink: 0, borderWidth: 1, borderColor: Colors.border, borderRadius: 18,
     overflow: 'hidden', backgroundColor: Colors.surfaceLight },
