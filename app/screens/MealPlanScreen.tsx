@@ -707,6 +707,7 @@ export default function MealPlanScreen() {
   const [labelCameraReady, setLabelCameraReady] = useState(false);
   const [labelCameraKey, setLabelCameraKey] = useState(0);
   const [labelCapturing, setLabelCapturing] = useState(false);
+  const labelCaptureLock = useRef(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const labelCameraRef = useRef<CameraView>(null);
 
@@ -864,6 +865,8 @@ export default function MealPlanScreen() {
   };
 
   const scanQuickAddNutritionLabel = async () => {
+    labelCaptureLock.current = false;
+    setLabelCapturing(false);
     setQuickAddPortionType(null);
     const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
     if (!perm.granted) {
@@ -876,7 +879,8 @@ export default function MealPlanScreen() {
   };
 
   const captureNutritionLabelPhoto = async () => {
-    if (!labelCameraReady || !labelCameraRef.current || labelCapturing) return;
+    if (!labelCameraReady || !labelCameraRef.current || labelCapturing || labelCaptureLock.current) return;
+    labelCaptureLock.current = true;
     setLabelCapturing(true);
     try {
       const photo = await labelCameraRef.current.takePictureAsync({
@@ -892,6 +896,7 @@ export default function MealPlanScreen() {
     } catch {
       Alert.alert('Capture failed', 'Could not capture the nutrition label. Try again.');
     } finally {
+      labelCaptureLock.current = false;
       setLabelCapturing(false);
     }
   };

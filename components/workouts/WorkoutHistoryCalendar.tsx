@@ -9,17 +9,18 @@ import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
-export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
-  history: WorkoutSession[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
+export function WorkoutHistoryCalendar({ history, incomplete = [], busy = false, onDelete }: {
+  history: WorkoutSession[]; incomplete?: WorkoutSession[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
 }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter();
   const [selected, setSelected] = useState(() => localDay(new Date().toISOString()));
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const completed = history.filter(item => item.status === 'completed');
-  const dayOf = (item: WorkoutSession) => localDay(item.finishedAt ?? item.startedAt);
+  const records = [...completed, ...incomplete.filter(item => item.status === 'incomplete')];
+  const dayOf = (item: WorkoutSession) => localDay(item.status === 'incomplete' ? item.startedAt : item.finishedAt ?? item.startedAt);
   const counts = new Map<string, number>();
-  completed.forEach(item => counts.set(dayOf(item), (counts.get(dayOf(item)) ?? 0) + 1));
-  const sessions = completed.filter(item => dayOf(item) === selected);
+  records.forEach(item => counts.set(dayOf(item), (counts.get(dayOf(item)) ?? 0) + 1));
+  const sessions = records.filter(item => dayOf(item) === selected);
   const offset = (month.getDay() + 6) % 7;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, index) => {
@@ -41,7 +42,7 @@ export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
         if (!date) return <View key={index} style={{ flex: 1 }} />;
         const key = localDay(date.toISOString()); const count = counts.get(key) ?? 0;
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected: key === selected }}
-          accessibilityLabel={`${date.toLocaleDateString(undefined, { dateStyle: 'full' })}, ${count} completed workouts`}
+          accessibilityLabel={`${date.toLocaleDateString(undefined, { dateStyle: 'full' })}, ${count} workout records`}
           onPress={() => setSelected(key)} style={[s.button, { flex: 1, paddingHorizontal: 0, paddingVertical: 4, gap: 2 }, key === selected && s.selected]}>
           <Text style={s.label}>{date.getDate()}</Text>
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 12 }]}>{count ? `● ${count}` : ' '}</Text>
@@ -55,12 +56,13 @@ export function WorkoutHistoryCalendar({ history, busy = false, onDelete }: {
           <Text style={[s.heading, { flex: 1 }]}>{item.plan.name}</Text>
           <WorkoutIconButton icon="trash-outline" label={`Delete ${item.plan.name} from history`} disabled={busy} destructive onPress={() => onDelete(item)} />
         </View>
+        <Text style={s.muted}>{item.status === 'incomplete' ? 'Incomplete · not resumable' : 'Completed'}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${item.plan.name} exercise thumbnails`}>
           {item.plan.exercises.length ? item.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
             : <WorkoutMuscleImage muscle={item.plan.targetMuscles?.[0] ?? 'Full body'} size={48} decorative />}
         </ScrollView>
         <WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} />
       </View>;
-    }) : <Text style={s.muted}>No workouts completed on this day.</Text>}
+    }) : <Text style={s.muted}>No workout records on this day.</Text>}
   </View>;
 }

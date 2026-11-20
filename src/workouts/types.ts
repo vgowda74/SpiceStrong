@@ -32,7 +32,7 @@ export interface LoggedSet extends SetValues {
 export interface WorkoutNote { exerciseId: string; transcript: string; recordedAt: string }
 export interface WorkoutSession {
   id: string; version: 1; plan: WorkoutPlan; startedAt: string;
-  finishedAt: string | null; status: 'active' | 'completed';
+  finishedAt: string | null; status: 'active' | 'completed' | 'incomplete';
   completedExercises?: { exerciseId: string; completedAt: string }[];
   completedSets?: { exerciseId: string; setId: string; completedAt: string }[];
   exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];

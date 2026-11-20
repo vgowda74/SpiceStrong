@@ -12,7 +12,7 @@ import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
-import { clock, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
+import { clock, localDay, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
@@ -85,11 +85,26 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       if (!current) return;
       if (!value) setError('No active workout was found.');
       else if (value.status === 'completed') router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: value.id } } as Href);
+      else if (value.status === 'incomplete') setError('This workout is incomplete because its day has passed. It can’t be resumed.');
       else { setHistory(pastSessions); setSession(value); }
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load this workout.'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; alive.current = false; };
   }, [owner, id, retry]);
+  useEffect(() => {
+    if (!owner || !session || session.status !== 'active') return;
+    const expireIfDayPassed = () => {
+      if (localDay(session.startedAt) === localDay(new Date().toISOString())) return;
+      void getActiveWorkout(owner).finally(() => {
+        if (!alive.current) return;
+        setSession(null);
+        setError('This workout is incomplete because its day has passed. It can’t be resumed.');
+      });
+    };
+    expireIfDayPassed();
+    const timer = setInterval(expireIfDayPassed, 30_000);
+    return () => clearInterval(timer);
+  }, [owner, session?.id, session?.startedAt, session?.status]);
   useEffect(() => {
     const timer = setInterval(() => tick(value => value + 1), 1000);
     const listener = AppState.addEventListener('change', () => tick(value => value + 1));

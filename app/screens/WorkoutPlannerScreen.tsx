@@ -19,7 +19,7 @@ import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getIncompleteWorkoutHistory, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -36,6 +36,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const params = useLocalSearchParams<{ day?: string | string[]; selection?: string | string[] }>();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const [plans, setPlans] = useState<WorkoutPlan[]>([]); const [history, setHistory] = useState<WorkoutSession[]>([]);
+  const [incompleteHistory, setIncompleteHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history' | 'progress'>('plans'); const [day, setDay] = useState(new Date().getDay());
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
@@ -53,8 +54,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const load = useCallback(async () => {
     if (!owner) return;
     const token = ++request.current;
-    const [nextPlans, nextHistory, nextActive, nextVideos, nextBodyChecks] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getActiveWorkout(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner)]);
-    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
+    const nextActive = await getActiveWorkout(owner);
+    const [nextPlans, nextHistory, nextIncomplete, nextVideos, nextBodyChecks] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getIncompleteWorkoutHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner)]);
+    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setIncompleteHistory(nextIncomplete); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
   }, [owner]);
   useFocusEffect(useCallback(() => {
     visible.current = true; setLoading(true);
@@ -132,6 +134,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
   const todayKey = localDay(new Date().toISOString());
   const isToday = day === new Date().getDay();
+  const dayOffset = (day - new Date().getDay() + 7) % 7;
+  const isFutureDay = dayOffset > 0;
   const dayPlans = plans.filter(plan => plan.oneTimeDate
     ? plan.oneTimeDate === todayKey && isToday
     : plan.weekdays.includes(day));
@@ -158,7 +162,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     </ScrollView>
     <View style={s.actions}>{(canStart
       ? <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />
-      : <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} />)}
+      : isFutureDay ? <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} /> : null)}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
@@ -226,7 +230,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => void openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
-        {tab === 'history' && <><Text style={s.heading}>Completed sessions</Text><WorkoutHistoryCalendar history={history} busy={busy} onDelete={deleteHistorySession} /></>}
+        {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} busy={busy} onDelete={deleteHistorySession} /></>}
         {tab === 'progress' && <WorkoutProgressCharts history={history} />}
       </>}
     </ScrollView>

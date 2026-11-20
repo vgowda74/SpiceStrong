@@ -35,17 +35,41 @@ export async function discardActiveWorkout(owner: string, sessionId: string) {
 }
 export async function getActiveWorkout(owner: string) {
   const active = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
-  return active?.status === 'active' ? active : null;
+  if (active?.status !== 'active') return null;
+  if (localDay(active.startedAt) !== localDay(new Date().toISOString())) {
+    await markWorkoutIncomplete(owner, active);
+    return null;
+  }
+  return active;
+}
+async function markWorkoutIncomplete(owner: string, session: WorkoutSession) {
+  const incomplete: WorkoutSession = { ...session, status: 'incomplete', finishedAt: new Date().toISOString(),
+    restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
+  await saveRecords(owner, [{ kind: 'workout_session', id: incomplete.id, day: localDay(incomplete.startedAt), value: incomplete }]);
+  const activePointer = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
+  if (activePointer?.id === incomplete.id) await deleteRecord(owner, 'workout_active', 'current');
+  await assertAccount(owner);
+  return incomplete;
 }
 export async function getWorkoutHistory(owner: string, range?: { from?: string; through?: string }): Promise<WorkoutSession[]> {
   const rows = await listRecords<WorkoutSession>(owner, 'workout_session', range);
   return rows.map(row => row.value).filter(row => row.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
-export async function getWorkoutSession(owner: string, id: string) { return readRecord<WorkoutSession>(owner, 'workout_session', id); }
+export async function getIncompleteWorkoutHistory(owner: string, range?: { from?: string; through?: string }): Promise<WorkoutSession[]> {
+  // Opening history also expires a previous-day active pointer before listing records.
+  await getActiveWorkout(owner);
+  const rows = await listRecords<WorkoutSession>(owner, 'workout_session', range);
+  return rows.map(row => row.value).filter(row => row.status === 'incomplete').sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+export async function getWorkoutSession(owner: string, id: string) {
+  const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
+  if (!session || session.status !== 'active' || localDay(session.startedAt) === localDay(new Date().toISOString())) return session;
+  return markWorkoutIncomplete(owner, session);
+}
 export async function removeCompletedWorkoutSession(owner: string, id: string) {
   await assertAccount(owner);
   const session = await getWorkoutSession(owner, id);
-  if (!session || session.status !== 'completed') throw new Error('Only completed history sessions can be deleted here.');
+  if (!session || (session.status !== 'completed' && session.status !== 'incomplete')) throw new Error('Only saved history sessions can be deleted here.');
   await deleteRecord(owner, 'workout_session', id);
   const activePointer = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
   if (activePointer?.id === id) await deleteRecord(owner, 'workout_active', 'current');

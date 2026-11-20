@@ -417,6 +417,7 @@ export default function ScanFoodScreen() {
       return;
     }
     setCameraReady(false);
+    setCapturing(false);
     setCameraViewKey(key => key + 1);
     setCameraMode(mode);
     setLabelCameraOpen(true);
@@ -556,7 +557,7 @@ export default function ScanFoodScreen() {
           <View style={styles.resultCard}>
             <View style={styles.resultTopRow}>
               <Text style={styles.resultTime}>{analysis.basis === 'label'
-                ? `${analysis.portion}× labeled serving${analysis.portion === 1 ? '' : 's'}`
+                ? `${PORTIONS.find(option => option.value === analysis.portion)?.text ?? `${analysis.portion}×`} labeled serving${analysis.portion === 1 ? '' : 's'}`
                 : analysis.portion === 1 ? 'Full pictured meal'
                   : `${PORTIONS.find(option => option.value === analysis.portion)?.text ?? `${analysis.portion}×`} of the pictured meal`}</Text>
             </View>
