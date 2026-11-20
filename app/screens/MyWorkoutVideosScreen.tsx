@@ -1,6 +1,7 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +10,12 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { getSavedWorkoutVideos, removeSavedWorkoutVideo, WORKOUT_VIDEO_CATEGORIES, type SavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
 import { describeWorkoutVideoReference, getWorkoutVideoPreview } from '@/services/workoutVideoPreview';
+import { WORKOUT_MUSCLE_IMAGES, workoutMuscleImageKey } from '@/src/workouts/muscleImages';
+
+const CATEGORY_PREVIEW_MUSCLE: Record<WorkoutVideoCategory, string> = {
+  'Full body': 'Full body', 'Upper body': 'Chest', 'Lower body': 'Quads',
+  'Core / Abs': 'Abs', 'Warm-up': 'Full body', 'Cool-down': 'Full body',
+};
 
 export default function MyWorkoutVideosScreen() {
   const owner = useAuth().session?.user.id;
@@ -63,7 +70,7 @@ export default function MyWorkoutVideosScreen() {
       <Text style={[s.title, { color: palette.text }]}>My Video Library</Text><HomeButton />
     </View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 28 }]}>
-      <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={s.libraryCover} resizeMode="cover" />
+      <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={s.libraryCover} contentFit="cover" cachePolicy="memory-disk" />
       <Text style={[s.intro, { color: palette.muted }]}>Your saved workouts, organized by focus.</Text>
       <View style={[s.searchRow, { borderColor: palette.border, backgroundColor: palette.card }]}>
         <Ionicons name="search" size={20} color={palette.muted} />
@@ -86,8 +93,9 @@ export default function MyWorkoutVideosScreen() {
       {loading ? <ActivityIndicator color={palette.accent} style={{ marginTop: 36 }} /> : shown.map(video => <View key={video.id} style={[s.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${video.title} on ${video.platform}`} onPress={() => { void Linking.openURL(video.url).catch(() => setError('Could not open this video link.')); }} style={s.thumbnailWrap}>
           {thumbnails[video.id] && !failedThumbnails.has(video.id)
-            ? <Image source={{ uri: thumbnails[video.id] }} style={StyleSheet.absoluteFillObject} resizeMode="cover" onError={() => setFailedThumbnails(current => new Set(current).add(video.id))} />
-            : <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}
+            ? <Image source={{ uri: thumbnails[video.id] }} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" onError={() => setFailedThumbnails(current => new Set(current).add(video.id))} />
+            : <Image source={WORKOUT_MUSCLE_IMAGES[workoutMuscleImageKey(video.coverage === 'Specific muscle group'
+              ? video.muscle ?? 'Full body' : CATEGORY_PREVIEW_MUSCLE[video.category])]} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" />}
           <View style={s.thumbnailPlay}><Ionicons name="play" size={20} color="#FFFFFF" /></View>
         </TouchableOpacity>
         <View style={s.cardDetails}>

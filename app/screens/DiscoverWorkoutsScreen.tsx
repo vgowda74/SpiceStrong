@@ -1,6 +1,7 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, FlatList, Image, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -40,6 +41,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   const [draft, setDraft] = useState<WorkoutFilters>({}); const [filterOpen, setFilterOpen] = useState(false);
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const [libraryCoverFailed, setLibraryCoverFailed] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
   const [scheduled, setScheduled] = useState<Map<string, ScheduledWorkoutVideo>>(new Map());
   const [schedulesReady, setSchedulesReady] = useState(false);
@@ -139,9 +141,11 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         {EXPLORE_WORKOUT_CARDS.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => item.id === 'my-workouts' ? router.push('/screens/MyWorkoutVideosScreen') : setCategory(item as WorkoutCategory)} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
-          {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} resizeMode="cover" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
-          {item.id === 'my-workouts' && <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} resizeMode="cover" style={StyleSheet.absoluteFillObject} />}
-          <LinearGradient pointerEvents="none" colors={item.id === 'my-workouts' ? ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.42)'] : ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
+          {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} contentFit="cover" cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
+          {item.id === 'my-workouts' && (libraryCoverFailed
+            ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', justifyContent: 'center', backgroundColor: p.card }]}><MaterialCommunityIcons name="weight-lifter" size={58} color={p.accent} /></View>
+            : <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} contentFit="cover" cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} onError={() => setLibraryCoverFailed(true)} />)}
+          <LinearGradient pointerEvents="none" colors={item.id === 'my-workouts' ? ['rgba(0,0,0,0.01)', 'rgba(0,0,0,0.28)'] : ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
         </TouchableOpacity>;
       })}</View>
@@ -151,7 +155,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
       <FlatList key={category.id} data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} by ${item.creator} on YouTube`} onPress={() => { setError(''); void openUrl(workoutUrl(item.id)); }} style={s.videoLink}>
         <View style={s.photo}>
-          {failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}
+          {failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" />}
           <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>
         </View>
         <View style={s.details}>
