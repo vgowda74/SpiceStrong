@@ -148,7 +148,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           </View>
         </TouchableOpacity>;
       })}
-    </View>
+    </ScrollView>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}
       activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
