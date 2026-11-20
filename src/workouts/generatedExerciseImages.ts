@@ -36,7 +36,7 @@ export const GENERATED_EXERCISE_IMAGES: Readonly<Record<string, number>> = {
   'seated-calf-raise': require('@/assets/images/workouts/seated-calf-raise.png'),
   'seated-dumbbell-calf-raise': require('@/assets/images/workouts/seated-dumbbell-calf-raise.png'),
   'single-leg-calf-raise': require('@/assets/images/workouts/single-leg-calf-raise.png'),
-  'kettlebell-floor-press': require('@/assets/images/workouts/kettlebell-floor-press.png'),
+  'kettlebell-floor-press': require('@/assets/images/workouts/kettlebell-floor-press-v3.png'),
   'wall-push-up': require('@/assets/images/workouts/wall-push-up.png'),
   'knee-push-up': require('@/assets/images/workouts/knee-push-up.png'),
   'dumbbell-squeeze-press': require('@/assets/images/workouts/dumbbell-squeeze-press.png'),
