@@ -7,7 +7,7 @@ export const WORKOUT_LOCATIONS = [
 
 export type WorkoutLocation = typeof WORKOUT_LOCATIONS[number]['value'];
 
-export const WORKOUT_DURATIONS = [7, 10, 15, 25, 35, 45] as const;
+export const WORKOUT_DURATIONS = [10, 15, 25, 35, 45, 60] as const;
 
 export const WORKOUT_INTENSITIES = [
   { value: 'basic', label: 'Basic' },

@@ -59,7 +59,7 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
   if ((options.requireName !== false && !plan.name.trim()) || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
-  if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 7, 10, 15, 25, 35 or 45 minutes.');
+  if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 10, 15, 25, 35, 45 or 60 minutes.');
   if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
   if (plan.workoutType !== undefined && plan.workoutType !== 'strength') throw new Error('Choose Strength Training for this workout.');
   if (plan.oneTimeDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(plan.oneTimeDate)) throw new Error('Choose a valid date for this one-time workout.');

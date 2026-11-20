@@ -7,6 +7,7 @@ import {
   Keyboard,
   Linking,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -54,6 +55,7 @@ interface FoodOrderItem {
   id: string;
   name: string;
   description: string;
+  orderInstructions: string;
   reason: string;
   calories: number;
   proteinG: number;
@@ -288,6 +290,7 @@ export default function FoodOrderScreen() {
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedDish, setSelectedDish] = useState<FoodOrderItem | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const locationDisplay = currentLocation;
@@ -455,6 +458,7 @@ After searching, your final response must be ONLY one raw JSON object. Do not wr
     {
       "name": "Exact menu item name",
       "description": "Factual dish description including ingredients, preparation and serving details only when supported by the menu; do not invent presentation details",
+      "orderInstructions": "Short, ready-to-say restaurant order using only verified menu ingredients and customizations. Mention specific ingredients, portions, and modifications when supported. If details cannot be verified, say what menu item to request and what to confirm with staff; never invent ingredients or quantities.",
       "reason": "One sentence why this fits their fitness goal",
       "calories": 650,
       "proteinG": 45,
@@ -530,6 +534,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         id: `fo_${Date.now()}_${i}`,
         name: cleanMenuText(item.name),
         description: cleanMenuText(item.description),
+        orderInstructions: cleanMenuText(item.orderInstructions),
         reason: cleanMenuText(item.reason),
         calories: Math.round(Number(item.calories) || 0),
         proteinG: Math.round(Number(item.proteinG) || 0),
@@ -607,7 +612,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         proteinG: item.proteinG,
         carbsG: item.carbsG,
         fatG: item.fatG,
-        description: cleanMenuText(item.description),
+        description: [cleanMenuText(item.orderInstructions), cleanMenuText(item.description)].filter(Boolean).join('\n\n'),
         components: [],
         photoUri: heroImages[item.id]?.uri ?? '',
         imageKind: heroImages[item.id]?.kind,
@@ -832,6 +837,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                         <Text style={styles.imgLoadingText}>{failedImages.has(item.id) ? 'Food image unavailable' : 'Preparing photo…'}</Text>
                       </View>
                     )}
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View order details for ${item.name}`} onPress={() => setSelectedDish(item)} activeOpacity={0.9} style={StyleSheet.absoluteFillObject} />
                     <View style={styles.rankBadge}>
                       <Text style={styles.rankText}>#{index + 1}</Text>
                     </View>
@@ -851,7 +857,7 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                     </TouchableOpacity>}
                   </View>
 
-                  <View style={styles.itemBody}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View order details for ${item.name}`} onPress={() => setSelectedDish(item)} activeOpacity={0.85} style={styles.itemBody}>
                     <Text style={styles.itemName} numberOfLines={3}>{cleanMenuText(item.name)}</Text>
                     <Text style={styles.itemCalories}>{item.calories} kcal <Text style={styles.servingCaption}>/ serving</Text></Text>
                     <View style={styles.macroRow}>
@@ -860,7 +866,8 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
                       <MacroPill value={item.fatG} unit="F" />
                     </View>
                     <Text style={styles.itemDesc} numberOfLines={2}>{cleanMenuText(item.description)}</Text>
-                  </View>
+                    <Text style={styles.detailsLink}>Tap for order details</Text>
+                  </TouchableOpacity>
                   </View>
 
                     {!isSaved && isExpanded && (
@@ -906,6 +913,29 @@ Find qualifying SpiceStrong menu options. If a direct menu URL or fetched menu t
         )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal visible={!!selectedDish} animationType="slide" onRequestClose={() => { setSelectedDish(null); setExpandedId(null); }}>
+        {selectedDish && <View style={[styles.detailsScreen, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 10 }]}>
+          <View style={styles.detailsHeader}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close order details" onPress={() => { setSelectedDish(null); setExpandedId(null); }} style={styles.detailsClose}><Ionicons name="close" size={25} color="#FFFFFF" /></TouchableOpacity>
+            <View style={{ flex: 1 }}><Text style={styles.detailsEyebrow}>{restaurantName || 'Restaurant order'}</Text><Text style={styles.detailsTitle}>Order details</Text></View>
+          </View>
+          <ScrollView contentContainerStyle={styles.detailsContent}>
+            {heroImages[selectedDish.id] && <Image source={{ uri: heroImages[selectedDish.id].uri }} style={styles.detailsImage} contentFit="cover" />}
+            <Text style={styles.detailsDishName}>{cleanMenuText(selectedDish.name)}</Text>
+            <View style={styles.detailsMacros}><Text style={styles.detailsCalories}>{selectedDish.calories} kcal</Text><MacroPill value={selectedDish.proteinG} unit="P" /><MacroPill value={selectedDish.carbsG} unit="C" /><MacroPill value={selectedDish.fatG} unit="F" /></View>
+            <View style={styles.orderCard}>
+              <Text style={styles.orderHeading}>Say this when ordering</Text>
+              <Text style={styles.orderText}>{cleanMenuText(selectedDish.orderInstructions) || `I’d like the ${cleanMenuText(selectedDish.name)}. Please confirm the ingredients and portion options with me before preparing it.`}</Text>
+            </View>
+            {!!selectedDish.description && <View style={styles.detailsBlock}><Text style={styles.detailsLabel}>Menu details</Text><Text style={styles.detailsText}>{cleanMenuText(selectedDish.description)}</Text></View>}
+            {!!selectedDish.reason && <View style={styles.detailsBlock}><Text style={styles.detailsLabel}>Why it fits</Text><Text style={styles.detailsText}>{cleanMenuText(selectedDish.reason)}</Text></View>}
+            <Text style={styles.detailsDisclaimer}>Restaurant portions and nutrition can vary. Confirm ingredients, portion sizes, and allergens with staff.</Text>
+            {savedIds.has(selectedDish.id) ? <View style={styles.savedRow}><Ionicons name="checkmark-circle" size={18} color="#22C55E" /><Text style={styles.savedRowText}>Added to your daily tracker</Text></View>
+              : expandedId === selectedDish.id ? <View style={styles.slotPicker}><Text style={styles.slotPickerLabel}>Save to which meal?</Text><View style={styles.slotGrid}>{(Object.keys(SLOT_META) as MealSlot[]).map(slot => <TouchableOpacity key={slot} style={styles.slotBtn} onPress={() => void saveItem(selectedDish, slot)} disabled={savingId === selectedDish.id}>{savingId === selectedDish.id ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={SLOT_META[slot].icon} size={15} color="#FFFFFF" /><Text style={styles.slotBtnText}>{SLOT_META[slot].label}</Text></>}</TouchableOpacity>)}</View></View>
+                : <TouchableOpacity accessibilityRole="button" onPress={() => setExpandedId(selectedDish.id)} style={styles.detailsAdd}><Ionicons name="add-circle-outline" size={20} color="#FFF" /><Text style={styles.detailsAddText}>Add to Cal Tracker</Text></TouchableOpacity>}
+          </ScrollView>
+        </View>}
+      </Modal>
     </PremiumScreen>
   );
 }
@@ -1148,6 +1178,11 @@ const styles = StyleSheet.create({
   },
   savedOverlayText: { fontFamily: Typography.fontFamily, color: '#22C55E', fontSize: Typography.caption, fontWeight: '700' },
   itemBody: { flex: 1, minWidth: 0, padding: 12, gap: 5 },
+  detailsLink: { fontFamily: Typography.fontFamily, color: '#E8A87C', fontSize: 11, fontWeight: '700', marginTop: 2 },
+  detailsScreen: { flex: 1, backgroundColor: '#0D0B09' }, detailsHeader: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
+  detailsClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#2A211B', alignItems: 'center', justifyContent: 'center' }, detailsEyebrow: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '700' }, detailsTitle: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800' },
+  detailsContent: { padding: 18, gap: 16 }, detailsImage: { width: '100%', height: 220, borderRadius: 18 }, detailsDishName: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 30, fontWeight: '800' }, detailsMacros: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }, detailsCalories: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '800', marginRight: 4 },
+  orderCard: { padding: 16, borderWidth: 1, borderColor: 'rgba(232,168,124,0.35)', borderRadius: 16, backgroundColor: 'rgba(143,58,31,0.18)', gap: 8 }, orderHeading: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 16, fontWeight: '800' }, orderText: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 24, fontWeight: '600' }, detailsBlock: { gap: 5 }, detailsLabel: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '800' }, detailsText: { color: 'rgba(248,241,232,0.82)', fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21 }, detailsDisclaimer: { color: 'rgba(248,241,232,0.55)', fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 }, detailsAdd: { minHeight: 52, borderRadius: 15, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, detailsAddText: { color: '#FFF', fontFamily: Typography.fontFamily, fontWeight: '800', fontSize: 15 },
   itemCalories: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: 21, fontWeight: '700' },
   servingCaption: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.65)', fontSize: 10, fontWeight: '500' },
   itemName: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700', lineHeight: 22 },

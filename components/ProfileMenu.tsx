@@ -156,7 +156,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
         { icon: 'create-outline', label: 'Create a Recipe', onPress: handleCreateRecipe },
         { icon: 'calendar-outline', label: 'Cal Tracker', onPress: handleMealPlan },
         { icon: 'sparkles-outline', label: 'Meal Planner', onPress: handleAutoMealPlan },
-        { icon: 'fitness-outline', label: 'My Workout', onPress: () => closeMenu(() => router.push('/screens/WorkoutPlannerScreen')) },
+        { icon: 'fitness-outline', label: 'Workout Planner', onPress: () => closeMenu(() => router.push('/screens/WorkoutPlannerScreen')) },
       ],
     },
     {

@@ -9,7 +9,7 @@ export const HOME_FEATURES = [
     headline: 'Know what’s on your plate.', body: 'Speak a meal, scan your food, or add a recipe. Review the estimates and see your calories, protein, carbs, fat, and water together in one daily view.' },
   { id: 'planner', title: 'Meal Planner', artwork: HOME_TILE_ARTWORK.planner, route: '/screens/AutoMealPlanScreen', image: require('@/assets/images/home-hub/planner.png'),
     headline: 'Take the guesswork out of dinner.', body: 'Build a meal plan around your goals and food choices. Pick your recipes ahead of time and turn your plan into a practical shopping list.' },
-  { id: 'workouts', title: 'My Workout', artwork: HOME_TILE_ARTWORK.workouts, route: '/screens/WorkoutPlannerScreen', image: require('@/assets/images/home-hub/workouts.png'),
+  { id: 'workouts', title: 'Workout Planner', artwork: undefined, route: '/screens/WorkoutPlannerScreen', image: require('@/assets/images/workouts/my-workouts-cover.png'),
     headline: 'Make movement part of your week.', body: 'Create your own workout plan, explore strength, yoga, cardio and more, and add workouts to the days that suit you. Open your weekly calendar and start moving.' },
   { id: 'scan-label', title: 'Scan Food Label', artwork: HOME_TILE_ARTWORK.scanLabel, route: '/screens/ScanLabelScreen', image: require('@/assets/images/home-hub/scan-label-results.png'),
     headline: 'Look past the front of the package.', body: 'Scan a label or barcode to review nutrition. With Pro, explore the four color-coded rating bars for protein density, sugar and sodium, processing, and ingredients.' },

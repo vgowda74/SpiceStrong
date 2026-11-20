@@ -323,7 +323,7 @@ export default function ScanFoodScreen() {
     if (!screenActive.current || scanLock.current || saveLock.current) return;
     setAnalysis(null);
     setEditMode(false);
-    setPortion(lastPortion);
+    setPortion(label ? 1 : lastPortion);
     setPendingPhoto({ uri, label });
   };
   const applyPhoto = async () => {
@@ -555,9 +555,10 @@ export default function ScanFoodScreen() {
         {analysis && (
           <View style={styles.resultCard}>
             <View style={styles.resultTopRow}>
-              <Text style={styles.resultTime}>{analysis.portion === 1
-                ? (analysis.basis === 'label' ? 'One labeled serving' : 'Full pictured meal')
-                : `${PORTIONS.find(option => option.value === analysis.portion)?.text} of ${analysis.basis === 'label' ? 'one labeled serving' : 'the pictured meal'}`}</Text>
+              <Text style={styles.resultTime}>{analysis.basis === 'label'
+                ? `${analysis.portion}× labeled serving${analysis.portion === 1 ? '' : 's'}`
+                : analysis.portion === 1 ? 'Full pictured meal'
+                  : `${PORTIONS.find(option => option.value === analysis.portion)?.text ?? `${analysis.portion}×`} of the pictured meal`}</Text>
             </View>
             <TextInput
               style={styles.resultTitle}
@@ -678,8 +679,10 @@ export default function ScanFoodScreen() {
         {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
           portion={portion} onSelect={value => {
             setPortion(value);
-            setLastPortion(value);
-            void accountId().then(owner => updateTrackerLoggingPreferences(owner, { lastScanPortion: value })).catch(() => {});
+            if (!pendingPhoto?.label && value <= 1) {
+              setLastPortion(value);
+              void accountId().then(owner => updateTrackerLoggingPreferences(owner, { lastScanPortion: value })).catch(() => {});
+            }
           }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
           <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(false); closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />

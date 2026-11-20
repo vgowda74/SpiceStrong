@@ -31,6 +31,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', selected: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', selected: '#A94724' };
   const [minutes, setMinutes] = useState(25);
+  const [createBlank, setCreateBlank] = useState(false);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
   const [equipmentLoading, setEquipmentLoading] = useState(!!owner);
@@ -71,7 +72,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const startCreating = (emptyTemplate = false) => {
     if (!canCreate) return;
     Alert.alert(
-      emptyTemplate ? 'Create Empty Template' : 'Create My Workout',
+      emptyTemplate ? 'Create Empty Template' : 'Create Custom Workout',
       emptyTemplate
         ? 'Create one blank exercise box for each selected muscle group. Add your own exercise names, videos and set details. Duration will not determine the template.'
         : 'SpiceStrong will choose exercises based on your selected muscle groups, equipment, workout time, and intensity. You can review and edit the plan before saving.',
@@ -99,11 +100,20 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         style={[s.close, { backgroundColor: colors.surface }]}>
         <Ionicons name="close" size={22} color={colors.text} />
       </TouchableOpacity>
-      <Text accessibilityRole="header" style={[s.title, { color: colors.text }]}>Create My Workout</Text>
+      <Text accessibilityRole="header" style={[s.title, { color: colors.text }]}>Create Custom Workout</Text>
       <HomeButton />
     </View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
-      <Text style={[s.subtitle, { color: colors.muted }]}>Set up your strength workout.</Text>
+      <View style={[s.section, { marginBottom: 2 }]}>
+        <Text style={[s.sectionTitle, { color: colors.text }]}>How do you want to start?</Text>
+        <View style={s.row}>
+          {[{ id: false, title: 'Build my workout', subtitle: 'Choose exercises now' }, { id: true, title: 'Blank template', subtitle: 'Choose exercises later' }].map(option => <TouchableOpacity key={String(option.id)} accessibilityRole="radio" accessibilityState={{ checked: createBlank === option.id }} onPress={() => setCreateBlank(option.id)} style={[...choiceStyle(createBlank === option.id), { flex: 1, minHeight: 74, flexDirection: 'column', alignItems: 'flex-start' }]}>
+            <Text style={[s.choiceText, { color: createBlank === option.id ? '#FFFFFF' : colors.text }]}>{option.title}</Text>
+            <Text style={[s.helper, { color: createBlank === option.id ? '#FFFFFF' : colors.muted }]}>{option.subtitle}</Text>
+          </TouchableOpacity>)}
+        </View>
+      </View>
+      <Text style={[s.subtitle, { color: colors.muted }]}>Set up your custom strength workout.</Text>
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Location</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Workout location" style={s.row}>
@@ -153,19 +163,12 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
       <Text accessibilityLiveRegion="polite" style={[s.summary, { color: colors.muted }]}>{!focus.targetMuscles.length
         ? 'Select at least one muscle group.' : !equipment.length ? 'Select at least one equipment option.'
           : `${focus.targetMuscles.length} muscle group${focus.targetMuscles.length === 1 ? '' : 's'} · ${minutes} min target`}</Text>
-      <Text style={[s.actionHint, { color: colors.muted }]}>Get a suggested workout you can edit.</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create My Workout" accessibilityHint="Generate an editable workout to review."
-        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={() => startCreating(false)} activeOpacity={0.85}
+      <Text style={[s.actionHint, { color: colors.muted }]}>{createBlank ? 'A starter box will be created for each selected muscle group.' : 'Get suggested exercises for the selected muscle groups.'}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={createBlank ? 'Create Blank Template' : 'Build Custom Workout'} accessibilityHint={createBlank ? 'Create empty exercise boxes for your selected muscle groups.' : 'Generate an editable workout to review.'}
+        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={() => startCreating(createBlank)} activeOpacity={0.85}
         style={[s.create, { backgroundColor: colors.selected, opacity: canCreate ? 1 : 0.45 }]}>
-        <Text style={s.createText}>Create My Workout</Text>
+        <Text style={s.createText}>{createBlank ? 'Create Blank Template' : 'Build Custom Workout'}</Text>
         <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-      </TouchableOpacity>
-      <Text style={[s.actionHint, { color: colors.muted }]}>Or start with a blank plan and add exercises yourself.</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create Empty Template" accessibilityHint="Open a blank workout plan to add exercises yourself."
-        accessibilityState={{ disabled: !canCreate }} disabled={!canCreate} onPress={() => startCreating(true)} activeOpacity={0.85}
-        style={[s.template, { backgroundColor: colors.surface, borderColor: colors.border, opacity: canCreate ? 1 : 0.45 }]}>
-        <Ionicons name="document-text-outline" size={18} color={colors.text} />
-        <Text style={[s.templateText, { color: colors.text }]}>Create Empty Template</Text>
       </TouchableOpacity>
     </View>
   </View>;

@@ -96,7 +96,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
         }
-      }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open My Workouts to retry.'); });
+      }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open Workout Planner to retry.'); });
     };
     load();
     const timer = setInterval(() => {
@@ -141,7 +141,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open My Workouts"
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12, gap: 10 }}>
       <Text style={s.text}>{workout}</Text>

@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
-import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { getSavedWorkoutVideos, removeSavedWorkoutVideo, WORKOUT_VIDEO_CATEGORIES, type SavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
+import { describeWorkoutVideoReference, getWorkoutVideoPreview } from '@/services/workoutVideoPreview';
 
 export default function MyWorkoutVideosScreen() {
   const owner = useAuth().session?.user.id;
@@ -19,6 +20,7 @@ export default function MyWorkoutVideosScreen() {
   const [muscle, setMuscle] = useState('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
   const refresh = useCallback(() => {
     if (!owner) { setVideos([]); setLoading(false); return () => {}; }
     let active = true;
@@ -29,11 +31,21 @@ export default function MyWorkoutVideosScreen() {
     return () => { active = false; };
   }, [owner]);
   useFocusEffect(refresh);
+  useEffect(() => {
+    let active = true;
+    const previews = videos.map(video => ({ id: video.id, initial: describeWorkoutVideoReference(video.url)?.thumbnailUrl ?? null, url: video.url }));
+    setThumbnails(Object.fromEntries(previews.filter(item => item.initial).map(item => [item.id, item.initial!] )));
+    void Promise.all(previews.map(async item => {
+      const preview = await getWorkoutVideoPreview(item.url);
+      if (active && preview?.thumbnailUrl) setThumbnails(current => ({ ...current, [item.id]: preview.thumbnailUrl! }));
+    }));
+    return () => { active = false; };
+  }, [videos]);
   const muscles = useMemo(() => [...new Set(videos.filter(video => video.coverage === 'Specific muscle group'
     && (category === 'All' || video.category === category)).map(video => video.muscle).filter((value): value is string => !!value))].sort(), [videos, category]);
   const shown = videos.filter(video => (category === 'All' || video.category === category)
     && (muscle === 'All' || (video.coverage === 'Specific muscle group' && video.muscle === muscle)));
-  const confirmDelete = (video: SavedWorkoutVideo) => Alert.alert('Remove this video?', `“${video.title}” will be removed from My Workouts.`, [
+  const confirmDelete = (video: SavedWorkoutVideo) => Alert.alert('Remove this video?', `“${video.title}” will be removed from your Workout Video Library.`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: () => {
       if (!owner) return;
@@ -44,9 +56,10 @@ export default function MyWorkoutVideosScreen() {
   return <View style={[s.screen, { backgroundColor: palette.bg, paddingTop: insets.top }]}>
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.icon}><Ionicons name="arrow-back" size={26} color={palette.text} /></TouchableOpacity>
-      <Text style={[s.title, { color: palette.text }]}>My Workouts</Text><HomeButton />
+      <Text style={[s.title, { color: palette.text }]}>Workout Video Library</Text><HomeButton />
     </View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 28 }]}>
+      <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={s.libraryCover} resizeMode="cover" />
       <Text style={[s.intro, { color: palette.muted }]}>Your saved workout videos, organized by focus.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
         {(['All', ...WORKOUT_VIDEO_CATEGORIES] as const).map(item => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: category === item }} onPress={() => { setCategory(item); setMuscle('All'); }} style={[s.filter, { borderColor: palette.border, backgroundColor: category === item ? palette.accent : palette.card }]}>
@@ -60,6 +73,7 @@ export default function MyWorkoutVideosScreen() {
       </ScrollView>}
       {!!error && <Text accessibilityRole="alert" style={{ color: palette.accent, marginVertical: 12 }}>{error}</Text>}
       {loading ? <ActivityIndicator color={palette.accent} style={{ marginTop: 36 }} /> : shown.map(video => <View key={video.id} style={[s.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <View style={s.thumbnailWrap}>{thumbnails[video.id] ? <Image source={{ uri: thumbnails[video.id] }} style={StyleSheet.absoluteFillObject} resizeMode="cover" /> : <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={StyleSheet.absoluteFillObject} resizeMode="cover" />}<View style={s.thumbnailPlay}><Ionicons name="play" size={20} color="#FFFFFF" /></View></View>
         <View style={s.cardTop}><View style={s.videoIcon}><Ionicons name="play" size={22} color="#FFFFFF" /></View><View style={{ flex: 1, gap: 5 }}>
           <Text style={[s.name, { color: palette.text }]}>{video.title}</Text>
           <Text style={[s.meta, { color: palette.muted }]}>{video.category} · {video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'} · {video.platform}</Text>
@@ -83,6 +97,7 @@ export default function MyWorkoutVideosScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1 }, header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700' },
-  content: { padding: 16, gap: 14 }, intro: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 21 }, filters: { flexDirection: 'row', gap: 8, paddingVertical: 2 }, filter: { minHeight: 42, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
+  content: { padding: 16, gap: 14 }, libraryCover: { width: '100%', height: 150, borderRadius: 18 }, intro: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 21 }, filters: { flexDirection: 'row', gap: 8, paddingVertical: 2 }, filter: { minHeight: 42, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
+  thumbnailWrap: { height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: '#35251D' }, thumbnailPlay: { position: 'absolute', left: 12, bottom: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: '#A94724', alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 12 }, cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 }, videoIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#B11D24', alignItems: 'center', justifyContent: 'center' }, name: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', lineHeight: 21 }, meta: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 }, actions: { flexDirection: 'row', alignItems: 'center', gap: 10 }, action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44, borderRadius: 13, paddingHorizontal: 14 }, actionText: { color: '#FFFFFF', fontFamily: Typography.fontFamily, fontWeight: '700' }, remove: { width: 44, height: 44, borderWidth: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, empty: { alignItems: 'center', gap: 10, padding: 20, borderWidth: 1, borderRadius: 18 },
 });

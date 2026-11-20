@@ -111,7 +111,7 @@ export default function SocialRecipeImportScreen() {
   const importWorkout = async () => {
     if (savingWorkout) return;
     if (!url.trim()) { Alert.alert('Video link needed', 'Share or paste a public workout video link first.'); return; }
-    if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in My Workouts.'); return; }
+    if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in your Workout Video Library.'); return; }
     const availableMuscles = musclesForWorkoutCategory(workoutCategory);
     if (workoutCoverage === 'Specific muscle group' && !availableMuscles.includes(workoutMuscle)) {
       Alert.alert('Choose a muscle group', 'Select a muscle group that matches the workout category.'); return;
@@ -123,7 +123,7 @@ export default function SocialRecipeImportScreen() {
       const owner = await accountId();
       const existing = await getSavedWorkoutVideos(owner);
       const duplicate = existing.find(item => item.url === url.trim());
-      if (duplicate) { Alert.alert('Already in My Workouts', 'This video is already saved in your library.'); return; }
+      if (duplicate) { Alert.alert('Already in your library', 'This video is already saved in your Workout Video Library.'); return; }
       await saveWorkoutVideo(owner, {
         id: `workout-video-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform,
@@ -220,7 +220,7 @@ export default function SocialRecipeImportScreen() {
           <TouchableOpacity accessibilityRole="button" onPress={() => void importWorkout()} disabled={savingWorkout} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: savingWorkout ? 0.6 : 1 }]}>
             {savingWorkout ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="download-outline" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Workout</Text></>}
           </TouchableOpacity>
-          <Text style={[styles.small, { color: color.secondary }]}>Saved to your My Workouts library. The video remains hosted by its original platform.</Text>
+          <Text style={[styles.small, { color: color.secondary }]}>Saved to your Workout Video Library. The video remains hosted by its original platform.</Text>
         </> : <>
           <View style={[styles.previewCard, { backgroundColor: color.card, borderColor: color.border }]}>
             {draft.recipe.sourceImageUrl

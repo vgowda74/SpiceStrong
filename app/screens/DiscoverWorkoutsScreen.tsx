@@ -25,7 +25,7 @@ export function WorkoutDiscovery({ title = 'Explore Workouts' }: { title?: strin
 }
 
 const EXPLORE_WORKOUT_CARDS = [
-  { id: 'my-workouts', name: 'My Workouts', icon: '🎬', description: 'Your saved workout video library' },
+  { id: 'my-workouts', name: 'Workout Video Library', icon: '🎬', description: 'Your saved workout video library' },
   ...WORKOUTS.filter(item => item.id !== 'running'),
 ];
 
@@ -125,7 +125,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   const back = () => { setError(''); if (category) { setCategory(null); setSearch(''); setFilters({}); } else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
     <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text>
-      {category && <TouchableOpacity accessibilityRole="button" accessibilityLabel="My Workouts"
+      {category && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout Planner"
         accessibilityHint="View your schedule and start or resume a workout"
         style={[s.icon, { borderRadius: 22, borderWidth: 1, borderColor: p.accent }]}
         onPress={() => router.dismissTo('/screens/WorkoutPlannerScreen')}>
@@ -140,7 +140,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => item.id === 'my-workouts' ? router.push('/screens/MyWorkoutVideosScreen') : setCategory(item as WorkoutCategory)} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
           {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} resizeMode="cover" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
-          {item.id === 'my-workouts' && <View style={categoryStyles.myWorkoutsIcon}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View>}
+          {item.id === 'my-workouts' && <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} resizeMode="cover" style={StyleSheet.absoluteFillObject} />}
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
         </TouchableOpacity>;
@@ -165,7 +165,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
           <Text style={{ fontFamily: Typography.fontFamily, color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
         </View>
       </TouchableOpacity><View style={s.scheduleAction}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Schedule ${item.title}`}
-        accessibilityHint="Choose the days this video appears in My Workout" accessibilityState={{ disabled: loadingSchedules || savingSchedule }}
+        accessibilityHint="Choose the days this video appears in your workout schedule" accessibilityState={{ disabled: loadingSchedules || savingSchedule }}
         disabled={loadingSchedules || savingSchedule} onPress={() => { void openSchedule(item); }}
         style={[s.schedulePlus, { backgroundColor: p.accent, opacity: loadingSchedules || savingSchedule ? 0.5 : 1 }]}>
         <Ionicons name="add" size={26} color="#FFFFFF" />
@@ -176,12 +176,12 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
     <Modal visible={!!scheduleVideo} transparent animationType="slide" onRequestClose={closeSchedule}>
       <View style={s.scheduleBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={StyleSheet.absoluteFillObject} />
         <View style={[s.scheduleSheet, { backgroundColor: p.bg, paddingBottom: insets.bottom + 20 }]}>
-          <View style={s.scheduleHeader}><Text style={[s.heading, text, { flex: 1, marginBottom: 0 }]}>Add to My Workout</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={s.icon}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity></View>
+          <View style={s.scheduleHeader}><Text style={[s.heading, text, { flex: 1, marginBottom: 0 }]}>Add to Workout Planner</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={s.icon}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity></View>
           <ScrollView contentContainerStyle={{ gap: 14 }}><Text style={[s.videoTitle, text]}>{scheduleVideo?.title}</Text>
             <Text style={{ color: p.muted }}>Choose the days to repeat this video each week.</Text>
             <WorkoutWeekdayPicker value={selectedDays} onChange={setSelectedDays} disabled={savingSchedule} />
             {!!scheduleError && <Text accessibilityRole="alert" style={{ color: p.accent }}>{scheduleError}</Text>}
-            <WorkoutButton title={savingSchedule ? 'Saving…' : 'Save to My Workout'} primary disabled={savingSchedule || !selectedDays.length} onPress={() => { void saveSchedule(); }} />
+            <WorkoutButton title={savingSchedule ? 'Saving…' : 'Save to Schedule'} primary disabled={savingSchedule || !selectedDays.length} onPress={() => { void saveSchedule(); }} />
           </ScrollView>
         </View>
       </View>
@@ -191,7 +191,6 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
 }
 const categoryStyles = StyleSheet.create({
   card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
-  myWorkoutsIcon: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: '#673B27' },
   label: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '600', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
 const badgeStyles = StyleSheet.create({

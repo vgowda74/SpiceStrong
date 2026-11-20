@@ -189,7 +189,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     }) },
   ]);
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>My Workout</Text><HomeButton /></View>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout Planner</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen' as Href)} style={[s.card, { minHeight: 78, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#A65BEE', borderWidth: 1.2, backgroundColor: 'rgba(166,91,238,0.10)' }]}>
         <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(166,91,238,0.20)' }}><Ionicons name="sparkles" size={22} color="#A65BEE" /></View>
@@ -197,9 +197,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
       </TouchableOpacity>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="add-circle-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: '#FFFFFF' }]}>Create My Plan</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="calendar-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: '#FFFFFF' }]}>Create My Workout Plan</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons name="play-circle-outline" size={18} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body }]}>Explore Workouts</Text></TouchableOpacity>
       </View>
+      {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
         {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }] as const).map(option =>
           <TouchableOpacity key={option.value} accessibilityRole="tab" accessibilityState={{ selected: tab === option.value }}
