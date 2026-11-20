@@ -211,7 +211,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
         {tab === 'plans' && <>
-          <WorkoutWeekdayPicker value={[day]} multiple={false} onChange={days => setDay(days[0])} />
+          <WorkoutWeekdayPicker value={[day]} multiple={false} startFromToday onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>
           {showCheckIn && <TouchableOpacity accessibilityRole="button" accessibilityLabel={hasCheckIn ? 'Weekly body check-in completed' : 'Complete weekly body check-in before starting workouts'} disabled={busy} onPress={() => router.push('/screens/BodyCheckInScreen' as Href)} style={[s.card, { borderColor: hasCheckIn ? '#438A55' : color(Colors.primary), borderWidth: 1.5 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Ionicons name={hasCheckIn ? 'checkmark-circle' : 'body-outline'} size={24} color={hasCheckIn ? '#438A55' : color(Colors.primary)} /><View style={{ flex: 1 }}><Text style={s.heading}>Weekly body check-in</Text><Text style={s.muted}>{hasCheckIn ? 'Completed this week' : 'Enter weight and body fat before your workout'}</Text></View><Text style={s.label}>{hasCheckIn ? 'Done' : 'Open'}</Text></View>
