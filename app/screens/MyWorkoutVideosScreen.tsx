@@ -50,7 +50,7 @@ export default function MyWorkoutVideosScreen() {
       <Text style={[s.intro, { color: palette.muted }]}>Your saved workout videos, organized by focus.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
         {(['All', ...WORKOUT_VIDEO_CATEGORIES] as const).map(item => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: category === item }} onPress={() => { setCategory(item); setMuscle('All'); }} style={[s.filter, { borderColor: palette.border, backgroundColor: category === item ? palette.accent : palette.card }]}>
-          <Text style={{ color: group === item ? '#FFFFFF' : palette.text, fontWeight: '700' }}>{item}</Text>
+          <Text style={{ color: category === item ? '#FFFFFF' : palette.text, fontWeight: '700' }}>{item}</Text>
         </TouchableOpacity>)}
       </ScrollView>
       {category !== 'Warm-up' && category !== 'Cool-down' && !!muscles.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
