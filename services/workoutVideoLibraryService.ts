@@ -1,8 +1,11 @@
 import { deleteRecord, listRecords, saveRecords } from './accountData';
 import { selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
+import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 
-export const WORKOUT_VIDEO_GROUPS = ['Full body', 'Upper body', 'Lower body', 'One muscle group'] as const;
-export type WorkoutVideoGroup = typeof WORKOUT_VIDEO_GROUPS[number];
+export const WORKOUT_VIDEO_CATEGORIES = ['Full body', 'Upper body', 'Lower body', 'Core / Abs', 'Warm-up', 'Cool-down'] as const;
+export type WorkoutVideoCategory = typeof WORKOUT_VIDEO_CATEGORIES[number];
+export const WORKOUT_VIDEO_COVERAGES = ['Full workout', 'Specific muscle group'] as const;
+export type WorkoutVideoCoverage = typeof WORKOUT_VIDEO_COVERAGES[number];
 
 export interface SavedWorkoutVideo {
   id: string;
@@ -10,7 +13,8 @@ export interface SavedWorkoutVideo {
   url: string;
   platform: 'YouTube' | 'Instagram' | 'TikTok' | 'Facebook';
   durationMinutes: number;
-  group: WorkoutVideoGroup;
+  category: WorkoutVideoCategory;
+  coverage: WorkoutVideoCoverage;
   muscle?: string;
   createdAt: string;
 }
@@ -31,6 +35,15 @@ export function workoutVideoPlatform(raw: string): SavedWorkoutVideo['platform']
 export function isSupportedWorkoutVideoUrl(raw: string): boolean {
   const platform = workoutVideoPlatform(raw);
   return !!platform && !!selectedWorkoutVideoUrl(raw, platform);
+}
+
+export function musclesForWorkoutCategory(category: WorkoutVideoCategory): string[] {
+  const all = MUSCLE_FOCUS_OPTIONS.flatMap(option => [...option.muscles]);
+  if (category === 'Full body') return all;
+  if (category === 'Upper body') return ['Shoulders', 'Biceps', 'Triceps', 'Back', 'Chest', 'Forearms'];
+  if (category === 'Lower body') return ['Glutes', 'Quads', 'Hamstrings', 'Calves'];
+  if (category === 'Core / Abs') return ['Core', 'Abdominals', 'Obliques', 'Lower back'];
+  return [];
 }
 
 export async function getSavedWorkoutVideos(owner: string): Promise<SavedWorkoutVideo[]> {

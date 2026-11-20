@@ -30,6 +30,7 @@ import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, par
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
 import { getWorkoutPlan, getWorkoutPlans, saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { getSavedWorkoutVideos, type SavedWorkoutVideo } from '@/services/workoutVideoLibraryService';
 
 type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
@@ -300,8 +301,19 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
   const [error, setError] = useState('');
   const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [savedPickerOpen, setSavedPickerOpen] = useState(false);
+  const [workoutVideos, setWorkoutVideos] = useState<SavedWorkoutVideo[]>([]);
+  const [videoPickerOpen, setVideoPickerOpen] = useState(false);
   const [voice, setVoice] = useState(false); const [swapping, setSwapping] = useState(false);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
+  useEffect(() => {
+    let active = true;
+    void getSavedWorkoutVideos(owner).then(videos => { if (active) setWorkoutVideos(videos); }).catch(() => { if (active) setWorkoutVideos([]); });
+    return () => { active = false; };
+  }, [owner]);
+  const matchingWorkoutVideos = workoutVideos.filter(video => draft.stage === 'strength'
+    ? video.coverage === 'Specific muscle group' && normalizeMuscleName(video.muscle) === normalizeMuscleName(draft.muscle)
+    : draft.stage === 'warmup' ? video.category === 'Warm-up'
+      : draft.stage === 'cooldown' ? video.category === 'Cool-down' : false);
   const close = () => {
     if (applyLock.current) return;
     if (swapping) { setSwapping(false); return; }
@@ -344,6 +356,16 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
             }} />)}
         </View>}
       </>}
+      <WorkoutButton title={videoPickerOpen ? 'Hide My Video Library' : `My Video Library${matchingWorkoutVideos.length ? ` (${matchingWorkoutVideos.length})` : ''}`} onPress={() => setVideoPickerOpen(value => !value)} />
+      {videoPickerOpen && <View style={s.card}>
+        <Text style={s.muted}>{draft.stage === 'strength' ? `Videos saved for ${draft.muscle}. Only matching muscle-group videos are listed.` : `Videos saved for ${draft.stage === 'warmup' ? 'warm-ups' : 'cool-downs'}.`}</Text>
+        {!matchingWorkoutVideos.length && <Text style={s.muted}>No saved videos match this exercise yet.</Text>}
+        {matchingWorkoutVideos.map(video => <WorkoutButton key={video.id} title={`${video.title} · ${video.durationMinutes} min`}
+          onPress={() => {
+            setDraft(current => ({ ...current, video: { source: 'external', url: video.url } }));
+            setUrl(video.url); setError(''); setTemplates(false); setVideoPickerOpen(false);
+          }} />)}
+      </View>}
       {(draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise choices' : draft.stage === 'cardio' ? 'Choose a cardio exercise' : draft.stage === 'cooldown' ? 'Choose a cooldown exercise' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
       {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
         {!exerciseTemplates.length && <Text style={s.muted}>No template matches this focus yet. Enter your exercise below.</Text>}
@@ -415,4 +437,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
         clipboardRequest.current += 1; setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
       }} />}
   </KeyboardAvoidingView></Modal>;
+}
+
+function normalizeMuscleName(value?: string): string {
+  return (value ?? '').trim().toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
 }

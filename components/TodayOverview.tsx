@@ -41,7 +41,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
   const [burnedCalories, setBurnedCalories] = useState('Loading…');
   const [hasBurnedCalories, setHasBurnedCalories] = useState(false);
-  const [steps, setSteps] = useState('Loading steps…');
+  const [steps, setSteps] = useState('Loading…');
   const [hasSteps, setHasSteps] = useState(false);
   const [sleep, setSleep] = useState('Connect sleep');
   const openHealthApp = () => {
@@ -57,13 +57,13 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
       setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
-      setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading steps…'); setHasSteps(false);
+      setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading…'); setHasSteps(false);
       void readHealthCalories(today).then(result => {
         if (alive) { setBurnedCalories(caloriesBurnedSummary(result)); setHasBurnedCalories(result.status === 'ready'); }
       });
       void readDailySteps(today).then(result => {
         if (alive) {
-          setSteps(result.status === 'ready' ? `${result.count.toLocaleString()} steps` : result.status === 'disconnected' ? 'Connect steps' : result.status === 'unavailable' ? 'Steps require an updated app build or health support' : 'Steps unavailable · Connect or refresh');
+          setSteps(result.status === 'ready' ? result.count.toLocaleString() : result.status === 'disconnected' ? 'Connect' : result.status === 'no_data' ? 'No data' : result.status === 'unavailable' ? 'Unavailable' : 'Try again');
           setHasSteps(result.status === 'ready');
         }
       });
@@ -179,7 +179,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>
         </View>
-        <Text style={[s.muted, { fontSize: 10, textAlign: 'center' }]} numberOfLines={2}>{sleep}</Text>
+        <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '400', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : undefined }]} numberOfLines={2}>{sleep}</Text>
       </TouchableOpacity>
     </View>
   </View>;
@@ -196,7 +196,7 @@ function sleepSummary(result: DailySleep): string {
 }
 
 function caloriesBurnedSummary(result: HealthCalories): string {
-  if (result.status === 'ready') return `${Math.round(result.calories)} kcal`;
+  if (result.status === 'ready') return `${Math.round(result.calories)}`;
   if (result.status === 'disconnected') return 'Connect';
   if (result.status === 'no_data') return 'No data yet';
   if (result.status === 'permission') return 'Allow access';

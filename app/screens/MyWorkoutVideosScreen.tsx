@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { HomeButton } from '@/components/HomeButton';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { getSavedWorkoutVideos, removeSavedWorkoutVideo, WORKOUT_VIDEO_GROUPS, type SavedWorkoutVideo, type WorkoutVideoGroup } from '@/services/workoutVideoLibraryService';
+import { getSavedWorkoutVideos, removeSavedWorkoutVideo, WORKOUT_VIDEO_CATEGORIES, type SavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
 
 export default function MyWorkoutVideosScreen() {
   const owner = useAuth().session?.user.id;
@@ -15,7 +15,7 @@ export default function MyWorkoutVideosScreen() {
   const light = theme === 'performance';
   const palette = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', text: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
   const [videos, setVideos] = useState<SavedWorkoutVideo[]>([]);
-  const [group, setGroup] = useState<WorkoutVideoGroup | 'All'>('All');
+  const [category, setCategory] = useState<WorkoutVideoCategory | 'All'>('All');
   const [muscle, setMuscle] = useState('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,9 +29,10 @@ export default function MyWorkoutVideosScreen() {
     return () => { active = false; };
   }, [owner]);
   useFocusEffect(refresh);
-  const muscles = useMemo(() => [...new Set(videos.filter(video => video.group === 'One muscle group').map(video => video.muscle).filter((value): value is string => !!value))].sort(), [videos]);
-  const shown = videos.filter(video => (group === 'All' || video.group === group)
-    && (group !== 'One muscle group' || muscle === 'All' || video.muscle === muscle));
+  const muscles = useMemo(() => [...new Set(videos.filter(video => video.coverage === 'Specific muscle group'
+    && (category === 'All' || video.category === category)).map(video => video.muscle).filter((value): value is string => !!value))].sort(), [videos, category]);
+  const shown = videos.filter(video => (category === 'All' || video.category === category)
+    && (muscle === 'All' || (video.coverage === 'Specific muscle group' && video.muscle === muscle)));
   const confirmDelete = (video: SavedWorkoutVideo) => Alert.alert('Remove this video?', `“${video.title}” will be removed from My Workouts.`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: () => {
@@ -48,11 +49,11 @@ export default function MyWorkoutVideosScreen() {
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 28 }]}>
       <Text style={[s.intro, { color: palette.muted }]}>Your saved workout videos, organized by focus.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
-        {(['All', ...WORKOUT_VIDEO_GROUPS] as const).map(item => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: group === item }} onPress={() => { setGroup(item); setMuscle('All'); }} style={[s.filter, { borderColor: palette.border, backgroundColor: group === item ? palette.accent : palette.card }]}>
+        {(['All', ...WORKOUT_VIDEO_CATEGORIES] as const).map(item => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: category === item }} onPress={() => { setCategory(item); setMuscle('All'); }} style={[s.filter, { borderColor: palette.border, backgroundColor: category === item ? palette.accent : palette.card }]}>
           <Text style={{ color: group === item ? '#FFFFFF' : palette.text, fontWeight: '700' }}>{item}</Text>
         </TouchableOpacity>)}
       </ScrollView>
-      {group === 'One muscle group' && !!muscles.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
+      {category !== 'Warm-up' && category !== 'Cool-down' && !!muscles.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
         {(['All', ...muscles] as const).map(item => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: muscle === item }} onPress={() => setMuscle(item)} style={[s.filter, { borderColor: palette.border, backgroundColor: muscle === item ? palette.accent : palette.card }]}>
           <Text style={{ color: muscle === item ? '#FFFFFF' : palette.text, fontWeight: '700' }}>{item}</Text>
         </TouchableOpacity>)}
@@ -61,7 +62,7 @@ export default function MyWorkoutVideosScreen() {
       {loading ? <ActivityIndicator color={palette.accent} style={{ marginTop: 36 }} /> : shown.map(video => <View key={video.id} style={[s.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={s.cardTop}><View style={s.videoIcon}><Ionicons name="play" size={22} color="#FFFFFF" /></View><View style={{ flex: 1, gap: 5 }}>
           <Text style={[s.name, { color: palette.text }]}>{video.title}</Text>
-          <Text style={[s.meta, { color: palette.muted }]}>{video.group === 'One muscle group' ? video.muscle : video.group} · {video.durationMinutes} min · {video.platform}</Text>
+          <Text style={[s.meta, { color: palette.muted }]}>{video.category} · {video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'} · {video.durationMinutes} min · {video.platform}</Text>
         </View></View>
         <View style={s.actions}>
           <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(video.url).catch(() => setError('Could not open this video link.')); }} style={[s.action, { backgroundColor: palette.accent }]}>
