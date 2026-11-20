@@ -159,7 +159,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="flame-outline" size={17} color="#E85D26" />
-          <Text style={[s.label, { fontSize: 10, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1}>Calories burned</Text>
+          <Text style={[s.label, { fontSize: 10, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1}>Cal burned</Text>
         </View>
         <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasBurnedCalories ? '900' : '400', color: hasBurnedCalories ? '#E85D26' : undefined }]} numberOfLines={2}>{burnedCalories}</Text>
       </TouchableOpacity>
