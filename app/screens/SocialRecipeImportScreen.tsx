@@ -33,7 +33,6 @@ export default function SocialRecipeImportScreen() {
   const [tutorial, setTutorial] = useState<ImportTutorialKind | null>(null);
   const [importMode, setImportMode] = useState<'recipe' | 'workout'>('recipe');
   const [workoutTitle, setWorkoutTitle] = useState('');
-  const [workoutDuration, setWorkoutDuration] = useState('30');
   const [workoutCategory, setWorkoutCategory] = useState<WorkoutVideoCategory>('Full body');
   const [workoutCoverage, setWorkoutCoverage] = useState<WorkoutVideoCoverage>('Full workout');
   const [workoutMuscle, setWorkoutMuscle] = useState('Chest');
@@ -111,12 +110,8 @@ export default function SocialRecipeImportScreen() {
   };
   const importWorkout = async () => {
     if (savingWorkout) return;
-    const durationMinutes = Number(workoutDuration);
     if (!url.trim()) { Alert.alert('Video link needed', 'Share or paste a public workout video link first.'); return; }
     if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in My Workouts.'); return; }
-    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 240) {
-      Alert.alert('Check the duration', 'Enter a workout length from 1 to 240 minutes.'); return;
-    }
     const availableMuscles = musclesForWorkoutCategory(workoutCategory);
     if (workoutCoverage === 'Specific muscle group' && !availableMuscles.includes(workoutMuscle)) {
       Alert.alert('Choose a muscle group', 'Select a muscle group that matches the workout category.'); return;
@@ -131,7 +126,7 @@ export default function SocialRecipeImportScreen() {
       if (duplicate) { Alert.alert('Already in My Workouts', 'This video is already saved in your library.'); return; }
       await saveWorkoutVideo(owner, {
         id: `workout-video-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform, durationMinutes,
+        title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform,
         category: workoutCategory, coverage: workoutCoverage,
         ...(workoutCoverage === 'Specific muscle group' ? { muscle: workoutMuscle } : {}),
       });
@@ -204,9 +199,7 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.linkLabel, { color: color.primary }]}>VIDEO LINK</Text>
           <TextInput accessibilityLabel="Workout video link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a public workout video link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" />
           <Text style={[styles.label, { color: color.text }]}>Workout name</Text>
-          <TextInput accessibilityLabel="Workout video name" style={fieldStyle} value={workoutTitle} onChangeText={setWorkoutTitle} placeholder="For example, 30-minute upper-body workout" placeholderTextColor={color.secondary} maxLength={100} />
-          <Text style={[styles.label, { color: color.text }]}>Duration in minutes</Text>
-          <TextInput accessibilityLabel="Workout duration in minutes" style={fieldStyle} value={workoutDuration} onChangeText={value => setWorkoutDuration(value.replace(/[^0-9]/g, '').slice(0, 3))} keyboardType="number-pad" maxLength={3} />
+          <TextInput accessibilityLabel="Workout video name" style={fieldStyle} value={workoutTitle} onChangeText={setWorkoutTitle} placeholder="For example, upper-body workout" placeholderTextColor={color.secondary} maxLength={100} />
           <Text style={[styles.label, { color: color.text }]}>Workout category</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Workout category: ${workoutCategory}`} accessibilityHint="Choose a workout category" onPress={() => setCategoryPickerOpen(true)} style={[fieldStyle, styles.categorySelect]}>
             <Text style={{ flex: 1, color: color.text, fontFamily: Typography.fontFamily, fontSize: Typography.body }}>{workoutCategory}</Text>

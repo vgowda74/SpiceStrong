@@ -62,7 +62,7 @@ export default function MyWorkoutVideosScreen() {
       {loading ? <ActivityIndicator color={palette.accent} style={{ marginTop: 36 }} /> : shown.map(video => <View key={video.id} style={[s.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={s.cardTop}><View style={s.videoIcon}><Ionicons name="play" size={22} color="#FFFFFF" /></View><View style={{ flex: 1, gap: 5 }}>
           <Text style={[s.name, { color: palette.text }]}>{video.title}</Text>
-          <Text style={[s.meta, { color: palette.muted }]}>{video.category} · {video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'} · {video.durationMinutes} min · {video.platform}</Text>
+          <Text style={[s.meta, { color: palette.muted }]}>{video.category} · {video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'} · {video.platform}</Text>
         </View></View>
         <View style={s.actions}>
           <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(video.url).catch(() => setError('Could not open this video link.')); }} style={[s.action, { backgroundColor: palette.accent }]}>

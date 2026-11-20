@@ -360,7 +360,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       {videoPickerOpen && <View style={s.card}>
         <Text style={s.muted}>{draft.stage === 'strength' ? `Videos saved for ${draft.muscle}. Only matching muscle-group videos are listed.` : `Videos saved for ${draft.stage === 'warmup' ? 'warm-ups' : 'cool-downs'}.`}</Text>
         {!matchingWorkoutVideos.length && <Text style={s.muted}>No saved videos match this exercise yet.</Text>}
-        {matchingWorkoutVideos.map(video => <WorkoutButton key={video.id} title={`${video.title} · ${video.durationMinutes} min`}
+        {matchingWorkoutVideos.map(video => <WorkoutButton key={video.id} title={video.title}
           onPress={() => {
             setDraft(current => ({ ...current, video: { source: 'external', url: video.url } }));
             setUrl(video.url); setError(''); setTemplates(false); setVideoPickerOpen(false);

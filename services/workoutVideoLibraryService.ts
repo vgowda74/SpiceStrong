@@ -12,7 +12,7 @@ export interface SavedWorkoutVideo {
   title: string;
   url: string;
   platform: 'YouTube' | 'Instagram' | 'TikTok' | 'Facebook';
-  durationMinutes: number;
+  durationMinutes?: number;
   category: WorkoutVideoCategory;
   coverage: WorkoutVideoCoverage;
   muscle?: string;
