@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
@@ -29,7 +29,11 @@ export function TodayOverview() {
 }
 
 function TodayOverviewContent({ owner }: { owner: string }) {
-  const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor();
+  const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor(); const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const panelDepth = (accent: string) => ({ borderWidth: 1, borderBottomWidth: 3, borderColor: light ? '#D7E0EC' : '#49382D',
+    borderBottomColor: accent, shadowColor: light ? '#25374E' : '#000000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: light ? 0.16 : 0.28, shadowRadius: 6, elevation: 5 } as const);
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
   const weekStart = new Date(); weekStart.setHours(12, 0, 0, 0);
@@ -121,7 +125,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       })}
     </View>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}
-      activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12 }}>
+      activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = target?.[macro.key];
@@ -143,7 +147,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-      activeOpacity={0.86} style={{ backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, padding: 12, gap: 10 }}>
+      activeOpacity={0.86} style={[panelDepth('#3488F5'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12, gap: 10 }]}>
       <Text style={s.text}>{workout}</Text>
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
@@ -154,7 +158,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </View>)}
       </ScrollView>}
     </TouchableOpacity>
-    <View style={{ flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderColor: color(Colors.border), borderWidth: 1, borderRadius: 18, paddingHorizontal: 4 }}>
+    <View style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 18, paddingHorizontal: 4 }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for calories burned. ${burnedCalories}`} onPress={openHealthApp} activeOpacity={0.8}
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>

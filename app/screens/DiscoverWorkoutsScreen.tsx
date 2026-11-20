@@ -145,7 +145,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
           {item.id === 'my-workouts' && (libraryCoverFailed
             ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', justifyContent: 'center', backgroundColor: p.card }]}><MaterialCommunityIcons name="weight-lifter" size={58} color={p.accent} /></View>
             : <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} contentFit="cover" cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} onError={() => setLibraryCoverFailed(true)} />)}
-          <LinearGradient pointerEvents="none" colors={item.id === 'my-workouts' ? ['rgba(0,0,0,0.01)', 'rgba(0,0,0,0.28)'] : ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient pointerEvents="none" colors={item.id === 'my-workouts' ? ['rgba(232,93,38,0.16)', 'rgba(0,0,0,0.46)'] : ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
         </TouchableOpacity>;
       })}</View>

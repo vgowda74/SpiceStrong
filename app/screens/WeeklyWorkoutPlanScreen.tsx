@@ -13,6 +13,8 @@ import { HOME_WORKOUT_EQUIPMENT, WORKOUT_DURATIONS, type WorkoutIntensity } from
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getSavedWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { WorkoutEquipmentSelector } from '@/components/workouts/WorkoutEquipmentSelector';
+import { WorkoutPreferenceSelector } from '@/components/workouts/WorkoutPreferenceSelector';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKLY_SPLITS: Record<number, { title: string; area: 'full' | 'upper' | 'lower'; muscles: MuscleFocusId[] }[]> = {
@@ -57,6 +59,7 @@ export default function WeeklyWorkoutPlanScreen() {
   const [equipmentReady, setEquipmentReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [selector, setSelector] = useState<'equipment' | 'cardio' | 'restrictions' | null>(null);
 
   useEffect(() => {
     if (!owner) { setEquipmentReady(true); return; }
@@ -75,9 +78,12 @@ export default function WeeklyWorkoutPlanScreen() {
   const toggleWeekday = (day: number) => setWeekdays(current => current.includes(day)
     ? current.length > 1 ? current.filter(value => value !== day) : current
     : current.length < daysPerWeek ? [...current, day].sort((a, b) => a - b) : current);
-  const toggleEquipment = (item: string) => setEquipment(current => current.includes(item)
-    ? current.length > 1 ? current.filter(value => value !== item) : current
-    : [...current, item]);
+  const preferenceRow = (label: string, detail: string, onPress: () => void) => <TouchableOpacity accessibilityRole="button"
+    accessibilityLabel={`${label}: ${detail}`} onPress={onPress} style={[s.preferenceRow, { borderBottomColor: c.border }]}>
+    <Text style={[s.preferenceLabel, { color: c.text }]}>{label}</Text>
+    <Text style={[s.preferenceDetail, { color: c.muted }]}>{detail}</Text>
+    <Ionicons name="chevron-forward" size={18} color={c.text} />
+  </TouchableOpacity>;
   const generate = async () => {
     if (!owner || saving || weekdays.length !== daysPerWeek || !equipment.length) return;
     setSaving(true); setError('');
@@ -110,19 +116,35 @@ export default function WeeklyWorkoutPlanScreen() {
       <View style={s.rowWrap}>{WORKOUT_DURATIONS.map(value => <TouchableOpacity key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={[...chip(minutes === value), { minWidth: '30%' }]}><Text style={[s.chipText, { color: minutes === value ? '#FFF' : c.text }]}>{value} min</Text></TouchableOpacity>)}</View>
       <Text style={[s.section, { color: c.text }]}>Experience</Text>
       <View style={s.row}>{([{ value: 'basic', label: 'Beginner' }, { value: 'moderate', label: 'Intermediate' }, { value: 'high', label: 'Advanced' }] as const).map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: intensity === option.value }} onPress={() => setIntensity(option.value)} style={[...chip(intensity === option.value), { flex: 1, paddingHorizontal: 4 }]}><Text style={[s.chipText, { color: intensity === option.value ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>)}</View>
-      <Text style={[s.section, { color: c.text }]}>Available equipment</Text>
-      {equipmentReady ? <View style={s.rowWrap}>{HOME_WORKOUT_EQUIPMENT.map(item => { const selected = equipment.includes(item); return <TouchableOpacity key={item} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleEquipment(item)} style={[...chip(selected), { minWidth: '30%' }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{item}</Text></TouchableOpacity>; })}</View> : <ActivityIndicator color={c.accent} />}
-      <Text style={[s.section, { color: c.text }]}>Movements to avoid <Text style={{ color: c.muted, fontSize: Typography.caption, fontWeight: '400' }}>(optional)</Text></Text>
-      <View style={s.rowWrap}>{HEALTH_RESTRICTION_OPTIONS.map(option => { const selected = restrictions.includes(option.id); return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => setRestrictions(current => selected ? current.filter(value => value !== option.id) : [...current, option.id])} style={[...chip(selected), { minWidth: '46%' }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>; })}</View>
-      <Text style={[s.section, { color: c.text }]}>Add a short cardio finisher <Text style={{ color: c.muted, fontSize: Typography.caption, fontWeight: '400' }}>(optional)</Text></Text>
-      <View style={s.rowWrap}>{CARDIO_TRAINING_OPTIONS.map(option => { const selected = cardio.includes(option.id); return <TouchableOpacity key={option.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => setCardio(current => selected ? current.filter(value => value !== option.id) : [...current, option.id])} style={[...chip(selected), { minWidth: '30%' }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>; })}</View>
+      <Text style={[s.section, { color: c.text }]}>More preferences</Text>
+      {equipmentReady ? <View style={[s.preferences, { borderTopColor: c.border }]}>
+        {preferenceRow('Available equipment', `${equipment.length} selected`, () => setSelector('equipment'))}
+        {preferenceRow('Movements to avoid', restrictions.length ? `${restrictions.length} selected` : 'None', () => setSelector('restrictions'))}
+        {preferenceRow('Cardio finisher', cardio.length ? `${cardio.length} selected` : 'None', () => setSelector('cardio'))}
+      </View> : <ActivityIndicator color={c.accent} />}
       <Text style={[s.note, { color: c.muted }]}>We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.</Text>
       {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
       <TouchableOpacity accessibilityRole="button" disabled={!owner || saving || !equipmentReady || weekdays.length !== daysPerWeek || !equipment.length} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: !owner || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
         {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="sparkles" size={20} color="#FFF" /><Text style={s.submitText}>Create and schedule my plan</Text></>}
       </TouchableOpacity>
     </ScrollView>
+    {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
+      onClose={() => setSelector(null)} onApply={values => {
+        const supported = HOME_WORKOUT_EQUIPMENT.filter(value => values.includes(value));
+        if (supported.length) setEquipment(supported);
+        setSelector(null);
+      }} />}
+    {selector === 'restrictions' && <WorkoutPreferenceSelector title="Movements to Avoid" options={HEALTH_RESTRICTION_OPTIONS}
+      selected={restrictions} description="Choose movements to exclude from your plan. Leave all unchecked if you have none to avoid."
+      onClose={() => setSelector(null)} onApply={values => {
+        setRestrictions(HEALTH_RESTRICTION_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
+      }} />}
+    {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Finisher" options={CARDIO_TRAINING_OPTIONS}
+      selected={cardio} description="Choose any cardio movements you want included. Leave all unchecked for no cardio."
+      onClose={() => setSelector(null)} onApply={values => {
+        setCardio(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
+      }} />}
   </View>;
 }
 
-const s = StyleSheet.create({ screen: { flex: 1 }, header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '800' }, content: { padding: 16, gap: 13 }, intro: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 21, marginBottom: 4 }, section: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800', marginTop: 4 }, row: { flexDirection: 'row', gap: 7 }, rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, chip: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' }, chipText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, textAlign: 'center', fontWeight: '700' }, note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18, marginTop: 2 }, submit: { minHeight: 52, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 6 }, submitText: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800' } });
+const s = StyleSheet.create({ screen: { flex: 1 }, header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '800' }, content: { padding: 16, gap: 13 }, intro: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 21, marginBottom: 4 }, section: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800', marginTop: 4 }, row: { flexDirection: 'row', gap: 7 }, rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, chip: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' }, chipText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, textAlign: 'center', fontWeight: '700' }, preferences: { borderTopWidth: StyleSheet.hairlineWidth }, preferenceRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth }, preferenceLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700' }, preferenceDetail: { fontFamily: Typography.fontFamily, fontSize: 13 }, note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18, marginTop: 2 }, submit: { minHeight: 52, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 6 }, submitText: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800' } });

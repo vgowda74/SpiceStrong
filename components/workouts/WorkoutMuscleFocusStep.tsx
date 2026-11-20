@@ -8,6 +8,8 @@ import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, type MuscleFocusId } from 
 import { HOME_WORKOUT_EQUIPMENT, WORKOUT_INTENSITIES, type WorkoutIntensity } from '@/src/workouts/setup';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { WorkoutPreferenceSelector } from './WorkoutPreferenceSelector';
+import { WorkoutEquipmentSelector } from './WorkoutEquipmentSelector';
+import { HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
 import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
@@ -36,15 +38,8 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   const preset = WORKOUT_FOCUS_PRESETS.find(option => option.area === area) ?? WORKOUT_FOCUS_PRESETS[0];
   const muscles = MUSCLE_FOCUS_OPTIONS.filter(option => preset.muscleIds.some(id => id === option.id));
   const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);
-  const equipmentOptions = HOME_WORKOUT_EQUIPMENT.map(value => ({ id: value, label: value,
-    description: value === 'Bodyweight' ? 'Include movements without weights, including optional cardio.'
-      : value === 'Bench' ? 'Flat-bench presses, supported rows, seated presses and incline push-ups. Select weights separately.'
-      : value === 'Adjustable bench' ? 'Select for incline presses and chest-supported incline rows. Select Dumbbells too.'
-      : value === 'Exercise mat' ? 'Optional accessory. Select Bodyweight or another type of equipment for exercise suggestions.'
-      : value === 'Chair' ? 'Use a stable chair without wheels.' : undefined,
-  }));
   const cardioCount = CARDIO_TRAINING_OPTIONS.filter(option => cardioPreferences.includes(option.id)).length;
-  const equipmentCount = HOME_WORKOUT_EQUIPMENT.filter(value => equipment.includes(value)).length;
+  const equipmentCount = HOME_EQUIPMENT_OPTIONS.filter(option => option.supported && equipment.includes(option.id)).length;
   const restrictionCount = HEALTH_RESTRICTION_OPTIONS.filter(option => healthRestrictions.includes(option.id)).length;
   const preferenceRow = (key: 'cardio' | 'equipment' | 'restrictions', label: string, count: string) =>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label}, ${count} selected`}
@@ -113,7 +108,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       </View>
       <View style={s.preferences}>
         {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
-        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${HOME_WORKOUT_EQUIPMENT.length}`)}
+        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${HOME_EQUIPMENT_OPTIONS.length}`)}
         {preferenceRow('restrictions', 'Health Restrictions', restrictionCount ? String(restrictionCount) : 'None')}
       </View>
     {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Training" options={CARDIO_TRAINING_OPTIONS}
@@ -121,10 +116,11 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       onClose={() => setSelector(null)} onApply={values => {
         onCardioChange(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
       }} />}
-    {selector === 'equipment' && <WorkoutPreferenceSelector title="Equipment" options={equipmentOptions}
-      selected={equipment} minimumSelected={1} description="Choose the equipment available to you. We only suggest catalog exercises whose equipment requirements are met."
+    {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
-        onEquipmentChange(HOME_WORKOUT_EQUIPMENT.filter(value => values.includes(value))); setSelector(null);
+        const supported = HOME_WORKOUT_EQUIPMENT.filter(value => values.includes(value));
+        if (supported.length) onEquipmentChange(supported);
+        setSelector(null);
       }} />}
     {selector === 'restrictions' && <WorkoutPreferenceSelector title="Health Restrictions" options={HEALTH_RESTRICTION_OPTIONS}
       selected={healthRestrictions} description="Choose movements you need to avoid. These filters do not assess medical fitness. Follow any guidance from your clinician."
