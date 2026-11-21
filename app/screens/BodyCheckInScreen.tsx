@@ -86,7 +86,8 @@ export default function BodyCheckInScreen() {
                 <Line x1={95} y1={151} x2={132} y2={151} stroke={colors.accent} strokeWidth={1.5} /><Line x1={96} y1={178} x2={132} y2={178} stroke={colors.accent} strokeWidth={1.5} />
               </Svg>
               <View style={styles.guideList}>{[
-                ['Chest', 'Around your chest, tape level.'], ['Waist', 'Around your natural waist.'], ['Hips', 'Around the fullest part of your hips.'],
+                ['Shoulders', 'Around the broadest point of your shoulders.'], ['Chest', 'Around your chest, tape level.'], ['Abs / abdomen', 'Around your abdomen at navel height.'],
+                ['Waist', 'Around your natural waist.'], ['Hips', 'Around the fullest part of your hips.'],
                 ['Upper arm', 'Midway shoulder to elbow; relaxed.'], ['Forearm', 'Widest point between elbow and wrist.'],
                 ['Thigh', 'Around the upper thigh, same spot each time.'], ['Calf', 'Around the widest part of the lower leg.'],
               ].map(([label, detail]) => <View key={label} style={[styles.guideRow, { borderBottomColor: colors.line }]}><Text style={[styles.guideLabel, { color: colors.ink }]}>{label}</Text><Text style={[styles.guideDetail, { color: colors.muted }]}>{detail}</Text></View>)}</View>

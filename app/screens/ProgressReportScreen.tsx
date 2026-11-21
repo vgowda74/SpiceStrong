@@ -38,6 +38,7 @@ import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory, type Fit
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -369,6 +370,7 @@ export default function ProgressReportScreen() {
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
 
   const [period, setPeriod] = useState<Period>('weekly');
+  const [activeSection, setActiveSection] = useState<'activity' | 'body'>('activity');
   const [currentStats, setCurrentStats] = useState<PeriodStats | null>(null);
   const [previousStats, setPreviousStats] = useState<PeriodStats | null>(null);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
@@ -665,17 +667,26 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <HomeButton />
       </View>
 
+      <View style={styles.progressTabs} accessibilityRole="tablist">
+        {([{ key: 'activity', label: 'Activity' }, { key: 'body', label: 'Body' }] as const).map(tab => (
+          <TouchableOpacity key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: activeSection === tab.key }}
+            onPress={() => setActiveSection(tab.key)} style={[styles.progressTab, activeSection === tab.key && styles.progressTabActive]}>
+            <Text style={[styles.progressTabText, activeSection === tab.key && styles.progressTabTextActive]}>{tab.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Period toggle */}
-      <View style={styles.toggleRow}>
+      {activeSection === 'activity' && <View style={styles.toggleRow}>
         <TouchableOpacity style={[styles.toggleBtn, period === 'weekly' && styles.toggleBtnActive]} onPress={() => setPeriod('weekly')}>
           <Text style={[styles.toggleText, period === 'weekly' && styles.toggleTextActive]}>Weekly</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.toggleBtn, period === 'monthly' && styles.toggleBtnActive]} onPress={() => setPeriod('monthly')}>
           <Text style={[styles.toggleText, period === 'monthly' && styles.toggleTextActive]}>Monthly</Text>
         </TouchableOpacity>
-      </View>
+      </View>}
 
-      {loading ? (
+      {activeSection === 'activity' && (loading ? (
         <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
@@ -880,7 +891,15 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
             </TouchableOpacity>
           </View>
         </ScrollView>
-      )}
+      ))}
+      {activeSection === 'body' && (loading ? (
+        <View style={styles.center}><ProcessingRing label="Loading your measurements…" expectedMs={3000} /></View>
+      ) : (
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+          <Text style={styles.bodyIntro}>Track your measurements over time. Choose a body area to record a new tape measurement.</Text>
+          <BodyMeasurementsPanel profile={profile} history={bodyHistory} onSaved={entry => setBodyHistory(current => [entry, ...current])} />
+        </ScrollView>
+      ))}
       {!loading && currentStats && previousStats ? (
         <View style={styles.hiddenShareSlide} pointerEvents="none">
           <ViewShot ref={shareSlideRef} options={{ format: 'png', quality: 1 }}>
@@ -907,6 +926,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(248,241,232,0.12)',
   },
+  progressTabs: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', gap: 4 },
+  progressTab: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  progressTabActive: { backgroundColor: ORANGE },
+  progressTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.62)', fontWeight: '700' },
+  progressTabTextActive: { color: '#FFFFFF' },
+  bodyIntro: { fontFamily: Typography.fontFamily, fontSize: 14, color: 'rgba(255,255,255,0.68)', lineHeight: 21, marginBottom: 14 },
   backBtn: {
     width: 46,
     height: 46,
