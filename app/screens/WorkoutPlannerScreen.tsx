@@ -20,6 +20,7 @@ import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { discardActiveWorkout, getActiveWorkout, getIncompleteWorkoutHistory, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
+import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
@@ -49,7 +50,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     if (routeSelection) setTab('plans');
   }, [routeDay, routeSelection]);
   const request = useRef(0);
-  const locked = useRef(false); const visible = useRef(false);
+  const locked = useRef(false); const visible = useRef(false); const openingSession = useRef(false);
   const load = useCallback(async () => {
     if (!owner) return;
     const token = ++request.current;
@@ -84,8 +85,21 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     return false;
   };
   const openSession = async (id: string, checkInAlreadyVerified = false) => {
-    if (!checkInAlreadyVerified && !await requireWeeklyCheckIn()) return;
-    if (visible.current) router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
+    if (!owner || openingSession.current) return;
+    openingSession.current = true;
+    try {
+      if (!checkInAlreadyVerified && !await requireWeeklyCheckIn()) return;
+      if (!visible.current) return;
+      await chooseWorkoutMusic(owner, { beforeOpen: () => {
+        if (!visible.current) return false;
+        // Prepare the workout before switching apps so it is ready on return.
+        setBusy(false);
+        router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
+        return true;
+      } });
+    } catch (failure) {
+      if (visible.current) setError(failure instanceof Error ? failure.message : 'Could not open this workout. Please try again.');
+    } finally { openingSession.current = false; }
   };
   const switchWorkoutToToday = (plan: WorkoutPlan) => void perform(async () => {
     if (!owner) return;

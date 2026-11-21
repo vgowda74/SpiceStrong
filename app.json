@@ -17,6 +17,7 @@
       "appleTeamId": "6WQM3SCMTQ",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
+        "LSApplicationQueriesSchemes": ["spotify"],
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "SpiceStrong converts your spoken meals, recipe ideas, and workout notes into editable text.",
         "NSMicrophoneUsageDescription": "SpiceStrong uses your microphone when you choose to describe meals, recipe ideas, or completed workout sets by voice.",
