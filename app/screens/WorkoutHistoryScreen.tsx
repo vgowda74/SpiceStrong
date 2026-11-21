@@ -20,7 +20,7 @@ export default function WorkoutHistoryScreen() {
 }
 
 function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
-  const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const { theme } = useAppTheme();
+  const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles({ ...workoutStyles, ...historyStyles }); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const darkTheme = theme === 'classic';
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -132,20 +132,20 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
 }
 
 function SummaryMetric({ label, value }: { label: string; value: string }) {
-  return <View style={s.stat}>
-    <Text style={s.statValue} numberOfLines={2} adjustsFontSizeToFit>{value}</Text>
-    <Text style={s.statLabel}>{label}</Text>
+  return <View style={historyStyles.stat}>
+    <Text style={historyStyles.statValue} numberOfLines={2} adjustsFontSizeToFit>{value}</Text>
+    <Text style={historyStyles.statLabel}>{label}</Text>
   </View>;
 }
 
-const s = StyleSheet.create({
+const historyStyles = StyleSheet.create({
   bodyMapRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingVertical: 8 },
   bodyMapFigure: { alignItems: 'center', gap: 7 }, bodyMapLabel: { minWidth: 78, overflow: 'hidden', borderRadius: 8, borderWidth: 1, borderColor: '#6A7D8D', backgroundColor: '#263541', color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
   statStrip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4, paddingHorizontal: 2 },
   stat: { width: 94, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
-  setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 3 },
-  setRow: { minHeight: 27, flexDirection: 'row', alignItems: 'center', gap: 5 }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
+  setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 6 },
+  setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 46, color: Colors.textSecondary, fontSize: 11 }, repsValue: { width: 58 }, weightValue: { flex: 1 },
   exerciseThumb: { alignSelf: 'flex-end', marginBottom: 1 },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
