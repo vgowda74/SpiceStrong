@@ -11,8 +11,9 @@ import { getBodyStatsHistory, lbsToKg, saveWeeklyBodyCheckIn, type BodyStatsEntr
 const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 function sundayOf(date: Date) { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDate(sunday); }
 const MEASUREMENTS = [
-  ['waistCm', 'Waist', 'waistCm'], ['chestCm', 'Chest', 'chestCm'], ['hipCm', 'Hips', 'hipCm'],
-  ['upperArmCm', 'Upper arm', 'upperArmCm'], ['forearmCm', 'Forearm', 'forearmCm'], ['thighCm', 'Thigh', 'thighCm'], ['calfCm', 'Calf', 'calfCm'],
+  ['shouldersCm', 'Shoulders', 'shouldersCm'], ['chestCm', 'Chest', 'chestCm'], ['upperArmCm', 'Biceps / upper arm', 'upperArmCm'],
+  ['abdomenCm', 'Abs / abdomen', 'abdomenCm'], ['waistCm', 'Waist', 'waistCm'], ['hipCm', 'Hips', 'hipCm'],
+  ['forearmCm', 'Forearm', 'forearmCm'], ['thighCm', 'Thigh', 'thighCm'], ['calfCm', 'Calf', 'calfCm'],
 ] as const;
 
 export default function BodyCheckInScreen() {
@@ -25,7 +26,7 @@ export default function BodyCheckInScreen() {
   useEffect(() => { let active = true; void getBodyStatsHistory(owner).then(history => {
     const entry = history.find(item => item.weekOf === sundayOf(new Date())) ?? history.find(item => !item.weekOf && item.date === sundayOf(new Date()));
     if (active && entry) {
-      setWeight(String(Math.round(entry.weightKg * 2.20462 * 10) / 10));
+      if (entry.weightKg > 0) setWeight(String(Math.round(entry.weightKg * 2.20462 * 10) / 10));
       setBodyFat(entry.bodyFatPercent == null ? '' : String(entry.bodyFatPercent));
       const next: Record<string, string> = {};
       for (const [key, , property] of MEASUREMENTS) { const value = entry[property]; if (typeof value === 'number') next[key] = String(Math.round(value / 2.54 * 10) / 10); }

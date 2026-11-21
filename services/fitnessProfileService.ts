@@ -25,7 +25,9 @@ export interface FitnessProfile {
   bodyFatPercent?: number;  // optional
   waistCm?: number;         // optional tape measurement
   neckCm?: number;          // optional tape measurement
+  shouldersCm?: number;
   hipCm?: number;           // optional tape measurement
+  abdomenCm?: number;
   activityLevel: ActivityLevel;
   customMacroTargets?: Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>;
   updatedAt: number;        // timestamp
@@ -164,6 +166,8 @@ export interface BodyStatsEntry {
   bodyFatPercent?: number;
   waistCm?: number;
   neckCm?: number;
+  shouldersCm?: number;
+  abdomenCm?: number;
   hipCm?: number;
   chestCm?: number;
   upperArmCm?: number;
@@ -171,6 +175,26 @@ export interface BodyStatsEntry {
   thighCm?: number;
   calfCm?: number;
   timestamp: number;
+}
+
+export type TapeMeasurementField = 'shouldersCm' | 'chestCm' | 'upperArmCm' | 'abdomenCm' | 'waistCm' | 'hipCm' | 'thighCm' | 'calfCm';
+
+/** Save one tape reading without overwriting the user's other measurements for that day. */
+export async function saveTapeMeasurement(field: TapeMeasurementField, valueCm: number): Promise<BodyStatsEntry> {
+  if (!Number.isFinite(valueCm) || valueCm <= 0 || valueCm > 300) throw new Error('Enter a valid measurement before saving.');
+  const owner = await accountId();
+  const now = new Date();
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const [profile, history] = await Promise.all([getFitnessProfile(), getBodyStatsHistory(owner)]);
+  const previous = history.filter(entry => entry.date === date).sort((a, b) => b.timestamp - a.timestamp)[0];
+  const entry: BodyStatsEntry = {
+    date,
+    weightKg: previous?.weightKg || profile?.weightKg || 0,
+    [field]: Math.round(valueCm * 10) / 10,
+    timestamp: now.getTime(),
+  };
+  await saveRecords(owner, [{ kind: 'measurements', id: `${date}-tape-${field}`, day: date, value: entry }]);
+  return entry;
 }
 
 export async function saveFitnessProfile(profile: FitnessProfile): Promise<void> {
