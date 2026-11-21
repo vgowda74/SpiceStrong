@@ -222,7 +222,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       <WorkoutWeekdayPicker value={videoDays} onChange={setVideoDays} disabled={busy} />
       <View style={s.actions}><WorkoutButton title="Save days" disabled={busy || !videoDays.length} primary onPress={() => void perform(async () => { if (owner) { await updateScheduledWorkoutVideoDays(owner, video.id, videoDays); if (visible.current) setEditingVideo(null); await load(); } })} /><WorkoutButton title="Cancel" disabled={busy} onPress={() => setEditingVideo(null)} /></View>
     </> : null}
-    <View style={s.actions}><WorkoutButton title={isToday && completedVideoIdsToday.has(video.videoId) ? 'Play again' : 'Start'} primary
+    <View style={s.actions}><WorkoutButton title={isToday && completedVideoIdsToday.has(video.videoId) ? 'Start again' : 'Start'} primary
       disabled={busy || editingVideo === video.id} onPress={() => openVideo(video.videoId)} />
       {editingVideo !== video.id && <WorkoutButton title="Edit" disabled={busy} onPress={() => { setEditingVideo(video.id); setVideoDays([...video.weekdays]); }} />}
       {trash(video.title, () => Alert.alert('Delete this scheduled video?', `Remove “${video.title}” from all scheduled days? The video will still be available in Explore Workouts.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeScheduledWorkoutVideo(owner, video.id); await load(); } }) }]))}

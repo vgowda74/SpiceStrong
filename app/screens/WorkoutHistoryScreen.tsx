@@ -9,6 +9,7 @@ import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
+import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
 import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutSession } from '@/services/workoutPlannerService';
@@ -101,19 +102,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
             <SummaryMetric label="Exercises" value={`${completedExerciseCount}/${session.plan.exercises.length}`} />
           </ScrollView>
           <Text style={s.muted}>Load per minute is logged load × reps per elapsed minute, including rest. Load volume includes weighted sets with recorded reps; per-hand loads are counted as entered.</Text>
-          {!!session.healthMetrics?.averageHeartRate && <View style={{ marginTop: 12, gap: 8 }}>
-            <Text style={s.heading}>Heart rate summary</Text>
-            <Text style={s.muted}>Average {session.healthMetrics.averageHeartRate} bpm · Peak {session.healthMetrics.maxHeartRate ?? '—'} bpm</Text>
-            {!!session.healthMetrics.heartRateZoneMinutes?.length && <>
-              <Text style={s.muted}>Time in zones{session.healthMetrics.heartRateZonesEstimated ? ' · estimated from age-based max heart rate' : ''}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-                {session.healthMetrics.heartRateZoneMinutes.map((minutes, index) => <View key={index} style={historyStyles.heartZone}>
-                  <Text style={historyStyles.zoneValue}>{minutes < 1 ? `${Math.round(minutes * 60)} sec` : `${minutes.toFixed(1)} min`}</Text>
-                  <Text style={historyStyles.zoneLabel}>Zone {index + 1} · {['Easy', 'Steady', 'Moderate', 'Hard', 'Near max'][index]}</Text>
-                </View>)}
-              </View>
-            </>}
-          </View>}
+          {session.healthMetrics && (session.healthMetrics.averageHeartRate !== undefined || session.healthMetrics.maxHeartRate !== undefined)
+            && <WorkoutHeartRateSummary metrics={session.healthMetrics} />}
         </View>
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
@@ -186,7 +176,6 @@ const historyStyles = StyleSheet.create({
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
   statStrip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4, paddingHorizontal: 2 },
   stat: { width: 104, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: '#563023', backgroundColor: '#2A1915' }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
-  heartZone: { minWidth: 74, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 10, backgroundColor: '#2A1915', borderWidth: 1, borderColor: '#563023', alignItems: 'center', gap: 3 }, zoneValue: { color: Colors.text, fontSize: 13, fontWeight: '800' }, zoneLabel: { color: Colors.textSecondary, fontSize: 10, fontWeight: '700' },
   setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 6 },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 46, color: Colors.textSecondary, fontSize: 11 }, repsValue: { width: 58 }, weightValue: { flex: 1 },
