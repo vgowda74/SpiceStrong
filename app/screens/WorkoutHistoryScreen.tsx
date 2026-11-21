@@ -14,8 +14,7 @@ import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutSession } from '@/services/workoutPlannerService';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { readWorkoutActiveCalories, type HealthCalories } from '@/services/healthCaloriesService';
-import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands } from '@/services/watchWorkoutService';
-import { saveCompletedWorkoutHealthMetrics } from '@/services/workoutPlannerService';
+import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 
 export default function WorkoutHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const { session: auth } = useAuth(); const owner = auth?.user.id;
@@ -47,18 +46,9 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     if (!owner || !session || session.status !== 'completed') return;
     let current = true;
     const poll = async () => {
-      const commands = await pendingWatchWorkoutCommands();
-      for (const command of commands) {
-        if (!current) return;
-        if (command.type !== 'healthSummary' || command.sessionId !== session.id) continue;
-        const healthMetrics = { activeCalories: command.activeCalories, averageHeartRate: command.averageHeartRate,
-          maxHeartRate: command.maxHeartRate, estimatedMaxHeartRate: command.estimatedMaxHeartRate,
-          heartRateZoneMinutes: command.heartRateZoneMinutes,
-          ...(command.estimatedMaxHeartRate ? { heartRateZonesEstimated: true as const } : {}) };
-        const updated = await saveCompletedWorkoutHealthMetrics(owner, session.id, healthMetrics);
-        if (current && updated) setSession(updated);
-        await acknowledgeWatchWorkoutCommand(command.id);
-      }
+      const updated = await drainCompletedWatchWorkoutHealthSummaries(owner);
+      const matching = updated.find(item => item.id === session.id);
+      if (current && matching) setSession(matching);
     };
     void poll().catch(() => {});
     const timer = setInterval(() => { void poll().catch(() => {}); }, 1400);

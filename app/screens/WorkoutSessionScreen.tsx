@@ -23,6 +23,7 @@ import { interpretWorkoutNote } from '@/services/workoutVoiceService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { publishWatchWorkoutExerciseImage } from '@/services/watchWorkoutImageService';
 import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, watchWorkoutAvailable, type WatchWorkoutCommand } from '@/services/watchWorkoutService';
+import { syncCompletedWatchWorkoutHealthSummary, watchWorkoutHealthMetrics } from '@/services/watchWorkoutHealthService';
 
 function completedSetIdsFor(session: WorkoutSession, exerciseId: string): Set<string> {
   return new Set([
@@ -307,10 +308,26 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     ]);
   };
   const processWatchCommand = async (command: WatchWorkoutCommand) => {
+    if (!owner) return false;
+    // A previous workout's summary can arrive while another workout is open.
+    // Save it to its own history record before checking the current session.
+    if (command.type === 'healthSummary' || command.type === 'finish') {
+      const result = await syncCompletedWatchWorkoutHealthSummary(owner, command);
+      if (result.handled) {
+        if (alive.current && result.session && result.session.id === sessionRef.current?.id) {
+          sessionRef.current = result.session;
+          setSession(result.session);
+          setFinishedSession(result.session);
+        }
+        return true;
+      }
+    }
     const current = sessionRef.current;
     if (!current || current.status !== 'active' || command.sessionId !== current.id) {
-      await acknowledgeWatchWorkoutCommand(command.id);
-      return;
+      // Live readings expire, but another account/session's durable actions
+      // must remain queued until a matching session can process them.
+      if (command.type === 'heartRate') await acknowledgeWatchWorkoutCommand(command.id);
+      return false;
     }
     if (command.type === 'heartRate') {
       const now = Date.now();
@@ -403,12 +420,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         exerciseIndex: nextIndex >= 0 ? nextIndex : current.exerciseIndex, setIndex: 0,
         restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null });
     } else if (command.type === 'healthSummary') {
-      await save({ ...current, healthMetrics: {
-        activeCalories: command.activeCalories, averageHeartRate: command.averageHeartRate,
-        maxHeartRate: command.maxHeartRate, estimatedMaxHeartRate: command.estimatedMaxHeartRate,
-        heartRateZoneMinutes: command.heartRateZoneMinutes,
-        ...(command.estimatedMaxHeartRate ? { heartRateZonesEstimated: true as const } : {}),
-      } });
+      const metrics = watchWorkoutHealthMetrics(command);
+      if (metrics) await save({ ...current, healthMetrics: { ...current.healthMetrics, ...metrics } });
     } else if (command.type === 'voiceNote') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
       if (!exercise || !command.transcript?.trim()) throw new Error('The Watch did not send a workout note.');
@@ -444,20 +457,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     } else if (command.type === 'discardVoiceDraft') {
       setWatchVoiceReview(null);
     } else if (command.type === 'finish') {
-      const next = command.activeCalories !== undefined || command.averageHeartRate !== undefined
-        ? { ...current, healthMetrics: {
-          activeCalories: command.activeCalories, averageHeartRate: command.averageHeartRate,
-          maxHeartRate: command.maxHeartRate, estimatedMaxHeartRate: command.estimatedMaxHeartRate,
-          heartRateZoneMinutes: command.heartRateZoneMinutes,
-          ...(command.estimatedMaxHeartRate ? { heartRateZonesEstimated: true as const } : {}),
-        } } : current;
+      const metrics = watchWorkoutHealthMetrics(command);
+      const next = metrics ? { ...current, healthMetrics: { ...current.healthMetrics, ...metrics } } : current;
       if (next.plan.exercises.every(exercise => isWorkoutExerciseComplete(next, exercise))) await save(next, true);
       else setError('Finish the remaining exercises on your iPhone before ending this workout.');
     }
     await acknowledgeWatchWorkoutCommand(command.id);
   };
   useEffect(() => {
-    if (!session || session.status !== 'active' || !owner) return;
+    if (!session || !owner) return;
     let current = true;
     const poll = async () => {
       if (watchProcessing.current || locked.current || !current) return;
@@ -467,12 +475,17 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         for (const command of commands) {
           if (!current || locked.current) break;
           try {
-            await processWatchCommand(command);
-            if (current && command.type !== 'heartRate') setWatchActionReceipt({ id: command.id });
+            const applied = await processWatchCommand(command);
+            if (applied !== false && current && command.type !== 'heartRate' && command.sessionId === sessionRef.current?.id) {
+              setWatchActionReceipt({ id: command.id });
+            }
           }
           catch (failure) {
             const message = failure instanceof Error ? failure.message : 'Could not apply the Watch update.';
             setError(message);
+            // Retain sensor summaries/Finish payloads through a transient save
+            // failure; the next poll retries without losing their measurements.
+            if (command.type === 'healthSummary' || command.type === 'finish') continue;
             if (current) setWatchActionReceipt({ id: command.id, error: message });
             await acknowledgeWatchWorkoutCommand(command.id);
           }

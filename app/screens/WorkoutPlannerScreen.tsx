@@ -22,6 +22,7 @@ import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { discardActiveWorkout, getActiveWorkout, getIncompleteWorkoutHistory, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
+import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
@@ -56,6 +57,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const load = useCallback(async () => {
     if (!owner) return;
     const token = ++request.current;
+    await drainCompletedWatchWorkoutHealthSummaries(owner);
     const nextActive = await getActiveWorkout(owner);
     const [nextPlans, nextHistory, nextIncomplete, nextVideos, nextBodyChecks, nextVideoCompletions] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getIncompleteWorkoutHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner), getWorkoutVideoCompletions(owner)]);
     if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setIncompleteHistory(nextIncomplete); setVideoCompletions(nextVideoCompletions); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
@@ -63,9 +65,18 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   useFocusEffect(useCallback(() => {
     visible.current = true; setLoading(true);
     let focused = true;
+    let syncingWatch = false;
     void load().catch(error => { if (focused) setError(error instanceof Error ? error.message : 'Could not load your workouts.'); }).finally(() => { if (focused) setLoading(false); });
-    return () => { focused = false; visible.current = false; request.current += 1; };
-  }, [load]));
+    const timer = setInterval(() => {
+      if (!owner || !focused || syncingWatch || locked.current) return;
+      syncingWatch = true;
+      void drainCompletedWatchWorkoutHealthSummaries(owner)
+        .then(updated => { if (focused && updated.length) return load(); })
+        .catch(() => { /* A later focus or poll retries the queued health summary. */ })
+        .finally(() => { syncingWatch = false; });
+    }, 1800);
+    return () => { focused = false; visible.current = false; request.current += 1; clearInterval(timer); };
+  }, [load, owner]));
   const perform = async (fn: () => Promise<unknown>) => {
     if (locked.current) return;
     locked.current = true; setBusy(true); setError('');
