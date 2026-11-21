@@ -3,7 +3,7 @@ import { accountId, latestRecord, saveRecords } from '@/services/accountData';
 import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Easing, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -19,7 +19,6 @@ import { logScreenView } from '../../services/firebaseAnalytics';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import BodyOutline from '../../components/BodyOutline';
 import { HomeButton } from '../../components/HomeButton';
-import { ProcessingRing } from '../../components/ProcessingRing';
 import { BodyScanSamplesModal } from '../../components/BodyScanSamplesModal';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { checkLimit, recordUsage, type LimitCheck } from '@/services/subscriptionService';
@@ -32,6 +31,42 @@ const BORDER = 'rgba(248,241,232,0.12)';
 type Screen = 'start' | 'camera' | 'photo' | 'review';
 type Pose = 'front' | 'side';
 interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number; bodyType: string; muscleMass: string; confidence: string; assessment: string; nutritionFocus: string }
+
+function BodyScanProcessingVisual({ gender }: { gender: 'male' | 'female' | 'other' }) {
+  const sweepProgress = useRef(new Animated.Value(0)).current;
+  const orbitProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const sweep = Animated.loop(Animated.sequence([
+      Animated.timing(sweepProgress, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(sweepProgress, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+    ]));
+    const orbit = Animated.loop(Animated.timing(orbitProgress, { toValue: 1, duration: 5200, easing: Easing.linear, useNativeDriver: true }));
+    sweep.start();
+    orbit.start();
+    return () => { sweep.stop(); orbit.stop(); };
+  }, [orbitProgress, sweepProgress]);
+
+  const sweepY = sweepProgress.interpolate({ inputRange: [0, 1], outputRange: [-126, 126] });
+  const orbitRotation = orbitProgress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
+  return (
+    <View style={styles.scanVisualCard} accessibilityLiveRegion="polite">
+      <Text style={styles.scanVisualEyebrow}>BODY SCAN IN PROGRESS</Text>
+      <View style={styles.scanVisualStage}>
+        <Animated.View style={[styles.scanOrbit, { transform: [{ rotate: orbitRotation }] }]}>
+          <View style={styles.scanOrbitDot} />
+        </Animated.View>
+        <View style={styles.scanFigure}>
+          <BodyOutline pose="front" gender={gender} color="#83E8FF" opacity={0.95} height={250} />
+          <Animated.View pointerEvents="none" style={[styles.scanSweep, { transform: [{ translateY: sweepY }] }]} />
+        </View>
+      </View>
+      <Text style={styles.scanVisualTitle}>Reviewing your scan</Text>
+      <Text style={styles.scanVisualCaption}>Preparing your body composition estimate from the images you captured.</Text>
+    </View>
+  );
+}
 
 export default function BodyScanScreen() {
   const themeColor = useAppThemeColor();
@@ -418,23 +453,23 @@ Return ONLY this JSON:
       <Text style={styles.reviewSub}>Make sure your full body is visible in both shots</Text>
       <TouchableOpacity accessibilityRole="button" disabled={scanning} style={[styles.secondaryAction, { marginBottom: 16 }]} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>
 
-      {/* Photo pair */}
-      <View style={styles.photoRow}>
+      {/* Captured photos stay visible for review; scan feedback takes focus during analysis. */}
+      {!scanning && <View style={styles.photoRow}>
         <View style={styles.photoCard}>
           <Text style={styles.photoLabel}>1 · Front view</Text>
-          {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>}
+          <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>
           {frontUri
             ? <Image cachePolicy="none" source={{ uri: frontUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#555'), fontSize: Typography.caption }}>No photo</Text></View>}
         </View>
         <View style={styles.photoCard}>
           <Text style={styles.photoLabel}>2 · Side view</Text>
-          {!scanning && <TouchableOpacity accessibilityRole="button" onPress={() => retake('side')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake side</Text></TouchableOpacity>}
+          <TouchableOpacity accessibilityRole="button" onPress={() => retake('side')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake side</Text></TouchableOpacity>
           {sideUri
             ? <Image cachePolicy="none" source={{ uri: sideUri }} style={styles.photo} contentFit="contain" />
             : <View style={[styles.photo, styles.photoEmpty]}><Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#555'), fontSize: Typography.caption }}>No photo</Text></View>}
         </View>
-      </View>
+      </View>}
 
       {/* Post-analysis: AI flagged as unusable */}
       {imageUnusable && !scanning && (
@@ -465,9 +500,7 @@ Return ONLY this JSON:
 
       {/* Scanning spinner */}
       {scanning && (
-        <View style={styles.scanningRow}>
-          <ProcessingRing label="Analysing your photos…" expectedMs={12000} />
-        </View>
+        <BodyScanProcessingVisual gender={profile?.gender ?? 'other'} />
       )}
 
       {/* Results */}
@@ -757,8 +790,29 @@ const styles = StyleSheet.create({
   },
   analyseBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', color: '#FFF', letterSpacing: 0.3 },
 
-  scanningRow: { alignItems: 'center', gap: 12, paddingVertical: 24 },
-  scanningText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.70)' },
+  scanVisualCard: {
+    width: '100%', alignItems: 'center', padding: 18, paddingBottom: 22, gap: 8,
+    borderRadius: 20, borderWidth: 1, borderColor: 'rgba(131,232,255,0.28)',
+    backgroundColor: 'rgba(26,52,64,0.42)', overflow: 'hidden', marginBottom: 18,
+  },
+  scanVisualEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '800', color: '#83E8FF', letterSpacing: 1.7 },
+  scanVisualStage: { width: '100%', height: 300, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  scanOrbit: {
+    position: 'absolute', width: 184, height: 276, borderRadius: 100,
+    borderWidth: 1, borderColor: 'rgba(87,210,255,0.56)',
+  },
+  scanOrbitDot: {
+    position: 'absolute', top: 22, left: 18, width: 10, height: 10, borderRadius: 5,
+    backgroundColor: '#B5F5FF', shadowColor: '#61DFFF', shadowOpacity: 0.9, shadowRadius: 8, elevation: 5,
+  },
+  scanFigure: { width: 190, height: 270, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  scanSweep: {
+    position: 'absolute', left: 0, right: 0, top: '50%', height: 2,
+    backgroundColor: '#A6F4FF', opacity: 0.85,
+    shadowColor: '#45D8FF', shadowOpacity: 1, shadowRadius: 10, elevation: 6,
+  },
+  scanVisualTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  scanVisualCaption: { maxWidth: 300, fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
 
   resultCard: {
     width: '100%', backgroundColor: SURFACE,
