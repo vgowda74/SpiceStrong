@@ -13,6 +13,7 @@ import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutSession } from '@/services/workoutPlannerService';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
+import { readWorkoutActiveCalories, type HealthCalories } from '@/services/healthCaloriesService';
 
 export default function WorkoutHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const { session: auth } = useAuth(); const owner = auth?.user.id;
@@ -23,6 +24,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles({ ...workoutStyles, ...historyStyles }); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const darkTheme = theme === 'classic';
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
+  const [activeCalories, setActiveCalories] = useState<HealthCalories | null>(null);
   useEffect(() => {
     let alive = true;
     if (owner && id) getWorkoutSession(owner, id).then(value => {
@@ -31,6 +33,14 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     else { setLoading(false); setError('Choose a session from your workout history.'); }
     return () => { alive = false; };
   }, [owner, id]);
+  useEffect(() => {
+    if (!session || session.status !== 'completed' || !session.finishedAt) return;
+    let current = true;
+    setActiveCalories(null);
+    void readWorkoutActiveCalories(new Date(session.startedAt).getTime(), new Date(session.finishedAt).getTime())
+      .then(result => { if (current) setActiveCalories(result); });
+    return () => { current = false; };
+  }, [session?.id, session?.startedAt, session?.finishedAt, session?.status]);
   const totals = session ? sessionTotals(session) : null;
   const completedExerciseCount = session ? session.plan.exercises.filter(exercise => session.completedExercises?.some(item => item.exerciseId === exercise.id)
     || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))).length : 0;
@@ -49,6 +59,10 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const volumeLabel = loadVolumeLbReps > 0 ? `${Math.round(loadVolumeLbReps).toLocaleString()} lb·reps` : '—';
   const densityLabel = loadVolumeLbReps > 0 && durationSeconds !== null && durationSeconds > 0
     ? `${Math.round(loadVolumeLbReps / (durationSeconds / 60)).toLocaleString()} lb·reps/min` : '—';
+  const activeCaloriesLabel = activeCalories?.status === 'ready' ? `${Math.round(activeCalories.calories)} kcal`
+    : activeCalories?.status === 'disconnected' ? 'Connect Health'
+      : activeCalories?.status === 'permission' ? 'Allow access'
+        : activeCalories ? 'Unavailable' : 'Loading';
   return <View style={[s.screen, { paddingTop: insets.top }]}><View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout record</Text></View>
     <ScrollView contentContainerStyle={s.content}>{loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
@@ -65,6 +79,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
           <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}
             accessibilityLabel="Workout summary metrics" contentContainerStyle={s.statStrip}>
             <SummaryMetric label="Duration" value={durationLabel} />
+            <SummaryMetric label="Active calories" value={activeCaloriesLabel} />
             <SummaryMetric label="Load volume" value={volumeLabel} />
             <SummaryMetric label="Intensity" value={densityLabel} />
             <SummaryMetric label="Sets" value={String(totals.sets)} />
@@ -143,7 +158,7 @@ const historyStyles = StyleSheet.create({
   bodyMapFigure: { alignItems: 'center', gap: 7 }, bodyMapLabel: { minWidth: 78, overflow: 'hidden', borderRadius: 8, borderWidth: 1, borderColor: '#6A7D8D', backgroundColor: '#263541', color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
   statStrip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4, paddingHorizontal: 2 },
-  stat: { width: 94, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
+  stat: { width: 104, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: '#563023', backgroundColor: '#2A1915' }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
   setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 6 },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 46, color: Colors.textSecondary, fontSize: 11 }, repsValue: { width: 58 }, weightValue: { flex: 1 },

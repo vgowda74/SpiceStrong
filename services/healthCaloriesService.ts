@@ -66,3 +66,28 @@ export async function readHealthCalories(day: string): Promise<HealthCalories> {
     return typeof saved === 'number' ? { status: 'ready', calories: saved, saved: true } : device;
   } catch { return { status: 'error' }; }
 }
+
+/** Reads active energy only during a completed workout's start/end window. */
+export async function readWorkoutActiveCalories(startMs: number, endMs: number): Promise<HealthCalories> {
+  try {
+    if (!await healthCaloriesEnabled()) return { status: 'disconnected' };
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return { status: 'error' };
+    let calories: number | null | undefined;
+    if (Platform.OS === 'ios') {
+      if (!apple || !await apple.isAvailable()) return { status: 'unavailable' };
+      calories = await apple.readActiveCalories(startMs, endMs);
+    } else if (Platform.OS === 'android') {
+      const hc = await import('react-native-health-connect');
+      if (await hc.getSdkStatus() !== hc.SdkAvailabilityStatus.SDK_AVAILABLE || !await hc.initialize()) return { status: 'unavailable' };
+      const permissions = await hc.getGrantedPermissions();
+      if (!permissions.some(p => 'recordType' in p && p.recordType === 'ActiveCaloriesBurned' && p.accessType === 'read')) return { status: 'permission' };
+      const result = await hc.aggregateRecord({ recordType: 'ActiveCaloriesBurned', timeRangeFilter: {
+        operator: 'between', startTime: new Date(startMs).toISOString(), endTime: new Date(endMs).toISOString(),
+      } });
+      calories = result.dataOrigins?.length ? result.ACTIVE_CALORIES_TOTAL?.inKilocalories : null;
+    } else return { status: 'unavailable' };
+    return typeof calories === 'number' && Number.isFinite(calories) && calories >= 0
+      ? { status: 'ready', calories }
+      : { status: 'no_data' };
+  } catch { return { status: 'error' }; }
+}

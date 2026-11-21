@@ -14,7 +14,6 @@ import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReferen
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
-import { WorkoutProgressCharts } from '@/components/workouts/WorkoutProgressCharts';
 import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
@@ -38,7 +37,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const [plans, setPlans] = useState<WorkoutPlan[]>([]); const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [incompleteHistory, setIncompleteHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history' | 'progress'>('plans'); const [day, setDay] = useState(new Date().getDay());
+  const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history'>('plans'); const [day, setDay] = useState(new Date().getDay());
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
   const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>([]);
   const [editingVideo, setEditingVideo] = useState<string | null>(null);
@@ -206,7 +205,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
-        {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }, { value: 'progress', label: 'Progress' }] as const).map(option =>
+        {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }] as const).map(option =>
           <TouchableOpacity key={option.value} accessibilityRole="tab" accessibilityState={{ selected: tab === option.value }}
             onPress={() => setTab(option.value)} style={[s.button, { flex: 1, minWidth: 0, paddingHorizontal: 4 }, tab === option.value && s.selected]}>
             <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
@@ -231,7 +230,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} busy={busy} onDelete={deleteHistorySession} /></>}
-        {tab === 'progress' && <WorkoutProgressCharts history={history} />}
       </>}
     </ScrollView>
   </View>;
