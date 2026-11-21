@@ -3,22 +3,37 @@ import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, T
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUT_MUSCLE_IMAGES } from '@/src/workouts/muscleImages';
-import { saveTapeMeasurement, type BodyStatsEntry, type FitnessProfile, type TapeMeasurementField } from '@/services/fitnessProfileService';
+import { saveBodyCompositionMeasurement, saveTapeMeasurement, type BodyCompositionField, type BodyStatsEntry, type FitnessProfile, type TapeMeasurementField } from '@/services/fitnessProfileService';
 
 type Unit = 'in' | 'cm';
-type Measurement = { field: TapeMeasurementField; label: string; image: keyof typeof WORKOUT_MUSCLE_IMAGES; color: string };
-const MEASUREMENTS: Measurement[] = [
-  { field: 'upperArmCm', label: 'Biceps', image: 'biceps', color: '#E252AF' },
-  { field: 'abdomenCm', label: 'Abs', image: 'abs', color: '#39CF67' },
-  { field: 'waistCm', label: 'Waist', image: 'abs', color: '#F29A75' },
-  { field: 'chestCm', label: 'Chest', image: 'chest', color: '#50BDF2' },
-  { field: 'shouldersCm', label: 'Shoulders', image: 'shoulders', color: '#A397FF' },
-  { field: 'thighCm', label: 'Thigh', image: 'quads', color: '#7DD3A4' },
-  { field: 'calfCm', label: 'Calf', image: 'calves', color: '#D2F34E' },
-  { field: 'hipCm', label: 'Hips', image: 'hips', color: '#F1B34C' },
+type TapeMeasurement = { kind: 'tape'; field: TapeMeasurementField; label: string; image: keyof typeof WORKOUT_MUSCLE_IMAGES; color: string };
+type CompositionMeasurement = { kind: 'composition'; field: BodyCompositionField; label: string; icon: 'scale-outline' | 'analytics-outline'; color: string };
+type Measurement = TapeMeasurement | CompositionMeasurement;
+const MEASUREMENTS: TapeMeasurement[] = [
+  { kind: 'tape', field: 'upperArmCm', label: 'Biceps', image: 'biceps', color: '#E252AF' },
+  { kind: 'tape', field: 'abdomenCm', label: 'Abs', image: 'abs', color: '#39CF67' },
+  { kind: 'tape', field: 'waistCm', label: 'Waist', image: 'abs', color: '#F29A75' },
+  { kind: 'tape', field: 'chestCm', label: 'Chest', image: 'chest', color: '#50BDF2' },
+  { kind: 'tape', field: 'shouldersCm', label: 'Shoulders', image: 'shoulders', color: '#A397FF' },
+  { kind: 'tape', field: 'thighCm', label: 'Thigh', image: 'quads', color: '#7DD3A4' },
+  { kind: 'tape', field: 'calfCm', label: 'Calf', image: 'calves', color: '#D2F34E' },
+  { kind: 'tape', field: 'hipCm', label: 'Hips', image: 'hips', color: '#F1B34C' },
+];
+const COMPOSITION_MEASUREMENTS: CompositionMeasurement[] = [
+  { kind: 'composition', field: 'weightKg', label: 'Weight', icon: 'scale-outline', color: '#FFD500' },
+  { kind: 'composition', field: 'bodyFatPercent', label: 'Body Fat', icon: 'analytics-outline', color: '#50BDF2' },
 ];
 const valueFor = (entry: BodyStatsEntry | undefined, field: TapeMeasurementField) => entry?.[field];
+const selectedValue = (entry: BodyStatsEntry | undefined, measurement: Measurement) => {
+  if (!entry) return undefined;
+  return measurement.kind === 'composition' ? entry[measurement.field] : entry[measurement.field];
+};
 const displayValue = (valueCm: number | undefined, unit: Unit) => valueCm == null ? '—' : `${(unit === 'in' ? valueCm / 2.54 : valueCm).toFixed(1)} ${unit}`;
+const displayComposition = (value: number | undefined, measurement: CompositionMeasurement, weightUnit: 'lb' | 'kg') => {
+  if (value == null || (measurement.field === 'weightKg' && value <= 0)) return '—';
+  if (measurement.field === 'weightKg') return `${(weightUnit === 'lb' ? value * 2.20462 : value).toFixed(1)} ${weightUnit}`;
+  return `${value.toFixed(1)}%`;
+};
 
 export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: FitnessProfile | null; history: BodyStatsEntry[]; onSaved: (entry: BodyStatsEntry) => void }) {
   const { theme } = useAppTheme();
@@ -29,24 +44,41 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
   const [unit, setUnit] = useState<Unit>('in');
   const [selected, setSelected] = useState<Measurement | null>(null);
   const [numberText, setNumberText] = useState('');
+  const [weightUnit, setWeightUnit] = useState<'lb' | 'kg'>('lb');
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
   const rulerRef = useRef<ScrollView>(null);
   const rulerStartValue = useRef(0);
-  const fieldHistory = useMemo(() => selected ? history.filter(entry => typeof valueFor(entry, selected.field) === 'number')
+  const fieldHistory = useMemo(() => selected ? history.filter(entry => typeof selectedValue(entry, selected) === 'number'
+    && (selected.field !== 'weightKg' || entry.weightKg > 0))
     .sort((a, b) => b.timestamp - a.timestamp) : [], [history, selected]);
   const currentByField = (field: TapeMeasurementField) => history.filter(entry => typeof valueFor(entry, field) === 'number')
     .sort((a, b) => b.timestamp - a.timestamp)[0];
+  const currentByComposition = (field: BodyCompositionField) => history.filter(entry => typeof entry[field] === 'number' && (field !== 'weightKg' || entry.weightKg > 0))
+    .sort((a, b) => b.timestamp - a.timestamp)[0];
+  const latestSelectedEntry = (measurement: Measurement) => {
+    if (measurement.kind === 'tape') return currentByField(measurement.field);
+    const historyEntry = currentByComposition(measurement.field);
+    if (historyEntry) return historyEntry;
+    if (measurement.field === 'weightKg' && profile?.weightKg) return { date: '', weightKg: profile.weightKg, timestamp: 0 } as BodyStatsEntry;
+    if (measurement.field === 'bodyFatPercent' && profile?.bodyFatPercent != null) return { date: '', weightKg: profile.weightKg ?? 0, bodyFatPercent: profile.bodyFatPercent, timestamp: 0 } as BodyStatsEntry;
+    return undefined;
+  };
+  const selectedUnitLabel = selected?.kind === 'tape' ? unit : selected?.field === 'weightKg' ? weightUnit : '%';
+  const formatSelected = (value: number | undefined, measurement: Measurement) => measurement.kind === 'tape'
+    ? displayValue(value, unit)
+    : displayComposition(value, measurement, weightUnit);
   const setValue = (n: number) => { const next = n > 0 ? Number(n.toFixed(1)) : 0; rulerStartValue.current = next; setNumberText(next ? String(next) : ''); };
   const startMeasurement = (measurement: Measurement) => {
     setSelected(measurement); setShowHistory(false);
-    const previous = valueFor(currentByField(measurement.field), measurement.field);
-    const initial = previous == null ? 0 : Number((unit === 'in' ? previous / 2.54 : previous).toFixed(1));
+    const previousEntry = latestSelectedEntry(measurement);
+    const previous = selectedValue(previousEntry, measurement);
+    const initial = previous == null ? 0 : Number((measurement.kind === 'tape' && unit === 'in' ? previous / 2.54 : measurement.kind === 'composition' && measurement.field === 'weightKg' && weightUnit === 'lb' ? previous * 2.20462 : previous).toFixed(1));
     rulerStartValue.current = initial;
     setNumberText(initial ? String(initial) : '');
   };
   const adjust = (direction: -1 | 1) => {
-    const step = unit === 'in' ? 0.5 : 1;
+    const step = selected?.kind === 'composition' ? selected.field === 'weightKg' ? (weightUnit === 'lb' ? 0.5 : 0.2) : 0.1 : unit === 'in' ? 0.5 : 1;
     const current = Number(numberText) || 0;
     setValue(Math.max(0, current + direction * step));
   };
@@ -56,28 +88,45 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
     if (Number.isFinite(value) && value > 0) setValue(next === 'in' ? value / 2.54 : value * 2.54);
     setUnit(next);
   };
+  const changeWeightUnit = (next: 'lb' | 'kg') => {
+    if (next === weightUnit) return;
+    const value = Number(numberText);
+    if (Number.isFinite(value) && value > 0) setValue(next === 'lb' ? value * 2.20462 : value / 2.20462);
+    setWeightUnit(next);
+  };
   const save = async () => {
     if (!selected) return;
     const value = Number(numberText);
-    if (!Number.isFinite(value) || value <= 0) { Alert.alert('Enter a measurement', 'Add a tape measurement before saving.'); return; }
+    if (!Number.isFinite(value) || value <= 0) { Alert.alert('Enter a measurement', `Add a valid ${selected.kind === 'composition' ? selected.label.toLowerCase() : 'tape'} value before saving.`); return; }
     setSaving(true);
     try {
-      const entry = await saveTapeMeasurement(selected.field, unit === 'in' ? value * 2.54 : value);
+      const entry = selected.kind === 'tape'
+        ? await saveTapeMeasurement(selected.field, unit === 'in' ? value * 2.54 : value)
+        : await saveBodyCompositionMeasurement(selected.field, selected.field === 'weightKg' && weightUnit === 'lb' ? value / 2.20462 : value);
       onSaved(entry); setSelected(null);
     } catch (error) { Alert.alert('Could not save measurement', error instanceof Error ? error.message : 'Please try again.'); }
     finally { setSaving(false); }
   };
   const latestWeight = history.filter(entry => entry.weightKg > 0).sort((a, b) => b.timestamp - a.timestamp)[0];
   const weightKg = latestWeight?.weightKg ?? profile?.weightKg;
-  const weightLb = weightKg ? weightKg * 2.20462 : null;
+  const latestBodyFat = history.filter(entry => typeof entry.bodyFatPercent === 'number').sort((a, b) => b.timestamp - a.timestamp)[0];
+  const bodyFat = latestBodyFat?.bodyFatPercent ?? profile?.bodyFatPercent;
   const rulerTicks = Array.from({ length: 81 }, (_, index) => index);
   const parsedValue = Number(numberText) || 0;
 
   return <View style={{ gap: 16 }}>
     <View style={[styles.overview, { backgroundColor: c.card, borderColor: c.line }]}>
-      <View style={styles.weightCard}>
-        <Text style={[styles.weightValue, { color: c.ink }]}>{weightLb == null ? '—' : `${weightLb.toFixed(1)}`}<Text style={styles.weightUnit}> lb</Text></Text>
-        <Text style={[styles.weightLabel, { color: c.accent }]}>WEIGHT</Text>
+      <View style={styles.compositionRow}>
+        {COMPOSITION_MEASUREMENTS.map(measurement => {
+          const entry = currentByComposition(measurement.field);
+          const value = entry ? entry[measurement.field] : measurement.field === 'weightKg' ? weightKg : profile?.bodyFatPercent;
+          return <TouchableOpacity key={measurement.field} accessibilityRole="button" accessibilityLabel={`Add ${measurement.label} measurement`} onPress={() => startMeasurement(measurement)} style={[styles.compositionCard, { backgroundColor: c.surface }]}>
+            <View style={[styles.compositionIcon, { backgroundColor: measurement.color }]}><Ionicons name={measurement.icon} size={23} color="#151A22" /></View>
+            <Text style={[styles.compositionValue, { color: c.ink }]}>{displayComposition(value, measurement, weightUnit)}</Text>
+            <Text style={[styles.weightLabel, { color: measurement.color }]}>{measurement.label.toUpperCase()}</Text>
+            <Ionicons name="add-circle" size={19} color={measurement.color} />
+          </TouchableOpacity>;
+        })}
       </View>
       <View style={styles.measurementGrid}>
         {MEASUREMENTS.map(measurement => {
@@ -104,13 +153,17 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
         <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: c.sheet }]}>
           <View style={styles.handle} />
           <Text style={[styles.sheetTitle, { color: c.ink }]}>{selected?.label.toUpperCase()}</Text>
-          <Image source={selected ? WORKOUT_MUSCLE_IMAGES[selected.image] : WORKOUT_MUSCLE_IMAGES.full_body} resizeMode="contain" style={styles.sheetImage} />
-          <Text style={[styles.lastValue, { color: c.muted }]}>Last: {selected ? displayValue(valueFor(currentByField(selected.field), selected.field), unit) : '—'}</Text>
+          {selected?.kind === 'tape'
+            ? <Image source={WORKOUT_MUSCLE_IMAGES[selected.image]} resizeMode="contain" style={styles.sheetImage} />
+            : <View style={[styles.compositionHero, { backgroundColor: c.surface }]}><Ionicons name={selected?.kind === 'composition' ? selected.icon : 'body-outline'} size={58} color={selected?.color ?? c.accent} /></View>}
+          <Text style={[styles.lastValue, { color: c.muted }]}>Last: {selected ? formatSelected(selectedValue(latestSelectedEntry(selected), selected), selected) : '—'}</Text>
           <View style={styles.adjustRow}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease measurement" onPress={() => adjust(-1)} style={[styles.adjustButton, { backgroundColor: c.surface }]}><Ionicons name="remove" size={24} color={c.accent} /></TouchableOpacity>
             <View style={{ alignItems: 'center', minWidth: 128 }}>
-              <TextInput accessibilityLabel={`${selected?.label ?? 'Body'} measurement in ${unit}`} value={numberText} onChangeText={text => { const clean = text.replace(',', '.').replace(/[^0-9.]/g, ''); setNumberText(clean); const parsed = Number(clean); if (Number.isFinite(parsed) && parsed > 0) rulerStartValue.current = parsed; }} keyboardType="decimal-pad" placeholder="—" placeholderTextColor={c.muted} style={[styles.valueInput, { color: c.ink }]} />
-              <View style={styles.unitChoices}>{(['in', 'cm'] as Unit[]).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: unit === option }} onPress={() => changeUnit(option)}><Text style={{ color: unit === option ? c.ink : c.muted, fontWeight: unit === option ? '800' : '500' }}>{option}</Text></TouchableOpacity>)}</View>
+              <TextInput accessibilityLabel={`${selected?.label ?? 'Body'} measurement in ${selectedUnitLabel}`} value={numberText} onChangeText={text => { const clean = text.replace(',', '.').replace(/[^0-9.]/g, ''); setNumberText(clean); const parsed = Number(clean); if (Number.isFinite(parsed) && parsed > 0) rulerStartValue.current = parsed; }} keyboardType="decimal-pad" placeholder="—" placeholderTextColor={c.muted} style={[styles.valueInput, { color: c.ink }]} />
+              {selected?.kind === 'tape' && <View style={styles.unitChoices}>{(['in', 'cm'] as Unit[]).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: unit === option }} onPress={() => changeUnit(option)}><Text style={{ color: unit === option ? c.ink : c.muted, fontWeight: unit === option ? '800' : '500' }}>{option}</Text></TouchableOpacity>)}</View>}
+              {selected?.kind === 'composition' && selected.field === 'weightKg' && <View style={styles.unitChoices}>{(['lb', 'kg'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: weightUnit === option }} onPress={() => changeWeightUnit(option)}><Text style={{ color: weightUnit === option ? c.ink : c.muted, fontWeight: weightUnit === option ? '800' : '500' }}>{option}</Text></TouchableOpacity>)}</View>}
+              {selected?.kind === 'composition' && selected.field === 'bodyFatPercent' && <Text style={{ color: c.muted, marginTop: 3 }}>%</Text>}
             </View>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase measurement" onPress={() => adjust(1)} style={[styles.adjustButton, { backgroundColor: c.surface }]}><Ionicons name="add" size={24} color={c.accent} /></TouchableOpacity>
           </View>
@@ -118,7 +171,8 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
             onContentSizeChange={() => rulerRef.current?.scrollTo({ x: 40 * 12, animated: false })}
             onMomentumScrollEnd={event => {
               const steps = Math.round((event.nativeEvent.contentOffset.x - 40 * 12) / 12);
-              const next = Math.max(0, rulerStartValue.current + steps * (unit === 'in' ? 0.1 : 0.1));
+              const increment = selected?.kind === 'composition' && selected.field === 'weightKg' ? weightUnit === 'lb' ? 0.5 : 0.2 : selected?.kind === 'composition' ? 0.1 : 0.1;
+              const next = Math.max(0, rulerStartValue.current + steps * increment);
               setValue(next); rulerStartValue.current = next; rulerRef.current?.scrollTo({ x: 40 * 12, animated: false });
             }}>
             {rulerTicks.map(index => <View key={index} style={styles.tickWrap}><View style={[styles.tick, { height: index % 10 === 0 ? 36 : index % 5 === 0 ? 27 : 20, backgroundColor: index === 40 ? c.accent : c.line }]} /></View>)}
@@ -128,7 +182,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showHistory }} onPress={() => setShowHistory(value => !value)} style={styles.historyToggle}><Text style={[styles.historyLabel, { color: c.ink }]}>{showHistory ? 'Hide' : 'Measurement'} History</Text></TouchableOpacity>
           {showHistory && <ScrollView style={{ maxHeight: 132, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 8 }}>
-            {fieldHistory.length ? fieldHistory.map(entry => <View key={`${entry.date}-${entry.timestamp}`} style={styles.historyRow}><Text style={{ color: c.ink }}>{new Date(entry.date).toLocaleDateString()}</Text><Text style={{ color: c.ink, fontWeight: '700' }}>{displayValue(valueFor(entry, selected!.field), unit)}</Text></View>) : <Text style={{ color: c.muted, textAlign: 'center' }}>No previous measurements.</Text>}
+            {fieldHistory.length ? fieldHistory.map(entry => <View key={`${entry.date}-${entry.timestamp}`} style={styles.historyRow}><Text style={{ color: c.ink }}>{new Date(entry.date).toLocaleDateString()}</Text><Text style={{ color: c.ink, fontWeight: '700' }}>{formatSelected(selectedValue(entry, selected!), selected!)}</Text></View>) : <Text style={{ color: c.muted, textAlign: 'center' }}>No previous measurements.</Text>}
           </ScrollView>}
         </View>
       </View>
@@ -137,8 +191,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
 }
 
 const styles = StyleSheet.create({
-  overview: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 20 }, weightCard: { alignSelf: 'center', alignItems: 'center', backgroundColor: '#25303D', borderRadius: 20, minWidth: 180, paddingHorizontal: 25, paddingVertical: 14, gap: 4 },
-  weightValue: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] }, weightUnit: { fontSize: 18, fontWeight: '600' }, weightLabel: { fontSize: 16, fontWeight: '900', letterSpacing: 1.1 },
+  overview: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 20 }, compositionRow: { flexDirection: 'row', gap: 10 }, compositionCard: { flex: 1, alignItems: 'center', borderRadius: 18, minHeight: 136, paddingHorizontal: 8, paddingVertical: 13, gap: 5 }, compositionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, compositionValue: { fontSize: 23, fontWeight: '800', fontVariant: ['tabular-nums'] }, compositionHero: { width: 116, height: 116, marginTop: 8, borderRadius: 58, alignItems: 'center', justifyContent: 'center' }, weightLabel: { fontSize: 14, fontWeight: '900', letterSpacing: 1.1 },
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 }, measurementTile: { width: '24%', alignItems: 'center', gap: 5 }, muscleImage: { width: 54, height: 58 }, plusBox: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   tileValue: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] }, tileLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.4 }, unitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, helper: { fontSize: 13, fontWeight: '600' }, unitSwitch: { flexDirection: 'row', borderRadius: 12, padding: 3 }, unitOption: { minWidth: 38, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' }, sheet: { maxHeight: '92%', minHeight: '78%', borderTopLeftRadius: 42, borderTopRightRadius: 42, paddingTop: 15, paddingHorizontal: 24, paddingBottom: 28, alignItems: 'center', gap: 13 }, handle: { width: 54, height: 5, borderRadius: 3, backgroundColor: '#87909B', marginBottom: 7 }, sheetTitle: { fontSize: 17, fontWeight: '800', letterSpacing: 0.5 }, sheetImage: { width: 138, height: 118, marginTop: 8 }, lastValue: { fontSize: 13, fontWeight: '700', backgroundColor: '#222D3B', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 6 },

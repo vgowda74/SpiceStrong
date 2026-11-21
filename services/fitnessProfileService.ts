@@ -197,6 +197,27 @@ export async function saveTapeMeasurement(field: TapeMeasurementField, valueCm: 
   return entry;
 }
 
+export type BodyCompositionField = 'weightKg' | 'bodyFatPercent';
+
+/** Save a weight or body-fat reading while retaining other measurements entered that day. */
+export async function saveBodyCompositionMeasurement(field: BodyCompositionField, value: number): Promise<BodyStatsEntry> {
+  const valid = field === 'weightKg' ? Number.isFinite(value) && value > 0 && value <= 500 : Number.isFinite(value) && value >= 2 && value <= 75;
+  if (!valid) throw new Error(field === 'weightKg' ? 'Enter a valid body weight.' : 'Enter a body-fat percentage from 2% to 75%.');
+  const owner = await accountId();
+  const now = new Date();
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const [profile, history] = await Promise.all([getFitnessProfile(), getBodyStatsHistory(owner)]);
+  const previous = history.filter(entry => entry.date === date).sort((a, b) => b.timestamp - a.timestamp)[0];
+  const weightKg = field === 'weightKg' ? Math.round(value * 10) / 10 : previous?.weightKg || profile?.weightKg || 0;
+  const entry: BodyStatsEntry = {
+    ...(previous ?? {}), date, weightKg,
+    ...(field === 'bodyFatPercent' ? { bodyFatPercent: Math.round(value * 10) / 10 } : {}),
+    timestamp: now.getTime(),
+  };
+  await saveRecords(owner, [{ kind: 'measurements', id: `${date}-composition-${field}`, day: date, value: entry }]);
+  return entry;
+}
+
 export async function saveFitnessProfile(profile: FitnessProfile): Promise<void> {
   const owner = await accountId();
   const now = new Date();
