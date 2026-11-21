@@ -309,12 +309,8 @@ const BORDER = 'rgba(248,241,232,0.12)';
 
 const CARD_W = Dimensions.get('window').width - 36;
 const SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch_dinner', 'snack_dessert', 'others'];
-const SECTION_ORDER: MealSlot[] = ['others', 'breakfast', 'lunch_dinner', 'snack_dessert'];
-const SLOT_META: Record<MealSlot, { icon: keyof typeof Ionicons.glyphMap; accent: string; hint: string }> = {
-  breakfast: { icon: 'sunny-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Start strong' },
-  lunch_dinner: { icon: 'restaurant-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Fuel the day' },
-  snack_dessert: { icon: 'sparkles-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Smart finish' },
-  others: { icon: 'grid-outline', accent: TRACKER_ACCENT_SOFT, hint: 'Untagged meals' },
+const MEAL_TAB_LABELS: Record<MealSlot, string> = {
+  breakfast: 'Breakfast', lunch_dinner: 'Lunch / Dinner', snack_dessert: 'Snacks & Dessert', others: 'Others',
 };
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -370,6 +366,7 @@ export default function MealPlanScreen() {
 
   const today = trackerDateKey(new Date());
   const [currentDate, setCurrentDate] = useState(today);
+  const [mealTab, setMealTab] = useState<MealSlot>('breakfast');
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
@@ -1466,27 +1463,30 @@ ${cookTimeInstruction}
             );
           })()}
 
-          {SECTION_ORDER.map((slot) => {
+          <View style={styles.mealTabsRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mealTabsScroll}
+              contentContainerStyle={styles.mealTabsContent} accessibilityLabel="Meal categories">
+              {SLOT_ORDER.map(slot => {
+                const active = mealTab === slot;
+                return <TouchableOpacity key={slot} accessibilityRole="tab" accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${MEAL_TAB_LABELS[slot]} meals`} onPress={() => setMealTab(slot)} activeOpacity={0.85}
+                  style={[styles.mealTab, { backgroundColor: active ? theme === 'performance' ? '#1664D9' : '#8F3A1F' : theme === 'performance' ? '#F3F6FA' : '#1D1814', borderColor: active ? theme === 'performance' ? '#1664D9' : '#B6532B' : theme === 'performance' ? '#D7E0EC' : '#44352B' }]}>
+                  <Text style={[styles.mealTabText, { color: active ? '#FFFFFF' : theme === 'performance' ? '#46566B' : '#D8C8B8' }]}>{MEAL_TAB_LABELS[slot]}</Text>
+                </TouchableOpacity>;
+              })}
+            </ScrollView>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add recent food to ${MEAL_TAB_LABELS[mealTab]}`}
+              onPress={() => setRecentTarget({ slot: mealTab, date: currentDate })} activeOpacity={0.84}
+              style={[styles.mealAddButton, { backgroundColor: theme === 'performance' ? '#1664D9' : '#8F3A1F' }]}>
+              <Ionicons name="add" size={27} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          {[mealTab].map((slot) => {
             const slotEntries = grouped[slot];
-            const slotMeta = SLOT_META[slot];
             return (
               <View key={slot} style={styles.slotSection}>
-                <View style={styles.slotHeader}>
-                  <View style={styles.slotTitleWrap}>
-                    <View style={[styles.slotIconBadge, { backgroundColor: themeColor('rgba(232,168,124,0.10)'), borderColor: themeColor('rgba(232,168,124,0.30)') }]}>
-                      <Ionicons name={slotMeta.icon} size={17} color={themeColor(slotMeta.accent)} />
-                    </View>
-                    <View style={{ flexShrink: 1 }}>
-                      <Text style={styles.slotTitle}>{SLOT_LABELS[slot]}</Text>
-                      <Text style={styles.slotHint}>{slotMeta.hint}</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add a recent food to ${SLOT_LABELS[slot]}`}
-                    onPress={() => setRecentTarget({ slot, date: currentDate })} style={styles.recentFoodButton}>
-                    <Ionicons name="add-circle-outline" size={38} color={theme === 'performance' ? '#1664D9' : '#E8A87C'} />
-                  </TouchableOpacity>
-                </View>
-
+                {slotEntries.length === 0 && <Text style={[styles.emptyMealTab, { color: theme === 'performance' ? '#46566B' : 'rgba(248,241,232,0.62)' }]}>No {MEAL_TAB_LABELS[slot].toLocaleLowerCase()} added for this day yet.</Text>}
                 {slotEntries.map((entry) => {
                     const isAutoplanPlaceholder = entry.recipeId.startsWith('autoplan_') && entry.recipe?.status === 'building';
                     const isGenerating = generatingIds.has(entry.id);
@@ -1634,7 +1634,6 @@ ${cookTimeInstruction}
               contentContainerStyle={styles.qaSlotPicker}
             >
               {SLOT_ORDER.map((slot) => {
-                const slotMeta = SLOT_META[slot];
                 const active = quickAddSlot === slot;
                 return (
                   <TouchableOpacity
@@ -1643,9 +1642,8 @@ ${cookTimeInstruction}
                     onPress={() => selectQuickAddSlot(slot)}
                     activeOpacity={0.82}
                   >
-                    <Ionicons name={slotMeta.icon} size={16} color={active ? '#FFFFFF' : themeColor(slotMeta.accent)} />
                     <Text style={[styles.qaSlotOptionText, active && styles.qaSlotOptionTextActive]}>
-                      {SLOT_LABELS[slot]}
+                      {MEAL_TAB_LABELS[slot]}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -2879,48 +2877,15 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
 
-  // Slot sections
+  // Meal category tabs
+  mealTabsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  mealTabsScroll: { flex: 1, minWidth: 0 },
+  mealTabsContent: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  mealTab: { minHeight: 44, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mealTabText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  mealAddButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   slotSection: { marginBottom: 16 },
-  slotHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  slotTitleWrap: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  recentFoodButton: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
-  slotIconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  slotTitle: { fontFamily: Typography.fontFamily,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  slotHint: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '500', color: 'rgba(248,241,232,0.42)', marginTop: 2 },
-  slotCountPill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: 'rgba(248,241,232,0.07)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,241,232,0.10)',
-  },
-  slotCount: { fontFamily: Typography.fontFamily,
-    fontSize: Typography.caption,
-    fontWeight: '700',
-    color: 'rgba(248,241,232,0.70)',
-  },
+  emptyMealTab: { fontFamily: Typography.fontFamily, fontSize: 14, color: 'rgba(248,241,232,0.62)', paddingVertical: 14 },
   // Recipe hero card
   card: {
     width: CARD_W,
