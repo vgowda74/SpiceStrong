@@ -624,6 +624,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [session?.status, activeExercise?.id, activeExercise?.imageUri, activeExercise?.name,
     activeExercise?.muscle, activeExercise?.equipment, activeExercise?.libraryId]);
   const displayedHeartRate = liveHeartRate && Date.now() - liveHeartRate.capturedAt <= 30_000 ? liveHeartRate.bpm : null;
+  const renderHeartRate = (overImage = false) => session?.status === 'active' && (watchInstalled || displayedHeartRate !== null) ? <View
+    pointerEvents="none" accessible accessibilityLabel={displayedHeartRate !== null ? `Heart rate ${displayedHeartRate} beats per minute` : 'Heart rate unavailable'}
+    style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, alignSelf: 'center',
+      backgroundColor: 'rgba(0,0,0,0.82)', borderColor: 'rgba(255,255,255,0.32)', borderWidth: 1,
+      borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, minHeight: 64 },
+      overImage && { position: 'absolute', top: 12, right: 12 }]}>
+    <Ionicons accessible={false} name="heart" size={36} color="#FF4D5A" />
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+      style={{ color: '#FFFFFF', fontSize: 40, lineHeight: 46, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{displayedHeartRate ?? '—'}</Text>
+  </View> : null;
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
   const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
   useEffect(() => {
@@ -705,8 +715,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     {activeExercise ? <>
       <Text numberOfLines={1} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
-      <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
-        width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ alignSelf: 'center', borderRadius: 22 }} />
+      <View style={{ alignSelf: 'center', position: 'relative' }}>
+        <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
+          width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
+        {renderHeartRate(true)}
+      </View>
       {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
@@ -751,12 +764,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {watchInstalled && <Text style={[s.muted, { textAlign: 'center' }]}>{watchNeedsManualOpen
         ? 'Open SpiceStrong on your Watch · keep this workout screen open'
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
-      {session?.status === 'active' && (watchInstalled || displayedHeartRate !== null) && <View
-        accessible accessibilityLabel={displayedHeartRate !== null ? `Heart rate ${displayedHeartRate} beats per minute` : 'Heart rate unavailable'}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-        <Ionicons accessible={false} name="heart" size={15} color={color(Colors.primary)} />
-        <Text style={[s.muted, { fontSize: 13 }]}>{displayedHeartRate !== null ? `Heart rate · ${displayedHeartRate} BPM` : 'Heart rate unavailable'}</Text>
-      </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <WorkoutButton title="Leave session" primary disabled={busy} onPress={() => router.back()} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -794,6 +801,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
             <Text style={[s.heading, { textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+            {renderHeartRate()}
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(-15)}
                 style={[s.button, { width: 64, minHeight: 48, flexShrink: 0, paddingHorizontal: 4, backgroundColor: color(Colors.surfaceLight) }, busy && s.disabled]}>

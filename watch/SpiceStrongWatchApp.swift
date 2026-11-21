@@ -335,13 +335,11 @@ struct WatchWorkoutView: View {
   var body: some View {
     GeometryReader { geometry in
       TimelineView(.periodic(from: .now, by: 1)) { context in
+        let showsExerciseArtwork = model.setEntry == nil && !model.canFinish && !model.awaitingLog
+          && !model.exerciseId.isEmpty && model.restRemaining(at: context.date) == 0
         VStack(spacing: 3) {
           if model.active {
-            HStack(spacing: 4) {
-              Image(systemName: "heart.fill").foregroundStyle(.red)
-              Text(model.currentHeartRate(at: context.date).map { "\($0) BPM" } ?? "— BPM")
-                .monospacedDigit()
-            }.font(.caption2)
+            if !showsExerciseArtwork { heartRateBadge(at: context.date, prominent: false) }
             if let entry = model.setEntry {
               WatchSetEntryView(entry: entry).id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
             } else if model.canFinish {
@@ -386,6 +384,9 @@ struct WatchWorkoutView: View {
                 .frame(height: min(76, max(32, geometry.size.height * 0.24)))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel("\(model.exerciseName) exercise image")
+                .overlay(alignment: .topTrailing) {
+                  heartRateBadge(at: context.date, prominent: true).padding(.top, 1).padding(.trailing, 3)
+                }
               Text(model.exerciseName).font(.system(size: 15, weight: .bold))
                 .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -431,6 +432,21 @@ struct WatchWorkoutView: View {
           }
       }
     }
+  }
+
+  private func heartRateBadge(at date: Date, prominent: Bool) -> some View {
+    let bpm = model.currentHeartRate(at: date)
+    return HStack(spacing: 4) {
+      Image(systemName: "heart.fill")
+        .font(.system(size: prominent ? 19 : 13)).foregroundStyle(.red)
+      Text(bpm.map { String($0) } ?? "—")
+        .font(.system(size: prominent ? 22 : 15, weight: .bold, design: .rounded))
+        .monospacedDigit().lineLimit(1).foregroundStyle(.white)
+    }
+    .padding(.horizontal, prominent ? 6 : 4).padding(.vertical, prominent ? 2 : 0)
+    .background(Color.black.opacity(prominent ? 0.75 : 0), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(bpm.map { "\($0) beats per minute" } ?? "Heart rate unavailable")
   }
 
   @ViewBuilder private var exerciseArtwork: some View {
