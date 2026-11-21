@@ -33,15 +33,16 @@ function SetVoiceDialog({ owner, exercise, setId, setNumber, onApply, onClose }:
   const [note, setNote] = useState(''); const [row, setRow] = useState<PlannedSetVoiceDraft | null>(null);
   const [phase, setPhase] = useState<VoicePhase | null>(null); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [chooseUnit, setChooseUnit] = useState(false);
-  const alive = useRef(true); const working = useRef(false); const request = useRef(0);
+  const alive = useRef(true); const working = useRef(false); const request = useRef(0); const applied = useRef(false);
   const noteRef = useRef(''); const speechText = useRef('');
   const latestExercise = useRef(exercise); latestExercise.current = exercise;
   const recording = useRef<AbortController | null>(null); const stopInput = useRef<AbortController | null>(null);
+  const recordingResult = useRef<Promise<string> | null>(null);
   const allowWeight = exerciseTracksWeight(exercise);
   const target = exercise.sets.find(set => set.id === setId);
   const timed = target?.reps === null && target?.seconds !== null;
   const stop = () => {
-    const current = recording.current; recording.current = null; stopInput.current = null;
+    const current = recording.current; recording.current = null; stopInput.current = null; recordingResult.current = null;
     current?.abort(); if (alive.current) setPhase(null);
   };
   const cancel = () => { request.current += 1; stop(); onClose(); };
@@ -64,74 +65,102 @@ function SetVoiceDialog({ owner, exercise, setId, setNumber, onApply, onClose }:
     speechText.current = text; changeNote(next);
     return noteRef.current;
   };
-  const interpret = async () => {
-    if (working.current || recording.current || !noteRef.current.trim()) return;
-    working.current = true; setBusy(true); setError('');
-    const current = ++request.current; const source = noteRef.current;
+  const readSetNote = async (source: string, current: number): Promise<PlannedSetVoiceDraft | null> => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await assertAccount(owner);
-      if (!alive.current || request.current !== current) return;
+      if (!alive.current || request.current !== current) return null;
       const result = await Promise.race([
         interpretPlannedWorkoutNote(`For set ${setNumber}: ${source}`, latestExercise.current),
         new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('This took too long. Your note is still here; try again.')), 50000); }),
       ]);
       await assertAccount(owner);
-      if (!alive.current || request.current !== current) return;
+      if (!alive.current || request.current !== current) return null;
       const selected = result.find(value => value.setNumber === setNumber);
       if (!selected) throw new Error(`Describe reps${allowWeight ? ' and weight' : ' or hold time'} for Set ${setNumber}. Only this set can be changed here.`);
       const safe = allowWeight ? selected : { ...selected, weight: null, basis: 'bodyweight' as const };
       setChooseUnit(allowWeight && safe.weight !== null && safe.weight > 0 && safe.unit === null);
       setRow(safe);
-    } catch (failure) {
+      return safe;
+    } finally { clearTimeout(timer); }
+  };
+  const interpret = async () => {
+    if (working.current || applied.current || recording.current || !noteRef.current.trim()) return;
+    working.current = true; setBusy(true); setError(''); const current = ++request.current;
+    try { await readSetNote(noteRef.current, current); }
+    catch (failure) {
       if (alive.current && request.current === current) setError(failure instanceof Error ? failure.message : 'Could not read the note. Edit it and try again.');
     } finally {
-      clearTimeout(timer);
       if (request.current === current) { working.current = false; if (alive.current) setBusy(false); }
     }
   };
-  const dictate = async () => {
-    if (working.current || phase === 'finishing') return;
+  const dictate = () => {
+    if (working.current || applied.current || phase === 'finishing') return;
     if (recording.current) { stopInput.current?.abort(); return; }
     const session = new AbortController(); const end = new AbortController();
     speechText.current = noteRef.current; recording.current = session; stopInput.current = end;
     setPhase('starting'); setRow(null); setError('');
-    let captured: string | undefined;
-    try {
-      await assertAccount(owner);
-      if (!alive.current || recording.current !== session) return;
-      const result = await takeMealNote(noteRef.current, session.signal, end.signal,
-        value => { if (alive.current && recording.current === session) setPhase(value); },
-        value => { if (alive.current && recording.current === session) receiveSpeech(value); }, 'workout');
-      if (alive.current && recording.current === session) captured = receiveSpeech(result);
-    } catch (failure) {
-      if (alive.current && recording.current === session) setError(failure instanceof Error ? failure.message : 'Could not record. You can type your note.');
-    } finally {
-      if (recording.current === session) {
-        recording.current = null; stopInput.current = null;
-        if (alive.current) { setPhase(null); if (captured?.trim()) void interpret(); }
+    const capture = (async () => {
+      try {
+        await assertAccount(owner);
+        if (!alive.current || recording.current !== session) throw new Error('Dictation cancelled.');
+        const result = await takeMealNote(noteRef.current, session.signal, end.signal,
+          value => { if (alive.current && recording.current === session) setPhase(value); },
+          value => { if (alive.current && recording.current === session) receiveSpeech(value); }, 'workout');
+        if (!alive.current || recording.current !== session) throw new Error('Dictation cancelled.');
+        return receiveSpeech(result);
+      } finally {
+        if (recording.current === session) {
+          recording.current = null; stopInput.current = null;
+          if (alive.current) setPhase(null);
+        }
       }
-    }
+    })();
+    recordingResult.current = capture;
+    // Ordinary Stop prepares a preview. Apply instead owns the operation lock
+    // and awaits the same final transcript without starting a second request.
+    void capture.then(captured => {
+      if (recordingResult.current !== capture) return;
+      recordingResult.current = null;
+      if (alive.current && !working.current && captured.trim()) void interpret();
+    }, failure => {
+      if (recordingResult.current !== capture) return;
+      recordingResult.current = null;
+      if (alive.current && !working.current) setError(failure instanceof Error ? failure.message : 'Could not record. You can type your note.');
+    });
   };
   useEffect(() => {
     const start = setTimeout(() => void dictate(), 0);
     return () => clearTimeout(start);
   }, []);
   const apply = async () => {
-    if (working.current || recording.current || !row) return;
+    if (working.current || applied.current || !noteRef.current.trim()) return;
     working.current = true; setBusy(true); setError(''); const current = ++request.current;
     try {
+      const capture = recordingResult.current;
+      let candidate = row;
+      if (capture) {
+        // Stop gracefully so the recognizer can deliver its final words.
+        setPhase('finishing'); stopInput.current?.abort();
+        const finalized = await capture;
+        if (!alive.current || request.current !== current) return;
+        if (!finalized.trim()) throw new Error('Describe your set before applying.');
+        candidate = await readSetNote(finalized, current);
+      } else if (!candidate) candidate = await readSetNote(noteRef.current, current);
       await assertAccount(owner);
-      if (!alive.current || request.current !== current) return;
+      if (!alive.current || request.current !== current || !candidate) return;
+      if (allowWeight && candidate.weight !== null && candidate.weight > 0 && candidate.unit === null) {
+        setChooseUnit(true); setError('Choose lb or kg, then tap Apply.'); return;
+      }
       const sets = latestExercise.current.sets;
       if (sets[setNumber - 1]?.id !== setId) throw new Error('This set changed. Cancel and reopen it.');
-      const next = applyPlannedVoiceDrafts(sets, [row]).find(set => set.id === setId);
+      const next = applyPlannedVoiceDrafts(sets, [candidate]).find(set => set.id === setId);
       if (!next) throw new Error('This set is no longer available. Cancel and reopen it.');
-      onApply(next); onClose();
+      onApply(next); applied.current = true; onClose();
     } catch (failure) {
       if (alive.current && request.current === current) setError(failure instanceof Error ? failure.message : 'Review the set values before applying.');
     } finally {
-      if (request.current === current) { working.current = false; if (alive.current) setBusy(false); }
+      if (request.current === current && !applied.current) { working.current = false; if (alive.current) setBusy(false); }
     }
   };
   const missingUnit = allowWeight && row?.weight !== null && row?.weight !== undefined && row.weight > 0 && row.unit === null;
@@ -171,7 +200,7 @@ function SetVoiceDialog({ owner, exercise, setId, setNumber, onApply, onClose }:
         <Text style={s.hint}>Apply updates the wheels. Save there to record the set.</Text>
       </ScrollView>
       <View style={s.actions}><View style={s.action}><WorkoutButton title="Cancel" onPress={cancel} /></View>
-        <View style={s.action}><WorkoutButton title="Apply" primary disabled={busy || !!phase || !row || missingUnit} onPress={() => void apply()} /></View>
+        <View style={s.action}><WorkoutButton title={busy ? 'Applying…' : 'Apply'} primary disabled={busy || !note.trim() || missingUnit} onPress={() => void apply()} /></View>
       </View>
     </View>
   </KeyboardAvoidingView>;
