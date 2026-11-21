@@ -15,6 +15,8 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 
 import React, { useCallback, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
 import {
   Alert,
   Platform,
@@ -39,6 +41,9 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
+import { WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
+import { getWorkoutHistory } from '@/services/workoutPlannerService';
+import type { WorkoutSession } from '@/src/workouts/types';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -48,7 +53,11 @@ const RED = '#EF4444';
 
 const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
 
-type Period = 'weekly' | 'monthly';
+type Period = WorkoutProgressRange;
+const PERIODS: readonly Period[] = ['7D', '30D', '6M', '12M', 'All'];
+const PERIOD_DAYS: Record<Exclude<Period, 'All'>, number> = { '7D': 7, '30D': 30, '6M': 183, '12M': 365 };
+const periodName = (period: Period) => ({ '7D': '7-day', '30D': '30-day', '6M': '6-month', '12M': '12-month', All: 'all-time' })[period];
+const shiftDate = (date: Date, days: number) => { const shifted = new Date(date); shifted.setDate(shifted.getDate() + days); return shifted; };
 
 interface PeriodStats {
   avgCalories: number;
@@ -142,6 +151,41 @@ function formatDiff(value: number, unit = ''): string {
   return `${value > 0 ? '+' : ''}${value}${unit}`;
 }
 
+function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; targets: MacroTargets; period: Period }) {
+  const metrics = [
+    { label: 'Calories', value: stats.avgCalories, target: targets.calories, unit: 'cal', color: '#F06A3A', icon: 'flame' as const },
+    { label: 'Protein', value: stats.avgProteinG, target: targets.proteinG, unit: 'g', color: '#E64FA6', icon: 'barbell-outline' as const },
+    { label: 'Carbs', value: stats.avgCarbsG, target: targets.carbsG, unit: 'g', color: '#E9AA24', icon: 'leaf-outline' as const },
+    { label: 'Fat', value: stats.avgFatG, target: targets.fatG, unit: 'g', color: '#398EEA', icon: 'water-outline' as const },
+  ];
+  return <View style={styles.macroAverageCard}>
+    <Text style={styles.cardTitle}>Daily averages · {period}</Text>
+    <View style={styles.macroAverageGrid}>
+      {metrics.map(metric => {
+        const size = 42;
+        const stroke = 5;
+        const radius = (size - stroke) / 2;
+        const circumference = 2 * Math.PI * radius;
+        const progress = metric.target > 0 ? Math.min(1, metric.value / metric.target) : 0;
+        return <View key={metric.label} style={styles.macroAverageItem}>
+          <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
+              {progress > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={metric.color} strokeWidth={stroke}
+                strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - progress)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
+            </Svg>
+            <Ionicons name={metric.icon} size={17} color={metric.color} />
+          </View>
+          <Text style={styles.macroAverageValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{metric.value.toLocaleString()}</Text>
+          <Text style={styles.macroAverageLabel} numberOfLines={1}>{metric.label}</Text>
+          <Text style={styles.macroAverageUnit} numberOfLines={1}>{metric.unit}/day</Text>
+          <Text style={styles.macroAverageTarget} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>Target {Math.round(metric.target).toLocaleString()}</Text>
+        </View>;
+      })}
+    </View>
+  </View>;
+}
+
 function getProgressMotivation(stats: PeriodStats): string {
   if (stats.daysTracked === 0) return 'Start with one tracked meal today. Momentum begins with a single honest rep.';
   const adherence = Math.round((stats.proteinGoalHits / Math.max(stats.daysTracked, 1)) * 100);
@@ -153,17 +197,15 @@ function getProgressMotivation(stats: PeriodStats): string {
 
 function getBodySlideStats(profile: FitnessProfile | null, bodyHistory: BodyStatsEntry[], period: Period) {
   if (!profile) return null;
-  const daysBack = period === 'weekly' ? 7 : 30;
   const now = new Date();
-  const currentPeriodStart = new Date(now);
-  currentPeriodStart.setDate(now.getDate() - daysBack);
-  const prevPeriodStart = new Date(now);
-  prevPeriodStart.setDate(now.getDate() - daysBack * 2);
+  const daysBack = period === 'All' ? undefined : PERIOD_DAYS[period];
+  const currentPeriodStart = daysBack ? shiftDate(now, -daysBack + 1) : new Date(0);
+  const prevPeriodStart = daysBack ? shiftDate(currentPeriodStart, -daysBack) : new Date(0);
   const currentEntry = bodyHistory
     .filter((e) => new Date(e.date) >= currentPeriodStart)
     .sort((a, b) => b.timestamp - a.timestamp)[0];
   const prevEntry = bodyHistory
-    .filter((e) => new Date(e.date) >= prevPeriodStart && new Date(e.date) < currentPeriodStart)
+    .filter((e) => daysBack !== undefined && new Date(e.date) >= prevPeriodStart && new Date(e.date) < currentPeriodStart)
     .sort((a, b) => b.timestamp - a.timestamp)[0];
 
   const currentWeight = currentEntry?.weightKg ?? profile.weightKg;
@@ -247,7 +289,7 @@ function ProgressReportShareSlide({
   ];
   const bestDays = currentStats.dailyReports
     .filter((day) => day.tracked)
-    .slice(0, period === 'weekly' ? 7 : 10);
+    .slice(-10);
   const note = aiSummary || getProgressMotivation(currentStats);
 
   return (
@@ -257,7 +299,7 @@ function ProgressReportShareSlide({
         <View style={slideStyles.headerRow}>
           <View style={slideStyles.titleBanner}>
             <BrandLockup fontSize={26} style={{ alignSelf: 'flex-start', backgroundColor: palette.background, borderRadius: 8, paddingHorizontal: 8 }} />
-            <Text style={slideStyles.title}>{period === 'weekly' ? 'Weekly' : 'Monthly'} Progress Report</Text>
+            <Text style={slideStyles.title}>{periodName(period)} Progress Report</Text>
           </View>
           <View style={slideStyles.ratingBadge}>
             <Text style={slideStyles.ratingValue}>{currentStats.avgRating}</Text>
@@ -369,8 +411,8 @@ export default function ProgressReportScreen() {
   const insets = useSafeAreaInsets();
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
 
-  const [period, setPeriod] = useState<Period>('weekly');
-  const [activeSection, setActiveSection] = useState<'activity' | 'body'>('activity');
+  const [period, setPeriod] = useState<Period>('All');
+  const [activeSection, setActiveSection] = useState<'nutrition' | 'fitness'>('nutrition');
   const [currentStats, setCurrentStats] = useState<PeriodStats | null>(null);
   const [previousStats, setPreviousStats] = useState<PeriodStats | null>(null);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
@@ -381,6 +423,7 @@ export default function ProgressReportScreen() {
   const photoScreenActive = useRef(false);
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
+  const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>([]);
   const [sharingReport, setSharingReport] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -389,37 +432,42 @@ export default function ProgressReportScreen() {
     setProfile(prof);
 
     const today = new Date();
-    const daysBack = period === 'weekly' ? 7 : 30;
+    const todayKey = formatDate(today);
+    const daysBack = period === 'All' ? undefined : PERIOD_DAYS[period];
+    const currentStart = daysBack ? formatDate(shiftDate(today, -daysBack + 1)) : '2000-01-01';
+    const previousStart = daysBack ? formatDate(shiftDate(today, -daysBack * 2 + 1)) : currentStart;
+    const currentDates = daysBack
+      ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack + 1 + index)))
+      : [];
+    const previousDates = daysBack
+      ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
+      : [];
 
-    // Current period dates
-    const currentDates: string[] = [];
-    for (let i = 0; i < daysBack; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      currentDates.push(formatDate(d));
-    }
-
-    // Previous period dates
-    const previousDates: string[] = [];
-    for (let i = daysBack; i < daysBack * 2; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      previousDates.push(formatDate(d));
-    }
-
-    const rows = await getMealsForRange(previousDates[previousDates.length - 1], currentDates[0]);
+    const [rows, workoutRows, history] = await Promise.all([
+      getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey),
+      getWorkoutHistory(await accountId()),
+      getBodyStatsHistory(),
+    ]);
     const byDay = new Map<string, MealPlanEntry[]>();
     for (const row of rows) {
       const day = byDay.get(row.date);
       if (day) day.push(row); else byDay.set(row.date, [row]);
     }
+    if (period === 'All') {
+      const recordedDates = rows.filter(isMealConsumed).map(row => row.date).filter(date => date <= todayKey).sort();
+      const firstDate = recordedDates[0] ?? todayKey;
+      const start = new Date(`${firstDate}T00:00:00`);
+      const days = Math.max(1, Math.floor((new Date(`${todayKey}T00:00:00`).getTime() - start.getTime()) / 86400000) + 1);
+      currentDates.push(...Array.from({ length: days }, (_, index) => formatDate(shiftDate(start, index))));
+    }
     const currentS = await calculatePeriodStats(currentDates, prof, byDay);
-    const previousS = await calculatePeriodStats(previousDates, prof, byDay);
+    const previousS = period === 'All'
+      ? { avgCalories: 0, avgProteinG: 0, avgCarbsG: 0, avgFatG: 0, avgRating: 0, daysTracked: 0, proteinGoalHits: 0, totalDays: 0, dailyReports: [] }
+      : await calculatePeriodStats(previousDates, prof, byDay);
     setCurrentStats(currentS);
     setPreviousStats(previousS);
+    setWorkoutHistory(workoutRows);
 
-    // Load body stats history
-    const history = await getBodyStatsHistory();
     setBodyHistory(history);
 
     // Load progress photos
@@ -433,10 +481,10 @@ export default function ProgressReportScreen() {
         const data = await invokeAnthropicMessages({
           model: 'claude-sonnet-4-6',
           max_tokens: 200,
-          messages: [{ role: 'user', content: `Fitness coach — give a 2-3 sentence ${period} report card. Be encouraging but honest.
+          messages: [{ role: 'user', content: `Fitness coach — give a 2-3 sentence ${periodName(period)} progress report. Be encouraging but honest.
 
-This ${period === 'weekly' ? 'week' : 'month'}: ${currentS.avgCalories} cal avg, ${currentS.avgProteinG}g protein avg, tracked ${currentS.daysTracked}/${currentS.totalDays} days, hit protein goal ${currentS.proteinGoalHits}/${currentS.daysTracked} days.
-Previous ${period === 'weekly' ? 'week' : 'month'}: ${previousS.avgCalories} cal avg, ${previousS.avgProteinG}g protein avg, tracked ${previousS.daysTracked}/${previousS.totalDays} days.
+Selected range: ${currentS.avgCalories} calories/day average, ${currentS.avgProteinG}g protein/day average, tracked ${currentS.daysTracked}/${currentS.totalDays} days, hit protein goal ${currentS.proteinGoalHits}/${currentS.daysTracked} tracked days.
+${period === 'All' ? '' : `Previous matching range: ${previousS.avgCalories} calories/day average, ${previousS.avgProteinG}g protein/day average, tracked ${previousS.daysTracked}/${previousS.totalDays} days.`}
 ${prof ? `Goal: ${prof.goal}, Target: ~${Math.round(prof.weightKg * 2)}g protein/day` : ''}
 
 Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvements or concerns.` }],
@@ -524,11 +572,11 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     }
 
     return {
-      avgCalories: daysTracked > 0 ? Math.round(totalCal / daysTracked) : 0,
-      avgProteinG: daysTracked > 0 ? Math.round(totalPro / daysTracked) : 0,
-      avgCarbsG: daysTracked > 0 ? Math.round(totalCarb / daysTracked) : 0,
-      avgFatG: daysTracked > 0 ? Math.round(totalFat / daysTracked) : 0,
-      avgRating: daysTracked > 0 ? Math.round(ratingTotal / dates.length) : 0,
+      avgCalories: dates.length > 0 ? Math.round(totalCal / dates.length) : 0,
+      avgProteinG: dates.length > 0 ? Math.round(totalPro / dates.length) : 0,
+      avgCarbsG: dates.length > 0 ? Math.round(totalCarb / dates.length) : 0,
+      avgFatG: dates.length > 0 ? Math.round(totalFat / dates.length) : 0,
+      avgRating: daysTracked > 0 ? Math.round(ratingTotal / daysTracked) : 0,
       daysTracked,
       proteinGoalHits,
       totalDays: dates.length,
@@ -646,7 +694,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       }
       await Share.share({
         title: 'SpiceStrong Progress Report',
-        message: `${period === 'weekly' ? 'Weekly' : 'Monthly'} SpiceStrong progress: ${currentStats.avgRating}/100 rating, ${currentStats.daysTracked}/${currentStats.totalDays} days tracked, ${currentStats.proteinGoalHits}/${currentStats.daysTracked} protein hits.`,
+        message: `${periodName(period)} SpiceStrong progress: ${currentStats.avgRating}/100 rating, ${currentStats.daysTracked}/${currentStats.totalDays} days tracked, ${currentStats.proteinGoalHits}/${currentStats.daysTracked} protein hits.`,
       });
     } catch (error) {
       console.error('[SpiceStrong] Progress report share failed:', error);
@@ -668,7 +716,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       </View>
 
       <View style={styles.progressTabs} accessibilityRole="tablist">
-        {([{ key: 'activity', label: 'Activity' }, { key: 'body', label: 'Body' }] as const).map(tab => (
+        {([{ key: 'nutrition', label: 'Nutrition' }, { key: 'fitness', label: 'Fitness' }] as const).map(tab => (
           <TouchableOpacity key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: activeSection === tab.key }}
             onPress={() => setActiveSection(tab.key)} style={[styles.progressTab, activeSection === tab.key && styles.progressTabActive]}>
             <Text style={[styles.progressTabText, activeSection === tab.key && styles.progressTabTextActive]}>{tab.label}</Text>
@@ -676,20 +724,18 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         ))}
       </View>
 
-      {/* Period toggle */}
-      {activeSection === 'activity' && <View style={styles.toggleRow}>
-        <TouchableOpacity style={[styles.toggleBtn, period === 'weekly' && styles.toggleBtnActive]} onPress={() => setPeriod('weekly')}>
-          <Text style={[styles.toggleText, period === 'weekly' && styles.toggleTextActive]}>Weekly</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.toggleBtn, period === 'monthly' && styles.toggleBtnActive]} onPress={() => setPeriod('monthly')}>
-          <Text style={[styles.toggleText, period === 'monthly' && styles.toggleTextActive]}>Monthly</Text>
-        </TouchableOpacity>
-      </View>}
+      <View style={styles.rangeSelector} accessibilityRole="tablist" accessibilityLabel="Progress time range">
+        {PERIODS.map(option => <TouchableOpacity key={option} accessibilityRole="tab" accessibilityState={{ selected: period === option }} onPress={() => setPeriod(option)} style={[styles.rangeButton, period === option && styles.rangeButtonActive]}>
+          <Text style={[styles.rangeButtonText, period === option && styles.rangeButtonTextActive]}>{option}</Text>
+        </TouchableOpacity>)}
+      </View>
 
-      {activeSection === 'activity' && (loading ? (
+      {activeSection === 'nutrition' && (loading ? (
         <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+
+          {currentStats && <MacroAverageRings stats={currentStats} targets={getFallbackTargets(profile)} period={period} />}
 
           {/* AI Summary */}
           {aiSummary ? (
@@ -699,7 +745,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           ) : null}
 
           {/* Macro Comparison Table */}
-          {currentStats && previousStats && (
+          {currentStats && previousStats && period !== 'All' && (
             <View style={styles.comparisonCard}>
               <View style={styles.compHeader}>
                 <Text style={styles.compHeaderLabel}>Metric</Text>
@@ -773,7 +819,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                 <Text style={styles.dailyDiff}>F</Text>
                 <Text style={styles.dailyRating}>Score</Text>
               </View>
-              {currentStats.dailyReports.slice(0, period === 'weekly' ? 7 : 10).map((day) => (
+              {currentStats.dailyReports.slice(-10).reverse().map((day) => (
                 <View key={day.date} style={styles.dailyRow}>
                   <Text style={styles.dailyDate}>{day.date.slice(5)}</Text>
                   <Text style={styles.dailyDiff}>{day.tracked ? formatDiff(day.diff.calories) : '-'}</Text>
@@ -790,64 +836,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                   </Text>
                 </View>
               ))}
-              {period === 'monthly' && currentStats.dailyReports.length > 10 ? (
-                <Text style={styles.dailyMore}>Full monthly scoring is included in the consolidated rating.</Text>
-              ) : null}
-            </View>
-          )}
-
-          {profile && (
-            <View style={styles.bodyCard}>
-              <Text style={styles.cardTitle}>Body Stats</Text>
-              {(() => {
-                const daysBack = period === 'weekly' ? 7 : 30;
-                const now = new Date();
-                const currentPeriodStart = new Date(now); currentPeriodStart.setDate(now.getDate() - daysBack);
-                const prevPeriodStart = new Date(now); prevPeriodStart.setDate(now.getDate() - daysBack * 2);
-
-                // Find most recent entry in each period
-                const currentEntry = bodyHistory
-                  .filter((e) => new Date(e.date) >= currentPeriodStart)
-                  .sort((a, b) => b.timestamp - a.timestamp)[0];
-                const prevEntry = bodyHistory
-                  .filter((e) => new Date(e.date) >= prevPeriodStart && new Date(e.date) < currentPeriodStart)
-                  .sort((a, b) => b.timestamp - a.timestamp)[0];
-
-                const currentWeight = currentEntry?.weightKg ?? profile.weightKg;
-                const prevWeight = prevEntry?.weightKg ?? currentWeight;
-                const currentBF = currentEntry?.bodyFatPercent ?? profile.bodyFatPercent;
-                const prevBF = prevEntry?.bodyFatPercent;
-
-                const weightTrend = trend(currentWeight, prevWeight, true);
-                const bfTrend = currentBF && prevBF ? trend(currentBF, prevBF, true) : null;
-
-                return (
-                  <>
-                    <View style={styles.bodyCompRow}>
-                      <Text style={styles.bodyCompLabel}>⚖️ Weight</Text>
-                      <Text style={styles.bodyCompCurrent}>{Math.round(currentWeight * 2.20462)} lbs</Text>
-                      <Text style={styles.bodyCompPrev}>{prevEntry ? `${Math.round(prevWeight * 2.20462)} lbs` : '—'}</Text>
-                      <Text style={[styles.bodyCompTrend, { color: themeColor(weightTrend.color) }]}>{weightTrend.arrow}</Text>
-                    </View>
-                    {currentBF != null && (
-                      <View style={styles.bodyCompRow}>
-                        <Text style={styles.bodyCompLabel}>📊 Body Fat</Text>
-                        <Text style={[styles.bodyCompCurrent, { color: themeColor(ORANGE) }]}>{currentBF}%</Text>
-                        <Text style={styles.bodyCompPrev}>{prevBF ? `${prevBF}%` : '—'}</Text>
-                        {bfTrend && <Text style={[styles.bodyCompTrend, { color: themeColor(bfTrend.color) }]}>{bfTrend.arrow}</Text>}
-                      </View>
-                    )}
-                    {profile.targetWeightKg && (
-                      <View style={styles.bodyCompRow}>
-                        <Text style={styles.bodyCompLabel}>🎯 Target</Text>
-                        <Text style={styles.bodyCompCurrent}>{Math.round(profile.targetWeightKg * 2.20462)} lbs</Text>
-                        <Text style={styles.bodyCompPrev}>{Math.round(Math.abs(currentWeight - profile.targetWeightKg) * 2.20462)} lbs to go</Text>
-                        <Text style={styles.bodyCompTrend} />
-                      </View>
-                    )}
-                  </>
-                );
-              })()}
             </View>
           )}
 
@@ -874,7 +862,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
             ) : photos.length === 1 ? (
               <View style={styles.photoSingle}>
                 <Image cachePolicy="none" source={{ uri: photos[0].uri }} style={styles.photoImg} contentFit="cover" />
-                <Text style={styles.photoHint}>Take another photo next {period === 'weekly' ? 'week' : 'month'} to compare</Text>
+                <Text style={styles.photoHint}>Take another photo later to compare your progress</Text>
               </View>
             ) : (
               <Text style={styles.photoEmpty}>Take your first progress photo to start tracking your transformation</Text>
@@ -892,12 +880,16 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           </View>
         </ScrollView>
       ))}
-      {activeSection === 'body' && (loading ? (
+      {activeSection === 'fitness' && (loading ? (
         <View style={styles.center}><ProcessingRing label="Loading your measurements…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-          <Text style={styles.bodyIntro}>Track your measurements over time. Choose a body area to record a new tape measurement.</Text>
-          <BodyMeasurementsPanel profile={profile} history={bodyHistory} onSaved={entry => setBodyHistory(current => [entry, ...current])} />
+          <WorkoutProgressCharts history={workoutHistory} range={period} />
+          <View style={styles.fitnessBodySection}>
+            <Text style={styles.cardTitle}>Body Measurements</Text>
+            <Text style={styles.bodyIntro}>Track your measurements over time. Choose a body area to record a new tape measurement.</Text>
+            <BodyMeasurementsPanel profile={profile} history={bodyHistory} onSaved={entry => setBodyHistory(current => [entry, ...current])} />
+          </View>
         </ScrollView>
       ))}
       {!loading && currentStats && previousStats ? (
@@ -928,6 +920,11 @@ const styles = StyleSheet.create({
   },
   progressTabs: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', gap: 4 },
   progressTab: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  rangeSelector: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, marginBottom: 2, padding: 4, borderRadius: 14, backgroundColor: '#17212D', gap: 4 },
+  rangeButton: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  rangeButtonActive: { backgroundColor: '#FFD500' },
+  rangeButtonText: { color: '#FFD500', fontSize: 13, fontWeight: '800' },
+  rangeButtonTextActive: { color: '#151A22' },
   progressTabActive: { backgroundColor: ORANGE },
   progressTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.62)', fontWeight: '700' },
   progressTabTextActive: { color: '#FFFFFF' },
@@ -983,6 +980,14 @@ const styles = StyleSheet.create({
   // AI Summary
   summaryCard: { backgroundColor: 'rgba(143,58,31,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(143,58,31,0.20)', padding: 16, marginBottom: 14 },
   summaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.80)', lineHeight: 22 },
+  macroAverageCard: { backgroundColor: '#17212D', borderRadius: 20, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
+  macroAverageGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  macroAverageItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 14, backgroundColor: '#222D3B' },
+  macroAverageValue: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums', 'lining-nums'], marginTop: 2 },
+  macroAverageUnit: { color: 'rgba(255,255,255,0.68)', fontSize: 9, fontWeight: '600' },
+  macroAverageLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
+  macroAverageTarget: { color: 'rgba(255,255,255,0.56)', fontSize: 8, lineHeight: 11, marginTop: 1 },
+  fitnessBodySection: { marginTop: 24, gap: 8 },
 
   // Comparison table
   comparisonCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, marginBottom: 14, overflow: 'hidden' },
