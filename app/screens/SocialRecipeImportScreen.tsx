@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   tutorialButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 40, paddingHorizontal: 14, paddingVertical: 16, minHeight: 64, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 },
   tutorialLabel: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.body, lineHeight: 22, fontWeight: '600' },
   linkLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', letterSpacing: 1, marginTop: 2 },
-  input: { fontFamily: Typography.fontFamily, borderWidth: 1, borderRadius: 22, padding: 20, fontSize: Typography.body, minHeight: 82 },
+  input: { fontFamily: Typography.fontFamily, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, fontSize: Typography.body, minHeight: 58 },
   importButton: { flexDirection: 'row', gap: 10, marginTop: 16, minHeight: 62, borderRadius: 22 },
   button: { minHeight: 50, padding: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
