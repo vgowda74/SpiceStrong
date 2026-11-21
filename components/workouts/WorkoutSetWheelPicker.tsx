@@ -30,7 +30,8 @@ export interface WorkoutSetWheelPickerProps {
 
 const REP_VALUES = Array.from({ length: 1000 }, (_, index) => index + 1);
 const WEIGHT_VALUES = Array.from({ length: 4001 }, (_, index) => index / 2);
-const VISIBLE_ROWS = 5;
+const VISIBLE_ROWS = 3;
+const CENTER_ROW = (VISIBLE_ROWS - 1) / 2;
 
 function initialReps(value: number | null): number {
   return value !== null && Number.isInteger(value) && value >= 1 && value <= 1000 ? value : 10;
@@ -106,7 +107,7 @@ function NumberWheel({ values, initialValue, suffix, label, rowHeight, disabled,
       initialNumToRender={VISIBLE_ROWS + 2} maxToRenderPerBatch={VISIBLE_ROWS + 4} windowSize={5}
       showsVerticalScrollIndicator={false} bounces={false} scrollEnabled={!disabled}
       snapToInterval={rowHeight} snapToAlignment="start" decelerationRate="fast"
-      contentContainerStyle={{ paddingVertical: rowHeight * 2 }}
+      contentContainerStyle={{ paddingVertical: rowHeight * CENTER_ROW }}
       scrollEventThrottle={16}
       accessible accessibilityRole="adjustable" accessibilityLabel={label}
       accessibilityValue={{ min: values[0], max: values[values.length - 1], now: value, text: `${value} ${suffix}` }}
@@ -152,10 +153,12 @@ function NumberWheel({ values, initialValue, suffix, label, rowHeight, disabled,
 
 function PickerContent({ exerciseName, setNumber, reps, weight, unit, showWeight = true, disabled = false, onSave, onVoiceNotes, onClose, saving, error }: Omit<WorkoutSetWheelPickerProps, 'visible'> & { saving: boolean; error: string }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
-  const insets = useSafeAreaInsets(); const { height } = useWindowDimensions();
-  const compact = height < 650;
-  const reservedHeight = compact ? onVoiceNotes ? 275 : 230 : onVoiceNotes ? 320 : 275;
-  const rowHeight = Math.max(24, Math.min(44, Math.floor((height - insets.top - insets.bottom - reservedHeight) / VISIBLE_ROWS)));
+  const insets = useSafeAreaInsets(); const { height, fontScale } = useWindowDimensions();
+  const targetHeight = height * 0.25;
+  const reservedHeight = Math.max(8, insets.bottom) + (onVoiceNotes ? 128 : 112);
+  const minimumRowHeight = Math.ceil(26 * Math.max(1, fontScale));
+  const rowHeight = Math.max(minimumRowHeight, Math.min(32, Math.floor((targetHeight - reservedHeight) / VISIBLE_ROWS)));
+  const voiceSize = Math.max(64, Math.ceil(24 + 22 * fontScale + 14));
   const [firstReps] = useState(() => initialReps(reps));
   const [firstWeight] = useState(() => initialWeight(weight));
   const [draftReps, setDraftReps] = useState(firstReps);
@@ -172,19 +175,18 @@ function PickerContent({ exerciseName, setNumber, reps, weight, unit, showWeight
   const moving = repsMoving || weightMoving;
   const invalidWeight = showWeight && draftWeight <= 0;
   const cannotSave = disabled || moving || invalidWeight;
-  return <View style={[s.panel, { paddingBottom: Math.max(12, insets.bottom), gap: compact ? 8 : 12 }]}>
-    <View style={[s.card, compact && { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 8 }]}>
+  return <View style={[s.panel, { paddingBottom: Math.max(8, insets.bottom) }]}>
+    <View style={s.card}>
       <View style={s.headingRow}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={height < 500 ? 1 : 2} style={[s.title, compact && { fontSize: 19, lineHeight: 23 }]}>{exerciseName}</Text>
-          <Text style={[s.subtitle, compact && { fontSize: 14, lineHeight: 18 }]}>Set {setNumber}</Text>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text numberOfLines={1} style={[s.title, { flex: 1 }]}>{exerciseName}</Text>
+          <Text style={s.subtitle}>Set {setNumber}</Text>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel set changes" disabled={disabled}
-          onPress={onClose} style={s.closeButton}><Ionicons name="close" size={22} color={color(Colors.text)} /></TouchableOpacity>
+          onPress={onClose} hitSlop={4} style={s.closeButton}><Ionicons name="close" size={20} color={color(Colors.text)} /></TouchableOpacity>
       </View>
-      <View style={[s.divider, compact && { marginTop: 10, marginBottom: 4 }]} />
       <View style={[s.wheels, { height: rowHeight * VISIBLE_ROWS }]}>
-        <View pointerEvents="none" style={[s.selectionBand, { top: rowHeight * 2, height: rowHeight }]} />
+        <View pointerEvents="none" style={[s.selectionBand, { top: rowHeight * CENTER_ROW, height: rowHeight }]} />
         <NumberWheel values={REP_VALUES} initialValue={firstReps} suffix="reps" label={`Set ${setNumber} repetitions`}
           rowHeight={rowHeight} disabled={disabled} onMovingChange={moving => { repsMovingRef.current = moving; setRepsMoving(moving); }}
           onChange={value => { repsRef.current = value; setDraftReps(value); }} />
@@ -192,22 +194,24 @@ function PickerContent({ exerciseName, setNumber, reps, weight, unit, showWeight
           rowHeight={rowHeight} disabled={disabled} onMovingChange={moving => { weightMovingRef.current = moving; setWeightMoving(moving); }}
           onChange={value => { weightRef.current = value; setDraftWeight(value); }} />}
       </View>
-      <Text accessibilityLiveRegion="polite" style={[s.hint, compact && { minHeight: 20, paddingTop: 4 }]}>{invalidWeight ? 'Choose a weight greater than 0.' : `Set ${setNumber} · ${draftReps} reps${showWeight ? ` · ${draftWeight} ${unit}` : ''}`}</Text>
+      {invalidWeight && <Text accessibilityLiveRegion="polite" style={s.hint}>Choose a weight greater than 0.</Text>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      {onVoiceNotes && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Voice notes for set ${setNumber}`}
-        disabled={disabled || moving} onPress={() => {
-          if (!disabled && !repsMovingRef.current && !weightMovingRef.current) onVoiceNotes({ reps: repsRef.current, weight: showWeight ? weightRef.current : null, unit });
-        }}
-        style={[s.voiceButton, (disabled || moving) && s.disabled]}>
-        <Ionicons name="mic-outline" size={18} color={color(Colors.primary)} /><Text style={s.voiceText}>Voice Notes</Text>
-      </TouchableOpacity>}
+      <View style={s.pickerFooter}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save set ${setNumber}: ${draftReps} repetitions${showWeight ? `, ${draftWeight} ${unit}` : ''}`}
+          accessibilityState={{ disabled: cannotSave }} disabled={cannotSave} activeOpacity={0.85}
+          style={[s.saveButton, { flex: 1 }, cannotSave && s.disabled]} onPress={() => {
+            if (cannotSave || repsMovingRef.current || weightMovingRef.current) return;
+            void onSave({ reps: repsRef.current, weight: showWeight ? weightRef.current : null, unit });
+          }}><Text style={s.saveText}>{saving ? 'Saving…' : 'Save'}</Text></TouchableOpacity>
+        {onVoiceNotes && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Voice notes for set ${setNumber}`}
+          disabled={disabled || moving} onPress={() => {
+            if (!disabled && !repsMovingRef.current && !weightMovingRef.current) onVoiceNotes({ reps: repsRef.current, weight: showWeight ? weightRef.current : null, unit });
+          }}
+          style={[s.voiceButton, { width: voiceSize, height: voiceSize, borderRadius: voiceSize / 2 }, (disabled || moving) && s.disabled]}>
+          <Ionicons name="mic" size={24} color="#FFFFFF" /><Text style={[s.voiceText, { color: '#FFFFFF' }]}>{'Voice\nNotes'}</Text>
+        </TouchableOpacity>}
+      </View>
     </View>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save set ${setNumber}`} accessibilityState={{ disabled: cannotSave }}
-      disabled={cannotSave} activeOpacity={0.85} style={[s.saveButton, compact && { minHeight: 48 }, cannotSave && s.disabled]}
-      onPress={() => {
-        if (cannotSave || repsMovingRef.current || weightMovingRef.current) return;
-        void onSave({ reps: repsRef.current, weight: showWeight ? weightRef.current : null, unit });
-      }}><Text style={s.saveText}>{saving ? 'Saving…' : 'Save'}</Text></TouchableOpacity>
   </View>;
 }
 
@@ -243,21 +247,22 @@ export function WorkoutSetWheelPicker({ visible, ...props }: WorkoutSetWheelPick
 const styles = StyleSheet.create({
   modal: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.68)' },
-  panel: { paddingHorizontal: 16, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { backgroundColor: Colors.surface, borderRadius: 26, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  title: { fontFamily: Typography.fontFamily, fontSize: 23, lineHeight: 28, fontWeight: '700', color: Colors.text },
-  subtitle: { fontFamily: Typography.fontFamily, fontSize: 16, color: Colors.text, marginTop: 4 },
-  closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -8, marginRight: -10 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: Colors.border, marginTop: 18, marginBottom: 10 },
+  panel: { paddingHorizontal: 20, width: '100%', maxWidth: 400, alignSelf: 'center' },
+  card: { backgroundColor: Colors.surface, borderRadius: 20, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
+  headingRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 20, fontWeight: '700', color: Colors.text },
+  subtitle: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 16, color: Colors.textSecondary },
+  closeButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: -4 },
   wheels: { flexDirection: 'row', overflow: 'hidden' },
-  selectionBand: { position: 'absolute', left: 0, right: 0, borderRadius: 22, backgroundColor: Colors.surfaceLight },
-  wheelValue: { fontFamily: Typography.fontFamily, fontSize: 25, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'], paddingHorizontal: 2 },
-  hint: { fontFamily: Typography.fontFamily, fontSize: 12, color: Colors.textSecondary, textAlign: 'center', paddingTop: 8, minHeight: 26 },
+  selectionBand: { position: 'absolute', left: 0, right: 0, borderRadius: 14, backgroundColor: Colors.surfaceLight },
+  wheelValue: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'], paddingHorizontal: 2 },
+  pickerFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4 },
+  hint: { fontFamily: Typography.fontFamily, fontSize: 11, color: Colors.textSecondary, textAlign: 'center', paddingVertical: 4, minHeight: 20 },
   error: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 16, color: Colors.primaryLight, textAlign: 'center', paddingTop: 4 },
-  voiceButton: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-  voiceText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: Colors.primary },
-  saveButton: { backgroundColor: Colors.primary, minHeight: 56, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  saveText: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
+  voiceButton: { width: 64, height: 64, flexShrink: 0, borderRadius: 32, gap: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary,
+    borderWidth: 2, borderColor: Colors.primaryLight, shadowColor: Colors.primary, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.24, shadowRadius: 6, elevation: 4 },
+  voiceText: { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 11, textAlign: 'center', fontWeight: '800', color: '#FFFFFF' },
+  saveButton: { backgroundColor: Colors.primary, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  saveText: { fontFamily: Typography.fontFamily, fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
   disabled: { opacity: 0.45 },
 });

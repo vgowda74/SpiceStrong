@@ -17,7 +17,7 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './workouts/WorkoutMuscleImage';
 import { getMealPlanForDate, isMealConsumed, trackerDateKey } from '@/services/mealPlanService';
 import { createMealCardLoader } from '@/services/trackerMealCards';
-import { getActiveWorkout, getWorkoutHistory, getWorkoutPlans } from '@/services/workoutPlannerService';
+import { getWorkoutHistory, getWorkoutPlans } from '@/services/workoutPlannerService';
 import { getScheduledWorkoutVideos } from '@/services/workoutCalendarService';
 import { assertAccount } from '@/services/accountData';
 import { localDay } from '@/src/workouts/domain';
@@ -102,7 +102,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       }).catch(() => {});
       void getMealPlanForDate(today).then(async meals => {
         const consumed = meals.filter(isMealConsumed);
-        const loadCard = createMealCardLoader();
+        const loadCard = createMealCardLoader({ includeImages: false });
         const cards = await Promise.all(consumed.map(loadCard));
         await assertAccount(owner);
         if (alive) {
@@ -110,7 +110,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           setNutrition(`${consumed.length} meals logged`);
         }
       }).catch(() => { if (alive) setNutrition('Meals unavailable. Open Cal Tracker to retry.'); });
-      void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner), getActiveWorkout(owner)]).then(async ([plans, videos, history, active]) => {
+      void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner)]).then(async ([plans, videos, history]) => {
         await assertAccount(owner);
         const completedThatDay = history.filter(session => session.status === 'completed'
           && localDay(session.finishedAt ?? session.startedAt) === today);

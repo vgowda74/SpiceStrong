@@ -20,15 +20,18 @@ export interface MacroOverride {
   photoUris?: string[];
 }
 
-async function recipeDetails(id: string) {
+async function recipeDetails(id: string, includeImages: boolean) {
   const recipe = await getRecipeById(id);
+  if (!includeImages) return { recipe, imageUri: null };
   const ai = await loadRecipeImages(id).catch(() => null);
   const imageUri = ai?.dishImage || (await getRecipeImageUrls(id).catch(() => null))?.heroUrl || null;
   return { recipe, imageUri };
 }
 
-/** Repeated meals share recipe lookups within this load, but keep their own logged portions and edits. */
-export function createMealCardLoader() {
+/** Repeated meals share recipe lookups, while keeping their own portions and edits.
+ * Nutrition-only callers can skip image enrichment; stored snapshots stay intact.
+ */
+export function createMealCardLoader({ includeImages = true }: { includeImages?: boolean } = {}) {
   const recipes = new Map<string, ReturnType<typeof recipeDetails>>();
   return async (entry: MealPlanEntry) => {
     const isQuickAdd = entry.recipeId.startsWith('quick_');
@@ -36,7 +39,7 @@ export function createMealCardLoader() {
     let recipe: SavedRecipe | null = null;
     let imageUri: string | null = null;
     if (!isQuickAdd) {
-      const details = recipes.get(entry.recipeId) ?? recipeDetails(entry.recipeId);
+      const details = recipes.get(entry.recipeId) ?? recipeDetails(entry.recipeId, includeImages);
       recipes.set(entry.recipeId, details);
       ({ recipe, imageUri } = await details);
     }
@@ -59,7 +62,7 @@ export function createMealCardLoader() {
     return {
       ...entry, recipe, isQuickAdd, loggedServings, imageUri,
       photoUris: saved?.photoUris ?? (imageUri ? [imageUri] : []),
-      builtinImage: recipe && !autoplan ? getRecipeCardImage(recipe.id) : undefined,
+      builtinImage: includeImages && recipe && !autoplan ? getRecipeCardImage(recipe.id) : undefined,
       imageKind: saved?.imageKind,
       imageSourceUrl: saved?.imageSourceUrl,
       calories: saved?.calories ?? calories, proteinG: saved?.proteinG ?? proteinG,
