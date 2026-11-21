@@ -3,7 +3,8 @@ import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
 import { accountId, assertAccount } from '@/services/accountData';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
 /**
  * ProgressReportScreen.tsx — SpiceStrong
  * Weekly/Monthly progress report with side-by-side comparison.
@@ -201,6 +202,8 @@ const BODY_TREND_METRICS = [
 
 function BodyMeasurementTrendCharts({ history, period }: { history: BodyStatsEntry[]; period: Period }) {
   const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
   const cutoff = period === 'All' ? 0 : shiftDate(new Date(), -PERIOD_DAYS[period] + 1).setHours(0, 0, 0, 0);
   return <View style={{ gap: 12 }}>
     <Text style={styles.cardTitle}>Body Measurement Trends</Text>
@@ -227,22 +230,23 @@ function BodyMeasurementTrendCharts({ history, period }: { history: BodyStatsEnt
         y: 82 - ((point.value - min) / span) * 62,
       }));
       const latest = points[points.length - 1];
-      return <View key={metric.field} style={styles.bodyTrendCard}>
+      const metricColor = bodyMeasurementAccent(metric.color, light);
+      return <View key={metric.field} style={[styles.bodyTrendCard, light && { backgroundColor: '#FFFFFF', borderColor: '#CBD5E1' }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text style={styles.bodyTrendTitle}>{metric.label}</Text>
-          <Text style={[styles.bodyTrendValue, { color: metric.color }]}>{latest ? `${Number(latest.value.toFixed(1))} ${metric.unit}` : '—'}</Text>
+          <Text style={[styles.bodyTrendValue, { color: metricColor }]}>{latest ? `${Number(latest.value.toFixed(1))} ${metric.unit}` : '—'}</Text>
         </View>
         {points.length ? <>
           <Svg width="100%" height={104} viewBox="0 0 300 100" accessible={false}>
-            <Line x1={12} x2={288} y1={86} y2={86} stroke="rgba(255,255,255,0.16)" />
-            {graphPoints.length > 1 && <Polyline points={graphPoints.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke={metric.color} strokeWidth={3} />}
-            {graphPoints.map((point, index) => <Circle key={`${points[index].date}-${index}`} cx={point.x} cy={point.y} r={4.5} fill={metric.color} />)}
+            <Line x1={12} x2={288} y1={86} y2={86} stroke={light ? '#CBD5E1' : 'rgba(255,255,255,0.16)'} />
+            {graphPoints.length > 1 && <Polyline points={graphPoints.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke={metricColor} strokeWidth={3} />}
+            {graphPoints.map((point, index) => <Circle key={`${points[index].date}-${index}`} cx={point.x} cy={point.y} r={4.5} fill={metricColor} />)}
           </Svg>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -8 }}>
-            <Text style={styles.bodyTrendDate}>{points[0].date}</Text>
-            <Text style={styles.bodyTrendDate}>{points.length > 1 ? points[points.length - 1].date : '1 reading'}</Text>
+            <Text style={[styles.bodyTrendDate, light && { color: '#46566B' }]}>{points[0].date}</Text>
+            <Text style={[styles.bodyTrendDate, light && { color: '#46566B' }]}>{points.length > 1 ? points[points.length - 1].date : '1 reading'}</Text>
           </View>
-        </> : <Text style={styles.bodyTrendEmpty}>No {metric.label.toLowerCase()} readings in this range.</Text>}
+        </> : <Text style={[styles.bodyTrendEmpty, light && { color: '#46566B' }]}>No {metric.label.toLowerCase()} readings in this range.</Text>}
       </View>;
     })}
   </View>;

@@ -91,7 +91,7 @@ export default function BodyCheckInScreen() {
           <Ionicons name="close" size={25} color={color('#FFFFFF')} />
         </TouchableOpacity>
       </View>
-      {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={color('#FFD500')} /></View> : (
+      {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={color('#E85D26')} /></View> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 28 }} showsVerticalScrollIndicator={false}>
           <Text style={{ color: color('rgba(255,255,255,0.72)'), fontSize: 14, lineHeight: 20, marginBottom: 14 }}>
             Record your weight, body fat, and tape measurements. Your entries build one shared history in Progress.

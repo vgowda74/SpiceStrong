@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInpu
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
 import { saveBodyCompositionMeasurement, saveTapeMeasurement, type BodyCompositionField, type BodyStatsEntry, type FitnessProfile, type TapeMeasurementField } from '@/services/fitnessProfileService';
 
 type Unit = 'in' | 'cm';
@@ -46,7 +47,7 @@ const PLACEMENT_GUIDES: Record<TapeMeasurementField, number> = {
   calfCm: require('../assets/images/measurements/calf-tape-guide.png'),
 };
 
-function TapePlacementIllustration({ measurement, compact = false }: { measurement: TapeMeasurement; compact?: boolean }) {
+function TapePlacementIllustration({ measurement, compact = false, instructionColor = '#DCE5F0' }: { measurement: TapeMeasurement; compact?: boolean; instructionColor?: string }) {
   return <View style={{ alignItems: 'center', gap: compact ? 0 : 8 }}>
     <Image
       source={PLACEMENT_GUIDES[measurement.field]}
@@ -54,7 +55,7 @@ function TapePlacementIllustration({ measurement, compact = false }: { measureme
       style={{ width: compact ? 62 : 184, height: compact ? 48 : 150 }}
       accessibilityLabel={`${measurement.label} tape placement illustration`}
     />
-    {!compact && <Text style={{ color: '#DCE5F0', fontSize: 13, lineHeight: 19, textAlign: 'center', maxWidth: 300 }}>{measurement.instruction}</Text>}
+    {!compact && <Text style={{ color: instructionColor, fontSize: 13, lineHeight: 19, textAlign: 'center', maxWidth: 300 }}>{measurement.instruction}</Text>}
   </View>;
 }
 
@@ -62,8 +63,8 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = light
-    ? { bg: '#F3F5F8', card: '#FFFFFF', ink: '#18202B', muted: '#758090', line: '#DDE3EA', accent: '#E85D26', sheet: '#17212D', surface: '#222D3B' }
-    : { bg: '#0F0F0F', card: '#171E27', ink: '#F7F8FA', muted: '#A8B0BA', line: '#313B47', accent: '#E85D26', sheet: '#17212D', surface: '#222D3B' };
+    ? { bg: '#F3F5F8', card: '#FFFFFF', ink: '#18202B', muted: '#46566B', line: '#CBD5E1', ruler: '#65758A', accent: '#1664D9', sheet: '#FFFFFF', surface: '#E8EEF6' }
+    : { bg: '#0F0F0F', card: '#171E27', ink: '#F7F8FA', muted: '#A8B0BA', line: '#313B47', ruler: '#87909B', accent: '#E85D26', sheet: '#17212D', surface: '#222D3B' };
   const [unit, setUnit] = useState<Unit>('in');
   const [selected, setSelected] = useState<Measurement | null>(null);
   const [numberText, setNumberText] = useState('');
@@ -71,12 +72,14 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
   const [rulerWidth, setRulerWidth] = useState(0);
-  const rulerRef = useRef<ScrollView>(null);
-  const rulerStartValue = useRef(0);
-  const rulerOffset = useRef(40 * 12);
-  const rulerSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rulerLastStep = useRef(0);
+  const [rulerRevision, setRulerRevision] = useState(0);
   const rulerCenterOffset = 40 * 12;
+  const rulerInitialOffset = useMemo(() => ({ x: rulerCenterOffset, y: 0 }), [rulerCenterOffset]);
+  const rulerSession = useRef({
+    revision: 0, value: 0, startValue: 0, originOffset: rulerCenterOffset,
+    increment: 0.1, lastStep: 0, active: false, dragging: false, momentum: false,
+  });
+  const rulerSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fieldHistory = useMemo(() => selected ? history.filter(entry => typeof selectedValue(entry, selected) === 'number'
     && (selected.field !== 'weightKg' || entry.weightKg > 0))
     .sort((a, b) => b.timestamp - a.timestamp) : [], [history, selected]);
@@ -96,60 +99,115 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
   const formatSelected = (value: number | undefined, measurement: Measurement) => measurement.kind === 'tape'
     ? displayValue(value, unit)
     : displayComposition(value, measurement, weightUnit);
-  const setValue = (n: number) => { const next = n > 0 ? Number(n.toFixed(1)) : 0; rulerStartValue.current = next; setNumberText(next ? String(next) : ''); };
+  const clearRulerTimer = () => {
+    if (rulerSettleTimer.current) clearTimeout(rulerSettleTimer.current);
+    rulerSettleTimer.current = null;
+  };
+  const resetRuler = (value = rulerSession.current.value) => {
+    clearRulerTimer();
+    const session = rulerSession.current;
+    session.active = false;
+    session.dragging = false;
+    session.momentum = false;
+    session.value = value;
+    session.startValue = value;
+    session.originOffset = rulerCenterOffset;
+    session.lastStep = 0;
+    // A new native ruler ignores scroll events still queued by the previous gesture.
+    session.revision += 1;
+    setRulerRevision(session.revision);
+  };
+  const setValue = (n: number) => {
+    const next = n > 0 ? Number(n.toFixed(1)) : 0;
+    resetRuler(next);
+    setNumberText(String(next));
+  };
+  const changeNumberText = (text: string) => {
+    const clean = text.replace(',', '.').replace(/[^0-9.]/g, '');
+    const parsed = Number(clean);
+    resetRuler(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+    setNumberText(clean);
+  };
+  const closeMeasurement = () => {
+    if (saving) return;
+    resetRuler();
+    setSelected(null);
+  };
   const startMeasurement = (measurement: Measurement) => {
     setSelected(measurement); setShowHistory(false);
     const previousEntry = latestSelectedEntry(measurement);
     const previous = selectedValue(previousEntry, measurement);
     const initial = previous == null ? 0 : Number((measurement.kind === 'tape' && unit === 'in' ? previous / 2.54 : measurement.kind === 'composition' && measurement.field === 'weightKg' && weightUnit === 'lb' ? previous * 2.20462 : previous).toFixed(1));
-    rulerStartValue.current = initial;
-    rulerLastStep.current = 0;
+    resetRuler(initial);
     setNumberText(initial ? String(initial) : '');
   };
   const adjust = (direction: -1 | 1) => {
     const step = selected?.kind === 'composition' ? selected.field === 'weightKg' ? (weightUnit === 'lb' ? 0.5 : 0.2) : 0.1 : unit === 'in' ? 0.5 : 1;
-    const current = Number(numberText) || 0;
+    const current = rulerSession.current.value;
     setValue(Math.max(0, current + direction * step));
   };
   const rulerIncrement = () => selected?.kind === 'composition' && selected.field === 'weightKg'
     ? weightUnit === 'lb' ? 0.5 : 0.2
-    : selected?.kind === 'composition' ? 0.1 : 0.1;
-  const updateRulerValue = (offset: number) => {
-    rulerOffset.current = offset;
-    const steps = Math.round((offset - rulerCenterOffset) / 12);
-    if (steps === rulerLastStep.current) return;
-    rulerLastStep.current = steps;
-    const next = Math.max(0, rulerStartValue.current + steps * rulerIncrement());
-    setNumberText(next > 0 ? String(Number(next.toFixed(1))) : '');
+    : 0.1;
+  const settleRuler = (revision: number) => {
+    const session = rulerSession.current;
+    if (revision !== session.revision || !session.active || session.dragging) return;
+    // The displayed value already includes the final scroll offset; never apply it twice.
+    resetRuler(session.value);
   };
-  const settleRuler = () => {
+  const scheduleRulerSettle = (revision: number) => {
+    clearRulerTimer();
+    // Missing drag velocity does not mean momentum will not begin. Allow native
+    // momentum/snap events to arrive, and restart this delay while they continue.
+    rulerSettleTimer.current = setTimeout(() => settleRuler(revision), 160);
+  };
+  const updateRulerValue = (offset: number, revision: number) => {
+    const session = rulerSession.current;
+    if (revision !== session.revision || !session.active) return;
+    if (!session.dragging && !session.momentum) scheduleRulerSettle(revision);
+    const steps = Math.round((offset - session.originOffset) / 12);
+    if (steps === session.lastStep) return;
+    session.lastStep = steps;
+    // Calculate each position from the gesture's starting value in integer tenths.
+    const next = Math.max(0, Math.round(session.startValue * 10) + steps * Math.round(session.increment * 10)) / 10;
+    session.value = next;
+    setNumberText(String(next));
+  };
+  const beginRulerDrag = (offset: number, revision: number) => {
+    const session = rulerSession.current;
+    if (revision !== session.revision) return;
+    clearRulerTimer();
+    session.startValue = session.value;
+    session.originOffset = offset;
+    session.increment = rulerIncrement();
+    session.lastStep = 0;
+    session.active = true;
+    session.dragging = true;
+    session.momentum = false;
+  };
+  useEffect(() => () => {
     if (rulerSettleTimer.current) clearTimeout(rulerSettleTimer.current);
-    const steps = Math.round((rulerOffset.current - rulerCenterOffset) / 12);
-    const next = Math.max(0, rulerStartValue.current + steps * rulerIncrement());
-    const rounded = Number(next.toFixed(1));
-    rulerStartValue.current = rounded;
-    rulerLastStep.current = 0;
-    setNumberText(rounded > 0 ? String(rounded) : '');
-    rulerOffset.current = rulerCenterOffset;
-    rulerRef.current?.scrollTo({ x: rulerCenterOffset, animated: false });
-  };
-  useEffect(() => () => { if (rulerSettleTimer.current) clearTimeout(rulerSettleTimer.current); }, []);
+    rulerSession.current.active = false;
+  }, []);
   const changeUnit = (next: Unit) => {
     if (next === unit) return;
-    const value = Number(numberText);
+    const value = rulerSession.current.value;
     if (Number.isFinite(value) && value > 0) setValue(next === 'in' ? value / 2.54 : value * 2.54);
+    else resetRuler();
     setUnit(next);
   };
   const changeWeightUnit = (next: 'lb' | 'kg') => {
     if (next === weightUnit) return;
-    const value = Number(numberText);
+    const value = rulerSession.current.value;
     if (Number.isFinite(value) && value > 0) setValue(next === 'lb' ? value * 2.20462 : value / 2.20462);
+    else resetRuler();
     setWeightUnit(next);
   };
   const save = async () => {
     if (!selected) return;
-    const value = Number(numberText);
+    const value = rulerSession.current.active ? rulerSession.current.value : Number(numberText);
     if (!Number.isFinite(value) || value <= 0) { Alert.alert('Enter a measurement', `Add a valid ${selected.kind === 'composition' ? selected.label.toLowerCase() : 'tape'} value before saving.`); return; }
+    resetRuler(value);
     setSaving(true);
     try {
       const entry = selected.kind === 'tape'
@@ -179,7 +237,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
           const value = entry ? entry[measurement.field] : measurement.field === 'weightKg' ? weightKg : profile?.bodyFatPercent;
           return <TouchableOpacity key={measurement.field} accessibilityRole="button" accessibilityLabel={`Add ${measurement.label} measurement`} onPress={() => startMeasurement(measurement)} style={[styles.compositionCard, { backgroundColor: c.surface }]}>
             <Text style={[styles.compositionValue, { color: c.ink }]}>{displayComposition(value, measurement, weightUnit)}</Text>
-            <Text style={[styles.weightLabel, { color: measurement.color }]}>{measurement.label.toUpperCase()}</Text>
+            <Text style={[styles.weightLabel, { color: bodyMeasurementAccent(measurement.color, light) }]}>{measurement.label.toUpperCase()}</Text>
             <Ionicons name="add-circle" size={16} color={c.accent} />
           </TouchableOpacity>;
         })}
@@ -191,24 +249,24 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
             <TapePlacementIllustration measurement={measurement} compact />
             <View style={[styles.plusBox, { backgroundColor: c.accent }]}><Ionicons name="add" size={18} color="#FFFFFF" /></View>
             <Text style={[styles.tileValue, { color: c.ink }]}>{displayValue(valueFor(entry, measurement.field), unit)}</Text>
-            <Text style={[styles.tileLabel, { color: measurement.color }]} numberOfLines={1}>{measurement.label.toUpperCase()}</Text>
+            <Text style={[styles.tileLabel, { color: bodyMeasurementAccent(measurement.color, light) }]} numberOfLines={1}>{measurement.label.toUpperCase()}</Text>
           </TouchableOpacity>;
         })}
       </View>
     </View>
 
-    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => !saving && setSelected(null)}>
+    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={closeMeasurement}>
       <View style={styles.modalOverlay}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close measurement" onPress={() => !saving && setSelected(null)} style={StyleSheet.absoluteFill} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close measurement" onPress={closeMeasurement} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: c.sheet }]}>
           <View style={styles.handle} />
           <Text style={[styles.sheetTitle, { color: c.ink }]}>{selected?.label.toUpperCase()}</Text>
-          {selected?.kind === 'tape' && <TapePlacementIllustration measurement={selected} />}
-          <Text style={[styles.lastValue, { color: c.muted }]}>Last: {selected ? formatSelected(selectedValue(latestSelectedEntry(selected), selected), selected) : '—'}</Text>
+          {selected?.kind === 'tape' && <TapePlacementIllustration measurement={selected} instructionColor={light ? c.muted : '#DCE5F0'} />}
+          <Text style={[styles.lastValue, { color: c.muted, backgroundColor: c.surface }]}>Last: {selected ? formatSelected(selectedValue(latestSelectedEntry(selected), selected), selected) : '—'}</Text>
           <View style={styles.adjustRow}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease measurement" onPress={() => adjust(-1)} style={[styles.adjustButton, { backgroundColor: c.accent }]}><Ionicons name="remove" size={24} color="#FFFFFF" /></TouchableOpacity>
             <View style={{ alignItems: 'center', minWidth: 128 }}>
-              <TextInput accessibilityLabel={`${selected?.label ?? 'Body'} measurement in ${selectedUnitLabel}`} value={numberText} onChangeText={text => { const clean = text.replace(',', '.').replace(/[^0-9.]/g, ''); setNumberText(clean); const parsed = Number(clean); if (Number.isFinite(parsed) && parsed > 0) rulerStartValue.current = parsed; }} keyboardType="decimal-pad" placeholder="—" placeholderTextColor={c.muted} style={[styles.valueInput, { color: c.ink }]} />
+              <TextInput accessibilityLabel={`${selected?.label ?? 'Body'} measurement in ${selectedUnitLabel}`} value={numberText} onChangeText={changeNumberText} keyboardType="decimal-pad" placeholder="—" placeholderTextColor={c.muted} selectionColor={c.accent} style={[styles.valueInput, { color: c.ink }]} />
               {selected?.kind === 'tape' && <View style={styles.unitChoices}>{(['in', 'cm'] as Unit[]).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: unit === option }} onPress={() => changeUnit(option)}><Text style={{ color: unit === option ? c.ink : c.muted, fontWeight: unit === option ? '800' : '500' }}>{option}</Text></TouchableOpacity>)}</View>}
               {selected?.kind === 'composition' && selected.field === 'weightKg' && <View style={styles.unitChoices}>{(['lb', 'kg'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: weightUnit === option }} onPress={() => changeWeightUnit(option)}><Text style={{ color: weightUnit === option ? c.ink : c.muted, fontWeight: weightUnit === option ? '800' : '500' }}>{option}</Text></TouchableOpacity>)}</View>}
               {selected?.kind === 'composition' && selected.field === 'bodyFatPercent' && <Text style={{ color: c.muted, marginTop: 3 }}>%</Text>}
@@ -216,30 +274,51 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase measurement" onPress={() => adjust(1)} style={[styles.adjustButton, { backgroundColor: c.accent }]}><Ionicons name="add" size={24} color="#FFFFFF" /></TouchableOpacity>
           </View>
           <View style={{ width: '100%', height: 56, justifyContent: 'center' }}>
-            <ScrollView ref={rulerRef} horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} snapToInterval={12} decelerationRate="fast"
-              onLayout={event => setRulerWidth(event.nativeEvent.layout.width)}
+            <ScrollView key={rulerRevision} horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} snapToInterval={12} decelerationRate="fast"
+              bounces={false} scrollEnabled={!!selected && !saving && rulerWidth > 0}
+              contentOffset={rulerInitialOffset}
+              onLayout={event => {
+                if (rulerRevision !== rulerSession.current.revision) return;
+                const width = event.nativeEvent.layout.width;
+                if (Math.abs(width - rulerWidth) > 0.5) {
+                  setRulerWidth(width);
+                  resetRuler();
+                }
+              }}
               contentContainerStyle={[styles.ruler, { paddingHorizontal: rulerWidth > 0 ? Math.max(0, (rulerWidth - 12) / 2) : 0 }]}
               accessibilityLabel="Measurement ruler"
-              onContentSizeChange={() => { if (rulerWidth > 0) rulerRef.current?.scrollTo({ x: rulerCenterOffset, animated: false }); }}
-              onScroll={event => updateRulerValue(event.nativeEvent.contentOffset.x)}
-              onScrollBeginDrag={() => { if (rulerSettleTimer.current) clearTimeout(rulerSettleTimer.current); }}
+              onScroll={event => updateRulerValue(event.nativeEvent.contentOffset.x, rulerRevision)}
+              onScrollBeginDrag={event => beginRulerDrag(event.nativeEvent.contentOffset.x, rulerRevision)}
               onScrollEndDrag={event => {
-                const velocity = event.nativeEvent.velocity?.x ?? 0;
-                if (Math.abs(velocity) < 0.05) settleRuler();
-                else rulerSettleTimer.current = setTimeout(settleRuler, 140);
+                const session = rulerSession.current;
+                if (rulerRevision !== session.revision || !session.active) return;
+                session.dragging = false;
+                updateRulerValue(event.nativeEvent.contentOffset.x, rulerRevision);
               }}
-              onMomentumScrollBegin={() => { if (rulerSettleTimer.current) clearTimeout(rulerSettleTimer.current); }}
-              onMomentumScrollEnd={settleRuler}>
-              {rulerTicks.map(index => <View key={index} style={styles.tickWrap}><View style={[styles.tick, { height: index % 10 === 0 ? 36 : index % 5 === 0 ? 27 : 20, backgroundColor: c.line }]} /></View>)}
+              onMomentumScrollBegin={() => {
+                const session = rulerSession.current;
+                if (rulerRevision !== session.revision || !session.active || session.dragging) return;
+                clearRulerTimer();
+                session.momentum = true;
+              }}
+              onMomentumScrollEnd={event => {
+                const session = rulerSession.current;
+                if (rulerRevision !== session.revision || !session.active || session.dragging) return;
+                session.momentum = false;
+                updateRulerValue(event.nativeEvent.contentOffset.x, rulerRevision);
+                settleRuler(rulerRevision);
+              }}>
+              {rulerTicks.map(index => <View key={index} style={styles.tickWrap}><View style={[styles.tick, { height: index % 10 === 0 ? 36 : index % 5 === 0 ? 27 : 20, backgroundColor: c.ruler }]} /></View>)}
             </ScrollView>
-            <View pointerEvents="none" style={styles.rulerMarker} />
+            <View pointerEvents="none" style={[styles.rulerMarker, { backgroundColor: c.accent }]} />
           </View>
+          <Text style={{ color: c.muted, fontSize: 12 }}>Each mark: {rulerIncrement()} {selectedUnitLabel}</Text>
           <TouchableOpacity accessibilityRole="button" disabled={saving || parsedValue <= 0} onPress={() => void save()} style={[styles.saveButton, { backgroundColor: c.accent }, (saving || parsedValue <= 0) && { opacity: 0.55 }]}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save Measurement</Text>}
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showHistory }} onPress={() => setShowHistory(value => !value)} style={styles.historyToggle}><Text style={[styles.historyLabel, { color: c.ink }]}>{showHistory ? 'Hide' : 'Measurement'} History</Text></TouchableOpacity>
           {showHistory && <ScrollView style={{ maxHeight: 132, alignSelf: 'stretch' }} contentContainerStyle={{ gap: 8 }}>
-            {fieldHistory.length ? fieldHistory.map(entry => <View key={`${entry.date}-${entry.timestamp}`} style={styles.historyRow}><Text style={{ color: c.ink }}>{new Date(entry.date).toLocaleDateString()}</Text><Text style={{ color: c.ink, fontWeight: '700' }}>{formatSelected(selectedValue(entry, selected!), selected!)}</Text></View>) : <Text style={{ color: c.muted, textAlign: 'center' }}>No previous measurements.</Text>}
+            {fieldHistory.length ? fieldHistory.map(entry => <View key={`${entry.date}-${entry.timestamp}`} style={[styles.historyRow, { borderBottomColor: c.line }]}><Text style={{ color: c.ink }}>{new Date(entry.date).toLocaleDateString()}</Text><Text style={{ color: c.ink, fontWeight: '700' }}>{formatSelected(selectedValue(entry, selected!), selected!)}</Text></View>) : <Text style={{ color: c.muted, textAlign: 'center' }}>No previous measurements.</Text>}
           </ScrollView>}
         </View>
       </View>

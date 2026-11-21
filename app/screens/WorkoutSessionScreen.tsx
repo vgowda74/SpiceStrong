@@ -101,6 +101,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const [workoutViewportHeight, setWorkoutViewportHeight] = useState(0);
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
@@ -777,6 +778,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
+        onLayout={event => setWorkoutViewportHeight(Math.round(event.nativeEvent.layout.height))}
         onMomentumScrollEnd={event => {
           const offset = event.nativeEvent.contentOffset.x;
           if (restActive && offset < screenWidth * 0.5) skipRest();
@@ -788,28 +790,39 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         {renderExercisePage('exercise-current')}
-        <View key="rest-screen" style={{ width: screenWidth, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: insets.bottom + 24, gap: 20 }}>
-          <Text style={s.heading}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
-          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" disabled={busy} onPress={() => adjustRest(-15)} style={[s.button, { width: 70, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, busy && s.disabled]}>
-              <Text style={s.label}>−15s</Text>
+        <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch' }}>
+          <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
+            <Text style={[s.heading, { textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+            <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(-15)}
+                style={[s.button, { width: 64, minHeight: 48, flexShrink: 0, paddingHorizontal: 4, backgroundColor: color(Colors.surfaceLight) }, busy && s.disabled]}>
+                <Text style={s.label}>−15s</Text>
+              </TouchableOpacity>
+              <Text accessibilityLabel={`Rest timer ${clock(restRemaining)}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+                style={[s.timer, { flex: 1, fontSize: 50 }]}>{clock(restRemaining)}</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(15)}
+                style={[s.button, { width: 64, minHeight: 48, flexShrink: 0, paddingHorizontal: 4, backgroundColor: color(Colors.surfaceLight) }, busy && s.disabled]}>
+                <Text style={s.label}>+15s</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ alignItems: 'center', gap: 4 }}>
+              <Text style={[s.label, { fontSize: 15 }]}>Up next</Text>
+              <Text numberOfLines={2} style={[s.heading, { fontSize: 18, textAlign: 'center' }]}>{activeExercise?.name ?? 'Workout complete'}</Text>
+            </View>
+          </ScrollView>
+          <View style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10,
+            paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={session.restPausedSeconds !== null ? 'Resume rest timer' : 'Pause rest timer'} accessibilityState={{ disabled: busy }} disabled={busy} onPress={toggleRestPause}
+              style={[s.button, { flex: 1, minHeight: 50, paddingHorizontal: 8, flexDirection: 'row', gap: 6,
+                backgroundColor: color(Colors.surfaceLight), borderColor: color(Colors.border) }, busy && s.disabled]}>
+              <Ionicons name={session.restPausedSeconds !== null ? 'play' : 'pause'} size={18} color={color(Colors.text)} />
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[s.label, { fontSize: 16, color: color(Colors.text) }]}>{session.restPausedSeconds !== null ? 'Resume' : 'Pause'}</Text>
             </TouchableOpacity>
-            <Text accessibilityLabel={`Rest timer ${clock(restRemaining)}`} style={[s.timer, { flex: 1, fontSize: 56 }]}>{clock(restRemaining)}</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase rest by 15 seconds" disabled={busy} onPress={() => adjustRest(15)} style={[s.button, { width: 70, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, busy && s.disabled]}>
-              <Text style={s.label}>+15s</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <Text style={[s.label, { fontSize: 17 }]}>Up next</Text>
-            <Text style={s.heading}>{activeExercise?.name ?? 'Workout complete'}</Text>
-          </View>
-          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={session.restPausedSeconds !== null ? 'Resume rest timer' : 'Pause rest timer'} disabled={busy} onPress={toggleRestPause} style={[s.button, { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }, busy && s.disabled]}>
-              <Ionicons name={session.restPausedSeconds !== null ? 'play' : 'pause'} size={17} color={color(Colors.primary)} />
-              <Text style={s.label}>{session.restPausedSeconds !== null ? 'Resume' : 'Pause'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip rest" disabled={busy} onPress={skipRest} style={[s.button, s.primary, { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' }, busy && s.disabled]}>
-              <Text style={s.primaryText}>Skip Rest</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip rest" accessibilityState={{ disabled: busy }} disabled={busy} onPress={skipRest}
+              style={[s.button, s.primary, { flex: 1, minHeight: 50, paddingHorizontal: 8, flexDirection: 'row', gap: 6 }, busy && s.disabled]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[s.primaryText, { fontSize: 16, color: '#FFFFFF' }]}>Skip Rest</Text>
+              <Ionicons name="play-skip-forward" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
         </View>
