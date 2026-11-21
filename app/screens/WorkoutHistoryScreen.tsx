@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
@@ -20,7 +20,8 @@ export default function WorkoutHistoryScreen() {
 }
 
 function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
-  const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const { theme } = useAppTheme();
+  const darkTheme = theme === 'classic';
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
@@ -55,10 +56,10 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
         <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
         <View style={s.card}>
           <Text style={s.heading}>Workout summary</Text>
-          {!!targetedMuscles.length && <View style={s.bodyMapRow}>
-            {(['front', 'back'] as const).map(view => <View key={view} style={s.bodyMapFigure}>
-              <MuscleFocusIcon muscle="full_body" selected={false} selectedMuscles={targetedMuscles} view={view} accent="#3298E8" size={142} />
-              <Text style={s.bodyMapLabel}>{view.toUpperCase()}</Text>
+          {!!targetedMuscles.length && <View style={[s.bodyMapRow, { width: '100%', flexWrap: 'nowrap', gap: 10 }]}>
+            {(['front', 'back'] as const).map(view => <View key={view} style={[s.bodyMapFigure, { flex: 1, backgroundColor: darkTheme ? '#222D3B' : '#EEF3F8', borderColor: darkTheme ? '#405064' : '#CCD7E4', borderWidth: 1, borderRadius: 16, paddingVertical: 10 }]}>
+              <MuscleFocusIcon muscle="full_body" selected={false} selectedMuscles={targetedMuscles} view={view} accent={darkTheme ? '#48B5FF' : '#1664D9'} bodyFill={darkTheme ? '#F4F7FA' : '#D5DEE9'} bodyLine={darkTheme ? '#647589' : '#718197'} muscleFill={darkTheme ? '#AAB7C5' : '#A1AEC0'} size={142} />
+              <Text style={[s.bodyMapLabel, { backgroundColor: darkTheme ? '#34475C' : '#1664D9', borderColor: darkTheme ? '#69809A' : '#1664D9' }]}>{view.toUpperCase()}</Text>
             </View>)}
           </View>}
           <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}

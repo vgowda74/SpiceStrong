@@ -8,6 +8,9 @@ export type MuscleFocusIconProps = {
   size?: number;
   view?: 'front' | 'back';
   selectedMuscles?: readonly string[];
+  bodyFill?: string;
+  bodyLine?: string;
+  muscleFill?: string;
 };
 
 type MuscleRegion = { muscle: string; paths: string[] };
@@ -139,7 +142,7 @@ const BACK_REGIONS: MuscleRegion[] = [
 ];
 
 /** Decorative anatomy cue; the parent tile supplies the accessible label. */
-export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles }: MuscleFocusIconProps) {
+export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles, bodyFill = BODY_FILL, bodyLine = BODY_LINE, muscleFill = MUSCLE_FILL }: MuscleFocusIconProps) {
   const backView = view ? view === 'back' : BACK_VIEW.has(muscle);
   const regions = backView ? BACK_REGIONS : FRONT_REGIONS;
 
@@ -153,9 +156,9 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
     >
-      <G stroke={BODY_LINE} strokeWidth={1.1} strokeLinejoin="round" strokeLinecap="round">
-        <Path d={BODY} fill={BODY_FILL} />
-        <Ellipse cx={60} cy={13} rx={8} ry={10} fill={BODY_FILL} />
+      <G stroke={bodyLine} strokeWidth={1.1} strokeLinejoin="round" strokeLinecap="round">
+        <Path d={BODY} fill={bodyFill} />
+        <Ellipse cx={60} cy={13} rx={8} ry={10} fill={bodyFill} />
       </G>
 
       {regions.map(region => {
@@ -165,9 +168,9 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
         return (
           <G
             key={region.muscle}
-            fill={highlighted ? accent : MUSCLE_FILL}
+            fill={highlighted ? accent : muscleFill}
             fillOpacity={highlighted ? 1 : 0.75}
-            stroke={highlighted ? accent : BODY_LINE}
+            stroke={highlighted ? accent : bodyLine}
             strokeWidth={0.55}
             strokeLinejoin="round"
           >
@@ -176,7 +179,7 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
         );
       })}
 
-      <G fill="none" stroke={BODY_LINE} strokeWidth={0.8} strokeLinecap="round" opacity={0.7}>
+      <G fill="none" stroke={bodyLine} strokeWidth={0.8} strokeLinecap="round" opacity={0.85}>
         {backView ? (
           <Path d="M60 35 L60 80 M60 86 L60 96 M48 121 L54 121 M66 121 L72 121" />
         ) : (
