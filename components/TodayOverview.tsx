@@ -9,9 +9,9 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
-import { readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
-import { readDailySteps } from '@/services/dailyStepsService';
-import { readDailySleep, type DailySleep } from '@/services/dailySleepService';
+import { healthCaloriesEnabled, healthProvider, readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
+import { dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
+import { dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './workouts/WorkoutMuscleImage';
@@ -58,6 +58,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [steps, setSteps] = useState('Loading…');
   const [hasSteps, setHasSteps] = useState(false);
   const [sleep, setSleep] = useState('Connect sleep');
+  const [healthConnections, setHealthConnections] = useState({ calories: false, steps: false, sleep: false });
+  const allHealthConnectionsEnabled = healthConnections.calories && healthConnections.steps && healthConnections.sleep;
   const openHealthApp = () => {
     if (Platform.OS === 'ios') {
       void Linking.openURL('x-apple-health://').catch(() => router.push('/screens/HealthConnectionScreen'));
@@ -66,12 +68,22 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         .catch(() => router.push('/screens/HealthConnectionScreen'));
     }
   };
+  const openHealthPanel = () => {
+    if (allHealthConnectionsEnabled) openHealthApp();
+    else router.push('/screens/HealthConnectionScreen');
+  };
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
       setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
       setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading…'); setHasSteps(false);
+      void Promise.all([healthCaloriesEnabled(), dailyStepsEnabled(), dailySleepEnabled()]).then(async ([calories, stepsEnabled, sleepEnabled]) => {
+        await assertAccount(owner);
+        if (alive) setHealthConnections({ calories, steps: stepsEnabled, sleep: sleepEnabled });
+      }).catch(() => {
+        if (alive) setHealthConnections({ calories: false, steps: false, sleep: false });
+      });
       void readHealthCalories(today).then(result => {
         if (alive) { setBurnedCalories(caloriesBurnedSummary(result)); setHasBurnedCalories(result.status === 'ready'); }
       });
@@ -183,34 +195,39 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </View>)}
       </ScrollView>}
     </TouchableOpacity>
-    <View style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 18, paddingHorizontal: 4 }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for calories burned. ${burnedCalories}`} onPress={openHealthApp} activeOpacity={0.8}
+    <TouchableOpacity accessibilityRole="button"
+      accessibilityLabel={allHealthConnectionsEnabled
+        ? `Open ${healthProvider} for calories burned, steps, and sleep`
+        : 'Manage calories, steps, and sleep connections in Health settings'}
+      onPress={openHealthPanel} activeOpacity={0.8}
+      style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 18, paddingHorizontal: 4 }]}>
+      <View
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="flame-outline" size={17} color="#E85D26" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1}>Cal burned</Text>
         </View>
-        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasBurnedCalories ? '900' : '400', color: hasBurnedCalories ? '#E85D26' : undefined }]} numberOfLines={2}>{burnedCalories}</Text>
-      </TouchableOpacity>
+        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasBurnedCalories ? '900' : '700', color: hasBurnedCalories ? '#E85D26' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{burnedCalories}</Text>
+      </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for steps. ${steps}`} onPress={openHealthApp} activeOpacity={0.8}
+      <View
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
         </View>
         <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '400', color: hasSteps ? '#3488F5' : undefined }]} numberOfLines={2}>{steps}</Text>
-      </TouchableOpacity>
+      </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open Apple Health for sleep. ${sleep}`} onPress={openHealthApp} activeOpacity={0.8}
+      <View
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>
         </View>
         <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '400', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : undefined }]} numberOfLines={2}>{sleep}</Text>
-      </TouchableOpacity>
-    </View>
+      </View>
+    </TouchableOpacity>
   </View>;
 }
 
