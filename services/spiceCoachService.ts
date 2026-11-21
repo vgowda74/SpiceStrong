@@ -1,5 +1,5 @@
 import { assertAccount, listRecords, saveRecords } from './accountData';
-import { getFitnessProfile, getBodyStatsHistory } from './fitnessProfileService';
+import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory } from './fitnessProfileService';
 import { getMealsForRange, trackerDateKey } from './mealPlanService';
 import { getWorkoutHistory } from './workoutPlannerService';
 import { localDay } from '@/src/workouts/domain';
@@ -27,6 +27,14 @@ export type SpiceCoachSnapshot = {
   profile: Record<string, unknown> | null;
   bodyMeasurements: Record<string, unknown>[];
   meals: Record<string, unknown>[];
+  dailyNutrition: {
+    targetCalories: number | null;
+    targetProteinG: number | null;
+    consumedCalories: number;
+    consumedProteinG: number;
+    remainingCalories: number | null;
+    remainingProteinG: number | null;
+  };
   workouts: Record<string, unknown>[];
   supplements: { name: string; dose?: string; takenToday: boolean }[];
 };
@@ -102,6 +110,15 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
     bodyFatPercent: profile.bodyFatPercent ?? null,
     updatedAt: profile.updatedAt,
   } : null;
+  const dailyTargets = profile ? calculateMacroTargets(profile) : null;
+  const consumedToday = meals.filter(entry => entry.date === today && (entry.consumptionStatus ?? 'planned') === 'consumed');
+  const consumedTotals = consumedToday.reduce((totals, entry) => {
+    const nutrition = mealNutrition(entry);
+    return {
+      calories: totals.calories + (nutrition?.calories ?? 0),
+      proteinG: totals.proteinG + (nutrition?.proteinG ?? 0),
+    };
+  }, { calories: 0, proteinG: 0 });
 
   return {
     asOf: today,
@@ -119,6 +136,14 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
       calfCm: entry.calfCm ?? null,
     })),
     meals: cleanMeals,
+    dailyNutrition: {
+      targetCalories: dailyTargets?.calories ?? null,
+      targetProteinG: dailyTargets?.proteinG ?? null,
+      consumedCalories: Math.round(consumedTotals.calories),
+      consumedProteinG: Math.round(consumedTotals.proteinG),
+      remainingCalories: dailyTargets ? Math.round(dailyTargets.calories - consumedTotals.calories) : null,
+      remainingProteinG: dailyTargets ? Math.round(dailyTargets.proteinG - consumedTotals.proteinG) : null,
+    },
     workouts: workoutHistory.map(summarizeWorkout),
     supplements: supplementList.map(item => ({
       name: item.name,
@@ -146,7 +171,7 @@ export async function replyFromSpiceCoach(snapshot: SpiceCoachSnapshot, messages
   }>({
     model: 'claude-haiku-5-5',
     max_tokens: 1200,
-    system: `You are SpiceStrong's personal fitness and nutrition coach. Answer questions about this person's own SpiceStrong records using only the data snapshot below. If a value is absent, say it is not recorded or unavailable; never fill in a guess. State the date when reporting a measurement or log. Distinguish logged facts from estimates and planned meals from consumed meals. Give concise, supportive explanations. You may discuss general fitness and nutrition habits, but do not diagnose conditions, prescribe or change medication, or present estimates as medical advice. Do not claim you can see data outside SpiceStrong. If a question requires older information than the snapshot contains, say the available history does not cover it yet.
+    system: `You are SpiceStrong's personal fitness and nutrition coach. Answer questions about this person's own SpiceStrong records using only the data snapshot below. If a value is absent, say it is not recorded or unavailable; never fill in a guess. For questions about today's remaining calories or protein, use dailyNutrition.remainingCalories and dailyNutrition.remainingProteinG; these values are computed from the saved daily targets and consumed meal logs. If either target is null, say the target is not available and suggest reviewing Fitness Profile. If a remaining value is negative, explain that the target has already been exceeded by that amount. When suggesting food to fill remaining calories or protein, tailor suggestions to those remaining amounts and clearly label nutrition values as estimates unless they are logged facts. State the date when reporting a measurement or log. Distinguish logged facts from estimates and planned meals from consumed meals. Give concise, supportive explanations. You may discuss general fitness and nutrition habits, but do not diagnose conditions, prescribe or change medication, or present estimates as medical advice. Do not claim you can see data outside SpiceStrong. If a question requires older information than the snapshot contains, say the available history does not cover it yet.
 
 Current personal data snapshot (JSON):
 ${JSON.stringify(snapshot)}`,

@@ -52,7 +52,7 @@ import {
   getMealPlanForDate,
   trackerDateKey,
   removeFromMealPlan,
-  SLOT_LABELS,
+  TRACKER_SLOT_ORDER,
   getTrackerLoggingPreferences,
   updateTrackerLoggingPreferences,
   type MealPlanEntry,
@@ -308,9 +308,10 @@ const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 
 const CARD_W = Dimensions.get('window').width - 36;
-const SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch_dinner', 'snack_dessert', 'others'];
-const MEAL_TAB_LABELS: Record<MealSlot, string> = {
-  breakfast: 'Breakfast', lunch_dinner: 'Lunch / Dinner', snack_dessert: 'Snacks & Dessert', others: 'Others',
+type TrackerMealTab = 'breakfast' | 'lunch' | 'dinner' | 'others';
+const SLOT_ORDER: TrackerMealTab[] = ['breakfast', 'lunch', 'dinner', 'others'];
+const MEAL_TAB_LABELS: Record<TrackerMealTab, string> = {
+  breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', others: 'Other',
 };
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -366,7 +367,7 @@ export default function MealPlanScreen() {
 
   const today = trackerDateKey(new Date());
   const [currentDate, setCurrentDate] = useState(today);
-  const [mealTab, setMealTab] = useState<MealSlot>('breakfast');
+  const [mealTab, setMealTab] = useState<TrackerMealTab>('breakfast');
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
@@ -678,8 +679,8 @@ export default function MealPlanScreen() {
   // ── Quick Add Meal state ──
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [voiceMealOpen, setVoiceMealOpen] = useState(false);
-  const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch_dinner');
-  const quickAddSlotRef = useRef<MealSlot>('lunch_dinner');
+  const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch');
+  const quickAddSlotRef = useRef<MealSlot>('lunch');
   const [quickAddName, setQuickAddName] = useState('');
   const [quickAddDescription, setQuickAddDescription] = useState('');
   const [quickAddPhotos, setQuickAddPhotos] = useState<{ uri: string; base64: string }[]>([]);
@@ -711,7 +712,7 @@ export default function MealPlanScreen() {
   useEffect(() => {
     let active = true;
     void accountId().then(getTrackerLoggingPreferences).then(preferences => {
-      if (active && preferences.lastSlot && SLOT_ORDER.includes(preferences.lastSlot)) {
+      if (active && preferences.lastSlot && TRACKER_SLOT_ORDER.includes(preferences.lastSlot)) {
         quickAddSlotRef.current = preferences.lastSlot;
         setQuickAddSlot(preferences.lastSlot);
       }
@@ -1110,7 +1111,7 @@ export default function MealPlanScreen() {
       const cookTimeBucket = entry.recipe?.cookTimeBucket || '';
 
       const { SPICEBUILDER_SYSTEM_PROMPT } = require('../../src/prompts/spiceBuilderPrompt');
-      const mealTypeLabel = mealSlot === 'breakfast' ? 'Breakfast' : mealSlot === 'snack_dessert' ? 'Snack/Dessert' : mealSlot === 'others' ? 'Meal' : 'Lunch/Dinner';
+      const mealTypeLabel = mealSlot === 'breakfast' ? 'Breakfast' : mealSlot === 'lunch' ? 'Lunch' : mealSlot === 'dinner' ? 'Dinner' : mealSlot === 'snack_dessert' ? 'Snack/Dessert' : 'Meal';
       const systemPrompt = SPICEBUILDER_SYSTEM_PROMPT;
       const cuisineInstruction = cuisineStyle
         ? `- Cuisine style: "${cuisineStyle}". This is mandatory. Do not switch to another cuisine.`
@@ -1251,13 +1252,19 @@ ${cookTimeInstruction}
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
   );
 
-  const grouped: Record<MealSlot, EnrichedEntry[]> = {
+  const grouped: Record<TrackerMealTab, EnrichedEntry[]> = {
     breakfast: [],
-    lunch_dinner: [],
-    snack_dessert: [],
+    lunch: [],
+    dinner: [],
     others: [],
   };
-  enriched.forEach((e) => { if (grouped[e.slot]) grouped[e.slot].push(e); });
+  enriched.forEach((e) => {
+    const tab: TrackerMealTab = e.slot === 'breakfast' ? 'breakfast'
+      : e.slot === 'dinner' ? 'dinner'
+      : e.slot === 'snack_dessert' || e.slot === 'others' ? 'others'
+      : 'lunch';
+    grouped[tab].push(e);
+  });
 
   const isToday = currentDate === today;
 
@@ -2878,12 +2885,12 @@ const styles = StyleSheet.create({
   },
 
   // Meal category tabs
-  mealTabsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  mealTabsRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 12 },
   mealTabsScroll: { flex: 1, minWidth: 0 },
-  mealTabsContent: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
-  mealTab: { minHeight: 44, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  mealTabText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', lineHeight: 17 },
-  mealAddButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  mealTabsContent: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2 },
+  mealTab: { flex: 1, minWidth: 0, minHeight: 40, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mealTabText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
+  mealAddButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   slotSection: { marginBottom: 16 },
   emptyMealTab: { fontFamily: Typography.fontFamily, fontSize: 14, color: 'rgba(248,241,232,0.62)', paddingVertical: 14 },
   // Recipe hero card

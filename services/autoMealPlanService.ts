@@ -51,8 +51,11 @@ export interface AutoPlanResult {
 
 const SLOT_CALORIE_SPLIT: Record<MealSlot, number> = {
   breakfast: 0.25,
+  lunch: 0.30,
+  dinner: 0.30,
   lunch_dinner: 0.30,      // each lunch/dinner gets 30%
   snack_dessert: 0.15,
+  others: 0.15,
 };
 
 const COOK_TIME_OPTIONS: Record<NonNullable<AutoPlanPreferences['cookTimeOption']>, { label: string; min: number; max: number }> = {
@@ -212,8 +215,11 @@ function createPlaceholderRecipe(
   const cuisinePrefix = prefs.cuisineStyle ? `${prefs.cuisineStyle} ` : '';
   const slotNames: Record<MealSlot, string> = {
     breakfast: `${cuisinePrefix}High-Protein Breakfast`,
+    lunch: `${cuisinePrefix}High-Protein Lunch`,
+    dinner: `${cuisinePrefix}High-Protein Dinner`,
     lunch_dinner: `${cuisinePrefix}High-Protein Meal`,
     snack_dessert: `${cuisinePrefix}Protein Snack`,
+    others: `${cuisinePrefix}High-Protein Meal`,
   };
   const cookTime = prefs.cookTimeOption ? COOK_TIME_OPTIONS[prefs.cookTimeOption] : null;
   const placeholderIngredients = getPlaceholderIngredients(slot, dietPreference, prefs.cuisineStyle);

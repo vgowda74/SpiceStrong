@@ -16,13 +16,17 @@ function notifyNutritionWidget() {
   import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
 }
 
-export type MealSlot = 'breakfast' | 'lunch_dinner' | 'snack_dessert' | 'others';
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'lunch_dinner' | 'snack_dessert' | 'others';
+
+export const TRACKER_SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'others'];
 
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
   lunch_dinner: 'Lunch / Dinner',
   snack_dessert: 'Snack / Dessert',
-  others: 'Others',
+  others: 'Other',
 };
 
 export type MealConsumptionStatus = 'planned' | 'consumed';

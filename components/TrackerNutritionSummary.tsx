@@ -129,7 +129,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
       </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -24 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -40 }}>
         {PAGES.map((label, index) => <TouchableOpacity key={label}
           accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of ${PAGES.length}`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
@@ -142,7 +142,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
 }
 
 const styles = StyleSheet.create({
-  summary: { marginBottom: 6 },
+  summary: { marginBottom: 0 },
   nutrientPage: { padding: 20, gap: 12 },
   nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 14, gap: 4 },

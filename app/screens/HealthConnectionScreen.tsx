@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -80,26 +80,33 @@ export default function HealthConnectionScreen() {
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>{healthProvider}</Text>
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Connect the Apple Health data you choose to share: active calories for Cal Tracker, steps for Home, and sleep duration. Each is optional and requests read access only. SpiceStrong does not write data to Apple Health.</Text>}
-      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Active calories</Text>
-      <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
-      <Text style={{ color: ink, opacity: 0.75, lineHeight: 23 }}>Connecting saves the daily active-calorie totals you view to your SpiceStrong account so you can see them after signing in again. Your food targets stay separate.</Text>
-      <TouchableOpacity accessibilityRole="button" disabled={!ready || busy} onPress={() => { void toggle(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700', fontSize: 17 }}>{busy ? 'Updating…' : enabled ? 'Disconnect active calories' : 'Connect active calories'}</Text></TouchableOpacity>
-      <View style={{ gap: 10 }}>
-        <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Steps</Text>
-        <TouchableOpacity accessibilityRole="button" disabled={busy || !ready} onPress={() => { void toggleSteps(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}>
-          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{busy ? 'Updating…' : stepsEnabled ? 'Disconnect steps' : 'Connect steps'}</Text>
-        </TouchableOpacity>
+      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Calories burned</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: enabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? enabled ? 'On' : 'Off' : 'Checking'}</Text>
+          <Switch accessibilityLabel="Calories burned in Health" disabled={busy || !ready} value={enabled} onValueChange={() => { void toggle(); }} trackColor={{ false: light ? '#B8C4D3' : '#75665A', true: accent }} thumbColor="#FFFFFF" ios_backgroundColor={light ? '#B8C4D3' : '#75665A'} />
+        </View>
+        <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.78, lineHeight: 22 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
+        <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.68, lineHeight: 21 }}>Daily active-calorie totals you view are saved to your SpiceStrong account. Food targets stay separate.</Text>
+      </View>
+      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Steps</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: stepsEnabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? stepsEnabled ? 'On' : 'Off' : 'Checking'}</Text>
+          <Switch accessibilityLabel="Steps in Health" disabled={busy || !ready} value={stepsEnabled} onValueChange={() => { void toggleSteps(); }} trackColor={{ false: light ? '#B8C4D3' : '#75665A', true: accent }} thumbColor="#FFFFFF" ios_backgroundColor={light ? '#B8C4D3' : '#75665A'} />
+        </View>
         {!!stepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{stepStatus}</Text>}
       </View>
-      <View style={{ gap: 10 }}>
-        <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Sleep</Text>
-        <TouchableOpacity accessibilityRole="button" disabled={busy || !ready} onPress={() => { void toggleSleep(); }} style={{ padding: 17, borderRadius: 16, backgroundColor: accent, opacity: busy || !ready ? 0.6 : 1 }}>
-          <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{busy ? 'Updating…' : sleepEnabled ? 'Disconnect sleep' : 'Connect sleep'}</Text>
-        </TouchableOpacity>
+      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Sleep</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: sleepEnabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? sleepEnabled ? 'On' : 'Off' : 'Checking'}</Text>
+          <Switch accessibilityLabel="Sleep in Health" disabled={busy || !ready} value={sleepEnabled} onValueChange={() => { void toggleSleep(); }} trackColor={{ false: light ? '#B8C4D3' : '#75665A', true: accent }} thumbColor="#FFFFFF" ios_backgroundColor={light ? '#B8C4D3' : '#75665A'} />
+        </View>
         <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.7, lineHeight: 21 }}>{Platform.OS === 'ios' ? 'Your Apple Watch or sleep app must sync sleep to Apple Health first.' : 'Your wearable app must sync sleep to Health Connect first.'} SpiceStrong reads sleep duration on this device and does not save it to your SpiceStrong account.</Text>
         {!!sleepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{sleepStatus}</Text>}
       </View>
-      {(enabled || sleepEnabled) && <TouchableOpacity accessibilityRole="button" onPress={() => {
+      {(enabled || stepsEnabled || sleepEnabled) && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));
         else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review Active Energy, Steps, and Sleep access. Connect each feature here first if it is missing.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
       }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, textAlign: 'center', fontWeight: '700' }}>Manage Health Permissions</Text></TouchableOpacity>}

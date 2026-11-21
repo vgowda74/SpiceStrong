@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
  * Collects user fitness data to calculate daily calorie/macro targets.
@@ -49,6 +49,8 @@ type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 
 const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_fat', 'activity', 'results'];
 
 export default function FitnessProfileScreen() {
+  const { theme } = useAppTheme();
+  const performanceTheme = theme === 'performance';
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -78,6 +80,7 @@ export default function FitnessProfileScreen() {
   // Results
   const [macros, setMacros] = useState<MacroTargets | null>(null);
   const [draftProfile, setDraftProfile] = useState<FitnessProfile | null>(null);
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [editingTargets, setEditingTargets] = useState(false);
   const [targetDraft, setTargetDraft] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '' });
   const [savingTargets, setSavingTargets] = useState(false);
@@ -86,21 +89,38 @@ export default function FitnessProfileScreen() {
     setTargetDraft({ calories: String(macros.calories), proteinG: String(macros.proteinG), carbsG: String(macros.carbsG), fatG: String(macros.fatG) });
     setEditingTargets(true);
   };
-  const applyTargetEdits = () => {
+  const updateFitnessProfile = () => {
+    setHasSavedProfile(false);
+    setDraftProfile(current => current ? { ...current, customMacroTargets: undefined } : current);
+    setMacros(null);
+    setStep('goal');
+  };
+  const applyTargetEdits = async () => {
     const custom = { calories: Number(targetDraft.calories), proteinG: Number(targetDraft.proteinG), carbsG: Number(targetDraft.carbsG), fatG: Number(targetDraft.fatG) };
     if (Object.values(targetDraft).some(value => !value.trim()) || !Number.isFinite(custom.calories) || custom.calories <= 0 ||
         [custom.proteinG, custom.carbsG, custom.fatG].some(value => !Number.isFinite(value) || value < 0)) {
       Alert.alert('Check your targets', 'Enter calories greater than zero and valid, non-negative macro amounts.');
       return;
     }
-    setMacros(current => current ? { ...current, ...custom } : current);
-    setDraftProfile(current => current ? { ...current, customMacroTargets: custom } : current);
-    Keyboard.dismiss(); setEditingTargets(false);
+    if (!draftProfile || savingTargets) return;
+    const updatedProfile = { ...draftProfile, customMacroTargets: custom, updatedAt: Date.now() };
+    setSavingTargets(true);
+    try {
+      await saveFitnessProfile(updatedProfile);
+      setMacros(current => current ? { ...current, ...custom } : current);
+      setDraftProfile(updatedProfile);
+      setHasSavedProfile(true);
+      Keyboard.dismiss(); setEditingTargets(false);
+    } catch {
+      Alert.alert('Could not save targets', 'Please try again. Your edits are still here.');
+    } finally {
+      setSavingTargets(false);
+    }
   };
   const saveTargets = async () => {
     if (!draftProfile || savingTargets) return;
     setSavingTargets(true);
-    try { await saveFitnessProfile(draftProfile); router.back(); }
+    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); router.back(); }
     catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
     finally { setSavingTargets(false); }
   };
@@ -110,7 +130,10 @@ export default function FitnessProfileScreen() {
     (async () => {
       const existing = await getFitnessProfile();
       if (existing) {
+        setHasSavedProfile(true);
         setDraftProfile(existing);
+        setMacros(calculateMacroTargets(existing));
+        setStep('results');
         setGoal(existing.goal);
         setGender(existing.gender);
         setAge(String(existing.age));
@@ -146,6 +169,10 @@ export default function FitnessProfileScreen() {
   };
 
   const goBack = () => {
+    if (hasSavedProfile) {
+      router.back();
+      return;
+    }
     const idx = STEPS.indexOf(step);
     if (idx > 0) {
       Keyboard.dismiss();
@@ -217,24 +244,24 @@ export default function FitnessProfileScreen() {
       </View>
 
       <Modal visible={editingTargets} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditingTargets(false)}>
-        <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: performanceTheme ? '#FFFFFF' : '#0D0B09' }]}>
           <View style={styles.header}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)}><Text style={styles.back}>←</Text></TouchableOpacity>
-            <Text style={styles.headerTitle}>Edit & Adjust</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)}><Text style={[styles.back, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>←</Text></TouchableOpacity>
+            <Text style={[styles.headerTitle, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>Edit & Adjust</Text>
             <View style={{ width: 32 }} />
           </View>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-              <Text style={styles.stepTitle}>Your Daily Targets</Text>
-              <Text style={styles.stepHint}>Adjust your daily targets, then apply changes. Save & Done saves them to your profile.</Text>
+              <Text style={[styles.stepTitle, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>Your Daily Targets</Text>
+              <Text style={[styles.stepHint, { color: performanceTheme ? '#46566B' : 'rgba(255,255,255,0.72)' }]}>Adjust your daily targets, then apply changes to save them to your profile.</Text>
               {([{ key: 'calories', label: 'Calories / day' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => (
                 <View key={field.key} style={{ marginBottom: 18 }}>
-                  <Text style={styles.resultsLabel}>{field.label}</Text>
-                  <TextInput accessibilityLabel={field.label} value={targetDraft[field.key]} onChangeText={value => setTargetDraft(current => ({ ...current, [field.key]: value }))} keyboardType="decimal-pad" selectTextOnFocus style={styles.targetInput} />
+                  <Text style={[styles.resultsLabel, { color: performanceTheme ? '#46566B' : 'rgba(255,255,255,0.72)' }]}>{field.label}</Text>
+                  <TextInput accessibilityLabel={field.label} value={targetDraft[field.key]} onChangeText={value => setTargetDraft(current => ({ ...current, [field.key]: value }))} keyboardType="decimal-pad" selectTextOnFocus selectionColor={performanceTheme ? '#1664D9' : ORANGE} style={[styles.targetInput, { color: performanceTheme ? '#172334' : '#F8F1E8', backgroundColor: performanceTheme ? '#F3F6FA' : '#1A1511', borderColor: performanceTheme ? '#C9D3E0' : 'rgba(248,241,232,0.30)' }]} />
                 </View>
               ))}
-              <TouchableOpacity style={styles.doneBtn} onPress={applyTargetEdits}><Text style={styles.doneBtnText}>Apply Changes</Text></TouchableOpacity>
-              <TouchableOpacity style={{ padding: 18, alignItems: 'center' }} onPress={() => setEditingTargets(false)}><Text style={styles.resultsLabel}>Cancel</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.doneBtn, { backgroundColor: performanceTheme ? '#1664D9' : ORANGE, opacity: savingTargets ? 0.65 : 1 }]} disabled={savingTargets} onPress={() => { void applyTargetEdits(); }}><Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : 'Apply Changes'}</Text></TouchableOpacity>
+              <TouchableOpacity style={{ padding: 18, alignItems: 'center' }} onPress={() => setEditingTargets(false)}><Text style={[styles.resultsLabel, { color: performanceTheme ? '#46566B' : 'rgba(255,255,255,0.72)' }]}>Cancel</Text></TouchableOpacity>
             </ScrollView>
           </KeyboardAvoidingView>
         </View>
@@ -433,7 +460,7 @@ export default function FitnessProfileScreen() {
           {step === 'results' && macros && (
             <>
               <Text style={styles.stepTitle}>Your Daily Targets</Text>
-              <Text style={styles.stepHint}>{draftProfile?.customMacroTargets ? 'Your adjusted targets' : 'Based on your profile'} — {GOAL_LABELS[goal].label}</Text>
+              <Text style={[styles.stepHint, { color: performanceTheme ? '#46566B' : 'rgba(255,255,255,0.72)' }]}>Goal: {GOAL_LABELS[goal].label}</Text>
 
               <View style={styles.resultsCard}>
                 <View style={styles.resultsBig}>
@@ -466,15 +493,18 @@ export default function FitnessProfileScreen() {
               <TouchableOpacity
                 style={styles.doneBtn}
                 disabled={savingTargets}
-                onPress={() => { void saveTargets(); }}
+                onPress={() => { if (hasSavedProfile) router.back(); else void saveTargets(); }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : 'Save & Done'}</Text>
+                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
-                <Text style={styles.doneBtnText}>Edit & Adjust</Text>
+                <Text style={styles.doneBtnText}>{hasSavedProfile ? 'Adjust Targets' : 'Edit & Adjust'}</Text>
               </TouchableOpacity>
+              {hasSavedProfile && <TouchableOpacity style={{ minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center' }} onPress={updateFitnessProfile}>
+                <Text style={{ fontFamily: Typography.fontFamily, color: performanceTheme ? '#1664D9' : '#E8A87C', fontSize: 15, fontWeight: '700' }}>Update Fitness Profile</Text>
+              </TouchableOpacity>}
               <Text style={styles.resultsNote}>
                 Your saved targets apply to Cal Tracker and auto-fill your Auto Meal Plan.
               </Text>

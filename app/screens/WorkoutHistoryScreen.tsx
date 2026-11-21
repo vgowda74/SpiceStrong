@@ -61,16 +61,15 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               <Text style={s.bodyMapLabel}>{view.toUpperCase()}</Text>
             </View>)}
           </View>}
-          <View style={s.detailMetricRow}>
+          <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}
+            accessibilityLabel="Workout summary metrics" contentContainerStyle={s.statStrip}>
             <SummaryMetric label="Duration" value={durationLabel} />
             <SummaryMetric label="Load volume" value={volumeLabel} />
-          </View>
-          <View style={s.statStrip}>
-            <SummaryMetric prominent label="Intensity" value={densityLabel} />
-            <SummaryMetric prominent label="Sets" value={String(totals.sets)} />
-            <SummaryMetric prominent label="Reps" value={String(totals.reps)} />
-            <SummaryMetric prominent label="Exercises" value={`${completedExerciseCount}/${session.plan.exercises.length}`} />
-          </View>
+            <SummaryMetric label="Intensity" value={densityLabel} />
+            <SummaryMetric label="Sets" value={String(totals.sets)} />
+            <SummaryMetric label="Reps" value={String(totals.reps)} />
+            <SummaryMetric label="Exercises" value={`${completedExerciseCount}/${session.plan.exercises.length}`} />
+          </ScrollView>
           <Text style={s.muted}>Load per minute is logged load × reps per elapsed minute, including rest. Load volume includes weighted sets with recorded reps; per-hand loads are counted as entered.</Text>
         </View>
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
@@ -131,10 +130,10 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   </View>;
 }
 
-function SummaryMetric({ label, value, prominent = false }: { label: string; value: string; prominent?: boolean }) {
-  return <View style={prominent ? s.stat : s.metricTile}>
-    <Text style={prominent ? s.statValue : s.metricValue} numberOfLines={2} adjustsFontSizeToFit>{value}</Text>
-    <Text style={prominent ? s.statLabel : s.metricLabel}>{label}</Text>
+function SummaryMetric({ label, value }: { label: string; value: string }) {
+  return <View style={s.stat}>
+    <Text style={s.statValue} numberOfLines={2} adjustsFontSizeToFit>{value}</Text>
+    <Text style={s.statLabel}>{label}</Text>
   </View>;
 }
 
@@ -142,11 +141,8 @@ const s = StyleSheet.create({
   bodyMapRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingVertical: 8 },
   bodyMapFigure: { alignItems: 'center', gap: 7 }, bodyMapLabel: { minWidth: 78, overflow: 'hidden', borderRadius: 8, borderWidth: 1, borderColor: '#6A7D8D', backgroundColor: '#263541', color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
-  detailMetricRow: { flexDirection: 'row', gap: 8 },
-  metricTile: { flex: 1, minWidth: 0, minHeight: 52, justifyContent: 'center', gap: 2, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight },
-  metricLabel: { color: Colors.textSecondary, fontSize: 10, fontWeight: '700' }, metricValue: { color: Colors.text, fontSize: 14, fontWeight: '800' },
-  statStrip: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 2 },
-  stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 }, statValue: { color: Colors.text, fontSize: 19, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
+  statStrip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4, paddingHorizontal: 2 },
+  stat: { width: 94, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
   setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 3 },
   setRow: { minHeight: 27, flexDirection: 'row', alignItems: 'center', gap: 5 }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 46, color: Colors.textSecondary, fontSize: 11 }, repsValue: { width: 58 }, weightValue: { flex: 1 },

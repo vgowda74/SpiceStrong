@@ -1,11 +1,12 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { addRecentTrackerMeal, getHiddenRecentFoodNames, getPinnedRecentFoodNames, getRecentTrackerRows, hideRecentFoodName, normalizeRecentFoodName, readTrackerEntry, togglePinnedRecentFoodName, type MealSlot } from '@/services/mealPlanService';
+import { addRecentTrackerMeal, getHiddenRecentFoodNames, getPinnedRecentFoodNames, getRecentTrackerRows, hideRecentFoodName, normalizeRecentFoodName, readTrackerEntry, removeFromMealPlan, togglePinnedRecentFoodName, type MealSlot } from '@/services/mealPlanService';
 import { createMealCardLoader, fallbackMealSnapshot, mealCardDetails, type EnrichedEntry } from '@/services/trackerMealCards';
 import { LoggedMealCard } from './LoggedMealCard';
 
@@ -25,7 +26,8 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
   const [attempt, setAttempt] = useState(0);
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState('');
-  const [addedMessage, setAddedMessage] = useState('');
+  const [addedFoods, setAddedFoods] = useState<{ entry: EnrichedEntry; trackerEntryId: string }[]>([]);
+  const [removingAddedId, setRemovingAddedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const addingRef = useRef(false);
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
@@ -81,17 +83,32 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
     addingRef.current = true;
     setAdding(entry.id);
     setAddError('');
-    setAddedMessage('');
     try {
       const result = await addRecentTrackerMeal(owner, date, slot, entry, fallbackMealSnapshot(entry));
       if (!result.success) throw new Error(result.error || 'Could not add this food.');
-      setAddedMessage(`Added ${entry.recipeName}. Add another food or tap Done.`);
+      if (!result.entryId) throw new Error('The food was added, but its tracker entry could not be identified.');
+      setAddedFoods(previous => [...previous, { entry, trackerEntryId: result.entryId! }]);
       onAdded();
     } catch (error) {
       setAddError(error instanceof Error ? error.message : 'Could not add this food. Please try again.');
     } finally {
       setAdding(null);
       addingRef.current = false;
+    }
+  };
+
+  const removeAddedFood = async (trackerEntryId: string) => {
+    if (!owner || addingRef.current || removingAddedId) return;
+    setRemovingAddedId(trackerEntryId);
+    setAddError('');
+    try {
+      await removeFromMealPlan(trackerEntryId, date);
+      setAddedFoods(previous => previous.filter(item => item.trackerEntryId !== trackerEntryId));
+      onAdded();
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'Could not remove this food from today.');
+    } finally {
+      setRemovingAddedId(null);
     }
   };
 
@@ -135,6 +152,30 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
           <Ionicons name="checkmark" size={18} color={accent} />
         </TouchableOpacity>
       </View>
+      {addedFoods.length > 0 && <View style={[styles.addedSection, { borderBottomColor: light ? '#E4E6EB' : '#44352B' }]}>
+        <View style={styles.addedHeading}>
+          <Text style={{ color: ink, fontFamily: Typography.fontFamily, fontWeight: '800', fontSize: 13 }}>Added to today</Text>
+          <Text accessibilityLabel={`${addedFoods.length} foods added`} style={{ color: secondary, fontFamily: Typography.fontFamily, fontSize: 12 }}>{addedFoods.length} {addedFoods.length === 1 ? 'item' : 'items'}</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.addedStrip}>
+          {addedFoods.map(({ entry, trackerEntryId }) => {
+            const details = mealCardDetails(entry);
+            return <View key={trackerEntryId} accessibilityLabel={`Added ${entry.recipeName}`} style={styles.addedFood}>
+              <View style={[styles.addedThumb, { backgroundColor: light ? '#F0F2F6' : '#2C241E' }]}>
+                {details.image ? <Image source={details.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  : <Text style={{ fontSize: 22 }}>{details.emoji || '🍽️'}</Text>}
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${entry.recipeName} from today`}
+                  disabled={!!adding || !!removingAddedId} onPress={() => void removeAddedFood(trackerEntryId)}
+                  style={[styles.removeAdded, { backgroundColor: light ? '#FFFFFF' : '#211A16' }]}>
+                  {removingAddedId === trackerEntryId ? <ActivityIndicator size="small" color={light ? '#A51D24' : '#FF9D9D'} />
+                    : <Ionicons name="close" size={13} color={light ? '#A51D24' : '#FF9D9D'} />}
+                </TouchableOpacity>
+              </View>
+              <Text numberOfLines={1} style={{ color: ink, fontFamily: Typography.fontFamily, fontWeight: '600', fontSize: 10, textAlign: 'center' }}>{entry.recipeName}</Text>
+            </View>;
+          })}
+        </ScrollView>
+      </View>}
       <View style={[styles.searchField, { backgroundColor: light ? '#F4F6F9' : '#1D1814', borderColor: light ? '#D9DEE7' : '#44352B' }]}>
         <Ionicons name="search-outline" size={18} color={secondary} />
         <TextInput accessibilityLabel="Search recent foods by name or protein" value={searchQuery} onChangeText={setSearchQuery}
@@ -143,9 +184,6 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
           <Ionicons name="close-circle" size={19} color={secondary} />
         </TouchableOpacity>}
       </View>
-      {!!addedMessage && <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 16, marginBottom: 6, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: light ? '#E8F5EC' : '#193C2A' }}>
-        <Text style={{ color: light ? '#22683C' : '#A9E5BC', fontWeight: '700', fontSize: 12 }}>{addedMessage}</Text>
-      </View>}
       {!!addError && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', paddingHorizontal: 16 }}>{addError}</Text>}
       <FlatList data={visibleFoods} keyExtractor={entry => entry.id}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}
@@ -172,5 +210,11 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minHeight: 42, paddingVertical: 8, fontFamily: Typography.fontFamily, fontSize: Typography.body },
   searchClear: { width: 36, height: 40, justifyContent: 'center', alignItems: 'center' },
   done: { minWidth: 76, minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  addedSection: { paddingTop: 2, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  addedHeading: { paddingHorizontal: 16, marginBottom: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addedStrip: { paddingHorizontal: 16, gap: 10 },
+  addedFood: { width: 58, alignItems: 'center', gap: 4 },
+  addedThumb: { width: 48, height: 48, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  removeAdded: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', elevation: 2 },
   retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
 });

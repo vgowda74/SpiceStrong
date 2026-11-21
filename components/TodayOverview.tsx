@@ -216,7 +216,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
         </View>
-        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '400', color: hasSteps ? '#3488F5' : undefined }]} numberOfLines={2}>{steps}</Text>
+        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '700', color: hasSteps ? '#3488F5' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{steps}</Text>
       </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <View
@@ -225,7 +225,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>
         </View>
-        <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '400', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : undefined }]} numberOfLines={2}>{sleep}</Text>
+        <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '700', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{sleep}</Text>
       </View>
     </TouchableOpacity>
   </View>;

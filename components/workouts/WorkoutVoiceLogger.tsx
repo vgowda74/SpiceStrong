@@ -173,6 +173,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Close" disabled={busy} onPress={close} /><Text style={s.title}>{completionMode ? 'Complete exercise' : 'Log by voice'}</Text></View>
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}>
       <Text style={s.heading}>{exercise.name}</Text>
       <Text style={s.text}>{freeform ? exercise.addedDuringSession ? 'Describe what you did and how long it took, then save to complete this activity.' : 'Add a note about how it went, or simply mark completed.' : allowWeight ? 'Record completed sets with a weight for each set.' : 'Record repetitions or hold time for each set. Weight is not used for this exercise.'}</Text>
@@ -187,16 +188,6 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
       <TextInput accessibilityLabel="Completed workout note" placeholder="Your words appear here. You can also type."
         multiline editable={ready && !busy && !confirmed.current} value={note} maxLength={4000}
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
-      {!freeform && !rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
-        disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => {
-          if (recording.current) { stopInput.current?.abort(); return; }
-          void parse();
-        }} />}
-      {freeform && <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : exercise.addedDuringSession ? 'Save & mark completed' : note.trim() ? 'Save & mark completed' : 'Mark completed'} primary
-        disabled={!ready || busy || phase === 'finishing'} onPress={() => {
-          if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
-          void confirm();
-        }} />}
       {!freeform && <>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
         <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase} showWeight={allowWeight}
@@ -208,11 +199,22 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
               reps: last?.reps ?? null, seconds: last?.seconds ?? null, weight: last?.weight ?? null,
               unit: last?.unit ?? 'lb', basis: last?.basis ?? 'unspecified' }]);
           }} />
-        <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
-          disabled={!ready || busy || !rows?.length || !!phase} onPress={() => void confirm()} />
       </>}
+    </ScrollView>
+    <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.10)', gap: 8 }}>
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {!!storageError && !confirmed.current && <><Text accessibilityRole="alert" style={s.error}>{storageError}</Text><WorkoutButton title="Retry saving draft" disabled={busy || !ready} onPress={() => saveLocal()} /></>}
-    </ScrollView>
+      {!freeform && !rows && !!note.trim() && <WorkoutButton title={busy ? 'Preparing sets...' : 'Review'} primary
+        disabled={!ready || busy || confirmed.current || phase === 'finishing'} onPress={() => {
+          if (recording.current) { stopInput.current?.abort(); return; }
+          void parse();
+        }} />}
+      {freeform ? <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : exercise.addedDuringSession ? 'Save & mark completed' : note.trim() ? 'Save & mark completed' : 'Mark completed'} primary
+        disabled={!ready || busy || phase === 'finishing'} onPress={() => {
+          if (recording.current) { completeAfterRecording.current = true; stopInput.current?.abort(); return; }
+          void confirm();
+        }} /> : <WorkoutButton title={confirmed.current ? 'Close saved note' : busy ? 'Saving...' : 'Save & return'} primary
+        disabled={!ready || busy || !rows?.length || !!phase} onPress={() => void confirm()} />}
+    </View>
   </KeyboardAvoidingView></Modal>;
 }

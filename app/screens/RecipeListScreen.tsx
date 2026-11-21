@@ -39,6 +39,7 @@ import { getPantryIngredientNames } from '../../services/pantryService';
 import {
   addToMealPlan,
   SLOT_LABELS,
+  TRACKER_SLOT_ORDER,
   type MealSlot,
 } from '../../services/mealPlanService';
 import { getRecipeCardImage } from '../../src/data/recipeImages';
@@ -1246,9 +1247,11 @@ export default function RecipeListScreen() {
               <ServingSelector value={mpServings} onChange={setMpServings} label="Servings eaten" disabled={mpAdding} />
               {/* Slot selector */}
               <Text style={styles.mpSlotLabel}>MEAL SLOT</Text>
-              {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => {
+              {TRACKER_SLOT_ORDER.map((slot) => {
                 const selected = mpSelectedSlot === slot;
-                const isRecommended = mealPlanRecipe?.mealType === slot;
+                const isRecommended = mealPlanRecipe?.mealType === slot
+                  || (mealPlanRecipe?.mealType === 'lunch_dinner' && (slot === 'lunch' || slot === 'dinner'))
+                  || (mealPlanRecipe?.mealType === 'snack_dessert' && slot === 'others');
                 const notRecommended = !!mealPlanRecipe?.mealType && !isRecommended;
                 return (
                   <TouchableOpacity

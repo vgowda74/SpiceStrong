@@ -192,9 +192,13 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.small, { color: color.secondary }]}>Use a public post or recipe website with accessible ingredients, directions, and servings. One AI recipe credit is used after a successful import. Review before saving.</Text>
         </> : !draft ? <>
           <View style={[styles.workoutImportCard, { backgroundColor: color.card, borderColor: color.border }]}>
-            <Ionicons name="videocam-outline" size={30} color={color.primary} />
-            <Text style={[styles.heading, { color: color.text }]}>Add a workout video</Text>
-            <Text style={[styles.body, { color: color.secondary }]}>Choose how this video should be categorized. SpiceStrong won’t guess from the video.</Text>
+            <View style={[styles.workoutImportIcon, { backgroundColor: color.background, borderColor: color.border }]}>
+              <Ionicons name="videocam-outline" size={24} color={color.primary} />
+            </View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={[styles.heading, { color: color.text, fontSize: Typography.cardTitle, lineHeight: 24 }]}>Add a workout video</Text>
+              <Text style={[styles.body, { color: color.secondary, fontSize: Typography.caption, lineHeight: 18 }]}>Choose how this video should be categorized. SpiceStrong won’t guess from the video.</Text>
+            </View>
           </View>
           <Text style={[styles.linkLabel, { color: color.primary }]}>VIDEO LINK</Text>
           <TextInput accessibilityLabel="Workout video link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a public workout video link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" />
@@ -264,7 +268,8 @@ const styles = StyleSheet.create({
   importTabs: { flexDirection: 'row', gap: 6, marginHorizontal: 20, marginTop: 2, marginBottom: 10, padding: 5, borderRadius: 16, borderWidth: 1 },
   importTab: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, paddingHorizontal: 10 },
   importTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700' },
-  workoutImportCard: { alignItems: 'center', gap: 8, padding: 18, borderWidth: 1, borderRadius: 18 },
+  workoutImportCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderRadius: 16 },
+  workoutImportIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choiceChip: { minHeight: 42, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderRadius: 20, justifyContent: 'center' },
   categorySelect: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },

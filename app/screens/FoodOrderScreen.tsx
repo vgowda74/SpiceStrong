@@ -21,11 +21,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
-import { addToMealPlan, type MealSlot } from '../../services/mealPlanService';
+import { addToMealPlan, TRACKER_SLOT_ORDER, type MealSlot } from '../../services/mealPlanService';
 import { getFitnessProfile, calculateMacroTargets } from '../../services/fitnessProfileService';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { generateFoodItemImage } from '../../services/imageGenerationService';
@@ -156,9 +157,11 @@ type FoodOrderIssue = {
 
 const SLOT_META: Record<MealSlot, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
   breakfast: { label: 'Breakfast', icon: 'sunny-outline' },
+  lunch: { label: 'Lunch', icon: 'restaurant-outline' },
+  dinner: { label: 'Dinner', icon: 'restaurant-outline' },
   lunch_dinner: { label: 'Lunch/Dinner', icon: 'restaurant-outline' },
   snack_dessert: { label: 'Snack', icon: 'sparkles-outline' },
-  others: { label: 'Others', icon: 'grid-outline' },
+  others: { label: 'Other', icon: 'grid-outline' },
 };
 
 function todayIso() {
@@ -282,6 +285,7 @@ export default function FoodOrderScreen() {
   const [analyzing, setAnalyzing] = useState(false);
   const [results, setResults] = useState<FoodOrderItem[] | null>(null);
   const [nearbyRestaurants, setNearbyRestaurants] = useState<NearbyRestaurant[] | null>(null);
+  const [restaurantsBeforeDishes, setRestaurantsBeforeDishes] = useState<NearbyRestaurant[] | null>(null);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
   const [menuSources, setMenuSources] = useState<{ title: string; url: string }[]>([]);
   const [issue, setIssue] = useState<FoodOrderIssue | null>(null);
@@ -296,6 +300,34 @@ export default function FoodOrderScreen() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedDish, setSelectedDish] = useState<FoodOrderItem | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const closeDishDetails = () => {
+    setSelectedDish(null);
+    setExpandedId(null);
+  };
+  const returnToRestaurants = () => {
+    if (!restaurantsBeforeDishes) return false;
+    setResults(null);
+    setNearbyRestaurants(restaurantsBeforeDishes);
+    setRestaurantsBeforeDishes(null);
+    setMenuSources([]);
+    setIssue(null);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 0);
+    return true;
+  };
+  const handleBack = () => {
+    if (selectedDish) {
+      closeDishDetails();
+      return;
+    }
+    if (restaurantsBeforeDishes && returnToRestaurants()) return;
+    router.back();
+  };
+
+  // Back unwinds local Eat Out Smart views before leaving for the home screen.
+  usePreventRemove(!!selectedDish || !!restaurantsBeforeDishes, () => {
+    if (selectedDish) closeDishDetails();
+    else returnToRestaurants();
+  });
 
   const locationDisplay = currentLocation;
   const locationSearchContext = currentLocationSearchContext
@@ -335,6 +367,7 @@ export default function FoodOrderScreen() {
       activeDishIds.current.clear();
       setAnalyzing(false);
       setNearbyRestaurants(null);
+      setRestaurantsBeforeDishes(null);
       setResults(null);
       setMenuSources([]);
       setCurrentLocationSearchContext(`Latitude ${latitude.toFixed(5)}, longitude ${longitude.toFixed(5)}. User-facing city label: ${label}.`);
@@ -362,7 +395,10 @@ export default function FoodOrderScreen() {
     if (selectedRestaurant) {
       setRestaurantName(searchName);
       setRestaurantInfo(searchInfo);
+      setRestaurantsBeforeDishes(nearbyRestaurants);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
+    } else {
+      setRestaurantsBeforeDishes(null);
     }
     Keyboard.dismiss();
     setAnalyzing(true);
@@ -658,7 +694,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn} onPress={handleBack} activeOpacity={0.8}>
           <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
@@ -717,7 +753,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             <View accessibilityRole="radiogroup" accessibilityLabel="Restaurant search radius" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               {([10, 20, 30] as const).map(radius => <TouchableOpacity key={radius} accessibilityRole="radio"
                 accessibilityState={{ checked: searchRadius === radius, disabled: analyzing }} disabled={analyzing}
-                onPress={() => { setSearchRadius(radius); setNearbyRestaurants(null); setResults(null); setMenuSources([]); setIssue(null); }}
+                onPress={() => { setSearchRadius(radius); setNearbyRestaurants(null); setRestaurantsBeforeDishes(null); setResults(null); setMenuSources([]); setIssue(null); }}
                 style={{ flexDirection: 'row', flex: 1, alignItems: 'center', gap: 5, minHeight: 44, opacity: analyzing ? 0.5 : 1 }}>
                 <Ionicons name={searchRadius === radius ? 'radio-button-on' : 'radio-button-off'} size={18} color={themeColor(searchRadius === radius ? ORANGE : '#E8A87C')} />
                 <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), flexShrink: 1, fontSize: 13, fontWeight: '700' }}>{radius} miles</Text>
@@ -900,7 +936,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
                         <Text style={styles.reasonText}>{cleanMenuText(item.reason)}</Text>
                         <Text style={styles.slotPickerLabel}>Save to which meal?</Text>
                         <View style={styles.slotGrid}>
-                          {(Object.keys(SLOT_META) as MealSlot[]).map((slot) => (
+                          {TRACKER_SLOT_ORDER.map((slot) => (
                             <TouchableOpacity
                               key={slot}
                               style={styles.slotBtn}
@@ -938,10 +974,10 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
         )}
         </ScrollView>
       </KeyboardAvoidingView>
-      <Modal visible={!!selectedDish} animationType="slide" onRequestClose={() => { setSelectedDish(null); setExpandedId(null); }}>
+      <Modal visible={!!selectedDish} animationType="slide" onRequestClose={closeDishDetails}>
         {selectedDish && <View style={[styles.detailsScreen, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 10 }]}>
           <View style={styles.detailsHeader}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close order details" onPress={() => { setSelectedDish(null); setExpandedId(null); }} style={styles.detailsClose}><Ionicons name="close" size={25} color="#FFFFFF" /></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to dish list" onPress={closeDishDetails} style={styles.detailsClose}><Ionicons name="chevron-back" size={25} color="#FFFFFF" /></TouchableOpacity>
             <View style={{ flex: 1 }}><Text style={styles.detailsEyebrow}>{restaurantName || 'Restaurant order'}</Text><Text style={styles.detailsTitle}>Order details</Text></View>
           </View>
           <ScrollView contentContainerStyle={styles.detailsContent}>
@@ -961,7 +997,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             {!!selectedDish.reason && <View style={styles.detailsBlock}><Text style={styles.detailsLabel}>Why it fits</Text><Text style={styles.detailsText}>{cleanMenuText(selectedDish.reason)}</Text></View>}
             <Text style={styles.detailsDisclaimer}>Restaurant portions and nutrition can vary. Confirm ingredients, portion sizes, and allergens with staff.</Text>
             {savedIds.has(selectedDish.id) ? <View style={styles.savedRow}><Ionicons name="checkmark-circle" size={18} color="#22C55E" /><Text style={styles.savedRowText}>Added to your daily tracker</Text></View>
-              : expandedId === selectedDish.id ? <View style={styles.slotPicker}><Text style={styles.slotPickerLabel}>Save to which meal?</Text><View style={styles.slotGrid}>{(Object.keys(SLOT_META) as MealSlot[]).map(slot => <TouchableOpacity key={slot} style={styles.slotBtn} onPress={() => void saveItem(selectedDish, slot)} disabled={savingId === selectedDish.id}>{savingId === selectedDish.id ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={SLOT_META[slot].icon} size={15} color="#FFFFFF" /><Text style={styles.slotBtnText}>{SLOT_META[slot].label}</Text></>}</TouchableOpacity>)}</View></View>
+              : expandedId === selectedDish.id ? <View style={styles.slotPicker}><Text style={styles.slotPickerLabel}>Save to which meal?</Text><View style={styles.slotGrid}>{TRACKER_SLOT_ORDER.map(slot => <TouchableOpacity key={slot} style={styles.slotBtn} onPress={() => void saveItem(selectedDish, slot)} disabled={savingId === selectedDish.id}>{savingId === selectedDish.id ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={SLOT_META[slot].icon} size={15} color="#FFFFFF" /><Text style={styles.slotBtnText}>{SLOT_META[slot].label}</Text></>}</TouchableOpacity>)}</View></View>
                 : <TouchableOpacity accessibilityRole="button" onPress={() => setExpandedId(selectedDish.id)} style={styles.detailsAdd}><Ionicons name="add-circle-outline" size={20} color="#FFF" /><Text style={styles.detailsAddText}>Add to Cal Tracker</Text></TouchableOpacity>}
           </ScrollView>
         </View>}
