@@ -75,6 +75,15 @@ export async function removeCompletedWorkoutSession(owner: string, id: string) {
   if (activePointer?.id === id) await deleteRecord(owner, 'workout_active', 'current');
   await assertAccount(owner);
 }
+export async function saveCompletedWorkoutHealthMetrics(owner: string, id: string, healthMetrics: NonNullable<WorkoutSession['healthMetrics']>) {
+  await assertAccount(owner);
+  const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
+  if (!session || session.status !== 'completed') return null;
+  const updated = { ...session, healthMetrics: { ...session.healthMetrics, ...healthMetrics } };
+  await saveRecords(owner, [{ kind: 'workout_session', id, day: localDay(session.startedAt), value: updated }]);
+  await assertAccount(owner);
+  return updated;
+}
 export async function persistWorkout(owner: string, session: WorkoutSession) {
   await saveRecords(owner, [
     { kind: 'workout_session', id: session.id, day: localDay(session.startedAt), value: session },

@@ -14,6 +14,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.spicestrong.app",
+      "appleTeamId": "6WQM3SCMTQ",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -104,6 +105,7 @@
       "./plugins/withFirebaseStaticFix",
       "expo-web-browser",
       "./plugins/withNutritionWidgets",
+      "./plugins/withWatchWorkout",
       [
         "expo-share-intent",
         {

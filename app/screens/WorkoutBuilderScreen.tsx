@@ -125,9 +125,13 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     : AREAS.find(area => area.id === plan.area)!.muscles;
   const applyAndSaveExercise = async (exercise: WorkoutExercise) => {
     if (!owner || saving.current || !loaded) throw new Error('Please wait until your workout is ready.');
+    // A swap renews the draft's identity. Replace the original card being
+    // edited, rather than looking for the replacement ID in the saved plan.
+    const originalId = editing?.id ?? exercise.id;
+    if (!creating && !plan.exercises.some(value => value.id === originalId)) throw new Error('This exercise is no longer in your plan. Reopen the workout and try again.');
     const next = { ...plan,
       ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}),
-      exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === exercise.id ? exercise : value),
+      exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === originalId ? exercise : value),
     };
     saving.current = true; setBusy(true);
     try {

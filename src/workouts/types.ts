@@ -38,5 +38,7 @@ export interface WorkoutSession {
   exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];
   restUntil: number | null; restPausedSeconds: number | null;
   movementUntil: number | null; movementPausedSeconds: number | null;
+  healthMetrics?: { activeCalories?: number; averageHeartRate?: number; maxHeartRate?: number;
+    estimatedMaxHeartRate?: number; heartRateZoneMinutes?: number[]; heartRateZonesEstimated?: true };
 }
 export interface WorkoutVoiceDraft { setNumber: number; reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit | null; basis: WeightBasis }

@@ -8,7 +8,8 @@ import { formatSet } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { workoutStyles } from './WorkoutUi';
 
-type Period = '7D' | '30D' | '6M' | '12M' | 'All';
+export type WorkoutProgressRange = '7D' | '30D' | '6M' | '12M' | 'All';
+type Period = WorkoutProgressRange;
 type Entry = { id: string; date: string; value: number; sets: string[]; isRecord: boolean };
 type Series = { key: string; name: string; equipment: string; basis: string; unit: 'lb' | 'reps'; entries: Entry[] };
 type GoalMap = Record<string, number>;
@@ -21,7 +22,7 @@ const BLUE = '#268FE5';
 const periodStart = (period: Period) => {
   if (period === 'All') return 0;
   const date = new Date();
-  date.setDate(date.getDate() - (period === '7D' ? 7 : period === '30D' ? 30 : period === '6M' ? 183 : 365));
+  date.setDate(date.getDate() - (period === '7D' ? 6 : period === '30D' ? 29 : period === '6M' ? 182 : 364));
   return date.getTime();
 };
 
@@ -94,9 +95,11 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
   </View>;
 }
 
-export function WorkoutProgressCharts({ history }: { history: WorkoutSession[] }) {
+export function WorkoutProgressCharts({ history, range: controlledRange, onRangeChange }: { history: WorkoutSession[]; range?: WorkoutProgressRange; onRangeChange?: (range: WorkoutProgressRange) => void }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const [period, setPeriod] = useState<Period>('All');
+  const [internalPeriod, setInternalPeriod] = useState<Period>('All');
+  const period = controlledRange ?? internalPeriod;
+  const setPeriod = (next: Period) => { setInternalPeriod(next); onRangeChange?.(next); };
   const [goals, setGoals] = useState<GoalMap>({}); const [hidden, setHidden] = useState<string[]>([]);
   const [goalTarget, setGoalTarget] = useState<Series | null>(null); const [goalText, setGoalText] = useState('');
   useEffect(() => { let active = true; void Promise.all([AsyncStorage.getItem(GOALS_KEY), AsyncStorage.getItem(HIDDEN_KEY)]).then(([goalRaw, hiddenRaw]) => {
@@ -152,12 +155,12 @@ export function WorkoutProgressCharts({ history }: { history: WorkoutSession[] }
   const openGoal = (item: Series) => { setGoalTarget(item); setGoalText(goals[item.key] ? String(goals[item.key]) : ''); };
   return <View style={s.section}>
     <Text style={s.heading}>Workout Progress</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }} accessibilityRole="tablist" accessibilityLabel="Progress time range">
+    {controlledRange === undefined && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }} accessibilityRole="tablist" accessibilityLabel="Progress time range">
       {PERIODS.map(option => <TouchableOpacity key={option} accessibilityRole="tab" accessibilityState={{ selected: period === option }} onPress={() => setPeriod(option)}
         style={[s.chip, { minWidth: 56, alignItems: 'center', borderColor: period === option ? YELLOW : color(Colors.border), backgroundColor: period === option ? YELLOW : 'transparent' }]}>
         <Text style={[s.label, { color: period === option ? '#111318' : color(Colors.primaryLight) }]}>{option}</Text>
       </TouchableOpacity>)}
-    </ScrollView>
+    </ScrollView>}
     <ActivitySummary history={summary} />
     <Text style={s.heading}>Exercise Graphs</Text>
     <Text style={s.muted}>Track your best recorded load or reps for each exercise. Goals and personal records are marked on each graph.</Text>

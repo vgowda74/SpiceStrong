@@ -128,6 +128,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   if (proSubscription) subscriptionLabel = 'Manage Subscription';
   const handleCreateRecipe = () => closeMenu(() => router.push('/screens/CreateRecipeScreen'));
   const handleFitnessProfile = () => closeMenu(() => router.push('/screens/FitnessProfileScreen'));
+  const handleBodyMeasurements = () => closeMenu(() => router.push({ pathname: '/screens/BodyCheckInScreen', params: { mode: 'profile' } }));
   const handleBodyScan = () => closeMenu(() => router.push('/screens/BodyScanScreen'));
   const handleScanLabel = () => closeMenu(() => router.push('/screens/ScanLabelScreen'));
   const handleProgressReport = () => closeMenu(() => router.push('/screens/ProgressReportScreen'));
@@ -145,6 +146,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
       icon: 'person-circle-outline',
       items: [
         { icon: 'body-outline', label: 'Fitness Goals', onPress: handleFitnessProfile },
+        { icon: 'resize-outline', label: 'Body Measurements', onPress: handleBodyMeasurements },
         { icon: 'scan-outline', label: 'AI Body Scan', onPress: handleBodyScan },
         { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
         { icon: 'leaf-outline', label: 'Dietary Choices', onPress: handleDietary },

@@ -1,7 +1,7 @@
 import { newId, validateValues } from './domain';
 import type { PlannedSet, WeightBasis, WeightUnit } from './types';
 
-/** A patch to one planned row. Null means the note did not specify that field. */
+/** A patch to one planned row. Null preserves values, except the other effort mode when switching reps/seconds. */
 export interface PlannedSetVoiceDraft {
   setNumber: number;
   reps: number | null;
@@ -70,8 +70,17 @@ export function applyPlannedVoiceDrafts(sets: PlannedSet[], raw: PlannedSetVoice
       if (row.weight === null && updated.weight !== null) updated.weight = convertedWeight(updated.weight, updated.unit, row.unit);
       updated.unit = row.unit;
     }
-    if (row.reps !== null) updated.reps = row.reps;
-    if (row.seconds !== null) updated.seconds = row.seconds;
+    // Match manual entry when changing between repetition and timed targets.
+    // Do not leave a hidden duration behind after the user dictates reps, or
+    // hidden repetitions behind after they dictate a hold duration.
+    if (row.reps !== null) {
+      updated.reps = row.reps;
+      if (row.seconds === null) updated.seconds = null;
+    }
+    if (row.seconds !== null) {
+      updated.seconds = row.seconds;
+      if (row.reps === null) updated.reps = null;
+    }
     if (row.weight !== null) updated.weight = row.weight;
     if (row.basis !== null) updated.basis = row.basis;
     // Bodyweight explicitly means no added load. Do not keep an old dumbbell

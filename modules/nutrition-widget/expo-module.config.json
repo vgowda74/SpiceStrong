@@ -1,7 +1,7 @@
 {
   "platforms": ["apple"],
   "apple": {
-    "modules": ["NutritionWidgetModule", "HealthCaloriesModule", "BodyPoseCameraModule"],
+    "modules": ["NutritionWidgetModule", "HealthCaloriesModule", "BodyPoseCameraModule", "WatchWorkoutModule"],
     "appDelegateSubscribers": ["MealVoiceAudioSubscriber"]
   }
 }

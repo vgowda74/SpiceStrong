@@ -138,6 +138,7 @@ export default function ScanLabelScreen() {
   const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
   const [cameraPermission, requestCameraPermission, getCameraPermission] = useCameraPermissions();
   const labelCamRef = useRef<CameraView>(null);
+  const cameraStartRetries = useRef(0);
   const [labelCamOpen, setLabelCamOpen] = useState(true);
   const [labelCamReady, setLabelCamReady] = useState(false);
   const [labelCamKey, setLabelCamKey] = useState(0);
@@ -184,6 +185,7 @@ export default function ScanLabelScreen() {
         setLabelCameraError(null);
         const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
         if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
+        cameraStartRetries.current = 0;
         setLabelCamReady(false);
         setLabelCamKey(key => key + 1);
         setLabelCamOpen(true);
@@ -254,6 +256,28 @@ export default function ScanLabelScreen() {
     // Open once per visit, not after a result or permission-state update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!labelCamOpen || !cameraPermission?.granted || labelGalleryOpen || labelCamReady || labelCameraError) return;
+    const timer = setTimeout(() => {
+      if (cameraStartRetries.current < 1) {
+        cameraStartRetries.current += 1;
+        setLabelCamReady(false);
+        setLabelCamKey(key => key + 1);
+      } else {
+        setLabelCameraError('The camera did not restart. Tap to try again or choose Photos.');
+      }
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [labelCamOpen, cameraPermission?.granted, labelGalleryOpen, labelCamReady, labelCameraError, labelCamKey]);
+
+  const retryLabelCamera = () => {
+    cameraStartRetries.current = 0;
+    setLabelCamReady(false);
+    setLabelCameraError(null);
+    setLabelCamOpen(true);
+    setLabelCamKey(key => key + 1);
+  };
 
   const captureLabel = async () => {
     if (!labelCamRef.current || !labelCamReady || labelPhotoBusy.current) return;
@@ -847,7 +871,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
   // The camera is the scanner screen, not a modal over a landing page.
   if (labelCamOpen) return (
     <View style={styles.labelCamWrap}>
-      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView key={labelCamKey} ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => setLabelCamReady(true)}
+      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView key={labelCamKey} ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => { cameraStartRetries.current = 0; setLabelCamReady(true); }}
         onMountError={() => { setLabelCamReady(false); setLabelCameraError('The camera could not start. Try again or choose Photos.'); }} />}
       <View style={styles.labelCamOverlay}>
         <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
@@ -879,7 +903,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             if (cameraPermission?.canAskAgain === false) void Linking.openSettings().catch(() => Alert.alert('Open Settings', 'Allow camera access for SpiceStrong in your device settings.'));
             else void pickImage(true);
           }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, padding: 12 }}>{cameraPermission?.canAskAgain === false ? 'Open Settings for camera access' : 'Allow Camera Access'}</Text></TouchableOpacity>}
-          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={() => { setLabelCamReady(false); setLabelCamKey(key => key + 1); setLabelCameraError(null); }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, padding: 10 }}>{labelCameraError} Tap to retry.</Text></TouchableOpacity>}
+          {labelCameraError && <TouchableOpacity accessibilityRole="button" onPress={retryLabelCamera}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, padding: 10 }}>{labelCameraError}</Text></TouchableOpacity>}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Take label photo"

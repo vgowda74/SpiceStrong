@@ -12,11 +12,15 @@ import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
-import { clock, localDay, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
+import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
+import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
+import { getFitnessProfile } from '@/services/fitnessProfileService';
+import { interpretWorkoutNote } from '@/services/workoutVoiceService';
+import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, watchWorkoutAvailable, type WatchWorkoutCommand } from '@/services/watchWorkoutService';
 
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -34,10 +38,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
+  const [profileAge, setProfileAge] = useState<number | null>(null);
+  const [watchInstalled, setWatchInstalled] = useState(false);
+  const [watchVoiceReview, setWatchVoiceReview] = useState<{ id: string; exerciseId: string; transcript: string; rows: WorkoutVoiceDraft[] } | null>(null);
+  const [finishedSession, setFinishedSession] = useState<WorkoutSession | null>(null);
   const wasResting = useRef(false); const advancingFromRest = useRef(false);
   const [retry, setRetry] = useState(0); const [, tick] = useState(0);
   const pager = useRef<ScrollView | null>(null);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
+  const watchProcessing = useRef(false); const watchReviewRef = useRef<typeof watchVoiceReview>(null);
+  const sessionRef = useRef<WorkoutSession | null>(null);
+  sessionRef.current = session;
+  watchReviewRef.current = watchVoiceReview;
   usePreventRemove(busy, ({ data }) => {
     if (allowLeave.current) navigation.dispatch(data.action);
     else Alert.alert('Saving workout', 'Please wait until your latest change is saved.');
@@ -110,6 +122,19 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     const listener = AppState.addEventListener('change', () => tick(value => value + 1));
     return () => { clearInterval(timer); listener.remove(); };
   }, []);
+  useEffect(() => {
+    let current = true;
+    if (owner) void getFitnessProfile().then(profile => {
+      if (current) setProfileAge(profile?.age ?? null);
+    }).catch(() => { if (current) setProfileAge(null); });
+    return () => { current = false; };
+  }, [owner]);
+  useEffect(() => {
+    let current = true;
+    void watchWorkoutAvailable().then(status => { if (current) setWatchInstalled(status.paired && status.installed); })
+      .catch(() => { if (current) setWatchInstalled(false); });
+    return () => { current = false; };
+  }, []);
   const save = async (next: WorkoutSession, finishing = false) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
     locked.current = true; setBusy(true); setError('');
@@ -121,11 +146,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         const finished = await finishWorkout(owner, next);
         if (alive.current) {
           allowLeave.current = true;
-          router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: finished.id } } as Href);
+          sessionRef.current = finished;
+          setSession(finished);
+          setFinishedSession(finished);
         }
       } else {
         await persistWorkout(owner, next);
-        if (alive.current) setSession(next);
+        if (alive.current) { sessionRef.current = next; setSession(next); }
       }
     } finally { locked.current = false; if (alive.current) setBusy(false); }
   };
@@ -249,6 +276,121 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       }) },
     ]);
   };
+  const processWatchCommand = async (command: WatchWorkoutCommand) => {
+    const current = sessionRef.current;
+    if (!current || current.status !== 'active' || command.sessionId !== current.id) {
+      await acknowledgeWatchWorkoutCommand(command.id);
+      return;
+    }
+    if (command.type === 'skipRest') {
+      await save({ ...current, restUntil: null, restPausedSeconds: null });
+    } else if (command.type === 'logSet') {
+      const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
+      if (!exercise || !command.setId) throw new Error('The Watch set no longer matches this workout.');
+      const nextSet = logSet(current, exercise.id, command.setId, {
+        reps: typeof command.reps === 'number' && Number.isFinite(command.reps) ? command.reps : null,
+        seconds: typeof command.seconds === 'number' && Number.isFinite(command.seconds) ? command.seconds : null,
+        weight: typeof command.weight === 'number' && Number.isFinite(command.weight) ? command.weight : null,
+        unit: command.unit ?? 'lb', basis: command.basis ?? 'unspecified',
+      }, 'manual');
+      const completedAt = new Date().toISOString();
+      const completedSets = [...(nextSet.completedSets ?? []).filter(item => item.exerciseId !== exercise.id || item.setId !== command.setId),
+        { exerciseId: exercise.id, setId: command.setId, completedAt }];
+      let next: WorkoutSession = { ...nextSet, completedSets };
+      if (isWorkoutExerciseComplete(next, exercise)) {
+        const nextIndex = next.plan.exercises.findIndex((item, index) => index > current.exerciseIndex && !isWorkoutExerciseComplete(next, item));
+        next = { ...next, exerciseIndex: nextIndex >= 0 ? nextIndex : current.exerciseIndex, setIndex: 0,
+          restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null };
+      } else {
+        const unfinishedIndex = exercise.sets.findIndex(set => !next.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
+        next = { ...next, exerciseIndex: current.exerciseIndex, setIndex: Math.max(0, unfinishedIndex),
+          restUntil: Date.now() + (exercise.restSeconds || 45) * 1000, restPausedSeconds: null };
+      }
+      await save(next);
+    } else if (command.type === 'completeActivity') {
+      const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
+      if (!exercise || exercise.stage === 'strength') throw new Error('This activity cannot be completed from the Watch action.');
+      const completedAt = new Date().toISOString();
+      const nextIndex = current.plan.exercises.findIndex((item, index) => index > current.exerciseIndex && !isWorkoutExerciseComplete(current, item));
+      await save({ ...current, completedExercises: [...(current.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt }],
+        exerciseIndex: nextIndex >= 0 ? nextIndex : current.exerciseIndex, setIndex: 0,
+        restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null });
+    } else if (command.type === 'healthSummary') {
+      await save({ ...current, healthMetrics: {
+        activeCalories: command.activeCalories, averageHeartRate: command.averageHeartRate,
+        maxHeartRate: command.maxHeartRate, estimatedMaxHeartRate: command.estimatedMaxHeartRate,
+        heartRateZoneMinutes: command.heartRateZoneMinutes,
+        ...(command.estimatedMaxHeartRate ? { heartRateZonesEstimated: true as const } : {}),
+      } });
+    } else if (command.type === 'voiceNote') {
+      const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
+      if (!exercise || !command.transcript?.trim()) throw new Error('The Watch did not send a workout note.');
+      const rows = await interpretWorkoutNote(command.transcript, exercise);
+      if (!rows.length) throw new Error('No set details were recognized. Please dictate the sets again.');
+      const review = { id: command.id, exerciseId: exercise.id, transcript: command.transcript, rows };
+      setWatchVoiceReview(review);
+      await publishWatchWorkoutSnapshot({ sessionId: current.id, status: current.status, exerciseId: exercise.id,
+        exerciseName: exercise.name, voiceReview: review });
+    } else if (command.type === 'confirmVoiceDraft') {
+      const review = watchReviewRef.current;
+      if (!review || review.id !== command.reviewId) throw new Error('That voice review is no longer available. Dictate the sets again.');
+      const exerciseIndex = current.plan.exercises.findIndex(item => item.id === review.exerciseId);
+      if (exerciseIndex < 0) throw new Error('That exercise is no longer in the workout.');
+      let next: WorkoutSession = { ...current, plan: { ...current.plan,
+        exercises: current.plan.exercises.map(item => ({ ...item, sets: [...item.sets] })) } };
+      const nextExercise = next.plan.exercises[exerciseIndex];
+      const lastSetNumber = Math.max(...review.rows.map(row => row.setNumber));
+      while (nextExercise.sets.length < lastSetNumber) nextExercise.sets.push({ id: newId(), reps: null, seconds: null,
+        weight: null, unit: 'lb', basis: 'unspecified', addedDuringSession: true });
+      for (const row of review.rows) {
+        const planned = nextExercise.sets[row.setNumber - 1];
+        next = logSet(next, nextExercise.id, planned.id, { ...row, unit: row.unit ?? 'lb' }, 'voice');
+      }
+      const completedAt = new Date().toISOString();
+      const nextIndex = next.plan.exercises.findIndex((item, index) => index > exerciseIndex && !isWorkoutExerciseComplete(next, item));
+      next = { ...next, completedExercises: [...(next.completedExercises ?? []).filter(item => item.exerciseId !== nextExercise.id), { exerciseId: nextExercise.id, completedAt }],
+        notes: [...next.notes, { exerciseId: nextExercise.id, transcript: review.transcript, recordedAt: completedAt }],
+        exerciseIndex: nextIndex >= 0 ? nextIndex : exerciseIndex, setIndex: 0,
+        restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null };
+      await save(next);
+      setWatchVoiceReview(null);
+    } else if (command.type === 'discardVoiceDraft') {
+      setWatchVoiceReview(null);
+    } else if (command.type === 'finish') {
+      const next = command.activeCalories !== undefined || command.averageHeartRate !== undefined
+        ? { ...current, healthMetrics: {
+          activeCalories: command.activeCalories, averageHeartRate: command.averageHeartRate,
+          maxHeartRate: command.maxHeartRate, estimatedMaxHeartRate: command.estimatedMaxHeartRate,
+          heartRateZoneMinutes: command.heartRateZoneMinutes,
+          ...(command.estimatedMaxHeartRate ? { heartRateZonesEstimated: true as const } : {}),
+        } } : current;
+      if (next.plan.exercises.every(exercise => isWorkoutExerciseComplete(next, exercise))) await save(next, true);
+      else setError('Finish the remaining exercises on your iPhone before ending this workout.');
+    }
+    await acknowledgeWatchWorkoutCommand(command.id);
+  };
+  useEffect(() => {
+    if (!session || session.status !== 'active' || !owner) return;
+    let current = true;
+    const poll = async () => {
+      if (watchProcessing.current || !current) return;
+      watchProcessing.current = true;
+      try {
+        const commands = await pendingWatchWorkoutCommands();
+        for (const command of commands) {
+          if (!current) break;
+          try { await processWatchCommand(command); }
+          catch (failure) {
+            setError(failure instanceof Error ? failure.message : 'Could not apply the Watch update.');
+            await acknowledgeWatchWorkoutCommand(command.id);
+          }
+        }
+      } finally { watchProcessing.current = false; }
+    };
+    void poll();
+    const timer = setInterval(() => void poll(), 1200);
+    return () => { current = false; clearInterval(timer); };
+  }, [session?.id, session?.status, owner]);
   const loggingExercise = session?.plan.exercises.find(exercise => exercise.id === loggingId);
   const restRemaining = session ? secondsLeft(session.restUntil, session.restPausedSeconds) : 0;
   const restActive = !!session && (session.restUntil !== null || session.restPausedSeconds !== null) && restRemaining > 0;
@@ -265,6 +407,20 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
   const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
+  useEffect(() => {
+    if (!session) return;
+    const exercise = session.plan.exercises[session.exerciseIndex];
+    const set = exercise?.sets[session.setIndex];
+    void publishWatchWorkoutSnapshot({ sessionId: session.id, status: session.status, planName: session.plan.name,
+      exerciseName: exercise?.name ?? 'Workout complete', exerciseId: exercise?.id ?? '', stage: exercise?.stage ?? 'strength',
+      setId: set?.id ?? '', setNumber: session.setIndex + 1, setCount: exercise?.sets.length ?? 0,
+      reps: set?.reps ?? 8, weight: set?.weight ?? 0, unit: set?.unit ?? 'lb', basis: set?.basis ?? 'unspecified',
+      seconds: set?.seconds ?? 30, timed: set?.seconds !== null && set?.seconds !== undefined,
+      tracksWeight: !!exercise && exerciseTracksWeight(exercise),
+      canFinish: session.plan.exercises.every(item => isWorkoutExerciseComplete(session, item)),
+      restUntil: session.restUntil, age: profileAge,
+      voiceReview: watchVoiceReview });
+  }, [session, profileAge, watchVoiceReview]);
   const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
   const targetFor = (set: NonNullable<typeof activeSet>) => [
     set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
@@ -348,9 +504,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
     </View>}
   </View>;
-  return <View style={[s.screen, { paddingTop: insets.top }]}>
+  return finishedSession ? <View style={[s.screen, { paddingTop: insets.top, justifyContent: 'center', paddingHorizontal: 22 }]}>
+    <View style={[s.card, { alignItems: 'center', paddingVertical: 30, gap: 14 }]}>
+      <Ionicons name="trophy" size={54} color={color(Colors.primary)} />
+      <Text style={[s.heading, { textAlign: 'center', fontSize: 25 }]}>Great job!</Text>
+      <Text style={[s.text, { textAlign: 'center' }]}>You completed {finishedSession.plan.name}.</Text>
+      <Text style={[s.muted, { textAlign: 'center' }]}>{sessionTotals(finishedSession).sets} sets logged · {sessionTotals(finishedSession).reps} reps recorded</Text>
+      <WorkoutButton title="View workout summary" primary onPress={() => router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: finishedSession.id } } as Href)} />
+    </View>
+  </View> : <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
+      {watchInstalled && <Text style={[s.muted, { textAlign: 'center' }]}>Apple Watch controls ready · open SpiceStrong on your Watch</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <WorkoutButton title="Leave session" primary disabled={busy} onPress={() => router.back()} />
         {activeExercise?.stage === 'strength' && <Text style={[s.label, { fontSize: 16 }]}>{`Set ${(session?.setIndex ?? 0) + 1} of ${activeExercise.sets.length}`}</Text>}

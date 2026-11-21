@@ -16,7 +16,7 @@ import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import React, { useCallback, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import {
   Alert,
   Platform,
@@ -183,6 +183,68 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
         </View>;
       })}
     </View>
+  </View>;
+}
+
+const BODY_TREND_METRICS = [
+  { field: 'weightKg', label: 'Weight', color: '#FFD500', unit: 'lb' },
+  { field: 'bodyFatPercent', label: 'Body Fat', color: '#50BDF2', unit: '%' },
+  { field: 'upperArmCm', label: 'Biceps', color: '#E252AF', unit: 'in' },
+  { field: 'abdomenCm', label: 'Abs', color: '#39CF67', unit: 'in' },
+  { field: 'waistCm', label: 'Waist', color: '#F29A75', unit: 'in' },
+  { field: 'chestCm', label: 'Chest', color: '#50BDF2', unit: 'in' },
+  { field: 'shouldersCm', label: 'Shoulders', color: '#A397FF', unit: 'in' },
+  { field: 'thighCm', label: 'Thigh', color: '#7DD3A4', unit: 'in' },
+  { field: 'calfCm', label: 'Calf', color: '#D2F34E', unit: 'in' },
+  { field: 'hipCm', label: 'Hips', color: '#F1B34C', unit: 'in' },
+] as const;
+
+function BodyMeasurementTrendCharts({ history, period }: { history: BodyStatsEntry[]; period: Period }) {
+  const styles = useThemedStyles(baseStyles);
+  const cutoff = period === 'All' ? 0 : shiftDate(new Date(), -PERIOD_DAYS[period] + 1).setHours(0, 0, 0, 0);
+  return <View style={{ gap: 12 }}>
+    <Text style={styles.cardTitle}>Body Measurement Trends</Text>
+    <Text style={styles.bodyIntro}>Each chart uses measurements saved during the selected range.</Text>
+    {BODY_TREND_METRICS.map(metric => {
+      const byDate = new Map<string, BodyStatsEntry>();
+      history.filter(entry => new Date(`${entry.date}T00:00:00`).getTime() >= cutoff && typeof entry[metric.field] === 'number'
+        && (metric.field !== 'weightKg' || entry.weightKg > 0)).forEach(entry => {
+        const previous = byDate.get(entry.date);
+        if (!previous || entry.timestamp > previous.timestamp) byDate.set(entry.date, entry);
+      });
+      const entries = [...byDate.values()].sort((a, b) => new Date(`${a.date}T00:00:00`).getTime() - new Date(`${b.date}T00:00:00`).getTime());
+      const points = entries.map(entry => {
+        const raw = entry[metric.field] as number;
+        const value = metric.field === 'weightKg' ? raw * 2.20462 : metric.unit === 'in' ? raw / 2.54 : raw;
+        return { date: entry.date, value };
+      });
+      const values = points.map(point => point.value);
+      const min = values.length ? Math.min(...values) : 0;
+      const max = values.length ? Math.max(...values) : 0;
+      const span = max - min || Math.max(max * 0.08, 1);
+      const graphPoints = points.map((point, index) => ({
+        x: points.length === 1 ? 150 : 14 + index / (points.length - 1) * 272,
+        y: 82 - ((point.value - min) / span) * 62,
+      }));
+      const latest = points[points.length - 1];
+      return <View key={metric.field} style={styles.bodyTrendCard}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text style={styles.bodyTrendTitle}>{metric.label}</Text>
+          <Text style={[styles.bodyTrendValue, { color: metric.color }]}>{latest ? `${Number(latest.value.toFixed(1))} ${metric.unit}` : '—'}</Text>
+        </View>
+        {points.length ? <>
+          <Svg width="100%" height={104} viewBox="0 0 300 100" accessible={false}>
+            <Line x1={12} x2={288} y1={86} y2={86} stroke="rgba(255,255,255,0.16)" />
+            {graphPoints.length > 1 && <Polyline points={graphPoints.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke={metric.color} strokeWidth={3} />}
+            {graphPoints.map((point, index) => <Circle key={`${points[index].date}-${index}`} cx={point.x} cy={point.y} r={4.5} fill={metric.color} />)}
+          </Svg>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -8 }}>
+            <Text style={styles.bodyTrendDate}>{points[0].date}</Text>
+            <Text style={styles.bodyTrendDate}>{points.length > 1 ? points[points.length - 1].date : '1 reading'}</Text>
+          </View>
+        </> : <Text style={styles.bodyTrendEmpty}>No {metric.label.toLowerCase()} readings in this range.</Text>}
+      </View>;
+    })}
   </View>;
 }
 
@@ -412,7 +474,7 @@ export default function ProgressReportScreen() {
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
 
   const [period, setPeriod] = useState<Period>('All');
-  const [activeSection, setActiveSection] = useState<'nutrition' | 'fitness'>('nutrition');
+  const [activeSection, setActiveSection] = useState<'nutrition' | 'training' | 'body'>('nutrition');
   const [currentStats, setCurrentStats] = useState<PeriodStats | null>(null);
   const [previousStats, setPreviousStats] = useState<PeriodStats | null>(null);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
@@ -716,7 +778,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       </View>
 
       <View style={styles.progressTabs} accessibilityRole="tablist">
-        {([{ key: 'nutrition', label: 'Nutrition' }, { key: 'fitness', label: 'Fitness' }] as const).map(tab => (
+        {([{ key: 'nutrition', label: 'Nutrition' }, { key: 'training', label: 'Training' }, { key: 'body', label: 'Body' }] as const).map(tab => (
           <TouchableOpacity key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: activeSection === tab.key }}
             onPress={() => setActiveSection(tab.key)} style={[styles.progressTab, activeSection === tab.key && styles.progressTabActive]}>
             <Text style={[styles.progressTabText, activeSection === tab.key && styles.progressTabTextActive]}>{tab.label}</Text>
@@ -880,15 +942,24 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           </View>
         </ScrollView>
       ))}
-      {activeSection === 'fitness' && (loading ? (
-        <View style={styles.center}><ProcessingRing label="Loading your measurements…" expectedMs={3000} /></View>
+      {activeSection === 'training' && (loading ? (
+        <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
           <WorkoutProgressCharts history={workoutHistory} range={period} />
+        </ScrollView>
+      ))}
+      {activeSection === 'body' && (loading ? (
+        <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
+      ) : (
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
           <View style={styles.fitnessBodySection}>
             <Text style={styles.cardTitle}>Body Measurements</Text>
-            <Text style={styles.bodyIntro}>Track your measurements over time. Choose a body area to record a new tape measurement.</Text>
+            <Text style={styles.bodyIntro}>Add or update your measurements, then review your trends below.</Text>
             <BodyMeasurementsPanel profile={profile} history={bodyHistory} onSaved={entry => setBodyHistory(current => [entry, ...current])} />
+          </View>
+          <View style={styles.fitnessBodySection}>
+            <BodyMeasurementTrendCharts history={bodyHistory} period={period} />
           </View>
         </ScrollView>
       ))}
@@ -988,6 +1059,11 @@ const styles = StyleSheet.create({
   macroAverageLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
   macroAverageTarget: { color: 'rgba(255,255,255,0.56)', fontSize: 8, lineHeight: 11, marginTop: 1 },
   fitnessBodySection: { marginTop: 24, gap: 8 },
+  bodyTrendCard: { backgroundColor: '#17212D', borderRadius: 18, borderWidth: 1, borderColor: '#313B47', padding: 14, gap: 7 },
+  bodyTrendTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  bodyTrendValue: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  bodyTrendDate: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.58)', fontSize: 10, fontWeight: '600' },
+  bodyTrendEmpty: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.58)', fontSize: 13, paddingVertical: 20, textAlign: 'center' },
 
   // Comparison table
   comparisonCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, marginBottom: 14, overflow: 'hidden' },
