@@ -9,10 +9,25 @@ export interface CuratedWorkout {
   minutes: number | null;
   tags: string[];
   description: string;
+  sourceUrl?: string;
+  practiceNote?: string;
 }
 
-type Entry = [string, string, string, number | null, string[], string];
+type Entry = [string, string, string, number | null, string[], string, string?, string?];
 const catalog: Record<WorkoutCategory['id'], Entry[]> = {
+  // Creator/title verified against YouTube's own oEmbed metadata. Gentle
+  // practices come first; no claims of chemical release or guaranteed results.
+  meditation: [
+    ['cEqZthCaMpo', 'Mini Meditation: Breathe', 'Headspace', 1, ['Beginner', 'Mindfulness', 'Breath awareness', 'Gentle'], 'A brief guided pause to notice your breathing at a comfortable pace.'],
+    ['_gelbnzecps', 'Take 5: Guided Mindfulness', 'Headspace', 5, ['Beginner', 'Mindfulness', 'Breath awareness', 'Gentle'], 'A short seated mindfulness practice from the Headspace Take 5 series.'],
+    ['pB_qUY1dPrs', 'Five-Minute Self-Care Meditation', 'Headspace', 5, ['Beginner', 'Mindfulness', 'Gentle'], 'A guided meditation with Eve for a quiet break in your day.'],
+    ['wE292vsJcBY', 'Mind and Body Meditation', 'Headspace', 5, ['Beginner', 'Body awareness', 'Breath awareness', 'Gentle'], 'A guided practice with Elisha Mudly that combines body awareness and visualization.'],
+    ['LlkcDfF9cY0', 'Self-Compassion Meditation', 'Headspace', 6, ['Beginner', 'Self-compassion', 'Gentle'], 'A guided practice with Mel focused on meeting yourself with kindness.'],
+    ['SHC1ZiUu-9E', 'Ten-Minute Guided Meditation', 'Headspace', 10, ['Beginner', 'Mindfulness', 'Body awareness', 'Gentle'], 'A guided meditation with Andy that makes space for breath and body awareness.'],
+    ['fLIoSNKaruA', 'Breathe Along with Wim Hof', 'Wim Hof', null, ['Breathwork', 'Intensive'], 'The official Wim Hof guided breathing video. This is a separate, more intensive practice than the gentle meditations above.',
+      'https://www.wimhofmethod.com/practice-the-right-way',
+      'Includes breath holds. Read the creator’s precautions first. Practise seated or lying down; never in water or while driving.'],
+  ],
   yoga: [
     ['vNyJuQuuMC8', 'Yoga for Beginners', 'Yoga With Adriene', 20, ['Beginner', 'Full body'], 'A foundational session with a focus on breath and form.'],
     ['OMu6OKF5Z1k', 'Yoga Morning Fresh', 'Yoga With Adriene', 35, ['Full body'], 'A longer morning practice that gradually builds into movement.'],
@@ -111,7 +126,7 @@ const catalog: Record<WorkoutCategory['id'], Entry[]> = {
   ],
 };
 
-export const CURATED_WORKOUTS: CuratedWorkout[] = Object.entries(catalog).flatMap(([category, entries]) => entries.map(([id, title, creator, minutes, tags, description]) => ({ id, category: category as WorkoutCategory['id'], title, creator, minutes, tags, description })));
+export const CURATED_WORKOUTS: CuratedWorkout[] = Object.entries(catalog).flatMap(([category, entries]) => entries.map(([id, title, creator, minutes, tags, description, sourceUrl, practiceNote]) => ({ id, category: category as WorkoutCategory['id'], title, creator, minutes, tags, description, ...(sourceUrl ? { sourceUrl } : {}), ...(practiceNote ? { practiceNote } : {}) })));
 export const workoutUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 export function filterCuratedWorkouts(category: WorkoutCategory['id'], search: string, filters: WorkoutFilters) {
   const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);

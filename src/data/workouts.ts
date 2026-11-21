@@ -1,4 +1,5 @@
 export const WORKOUTS = [
+  { id: 'meditation', name: 'Meditation', icon: '🪷', description: 'Guided mindfulness & breathing practices', groups: { Practice: ['Mindfulness', 'Breath awareness', 'Body awareness', 'Self-compassion', 'Breathwork'], Pace: ['Gentle', 'Intensive'] } },
   { id: 'yoga', name: 'Yoga', icon: '🧘', description: 'Flow, balance & mindful movement', groups: { Style: ['Hatha', 'Vinyasa', 'Yin', 'Restorative', 'Chair yoga'], Focus: ['Flexibility', 'Balance', 'Relaxation', 'Core'] } },
   { id: 'stretching', name: 'Stretch & Flex', icon: '🙆', description: 'Mobility & everyday flexibility', groups: { Type: ['Static stretching', 'Dynamic stretching', 'Mobility', 'Warm up', 'Cool down'], Area: ['Full body', 'Hips', 'Back', 'Shoulders', 'Legs'], Position: ['Standing', 'Seated', 'Floor'] } },
   { id: 'strength', name: 'Strength Training', icon: '🏋️', description: 'Build strength, your way', groups: { Equipment: ['Bodyweight', 'Dumbbells', 'Kettlebells', 'Barbell', 'Resistance bands'], Focus: ['Full body', 'Upper body', 'Lower body', 'Core'], Format: ['Circuit', 'Traditional sets', 'Follow along'] } },

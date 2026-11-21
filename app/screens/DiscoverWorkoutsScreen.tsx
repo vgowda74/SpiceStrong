@@ -26,8 +26,10 @@ export function WorkoutDiscovery({ title = 'Explore Workouts' }: { title?: strin
 }
 
 const EXPLORE_WORKOUT_CARDS = [
+  // Meditation and Yoga lead discovery. Keep the legacy cardio catalog for
+  // existing scheduled videos; only its Explore tile is replaced.
+  ...WORKOUTS.filter(item => item.id !== 'running' && item.id !== 'cardio'),
   { id: 'my-workouts', name: 'My Video Library', icon: '🎬', description: 'Your saved workout video library' },
-  ...WORKOUTS.filter(item => item.id !== 'running'),
 ];
 
 function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; title: string }) {
@@ -113,10 +115,10 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
       if (mounted.current) setSavingSchedule(false);
     }
   };
-  // Keep the original eight categories in equal-width columns.
+  // Keep the eight discovery tiles in equal-width columns.
   const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
-  const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open YouTube. Please try again.'); } };
+  const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open this resource. Please try again.'); } };
   const shown = category ? filterCuratedWorkouts(category.id, search, filters) : [];
   const availableGroups = category ? Object.entries(workoutGroups(category)).reduce<Record<string, readonly string[]>>((groups, [group, options]) => {
     const available = options.filter(option => filterCuratedWorkouts(category.id, '', { [group]: [option] }).length > 0);
@@ -135,8 +137,8 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
       </TouchableOpacity>}
       <HomeButton /></View>
     {!category ? <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
-      <Text style={[s.heading, text]}>How will you move today?</Text>
-      <Text style={{ color: p.muted, marginBottom: 20 }}>Find a workout, then use + to add it to your week.</Text>
+      <Text style={[s.heading, text]}>How will you move or unwind today?</Text>
+      <Text style={{ color: p.muted, marginBottom: 20 }}>Find a session, then use + to add it to your week.</Text>
       <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
         {EXPLORE_WORKOUT_CARDS.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
@@ -166,6 +168,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
             {item.minutes !== null && <View accessibilityLabel={`Approximately ${item.minutes} minutes`} style={[badgeStyles.badge, { backgroundColor: p.accent }]}><Ionicons name="time-outline" size={13} color="#FFFFFF" /><Text style={badgeStyles.label}>~{item.minutes} min</Text></View>}
           </View>
           <Text numberOfLines={3} style={[s.caption, { color: p.muted }]}>{item.description}</Text>
+          {item.practiceNote && <Text style={[s.caption, { color: p.muted }]}>{item.practiceNote}</Text>}
           <Text style={{ fontFamily: Typography.fontFamily, color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
         </View>
       </TouchableOpacity><View style={s.scheduleAction}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Schedule ${item.title}`}
@@ -173,7 +176,12 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
         disabled={loadingSchedules || savingSchedule} onPress={() => { void openSchedule(item); }}
         style={[s.schedulePlus, { backgroundColor: p.accent, opacity: loadingSchedules || savingSchedule ? 0.5 : 1 }]}>
         <Ionicons name="add" size={26} color="#FFFFFF" />
-      </TouchableOpacity>{scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}</View></View>}
+      </TouchableOpacity>{scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}
+      {item.sourceUrl && <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Read ${item.creator} practice guidance`}
+        onPress={() => { void openUrl(item.sourceUrl!); }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+        <Ionicons name="book-outline" size={18} color={p.accent} />
+        <Text style={{ color: p.accent, fontFamily: Typography.fontFamily, fontSize: 10, textDecorationLine: 'underline' }}>Guide</Text>
+      </TouchableOpacity>}</View></View>}
         ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ fontFamily: Typography.fontFamily, color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
     </>}
