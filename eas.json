@@ -32,7 +32,11 @@
     },
     "testflight-admin": {
       "autoIncrement": true,
+      "distribution": "store",
       "credentialsSource": "remote",
+      "ios": {
+        "scheme": "SpiceStrong"
+      },
       "channel": "preview",
       "environment": "preview",
       "env": {
