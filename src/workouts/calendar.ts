@@ -13,6 +13,18 @@ export interface ScheduledWorkoutVideo {
   updatedAt: string;
 }
 
+/** An explicit completion, independent of the video's recurring schedule. */
+export interface WorkoutVideoCompletion {
+  id: string;
+  videoId: string;
+  title: string;
+  creator: string;
+  category: WorkoutCategory['id'];
+  completedAt: string;
+  /** Calendar date at the moment of completion, preserved across timezone changes. */
+  completedDate: string;
+}
+
 export const WORKOUT_CALENDAR_DAYS = [
   { value: 1, label: 'Mon' }, { value: 2, label: 'Tue' }, { value: 3, label: 'Wed' },
   { value: 4, label: 'Thu' }, { value: 5, label: 'Fri' }, { value: 6, label: 'Sat' },

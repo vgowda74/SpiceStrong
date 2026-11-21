@@ -4,18 +4,19 @@ import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } fr
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
-import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
-import { type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
+import { type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
+import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { discardActiveWorkout, getActiveWorkout, getIncompleteWorkoutHistory, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
@@ -40,6 +41,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history'>('plans'); const [day, setDay] = useState(new Date().getDay());
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
+  const [videoCompletions, setVideoCompletions] = useState<WorkoutVideoCompletion[]>([]);
   const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>([]);
   const [editingVideo, setEditingVideo] = useState<string | null>(null);
   const [videoDays, setVideoDays] = useState<number[]>([]);
@@ -55,8 +57,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     if (!owner) return;
     const token = ++request.current;
     const nextActive = await getActiveWorkout(owner);
-    const [nextPlans, nextHistory, nextIncomplete, nextVideos, nextBodyChecks] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getIncompleteWorkoutHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner)]);
-    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setIncompleteHistory(nextIncomplete); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
+    const [nextPlans, nextHistory, nextIncomplete, nextVideos, nextBodyChecks, nextVideoCompletions] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getIncompleteWorkoutHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner), getWorkoutVideoCompletions(owner)]);
+    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setIncompleteHistory(nextIncomplete); setVideoCompletions(nextVideoCompletions); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
   }, [owner]);
   useFocusEffect(useCallback(() => {
     visible.current = true; setLoading(true);
@@ -146,6 +148,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
   const todayKey = localDay(new Date().toISOString());
+  const completedVideoIdsToday = new Set(videoCompletions.filter(item => item.completedDate === todayKey).map(item => item.videoId));
   const isToday = day === new Date().getDay();
   const dayOffset = (day - new Date().getDay() + 7) % 7;
   const isFutureDay = dayOffset > 0;
@@ -188,14 +191,29 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       ]))}
     </View></View>;
   };
+  const openVideo = (videoId: string) => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId } } as Href);
   const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
-    <WorkoutVideoReference url={video.url} title={video.title} compact disabled={busy} />
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Start ${video.title}`} disabled={busy || editingVideo === video.id}
+      onPress={() => openVideo(video.videoId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ width: 112, height: 76, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }}>
+        <Ionicons accessible={false} name="play-circle-outline" size={28} color={color(Colors.primary)} />
+        <Image source={{ uri: `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg` }} contentFit="cover" cachePolicy="memory-disk"
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} accessible={false} />
+        <View style={{ position: 'absolute', bottom: 5, right: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.65)', padding: 4 }}><Ionicons accessible={false} name="play" size={15} color="#FFFFFF" /></View>
+      </View>
+      <Text style={[s.heading, { flex: 1, fontSize: 16 }]}>{video.title}</Text>
+    </TouchableOpacity>
     <Text style={s.muted}>{[video.creator, video.minutes ? `~${video.minutes} min` : ''].filter(Boolean).join(' · ')}</Text>
+    {isToday && completedVideoIdsToday.has(video.videoId) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <Ionicons accessible={false} name="checkmark-circle" size={17} color="#438A55" /><Text style={s.label}>Completed today</Text>
+    </View>}
     {editingVideo === video.id ? <>
       <WorkoutWeekdayPicker value={videoDays} onChange={setVideoDays} disabled={busy} />
       <View style={s.actions}><WorkoutButton title="Save days" disabled={busy || !videoDays.length} primary onPress={() => void perform(async () => { if (owner) { await updateScheduledWorkoutVideoDays(owner, video.id, videoDays); if (visible.current) setEditingVideo(null); await load(); } })} /><WorkoutButton title="Cancel" disabled={busy} onPress={() => setEditingVideo(null)} /></View>
     </> : null}
-    <View style={s.actions}>{editingVideo !== video.id && <WorkoutButton title="Edit" disabled={busy} onPress={() => { setEditingVideo(video.id); setVideoDays([...video.weekdays]); }} />}
+    <View style={s.actions}><WorkoutButton title={isToday && completedVideoIdsToday.has(video.videoId) ? 'Play again' : 'Start'} primary
+      disabled={busy || editingVideo === video.id} onPress={() => openVideo(video.videoId)} />
+      {editingVideo !== video.id && <WorkoutButton title="Edit" disabled={busy} onPress={() => { setEditingVideo(video.id); setVideoDays([...video.weekdays]); }} />}
       {trash(video.title, () => Alert.alert('Delete this scheduled video?', `Remove “${video.title}” from all scheduled days? The video will still be available in Explore Workouts.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeScheduledWorkoutVideo(owner, video.id); await load(); } }) }]))}
     </View>
   </View>;
@@ -243,7 +261,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => void openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
         </>}
-        {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} busy={busy} onDelete={deleteHistorySession} /></>}
+        {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} videoCompletions={videoCompletions} busy={busy} onDelete={deleteHistorySession} /></>}
       </>}
     </ScrollView>
   </View>;

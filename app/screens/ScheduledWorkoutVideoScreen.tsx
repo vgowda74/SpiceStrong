@@ -1,0 +1,158 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
+import { Ionicons } from '@expo/vector-icons';
+import { BrandLockup } from '@/components/BrandName';
+import { WorkoutButton } from '@/components/workouts/WorkoutUi';
+import { CURATED_WORKOUTS, workoutUrl } from '@/src/data/curatedWorkouts';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { Colors } from '@/src/theme';
+import { Typography } from '@/src/theme/typography';
+import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { localDay } from '@/src/workouts/domain';
+import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
+import { completeWorkoutVideo, getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
+
+export default function ScheduledWorkoutVideoScreen() {
+  const { videoId } = useLocalSearchParams<{ videoId?: string | string[] }>();
+  const owner = useAuth().session?.user.id;
+  const selectedId = typeof videoId === 'string' ? videoId : undefined;
+  return <ScheduledVideoContent key={`${owner ?? 'signed-out'}:${selectedId ?? ''}`} owner={owner} videoId={selectedId} />;
+}
+
+function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; videoId: string | undefined }) {
+  const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions(); const { theme } = useAppTheme();
+  const s = useThemedStyles(styles); const color = useAppThemeColor();
+  const video = CURATED_WORKOUTS.find(item => item.id === videoId && /^[A-Za-z0-9_-]{11}$/.test(item.id));
+  const [completion, setCompletion] = useState<WorkoutVideoCompletion | null>(null);
+  const [checking, setChecking] = useState(true); const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(''); const [playerFailed, setPlayerFailed] = useState(false);
+  const [playerLoading, setPlayerLoading] = useState(true); const [playerRevision, setPlayerRevision] = useState(0);
+  const [today, setToday] = useState(() => localDay(new Date().toISOString()));
+  const alive = useRef(true); const saveLock = useRef(false); const allowLeave = useRef(false);
+  const completedToday = completion?.completedDate === today;
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  usePreventRemove(saving, ({ data }) => {
+    if (allowLeave.current) navigation.dispatch(data.action);
+    else Alert.alert('Saving completion', 'Please wait until your completion is saved.');
+  });
+  useEffect(() => {
+    const updateDate = () => setToday(localDay(new Date().toISOString()));
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') updateDate(); });
+    const timer = setInterval(updateDate, 60_000);
+    return () => { listener.remove(); clearInterval(timer); };
+  }, []);
+  useEffect(() => {
+    let current = true;
+    setChecking(true);
+    if (!owner || !video) { setChecking(false); return; }
+    void getWorkoutVideoCompletions(owner).then(items => {
+      if (current) setCompletion(items.find(item => item.videoId === video.id && item.completedDate === today) ?? null);
+    }).catch(() => {
+      if (current) setError('Could not check your saved completion. You can still tap Completed to save it.');
+    }).finally(() => { if (current) setChecking(false); });
+    return () => { current = false; };
+  }, [owner, video?.id, today]);
+  const back = () => {
+    if (saveLock.current) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/screens/WorkoutPlannerScreen' as Href);
+  };
+  const openExternal = async (url: string) => {
+    try { await Linking.openURL(url); }
+    catch { if (alive.current) setError('Could not open this link. Please try again.'); }
+  };
+  const markCompleted = async () => {
+    if (!owner || !video || saveLock.current || completedToday) return;
+    saveLock.current = true; setSaving(true); setError('');
+    try {
+      // Playback and opening the page never write a completion. This explicit
+      // action records the actual local day, independently of calendar browsing.
+      const saved = await completeWorkoutVideo(owner, video.id);
+      if (!alive.current) return;
+      setCompletion(saved);
+      setToday(saved.completedDate);
+      allowLeave.current = true;
+      if (router.canGoBack()) router.back();
+      else router.replace('/screens/WorkoutPlannerScreen' as Href);
+    } catch (failure) {
+      if (alive.current) setError(failure instanceof Error ? failure.message : 'Could not save completion. Please try again.');
+    } finally {
+      saveLock.current = false;
+      if (alive.current) setSaving(false);
+    }
+  };
+  return <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={s.header}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving} onPress={back}
+        style={[s.back, saving && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
+      <View style={s.brand}><BrandLockup fontSize={15} logoSize={25} theme={theme} circularLogo /></View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={completedToday ? 'Already completed today' : 'Mark this session completed'}
+        accessibilityState={{ disabled: !owner || !video || checking || saving || completedToday, busy: saving }}
+        disabled={!owner || !video || checking || saving || completedToday} onPress={() => { void markCompleted(); }}
+        style={[s.done, (!owner || !video || checking || saving || completedToday) && s.disabled]}>
+        <Text style={s.doneText}>{saving ? 'Saving…' : 'Completed'}</Text>
+      </TouchableOpacity>
+    </View>
+    {!owner || !video ? <View style={s.message}>
+      <Text style={s.title}>{!owner ? 'Sign in to open your workout' : 'This video was not found'}</Text>
+      <WorkoutButton title="Back to workouts" onPress={back} />
+    </View> : <ScrollView contentContainerStyle={s.content}>
+      <View style={s.details}>
+        <Text style={s.title}>{video.title}</Text>
+        <Text style={s.muted}>{video.creator} · YouTube</Text>
+        <Text style={s.muted}>{completedToday ? 'Completed today. You can replay this session.' : 'Tap Completed after you finish to record today’s session.'}</Text>
+        {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      </View>
+      {playerLoading && !playerFailed && <View style={s.loading}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading video…</Text></View>}
+      <View style={[s.player, { height: Math.max(220, width * 9 / 16) }]}>
+        {playerFailed ? <View style={s.message}>
+          <Text style={s.title}>Video couldn’t load</Text>
+          <Text style={s.muted}>Try again, or use Open in YouTube below.</Text>
+          <WorkoutButton title="Try again" onPress={() => { setPlayerFailed(false); setPlayerLoading(true); setPlayerRevision(value => value + 1); }} />
+        </View> : <WebView key={`${video.id}:${playerRevision}`}
+          source={{ uri: `https://www.youtube.com/embed/${video.id}?playsinline=1&autoplay=0&rel=0`,
+            // Identify the native app for YouTube's supported WebView embed.
+            // https://developers.google.com/youtube/terms/required-minimum-functionality
+            headers: { Referer: 'https://com.spicestrong.app' } }}
+          style={s.webView} originWhitelist={['https://*']}
+          onLoadStart={() => setPlayerLoading(true)} onLoadEnd={() => setPlayerLoading(false)}
+          onError={() => { setPlayerLoading(false); setPlayerFailed(true); }}
+          onHttpError={event => {
+            if (event.nativeEvent.statusCode >= 400 && event.nativeEvent.url.startsWith('https://www.youtube.com/embed/')) {
+              setPlayerLoading(false); setPlayerFailed(true);
+            }
+          }}
+          onShouldStartLoadWithRequest={request => request.url === 'about:blank' || /^https:\/\//i.test(request.url)}
+          setSupportMultipleWindows={false} allowsInlineMediaPlayback allowsFullscreenVideo mediaPlaybackRequiresUserAction />}
+      </View>
+      <View style={s.details}>
+        {video.practiceNote && <Text style={s.muted}>{video.practiceNote}</Text>}
+        {video.sourceUrl && <WorkoutButton title="Creator guidance" onPress={() => { void openExternal(video.sourceUrl!); }} />}
+        <WorkoutButton title="Open in YouTube" onPress={() => { void openExternal(workoutUrl(video.id)); }} />
+      </View>
+    </ScrollView>}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.background },
+  header: { minHeight: 62, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
+    borderBottomWidth: 1, borderBottomColor: Colors.border },
+  back: { width: 40, height: 46, justifyContent: 'center' },
+  brand: { flex: 1, minWidth: 0, alignItems: 'center' },
+  done: { minWidth: 94, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center',
+    borderRadius: 12, backgroundColor: Colors.primary },
+  doneText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  disabled: { opacity: 0.5 }, content: { flexGrow: 1, paddingBottom: 14 },
+  details: { padding: 14, gap: 10 }, title: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', color: Colors.text },
+  muted: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
+  error: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.primaryLight },
+  loading: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  player: { width: '100%', minHeight: 200, backgroundColor: Colors.surface }, webView: { flex: 1 },
+  message: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 },
+});

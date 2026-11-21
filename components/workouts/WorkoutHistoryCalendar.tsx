@@ -2,25 +2,31 @@ import { Typography } from '@/src/theme/typography';
 import React, { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { localDay } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
+import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
+import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
-export function WorkoutHistoryCalendar({ history, incomplete = [], busy = false, onDelete }: {
-  history: WorkoutSession[]; incomplete?: WorkoutSession[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
+export function WorkoutHistoryCalendar({ history, incomplete = [], videoCompletions = [], busy = false, onDelete }: {
+  history: WorkoutSession[]; incomplete?: WorkoutSession[]; videoCompletions?: WorkoutVideoCompletion[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
 }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter();
   const [selected, setSelected] = useState(() => localDay(new Date().toISOString()));
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const completed = history.filter(item => item.status === 'completed');
   const records = [...completed, ...incomplete.filter(item => item.status === 'incomplete')];
+  const completedVideos = [...new Map(videoCompletions.map(item => [`${item.videoId}:${item.completedDate}`, item])).values()];
   const dayOf = (item: WorkoutSession) => localDay(item.status === 'incomplete' ? item.startedAt : item.finishedAt ?? item.startedAt);
   const counts = new Map<string, number>();
   records.forEach(item => counts.set(dayOf(item), (counts.get(dayOf(item)) ?? 0) + 1));
+  completedVideos.forEach(item => counts.set(item.completedDate, (counts.get(item.completedDate) ?? 0) + 1));
   const sessions = records.filter(item => dayOf(item) === selected);
+  const videos = completedVideos.filter(item => item.completedDate === selected).sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const offset = (month.getDay() + 6) % 7;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, index) => {
@@ -50,7 +56,7 @@ export function WorkoutHistoryCalendar({ history, incomplete = [], busy = false,
       })}
     </View>)}</View>
     <Text accessibilityRole="header" style={s.heading}>{selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</Text>
-    {sessions.length ? sessions.map(item => {
+    {sessions.map(item => {
       return <View key={item.id} style={s.card}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[s.heading, { flex: 1 }]}>{item.plan.name}</Text>
@@ -63,6 +69,17 @@ export function WorkoutHistoryCalendar({ history, incomplete = [], busy = false,
         </ScrollView>
         <WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} />
       </View>;
-    }) : <Text style={s.muted}>No workout records on this day.</Text>}
+    })}
+    {videos.map(item => <View key={`video:${item.id}`} style={s.card}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons accessible={false} name="checkmark-circle" size={21} color="#438A55" />
+        <Text style={[s.heading, { flex: 1 }]}>{item.title}</Text>
+      </View>
+      <Text style={s.muted}>{item.creator}</Text>
+      <Text style={s.label}>{item.category === 'meditation' ? 'Meditation completed' : 'Video session completed'}</Text>
+      {CURATED_WORKOUTS.some(video => video.id === item.videoId) && <WorkoutButton title="Open video" disabled={busy}
+        onPress={() => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId: item.videoId } } as Href)} />}
+    </View>)}
+    {!sessions.length && !videos.length && <Text style={s.muted}>No workout records on this day.</Text>}
   </View>;
 }

@@ -27,6 +27,11 @@ const catalog: Record<WorkoutCategory['id'], Entry[]> = {
     ['fLIoSNKaruA', 'Breathe Along with Wim Hof', 'Wim Hof', null, ['Breathwork', 'Intensive'], 'The official Wim Hof guided breathing video. This is a separate, more intensive practice than the gentle meditations above.',
       'https://www.wimhofmethod.com/practice-the-right-way',
       'Includes breath holds. Read the creator’s precautions first. Practise seated or lying down; never in water or while driving.'],
+    // Original title/creator verified with YouTube oEmbed; omit its unverified
+    // pineal-gland claim from our title and description.
+    ['0lfzAMlQKW4', 'DMT Breathwork Meditation', 'Meditation Recordings', null, ['Breathwork', 'Intensive'], 'An intensive guided breathing meditation. “DMT” is the creator’s label; chemical-release effects are not verified.',
+      undefined,
+      'Read the video’s precautions before practising. Intensive breathing and breath holds can cause dizziness or fainting. Stay seated or lying down, never in water or while driving.'],
   ],
   yoga: [
     ['vNyJuQuuMC8', 'Yoga for Beginners', 'Yoga With Adriene', 20, ['Beginner', 'Full body'], 'A foundational session with a focus on breath and form.'],
