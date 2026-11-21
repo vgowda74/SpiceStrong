@@ -5,6 +5,7 @@ import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppT
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, AppState, Easing, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { ResizeMode, Video } from 'expo-av';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -28,7 +29,7 @@ import { BodyScanConsent } from '@/components/BodyScanConsent';
 const ORANGE = '#E85D26';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-type Screen = 'start' | 'camera' | 'photo' | 'review';
+type Screen = 'start' | 'clothingGuide' | 'camera' | 'photo' | 'review';
 type Pose = 'front' | 'side';
 interface ScanResult { bodyFat: number; bodyFatLow: number; bodyFatHigh: number; bodyType: string; muscleMass: string; confidence: string; assessment: string; nutritionFocus: string }
 
@@ -97,6 +98,8 @@ export default function BodyScanScreen() {
   const operationRef = useRef(0);
   const busyRef = useRef(false);
   const [screen, setScreen] = useState<Screen>('start');
+  const [guideFinished, setGuideFinished] = useState(false);
+  const guideCameraStarted = useRef(false);
   const [samplesVisible, setSamplesVisible] = useState(false);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [pose, setPose] = useState<Pose>('front');
@@ -205,6 +208,21 @@ export default function BodyScanScreen() {
       setCameraAttempt(value => value + 1); setScreen('camera');
     } catch { Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }
   };
+  const beginCapture = () => {
+    if (pose === 'front' && !frontUri && !sideUri) {
+      guideCameraStarted.current = false;
+      setGuideFinished(false);
+      setScreen('clothingGuide');
+      return;
+    }
+    void startCamera(pose);
+  };
+  const finishClothingGuide = () => {
+    if (guideCameraStarted.current) return;
+    guideCameraStarted.current = true;
+    setGuideFinished(true);
+    void startCamera('front');
+  };
   const capturePhoto = async () => {
     if (!photoConsent.current || !cameraRef.current || !cameraReady || busyRef.current) return;
     busyRef.current = true; setCapturing(true); setCounting(false); Speech.stop();
@@ -284,7 +302,7 @@ export default function BodyScanScreen() {
       <Text style={styles.guideLine}>{pose === 'front' ? '🧍 Stand naturally with your arms slightly away from your body.' : '↪️ Look straight ahead, relax your shoulders, and keep your arms at your sides.'}</Text>
       <Text style={styles.guideLine}>👕 Wear fitted clothing that you feel comfortable in.</Text>
     </View>
-    <TouchableOpacity accessibilityRole="button" disabled={!!uploadingPose} style={styles.analyseBtn} onPress={() => { void startCamera(pose); }}>
+    <TouchableOpacity accessibilityRole="button" disabled={!!uploadingPose} style={styles.analyseBtn} onPress={beginCapture}>
       <Text style={styles.analyseBtnText}>Take {pose === 'front' ? 'Front' : 'Side'} Photo</Text>
     </TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" disabled={!!uploadingPose} style={styles.secondaryAction} onPress={() => { void pickFromGallery(pose); }}>
@@ -293,6 +311,31 @@ export default function BodyScanScreen() {
     {frontUri && sideUri && <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => setScreen('review')}><Text style={styles.secondaryActionText}>Back to Both Photos</Text></TouchableOpacity>}
     <Text style={styles.privacyNote}>Photos are sent to our AI service only when you tap Analyze. Photo-based estimates are for trend tracking, not medical measurements.</Text>
   </ScrollView>;
+
+  const renderClothingGuide = () => (
+    <View style={[styles.clothingGuideScreen, { paddingBottom: insets.bottom + 20 }]}>
+      <Text style={styles.clothingGuideTitle}>Before your scan</Text>
+      <Text style={styles.clothingGuideCaption}>Watch this short clothing and setup guide. Your front camera will open when it finishes.</Text>
+      <Video
+        source={require('../../assets/videos/body-scan-clothing-guide.mp4')}
+        style={styles.clothingGuideVideo}
+        resizeMode={ResizeMode.CONTAIN}
+        shouldPlay
+        isLooping={false}
+        useNativeControls
+        onPlaybackStatusUpdate={status => {
+          if (status.isLoaded && status.didJustFinish) finishClothingGuide();
+        }}
+        onError={() => setGuideFinished(true)}
+      />
+      {guideFinished && screen === 'clothingGuide' && (
+        <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void startCamera('front'); }}>
+          <Text style={styles.analyseBtnText}>Continue to scan</Text>
+        </TouchableOpacity>
+      )}
+      <Text style={styles.privacyNote}>Wear fitted clothing that you feel comfortable in. The scan is an estimate for trend tracking.</Text>
+    </View>
+  );
 
   const renderCamera = () => <View style={styles.liveCamera}>
     {cameraMounted && <CameraView key={`${cameraSession}-${facing}-${pose}`} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
@@ -570,12 +613,14 @@ Return ONLY this JSON:
     {screen !== 'camera' && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
         if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }
+        else if (screen === 'clothingGuide') { guideCameraStarted.current = true; stopCapture(); setScreen('start'); }
         else if (screen === 'review' && !scanning) { setPose('front'); setScreen('start'); }
         else { stopCapture(); router.back(); }
       }}><Text style={styles.back}>←</Text></TouchableOpacity>
       <Text style={styles.headerTitle}>AI Body Scan</Text><HomeButton />
     </View>}
     {screen === 'start' && renderStart()}
+    {screen === 'clothingGuide' && renderClothingGuide()}
     {screen === 'camera' && renderCamera()}
     {screen === 'photo' && renderPhoto()}
     {screen === 'review' && renderReview()}
@@ -583,6 +628,10 @@ Return ONLY this JSON:
 }
 const styles = StyleSheet.create({
   guideScroll: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  clothingGuideScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 14 },
+  clothingGuideTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '800', textAlign: 'center' },
+  clothingGuideCaption: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.72)', fontSize: Typography.label, lineHeight: 20, textAlign: 'center', marginBottom: 4 },
+  clothingGuideVideo: { width: '100%', aspectRatio: 9 / 16, maxHeight: 520, borderRadius: 18, backgroundColor: '#000000', overflow: 'hidden' },
   progressRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   progressStep: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
   progressSelected: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.15)' },
