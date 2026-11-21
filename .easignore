@@ -32,3 +32,4 @@ _internal/
 output/
 .eas-archive-inspect/
 .expo-tmp/
+supabase/.temp/

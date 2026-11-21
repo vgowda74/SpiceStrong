@@ -7,7 +7,11 @@
   "build": {
     "development": {
       "developmentClient": true,
+      "autoIncrement": true,
       "distribution": "internal",
+      "ios": {
+        "scheme": "SpiceStrong"
+      },
       "env": {
         "EXPO_PUBLIC_ENABLE_ADMIN_TOOLS": "true",
         "RNFB_SUPPRESS_NEW_ARCHITECTURE_WARNING": "1",

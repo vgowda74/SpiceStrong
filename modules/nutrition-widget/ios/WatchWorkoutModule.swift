@@ -1,13 +1,16 @@
 import ExpoModulesCore
+import Foundation
 import WatchConnectivity
 
-public final class WatchWorkoutModule: Module, WCSessionDelegate {
-  private let queueKey = "spicestrong.watch.workout.commands"
-  private let lock = NSLock()
+public final class WatchWorkoutModule: Module {
+  // Expo's BaseModule is a pure Swift class. Objective-C delegates must live
+  // on a separately retained NSObject rather than on the module itself.
+  private let bridge = WatchWorkoutBridge()
 
   public func definition() -> ModuleDefinition {
     Name("WatchWorkout")
-    OnCreate { self.activate() }
+    OnCreate { self.bridge.activate() }
+    OnDestroy { self.bridge.deactivate() }
 
     AsyncFunction("status") { () -> [String: Bool] in
       guard WCSession.isSupported() else { return ["supported": false, "paired": false, "installed": false] }
@@ -17,33 +20,58 @@ public final class WatchWorkoutModule: Module, WCSessionDelegate {
     }
 
     AsyncFunction("publishSnapshot") { (json: String) throws -> Bool in
-      guard WCSession.isSupported(), let data = json.data(using: .utf8),
-            let snapshot = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let safeSnapshot = Self.propertyListSafe(snapshot) as? [String: Any] else { return false }
-      do { try WCSession.default.updateApplicationContext(["workoutSnapshot": safeSnapshot]); return true }
-      catch { return false }
+      try self.bridge.publishSnapshot(json)
     }
 
     AsyncFunction("pendingCommands") { () -> String in
-      self.lock.lock(); defer { self.lock.unlock() }
-      let commands = UserDefaults.standard.array(forKey: self.queueKey) as? [[String: Any]] ?? []
-      guard let data = try? JSONSerialization.data(withJSONObject: commands),
-            let json = String(data: data, encoding: .utf8) else { return "[]" }
-      return json
+      self.bridge.pendingCommands()
     }
 
     AsyncFunction("acknowledgeCommand") { (commandId: String) in
-      self.lock.lock(); defer { self.lock.unlock() }
-      let commands = UserDefaults.standard.array(forKey: self.queueKey) as? [[String: Any]] ?? []
-      UserDefaults.standard.set(commands.filter { ($0["id"] as? String) != commandId }, forKey: self.queueKey)
+      self.bridge.acknowledgeCommand(commandId)
     }
   }
+}
 
-  private func activate() {
+private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
+  private let queueKey = "spicestrong.watch.workout.commands"
+  private let lock = NSLock()
+
+  func activate() {
     guard WCSession.isSupported() else { return }
     let session = WCSession.default
+    // The default session is shared. Do not replace another feature's delegate.
+    guard session.delegate == nil || session.delegate === self else { return }
     session.delegate = self
     session.activate()
+  }
+
+  func deactivate() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    if session.delegate === self { session.delegate = nil }
+  }
+
+  func publishSnapshot(_ json: String) throws -> Bool {
+    guard WCSession.isSupported(), let data = json.data(using: .utf8),
+          let snapshot = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let safeSnapshot = Self.propertyListSafe(snapshot) as? [String: Any] else { return false }
+    do { try WCSession.default.updateApplicationContext(["workoutSnapshot": safeSnapshot]); return true }
+    catch { return false }
+  }
+
+  func pendingCommands() -> String {
+    lock.lock(); defer { lock.unlock() }
+    let commands = UserDefaults.standard.array(forKey: queueKey) as? [[String: Any]] ?? []
+    guard let data = try? JSONSerialization.data(withJSONObject: commands),
+          let json = String(data: data, encoding: .utf8) else { return "[]" }
+    return json
+  }
+
+  func acknowledgeCommand(_ commandId: String) {
+    lock.lock(); defer { lock.unlock() }
+    let commands = UserDefaults.standard.array(forKey: queueKey) as? [[String: Any]] ?? []
+    UserDefaults.standard.set(commands.filter { ($0["id"] as? String) != commandId }, forKey: queueKey)
   }
 
   private static func propertyListSafe(_ value: Any) -> Any? {
@@ -66,13 +94,15 @@ public final class WatchWorkoutModule: Module, WCSessionDelegate {
     UserDefaults.standard.set(commands, forKey: queueKey)
   }
 
-  public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
     enqueue(message)
   }
-  public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
     enqueue(userInfo)
   }
-  public func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
-  public func sessionDidBecomeInactive(_ session: WCSession) {}
-  public func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidDeactivate(_ session: WCSession) {
+    if session.delegate === self { session.activate() }
+  }
 }

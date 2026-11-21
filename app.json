@@ -27,6 +27,7 @@
         "NSSupportsLiveActivities": true
       },
       "entitlements": {
+        "com.apple.developer.healthkit": true,
         "com.apple.security.application-groups": [
           "group.group.com.spicestrong.app"
         ]
@@ -140,6 +141,13 @@
                     "com.apple.security.application-groups": [
                       "group.group.com.spicestrong.app"
                     ]
+                  }
+                },
+                {
+                  "targetName": "SpiceStrongWatch",
+                  "bundleIdentifier": "com.spicestrong.app.watchkitapp",
+                  "entitlements": {
+                    "com.apple.developer.healthkit": true
                   }
                 }
               ]

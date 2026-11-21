@@ -38,10 +38,12 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   var canFinish: Bool { snapshot["canFinish"] as? Bool ?? false }
   var voiceReview: [String: Any]? { snapshot["voiceReview"] as? [String: Any] }
 
-  func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-    if let context = session.receivedApplicationContext["workoutSnapshot"] as? [String: Any] { apply(context) }
+  nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+    Task { @MainActor in
+      if let context = session.receivedApplicationContext["workoutSnapshot"] as? [String: Any] { apply(context) }
+    }
   }
-  func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+  nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
     Task { @MainActor in if let next = context["workoutSnapshot"] as? [String: Any] { apply(next) } }
   }
   private func apply(_ next: [String: Any]) {
@@ -96,7 +98,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     send("logSet", fields: fields)
   }
 
-  func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+  nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
     Task { @MainActor in
       if let next = message["workoutSnapshot"] as? [String: Any] { apply(next) }
       replyHandler(["received": true])
@@ -114,7 +116,7 @@ struct WatchWorkoutView: View {
           let rows = review["rows"] as? [[String: Any]] ?? []
           Text("Review dictated sets").font(.headline)
           ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-            Text("Set \(row["setNumber"] as? Int ?? index + 1): \(row["reps"] as? Int ?? 0) reps · \(row["weight"] as? Double ?? 0, specifier: "%.1f") \(row["unit"] as? String ?? model.unit)
+            Text("Set \(row["setNumber"] as? Int ?? index + 1): \(row["reps"] as? Int ?? 0) reps · \(row["weight"] as? Double ?? 0, specifier: "%.1f") \(row["unit"] as? String ?? model.unit)")
               .font(.caption2).multilineTextAlignment(.center)
           }
           Button("Confirm and log", systemImage: "checkmark.circle.fill") {
@@ -159,7 +161,7 @@ final class WatchHealthRecorder: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
           let heart = HKObjectType.quantityType(forIdentifier: .heartRate),
           let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) else { throw WatchHealthError.unavailable }
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-      store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [heart, energy]) { success, error in
+      store.requestAuthorization(toShare: [HKObjectType.workoutType(), energy], read: [heart, energy]) { success, error in
         if let error { continuation.resume(throwing: error); return }
         guard success else { continuation.resume(throwing: WatchHealthError.permission); return }
         continuation.resume()
