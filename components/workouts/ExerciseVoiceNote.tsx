@@ -145,7 +145,7 @@ export function ExerciseVoiceNote({ owner, exercise, onApply, onClose }: {
         {rows && <View style={s.review}>
           <Text style={s.reviewTitle}>Review</Text>
           <Text style={s.hint}>Unmentioned values stay unchanged.</Text>
-          {rows.map(row => <WorkoutSetReviewRow key={row.setNumber} row={row} disabled={busy} showWeight={allowWeight}
+          {rows.map(row => <WorkoutSetReviewRow key={row.setNumber} row={row} exerciseName={exercise.name} disabled={busy} showWeight={allowWeight}
             onChange={patch => {
               const next = rows.map(value => value.setNumber === row.setNumber ? { ...value, ...patch } : value);
               setRows(next); previewRows(next);

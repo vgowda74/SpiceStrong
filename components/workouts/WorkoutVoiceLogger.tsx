@@ -190,7 +190,7 @@ export function WorkoutVoiceLogger({ owner, sessionId, exercise, onClose, onConf
         style={[s.input, s.note]} onChangeText={value => changeDraft(value, null)} />
       {!freeform && <>
         <Text style={s.label}>{rows ? 'Review' : 'Enter completed sets'}</Text>
-        <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} disabled={busy || confirmed.current || !!phase} showWeight={allowWeight}
+        <View style={{ gap: 4 }}>{visibleRows.map((row, index) => <WorkoutSetReviewRow key={index} row={row} exerciseName={exercise.name} disabled={busy || confirmed.current || !!phase} showWeight={allowWeight}
           onChange={patch => changeDraft(noteRef.current, visibleRows.map((item, i) => i === index ? { ...item, ...patch } : item))} />)}</View>
         <WorkoutButton title="+ Add set" primary disabled={!ready || busy || !!phase || confirmed.current || visibleRows.length >= 20}
           onPress={() => {

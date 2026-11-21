@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Modal, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,13 +9,15 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
+import { WorkoutSetWheelPicker } from '@/components/workouts/WorkoutSetWheelPicker';
+import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
-import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, secondsLeft, sessionTotals } from '@/src/workouts/domain';
-import type { WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
+import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, secondsLeft, sessionTotals } from '@/src/workouts/domain';
+import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
-import { exerciseTracksWeight } from '@/src/workouts/setRules';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { getFitnessProfile } from '@/services/fitnessProfileService';
@@ -43,6 +45,52 @@ function setRestSeconds(exercise: WorkoutExercise, index: number): number {
   return Number.isFinite(value) ? Math.min(3600, Math.max(0, value)) : 45;
 }
 
+function timedSet(exercise: WorkoutExercise, set: PlannedSet): boolean {
+  return exerciseUsesTimedSets(exercise) || set.seconds !== null && set.reps === null;
+}
+
+/** Missing planned loads inherit the last actual load together with its unit/basis. */
+function prefillSetValues(session: WorkoutSession, exercise: WorkoutExercise, set: PlannedSet): SetValues {
+  const actual = session.results.find(row => row.exerciseId === exercise.id && row.setId === set.id);
+  if (actual) return { reps: actual.reps, seconds: actual.seconds, weight: actual.weight, unit: actual.unit, basis: actual.basis };
+  const previous = session.results.filter(row => row.exerciseId === exercise.id).slice(-1)[0];
+  const load = set.weight !== null || !previous || previous.weight === null ? set : previous;
+  const timed = timedSet(exercise, set);
+  const weighted = exerciseTracksWeight(exercise);
+  return { reps: timed ? null : set.reps ?? previous?.reps ?? null,
+    seconds: timed ? set.seconds ?? previous?.seconds ?? null : null,
+    weight: weighted ? load.weight : null, unit: load.unit, basis: weighted ? load.basis : 'bodyweight' };
+}
+
+function withCompletedSet(current: WorkoutSession, exerciseId: string, setId: string, values: SetValues, source: 'manual' | 'voice'): WorkoutSession {
+  const exercise = current.plan.exercises[current.exerciseIndex];
+  const set = exercise?.sets[current.setIndex];
+  if (current.status !== 'active' || exercise?.id !== exerciseId || set?.id !== setId || exercise.stage !== 'strength') {
+    throw new Error('This set has changed. Close the entry and reopen the current set.');
+  }
+  if (current.results.some(row => row.exerciseId === exerciseId && row.setId === setId)) throw new Error('This set is already saved. Close the entry to continue.');
+  if (secondsLeft(current.restUntil, current.restPausedSeconds) > 0) throw new Error('Finish or skip rest before saving the next set.');
+  const timed = timedSet(exercise, set);
+  const weighted = exerciseTracksWeight(exercise);
+  let next = logSet(current, exerciseId, setId, { ...values,
+    reps: timed ? null : values.reps, seconds: timed ? values.seconds : null,
+    weight: weighted ? values.weight : null, basis: weighted ? values.basis : 'bodyweight' }, source);
+  const completedAt = next.results.find(row => row.exerciseId === exerciseId && row.setId === setId)!.completedAt;
+  next = { ...next, completedSets: [...(next.completedSets ?? []).filter(row => row.exerciseId !== exerciseId || row.setId !== setId),
+    { exerciseId, setId, completedAt }] };
+  const exerciseDone = exercise.sets.every(item => next.results.some(row => row.exerciseId === exerciseId && row.setId === item.id));
+  if (exerciseDone) next = { ...next, completedExercises: [...(next.completedExercises ?? []).filter(row => row.exerciseId !== exerciseId), { exerciseId, completedAt }] };
+  const exerciseIndex = exerciseDone ? next.plan.exercises.findIndex(item => !isWorkoutExerciseComplete(next, item)) : current.exerciseIndex;
+  const nextExercise = exerciseIndex >= 0 ? next.plan.exercises[exerciseIndex] : undefined;
+  const setIndex = nextExercise?.stage === 'strength'
+    ? Math.max(0, nextExercise.sets.findIndex(item => !next.results.some(row => row.exerciseId === nextExercise.id && row.setId === item.id))) : 0;
+  const rest = nextExercise ? setRestSeconds(exercise, current.setIndex) : 0;
+  return { ...next, exerciseIndex: exerciseIndex >= 0 ? exerciseIndex : next.plan.exercises.length, setIndex,
+    restUntil: rest > 0 ? Date.now() + rest * 1000 : null, restPausedSeconds: null };
+}
+
+type SetEntry = SetValues & { sessionId: string; exerciseId: string; setId: string; setNumber: number; timed: boolean; source: 'manual' | 'voice' };
+
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth(); const owner = session?.user.id;
@@ -59,6 +107,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
+  const [setEntry, setSetEntry] = useState<SetEntry | null>(null);
+  const [setEntryError, setSetEntryError] = useState('');
+  const [timedSecondsText, setTimedSecondsText] = useState('');
+  const [timedWeightText, setTimedWeightText] = useState('');
+  const [setVoicePhase, setSetVoicePhase] = useState<'none' | 'waiting' | 'open' | 'returning'>('none');
+  const setVoicePhaseRef = useRef(setVoicePhase); setVoicePhaseRef.current = setVoicePhase;
+  const setEntrySaving = useRef(false);
   const [profileAge, setProfileAge] = useState<number | null>(null);
   const [watchInstalled, setWatchInstalled] = useState(false);
   const [watchNeedsManualOpen, setWatchNeedsManualOpen] = useState(false);
@@ -159,12 +214,19 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     return () => { current = false; };
   }, []);
   useEffect(() => { setLiveHeartRate(null); }, [session?.id]);
-  const save = async (next: WorkoutSession, finishing = false) => {
+  const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
     locked.current = true; setBusy(true); setError('');
     try {
       const active = await getActiveWorkout(owner);
       if (!active || active.id !== next.id) throw new Error('This workout is no longer active. Return to the planner to see your latest session.');
+      if (expectedSet && (active.plan.exercises[active.exerciseIndex]?.id !== expectedSet.exerciseId
+        || active.plan.exercises[active.exerciseIndex]?.sets[active.setIndex]?.id !== expectedSet.setId
+        || active.results.some(row => row.exerciseId === expectedSet.exerciseId && row.setId === expectedSet.setId))) {
+        if (alive.current) { sessionRef.current = active; setSession(active); }
+        throw new Error('This set was updated elsewhere. Close the entry to continue with the latest workout.');
+      }
+      if (expectedSet && secondsLeft(active.restUntil, active.restPausedSeconds) > 0) throw new Error('Finish or skip rest before saving the next set.');
       if (!alive.current) return;
       if (finishing) {
         const finished = await finishWorkout(owner, next);
@@ -209,27 +271,73 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     setLoggingId(exercise.id);
   };
   const completeSet = (exercise: WorkoutExercise) => {
-    if (!session || session.status !== 'active') return;
-    const planned = exercise.sets[session.setIndex];
-    if (!planned) return;
-    const done = completedSetIdsFor(session, exercise.id);
-    if (done.has(planned.id)) {
-      if (exerciseAwaitsLog(session, exercise)) setLoggingId(exercise.id);
-      return;
+    const current = sessionRef.current;
+    if (!current || current.status !== 'active' || locked.current || setEntrySaving.current) return;
+    const activeExercise = current.plan.exercises[current.exerciseIndex];
+    const planned = activeExercise?.sets[current.setIndex];
+    if (!planned || activeExercise.id !== exercise.id) return;
+    // Old Watch versions collect completion markers first and still need their
+    // final phone review. New phone sets are saved individually instead.
+    if (exerciseAwaitsLog(current, exercise)) { setLoggingId(exercise.id); return; }
+    if (secondsLeft(current.restUntil, current.restPausedSeconds) > 0) return;
+    setSetEntryError(''); setSetVoicePhase('none');
+    const initial = prefillSetValues(current, activeExercise, planned);
+    setTimedSecondsText(initial.seconds !== null ? String(initial.seconds) : '');
+    setTimedWeightText(initial.weight !== null ? String(initial.weight) : '');
+    setSetEntry({ ...initial, sessionId: current.id,
+      exerciseId: exercise.id, setId: planned.id, setNumber: current.setIndex + 1,
+      timed: timedSet(activeExercise, planned), source: 'manual' });
+  };
+  const closeSetEntry = () => {
+    if (setEntrySaving.current || locked.current) return;
+    setSetEntry(null); setSetEntryError(''); setSetVoicePhase('none');
+  };
+  const commitSet = async (position: { sessionId: string; exerciseId: string; setId: string }, values: SetValues, source: 'manual' | 'voice') => {
+    const current = sessionRef.current;
+    if (!current || current.id !== position.sessionId) throw new Error('This workout has changed. Reopen your current set.');
+    const next = withCompletedSet(current, position.exerciseId, position.setId, values, source);
+    await save(next, false, position);
+  };
+  const saveSetEntry = async (values?: { reps: number; weight: number | null; unit: 'lb' | 'kg' }) => {
+    if (!setEntry || setEntrySaving.current) return;
+    setEntrySaving.current = true; setSetEntryError('');
+    try {
+      await commitSet(setEntry, values ? { ...setEntry, ...values, seconds: null } : setEntry, setEntry.source);
+      if (alive.current) { setSetEntry(null); setSetVoicePhase('none'); }
+    } catch (failure) {
+      if (alive.current) setSetEntryError(failure instanceof Error ? failure.message : 'Could not save this set. Please try again.');
+      throw failure;
+    } finally { setEntrySaving.current = false; }
+  };
+  const requestSetVoice = (values?: { reps: number; weight: number | null; unit: 'lb' | 'kg' }) => {
+    if (!setEntry || setEntrySaving.current || locked.current) return;
+    if (values) setSetEntry(previous => previous ? { ...previous, ...values } : previous);
+    setSetEntryError('');
+    setSetVoicePhase(Platform.OS === 'ios' ? 'waiting' : 'open');
+  };
+  const setEntryDismissed = () => {
+    if (setVoicePhaseRef.current === 'waiting') setSetVoicePhase('open');
+  };
+  const closeSetVoice = () => setSetVoicePhase(Platform.OS === 'ios' ? 'returning' : 'none');
+  const setVoiceDismissed = () => {
+    if (setVoicePhaseRef.current === 'returning') setSetVoicePhase('none');
+  };
+  const applySetVoice = (next: PlannedSet) => {
+    if (!setEntry || next.id !== setEntry.setId) return;
+    if (setEntry.timed ? next.seconds === null || next.reps !== null : next.reps === null || next.seconds !== null) {
+      throw new Error(setEntry.timed ? `Describe the hold duration in seconds for Set ${setEntry.setNumber}.` : `Describe repetitions for Set ${setEntry.setNumber}.`);
     }
-    const completedSets = [
-      ...(session.completedSets ?? []).filter(item => item.exerciseId !== exercise.id || item.setId !== planned.id),
-      { exerciseId: exercise.id, setId: planned.id, completedAt: new Date().toISOString() },
-    ];
-    done.add(planned.id);
-    const nextSetIndex = exercise.sets.findIndex(set => !done.has(set.id));
-    const isLastSet = nextSetIndex < 0;
-    const restSeconds = isLastSet ? 0 : setRestSeconds(exercise, session.setIndex);
-    void perform(async () => {
-      await save({ ...session, completedSets, setIndex: isLastSet ? session.setIndex : nextSetIndex,
-        restUntil: restSeconds > 0 ? Date.now() + restSeconds * 1000 : null, restPausedSeconds: null });
-      if (isLastSet && alive.current) setLoggingId(exercise.id);
-    });
+    setSetEntry(previous => previous ? { ...previous, reps: next.reps, seconds: next.seconds,
+      weight: next.weight, unit: next.unit, basis: next.basis, source: 'voice' } : previous);
+    setTimedSecondsText(next.seconds !== null ? String(next.seconds) : '');
+    setTimedWeightText(next.weight !== null ? String(next.weight) : '');
+  };
+  const changeTimedUnit = (unit: 'lb' | 'kg') => {
+    if (!setEntry || setEntry.unit === unit) return;
+    const weight = setEntry.weight !== null && Number.isFinite(setEntry.weight)
+      ? Math.round((unit === 'kg' ? setEntry.weight / 2.2046226218487757 : setEntry.weight * 2.2046226218487757) * 1000) / 1000 : setEntry.weight;
+    setSetEntry({ ...setEntry, unit, weight });
+    setTimedWeightText(weight !== null ? String(weight) : '');
   };
   const skipRest = () => {
     if (!session) return;
@@ -386,26 +494,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       }
       if (current.plan.exercises[current.exerciseIndex]?.id !== exercise.id
         || exercise.sets[current.setIndex]?.id !== command.setId) throw new Error('This set has changed. Wait for the Watch to update.');
-      const nextSet = logSet(current, exercise.id, command.setId, {
+      await commitSet({ sessionId: current.id, exerciseId: exercise.id, setId: command.setId }, {
         reps: typeof command.reps === 'number' && Number.isFinite(command.reps) ? command.reps : null,
         seconds: typeof command.seconds === 'number' && Number.isFinite(command.seconds) ? command.seconds : null,
         weight: typeof command.weight === 'number' && Number.isFinite(command.weight) ? command.weight : null,
         unit: command.unit ?? 'lb', basis: command.basis ?? 'unspecified',
       }, 'manual');
-      const completedAt = new Date().toISOString();
-      const completedSets = [...(nextSet.completedSets ?? []).filter(item => item.exerciseId !== exercise.id || item.setId !== command.setId),
-        { exerciseId: exercise.id, setId: command.setId, completedAt }];
-      let next: WorkoutSession = { ...nextSet, completedSets };
-      if (isWorkoutExerciseComplete(next, exercise)) {
-        const nextIndex = next.plan.exercises.findIndex(item => !isWorkoutExerciseComplete(next, item));
-        next = { ...next, exerciseIndex: nextIndex >= 0 ? nextIndex : current.exerciseIndex, setIndex: 0,
-          restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null };
-      } else {
-        const unfinishedIndex = exercise.sets.findIndex(set => !next.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
-        next = { ...next, exerciseIndex: current.exerciseIndex, setIndex: Math.max(0, unfinishedIndex),
-          restUntil: setRestSeconds(exercise, current.setIndex) > 0 ? Date.now() + setRestSeconds(exercise, current.setIndex) * 1000 : null, restPausedSeconds: null };
-      }
-      await save(next);
     } else if (command.type === 'completeActivity') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
       if (!exercise || exercise.stage === 'strength') throw new Error('This activity cannot be completed from the Watch action.');
@@ -511,6 +605,20 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
   useEffect(() => {
+    if (!setEntry || setEntrySaving.current) return;
+    const exercise = session?.plan.exercises[session.exerciseIndex];
+    const set = exercise?.sets[session?.setIndex ?? 0];
+    const stale = session?.status !== 'active' || session.id !== setEntry.sessionId
+      || exercise?.id !== setEntry.exerciseId || set?.id !== setEntry.setId
+      || session.results.some(row => row.exerciseId === setEntry.exerciseId && row.setId === setEntry.setId)
+      || loggingId === setEntry.exerciseId;
+    if (stale) { setSetEntry(null); setSetEntryError(''); setSetVoicePhase('none'); }
+  }, [session, setEntry, loggingId]);
+  const setEntryExercise = session?.plan.exercises.find(exercise => exercise.id === setEntry?.exerciseId);
+  const setVoiceExercise = setEntry && setEntryExercise ? { ...setEntryExercise,
+    sets: setEntryExercise.sets.map(set => set.id === setEntry.setId ? { ...set, reps: setEntry.reps, seconds: setEntry.seconds,
+      weight: setEntry.weight, unit: setEntry.unit, basis: setEntry.basis } : set) } : null;
+  useEffect(() => {
     if (session?.status === 'active' && activeExercise) void publishWatchWorkoutExerciseImage(activeExercise);
   }, [session?.status, activeExercise?.id, activeExercise?.imageUri, activeExercise?.name,
     activeExercise?.muscle, activeExercise?.equipment, activeExercise?.libraryId]);
@@ -521,17 +629,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!session) return;
     const exercise = session.plan.exercises[session.exerciseIndex];
     const set = exercise?.sets[session.setIndex];
+    const values = exercise && set ? prefillSetValues(session, exercise, set) : null;
     void publishWatchWorkoutSnapshot({ sessionId: session.id, status: session.status, planName: session.plan.name,
       exerciseName: exercise?.name ?? 'Workout complete', exerciseId: exercise?.id ?? '', stage: exercise?.stage ?? 'strength',
       muscle: exercise?.muscle ?? '',
       completedSetNumbers: exercise?.sets.flatMap((item, index) => session.results.some(row => row.exerciseId === exercise?.id && row.setId === item.id)
         || session.completedSets?.some(row => row.exerciseId === exercise?.id && row.setId === item.id) ? [index + 1] : []) ?? [],
       setId: set?.id ?? '', setNumber: session.setIndex + 1, setCount: exercise?.sets.length ?? 0,
-      reps: set?.reps ?? 8, weight: set?.weight ?? 0, unit: set?.unit ?? 'lb', basis: set?.basis ?? 'unspecified',
-      seconds: set?.seconds ?? 30, timed: set?.seconds !== null && set?.seconds !== undefined,
+      reps: values?.reps ?? 10, weight: values?.weight ?? 0, unit: values?.unit ?? 'lb', basis: values?.basis ?? 'unspecified',
+      seconds: values?.seconds ?? 30, timed: !!exercise && !!set && timedSet(exercise, set),
       tracksWeight: !!exercise && exerciseTracksWeight(exercise),
       awaitingLog: !!exercise && exerciseAwaitsLog(session, exercise),
-      canFinish: !loggingId && session.plan.exercises.length > 0 && session.plan.exercises.every(item => isWorkoutExerciseComplete(session, item)),
+      canFinish: !loggingId && !setEntry && session.plan.exercises.length > 0 && session.plan.exercises.every(item => isWorkoutExerciseComplete(session, item)),
       restUntil: session.restUntil, restPausedSeconds: session.restPausedSeconds, age: profileAge,
       actionReceipt: watchActionReceipt,
       voiceReview: watchVoiceReview }).then(() => {
@@ -542,7 +651,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         });
       }
     });
-  }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId]);
+  }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry]);
   const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
   const targetFor = (set: NonNullable<typeof activeSet>) => [
     set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
@@ -713,6 +822,40 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </View>}
     {loggingExercise && session && owner && <WorkoutVoiceLogger key={`${session.id}:${loggingExercise.id}`} completionMode
       owner={owner} sessionId={session.id} exercise={loggingExercise} onClose={() => setLoggingId(null)} onConfirm={confirmExercise} />}
+    {setEntry && setEntryExercise && !setEntry.timed && <WorkoutSetWheelPicker
+      visible={setVoicePhase === 'none'} exerciseName={setEntryExercise.name} setNumber={setEntry.setNumber}
+      reps={setEntry.reps} weight={setEntry.weight} unit={setEntry.unit} showWeight={exerciseTracksWeight(setEntryExercise)}
+      disabled={busy} onSave={saveSetEntry} onClose={closeSetEntry} onVoiceNotes={requestSetVoice} onDismiss={setEntryDismissed} />}
+    {setEntry && setEntryExercise && setEntry.timed && <Modal visible={setVoicePhase === 'none'} animationType="fade"
+      onRequestClose={closeSetEntry} onDismiss={setEntryDismissed}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
+        <View style={s.header}><WorkoutButton title="Cancel" disabled={busy} onPress={closeSetEntry} /><Text style={s.title}>Set {setEntry.setNumber}</Text></View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+          <Text style={s.heading}>{setEntryExercise.name}</Text>
+          <Text style={s.label}>Hold duration (seconds)</Text>
+          <TextInput accessibilityLabel={`Set ${setEntry.setNumber} hold duration in seconds`} keyboardType="number-pad" value={timedSecondsText}
+            editable={!busy} placeholder="Seconds" placeholderTextColor={color(Colors.textSecondary)} maxLength={5} style={s.input}
+            onChangeText={text => { setTimedSecondsText(text); setSetEntry(previous => previous ? { ...previous, reps: null, seconds: readNumber(text) } : previous); }} />
+          {exerciseTracksWeight(setEntryExercise) && <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={s.label}>Weight</Text><View style={{ flexDirection: 'row', gap: 6 }}>{(['lb', 'kg'] as const).map(unit =>
+                <TouchableOpacity key={unit} accessibilityRole="radio" accessibilityLabel={`Weight unit ${unit}`} accessibilityState={{ checked: setEntry.unit === unit }}
+                  disabled={busy} onPress={() => changeTimedUnit(unit)} style={[s.chip, setEntry.unit === unit && s.selected]}><Text style={s.label}>{unit}</Text></TouchableOpacity>)}</View>
+            </View>
+            <TextInput accessibilityLabel={`Set ${setEntry.setNumber} weight in ${setEntry.unit}`} keyboardType="decimal-pad" value={timedWeightText}
+              editable={!busy} placeholder="Weight" placeholderTextColor={color(Colors.textSecondary)} maxLength={8} style={s.input}
+              onChangeText={text => { setTimedWeightText(text); setSetEntry(previous => previous ? { ...previous, weight: readNumber(text) } : previous); }} />
+          </>}
+          <WorkoutButton title="Voice Notes" disabled={busy} onPress={() => requestSetVoice()} />
+          {!!setEntryError && <Text accessibilityRole="alert" style={s.error}>{setEntryError}</Text>}
+          <WorkoutButton title={busy ? 'Saving…' : 'Save set'} primary disabled={busy}
+            onPress={() => { void saveSetEntry().catch(() => {}); }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>}
+    {setEntry && setVoiceExercise && owner && <WorkoutSetVoiceDraft visible={setVoicePhase === 'open'} owner={owner}
+      exercise={setVoiceExercise} setId={setEntry.setId} setNumber={setEntry.setNumber} onApply={applySetVoice}
+      onClose={closeSetVoice} onDismiss={setVoiceDismissed} />}
     {session && <Modal visible={showExerciseList} animationType="slide" onRequestClose={() => setShowExerciseList(false)}>
       <View style={[s.screen, { paddingTop: insets.top }]}>
         <View style={s.header}><WorkoutButton title="Back to workout" primary onPress={() => setShowExerciseList(false)} /><Text style={s.title}>Workout list</Text></View>

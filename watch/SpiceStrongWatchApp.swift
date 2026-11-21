@@ -31,6 +31,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   @Published var heartRate: Double?
   @Published var heartRateAt: Date?
   @Published var finishingWorkout = false
+  @Published private(set) var setEntry: WatchSetEntryDraft?
   @Published private var imagePaths: [String: String] = [:]
   private var recorder: WatchHealthRecorder?
   private var recorderSessionId: String?
@@ -92,16 +93,24 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     let oldExercise = exerciseId
     snapshot = next
     if let receipt = next["actionReceipt"] as? [String: Any], receipt["id"] as? String == pendingActionId {
+      let savedSet = pendingCommand?["type"] as? String == "logSet"
       actionError = receipt["error"] as? String ?? ""
       pendingActionId = nil
       pendingCommand = nil
       pendingSince = nil
-      if actionError.isEmpty { WKInterfaceDevice.current().play(.success) }
+      if actionError.isEmpty {
+        if savedSet { setEntry = nil }
+        WKInterfaceDevice.current().play(.success)
+      }
     } else if oldSession != next["sessionId"] as? String || oldSet != setId || oldExercise != exerciseId {
       pendingActionId = nil
       pendingCommand = nil
       pendingSince = nil
       actionError = ""
+    }
+    if oldSession != next["sessionId"] as? String || oldSet != setId || oldExercise != exerciseId
+      || !active || awaitingLog || canFinish || restRemaining(at: Date()) > 0 {
+      setEntry = nil
     }
     if next["status"] as? String == "active", oldSession != next["sessionId"] as? String {
       Task { await startHealthWorkout(age: next["age"] as? Int) }
@@ -151,9 +160,55 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func completeCurrentSet() {
-    guard !awaitingLog && !canFinish else { return }
-    performAction(stage == "strength" ? "completeSet" : "completeActivity",
-      fields: ["exerciseId": exerciseId, "setId": setId])
+    guard active, pendingActionId == nil, !awaitingLog, !canFinish, restRemaining(at: Date()) == 0 else { return }
+    guard stage == "strength" else {
+      performAction("completeActivity", fields: ["exerciseId": exerciseId, "setId": setId])
+      return
+    }
+    guard let sessionId = snapshot["sessionId"] as? String, !sessionId.isEmpty,
+          !exerciseId.isEmpty, !setId.isEmpty else { return }
+    let plannedReps = (snapshot["reps"] as? NSNumber)?.doubleValue ?? 8
+    let plannedSeconds = (snapshot["seconds"] as? NSNumber)?.doubleValue ?? 30
+    let plannedWeight = (snapshot["weight"] as? NSNumber)?.doubleValue ?? 0
+    actionError = ""
+    setEntry = WatchSetEntryDraft(sessionId: sessionId, exerciseId: exerciseId, setId: setId,
+      setNumber: setNumber, exerciseName: exerciseName,
+      timed: snapshot["timed"] as? Bool ?? false,
+      tracksWeight: snapshot["tracksWeight"] as? Bool ?? false,
+      unit: snapshot["unit"] as? String == "kg" ? "kg" : "lb",
+      basis: snapshot["basis"] as? String ?? "unspecified",
+      reps: plannedReps.isFinite ? min(1000, max(1, plannedReps.rounded())) : 8,
+      seconds: plannedSeconds.isFinite ? min(7200, max(1, plannedSeconds.rounded())) : 30,
+      weight: plannedWeight.isFinite ? min(2000, max(0, plannedWeight)) : 0)
+  }
+
+  func updateSetEntry(_ update: (inout WatchSetEntryDraft) -> Void) {
+    guard pendingActionId == nil, var draft = setEntry else { return }
+    update(&draft)
+    setEntry = draft
+    actionError = ""
+  }
+
+  func cancelSetEntry() {
+    guard pendingActionId == nil else { return }
+    setEntry = nil
+    actionError = ""
+  }
+
+  func saveSetEntry() {
+    guard let draft = setEntry, pendingActionId == nil, draft.isValid,
+          active, !awaitingLog, !canFinish, restRemaining(at: Date()) == 0,
+          snapshot["sessionId"] as? String == draft.sessionId,
+          exerciseId == draft.exerciseId, setId == draft.setId else { return }
+    var fields: [String: Any] = ["exerciseId": draft.exerciseId, "setId": draft.setId]
+    if draft.timed { fields["seconds"] = Int(draft.seconds) }
+    else { fields["reps"] = Int(draft.reps) }
+    if draft.tracksWeight {
+      fields["weight"] = draft.weight
+      fields["unit"] = draft.unit
+      fields["basis"] = draft.basis
+    }
+    performAction("logSet", fields: fields)
   }
 
   func startHealthWorkout(age: Int?) async {
@@ -254,6 +309,27 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   }
 }
 
+struct WatchSetEntryDraft {
+  let sessionId: String
+  let exerciseId: String
+  let setId: String
+  let setNumber: Int
+  let exerciseName: String
+  let timed: Bool
+  let tracksWeight: Bool
+  let unit: String
+  let basis: String
+  var reps: Double
+  var seconds: Double
+  var weight: Double
+
+  var isValid: Bool {
+    let effort = timed ? seconds : reps
+    return effort.isFinite && effort.rounded() == effort && effort >= 1 && effort <= (timed ? 7200 : 1000)
+      && (!tracksWeight || weight.isFinite && weight > 0 && weight <= 2000)
+  }
+}
+
 struct WatchWorkoutView: View {
   @EnvironmentObject private var model: WatchWorkoutModel
   var body: some View {
@@ -266,7 +342,9 @@ struct WatchWorkoutView: View {
               Text(model.currentHeartRate(at: context.date).map { "\($0) BPM" } ?? "— BPM")
                 .monospacedDigit()
             }.font(.caption2)
-            if model.canFinish {
+            if let entry = model.setEntry {
+              WatchSetEntryView(entry: entry).id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
+            } else if model.canFinish {
               Spacer(minLength: 0)
               Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
               Text("All exercises saved").font(.headline).multilineTextAlignment(.center)
@@ -333,7 +411,7 @@ struct WatchWorkoutView: View {
             }
             if !model.actionError.isEmpty {
               Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
-                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
             }
           } else {
             Spacer(minLength: 0)
@@ -366,6 +444,132 @@ struct WatchWorkoutView: View {
 
   private func clock(_ seconds: Int) -> String {
     String(format: "%d:%02d", seconds / 60, seconds % 60)
+  }
+}
+
+struct WatchSetEntryView: View {
+  @EnvironmentObject private var model: WatchWorkoutModel
+  let entry: WatchSetEntryDraft
+
+  private var saving: Bool { model.pendingActionId != nil }
+  private var effort: Binding<Double> {
+    Binding(get: { entry.timed ? model.setEntry?.seconds ?? entry.seconds : model.setEntry?.reps ?? entry.reps },
+      set: { value in model.updateSetEntry { draft in
+        if draft.timed { draft.seconds = min(7200, max(1, value.rounded())) }
+        else { draft.reps = min(1000, max(1, value.rounded())) }
+      } })
+  }
+  private var weight: Binding<Double> {
+    Binding(get: { model.setEntry?.weight ?? entry.weight },
+      set: { value in model.updateSetEntry { $0.weight = min(2000, max(0, value)) } })
+  }
+
+  var body: some View {
+    VStack(spacing: 4) {
+      Text(entry.exerciseName).font(.system(size: 13, weight: .semibold))
+        .lineLimit(1).minimumScaleFactor(0.7)
+      Text("Set \(entry.setNumber)").font(.caption2).foregroundStyle(.secondary)
+      HStack(spacing: 6) {
+        WatchSetNumberField(title: entry.timed ? "Seconds" : "Reps", unit: entry.timed ? "sec" : "reps",
+          value: effort, limits: 1...(entry.timed ? 7200 : 1000), step: 1, initiallyFocused: true, disabled: saving)
+        if entry.tracksWeight {
+          WatchSetNumberField(title: "Weight", unit: entry.unit, value: weight,
+            limits: 0...2000, step: 0.5, initiallyFocused: false, disabled: saving)
+        }
+      }
+      if model.actionError.isEmpty {
+        Text(entry.tracksWeight && entry.weight <= 0 ? "Choose a weight" : "Tap · swipe · turn Crown")
+          .font(.system(size: 9)).foregroundStyle(entry.tracksWeight && entry.weight <= 0 ? Color.orange : Color.secondary)
+          .lineLimit(1).minimumScaleFactor(0.8)
+      }
+      Spacer(minLength: 0)
+      HStack(spacing: 6) {
+        Button { model.cancelSetEntry() } label: {
+          Image(systemName: "chevron.backward").frame(width: 32, height: 34)
+        }.buttonStyle(.plain).background(.gray.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+          .accessibilityLabel("Cancel set entry").disabled(saving)
+        Button { model.saveSetEntry() } label: {
+          Text(saving ? "Saving…" : "Save set").font(.system(size: 13, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 34)
+            .background(.orange, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(.white)
+        }.buttonStyle(.plain).disabled(saving || !entry.isValid).opacity(entry.isValid ? 1 : 0.45)
+      }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// A compact number field with relative Crown steps so an existing precise
+/// load, such as 12.25 lb, stays unchanged until the person adjusts it.
+struct WatchSetNumberField: View {
+  let title: String
+  let unit: String
+  @Binding var value: Double
+  let limits: ClosedRange<Double>
+  let step: Double
+  let initiallyFocused: Bool
+  let disabled: Bool
+  @FocusState private var focused: Bool
+  @State private var crownTicks = 0.0
+  @State private var lastCrownTicks = 0.0
+  @State private var dragStart: Double?
+
+  private var formattedValue: String {
+    let formatter = NumberFormatter()
+    formatter.maximumFractionDigits = 3
+    formatter.minimumFractionDigits = 0
+    return formatter.string(from: NSNumber(value: value)) ?? String(value)
+  }
+
+  private func setValue(_ next: Double) {
+    guard !disabled, next.isFinite else { return }
+    let bounded = min(limits.upperBound, max(limits.lowerBound, next))
+    if bounded != value { value = bounded }
+  }
+
+  var body: some View {
+    VStack(spacing: 2) {
+      Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
+      Text(formattedValue).font(.system(size: 22, weight: .semibold, design: .rounded))
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      Text(unit).font(.system(size: 9)).foregroundStyle(.secondary)
+    }.frame(maxWidth: .infinity, minHeight: 58)
+      .background(focused ? Color.orange.opacity(0.15) : Color.gray.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
+      .overlay { RoundedRectangle(cornerRadius: 10).stroke(focused ? Color.orange : Color.gray.opacity(0.4), lineWidth: focused ? 2 : 1) }
+      .contentShape(RoundedRectangle(cornerRadius: 10))
+      .focusable(!disabled)
+      .focused($focused)
+      .digitalCrownRotation($crownTicks, from: -10000, through: 10000, by: 1,
+        sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+      .onChange(of: crownTicks) { _, next in
+        let change = next - lastCrownTicks
+        lastCrownTicks = next
+        if focused && !disabled { setValue(value + change * step) }
+      }
+      .onChange(of: focused) { _, selected in
+        if selected { lastCrownTicks = 0; crownTicks = 0 }
+      }
+      .onTapGesture { if !disabled { focused = true } }
+      .gesture(DragGesture(minimumDistance: 8)
+        .onChanged { gesture in
+          guard !disabled else { return }
+          focused = true
+          if dragStart == nil { dragStart = value }
+          let steps = (-Double(gesture.translation.height) / 18).rounded(.towardZero)
+          setValue((dragStart ?? value) + steps * step)
+        }.onEnded { _ in dragStart = nil })
+      .onAppear { if initiallyFocused && !disabled { focused = true } }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(title)
+      .accessibilityValue("\(formattedValue) \(unit)")
+      .accessibilityHint("Swipe up or down, or turn the Digital Crown, to adjust")
+      .accessibilityAdjustableAction { direction in
+        switch direction {
+        case .increment: setValue(value + step)
+        case .decrement: setValue(value - step)
+        @unknown default: break
+        }
+      }
+      .opacity(disabled ? 0.45 : 1)
   }
 }
 
