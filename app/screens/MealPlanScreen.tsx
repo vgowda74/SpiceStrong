@@ -53,6 +53,7 @@ import {
   trackerDateKey,
   removeFromMealPlan,
   TRACKER_SLOT_ORDER,
+  SLOT_LABELS as TRACKER_SLOT_LABELS,
   getTrackerLoggingPreferences,
   updateTrackerLoggingPreferences,
   type MealPlanEntry,
@@ -308,10 +309,13 @@ const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 
 const CARD_W = Dimensions.get('window').width - 36;
-type TrackerMealTab = 'breakfast' | 'lunch' | 'dinner' | 'others';
-const SLOT_ORDER: TrackerMealTab[] = ['breakfast', 'lunch', 'dinner', 'others'];
+type TrackerMealCategory = 'breakfast' | 'lunch' | 'dinner' | 'others';
+type TrackerMealTab = 'all' | TrackerMealCategory;
+// All is a view filter, never a stored meal category or quick-add choice.
+const SLOT_ORDER: TrackerMealCategory[] = ['breakfast', 'lunch', 'dinner', 'others'];
+const MEAL_TAB_ORDER: TrackerMealTab[] = ['all', ...SLOT_ORDER];
 const MEAL_TAB_LABELS: Record<TrackerMealTab, string> = {
-  breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', others: 'Other',
+  all: 'All', breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', others: 'Other',
 };
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -367,12 +371,13 @@ export default function MealPlanScreen() {
 
   const today = trackerDateKey(new Date());
   const [currentDate, setCurrentDate] = useState(today);
-  const [mealTab, setMealTab] = useState<TrackerMealTab>('breakfast');
+  const [mealTab, setMealTab] = useState<TrackerMealTab>('all');
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const activeLoadRef = useRef(0);
   const togglingMeals = useRef(new Set<string>());
   const [recentTarget, setRecentTarget] = useState<{ slot: MealSlot; date: string } | null>(null);
+  const [recentCategoryDate, setRecentCategoryDate] = useState<string | null>(null);
   const visibleDate = useRef(currentDate);
   visibleDate.current = currentDate;
   const [macroTargets, setMacroTargets] = useState<MacroTargets | null>(null);
@@ -1241,7 +1246,8 @@ ${cookTimeInstruction}
   };
 
   // Daily totals (per serving — each entry already stores per-serving values)
-  const consumedEntries = enriched.filter(isMealConsumed);
+  const dayEntries = enriched.filter(entry => entry.date === currentDate);
+  const consumedEntries = dayEntries.filter(isMealConsumed);
   const totals = consumedEntries.reduce(
     (acc, e) => ({
       calories: acc.calories + e.calories,
@@ -1252,14 +1258,14 @@ ${cookTimeInstruction}
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
   );
 
-  const grouped: Record<TrackerMealTab, EnrichedEntry[]> = {
+  const grouped: Record<TrackerMealCategory, EnrichedEntry[]> = {
     breakfast: [],
     lunch: [],
     dinner: [],
     others: [],
   };
-  enriched.forEach((e) => {
-    const tab: TrackerMealTab = e.slot === 'breakfast' ? 'breakfast'
+  dayEntries.forEach((e) => {
+    const tab: TrackerMealCategory = e.slot === 'breakfast' ? 'breakfast'
       : e.slot === 'dinner' ? 'dinner'
       : e.slot === 'snack_dessert' || e.slot === 'others' ? 'others'
       : 'lunch';
@@ -1473,27 +1479,30 @@ ${cookTimeInstruction}
           <View style={styles.mealTabsRow}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mealTabsScroll}
               contentContainerStyle={styles.mealTabsContent} accessibilityLabel="Meal categories">
-              {SLOT_ORDER.map(slot => {
+              {MEAL_TAB_ORDER.map(slot => {
                 const active = mealTab === slot;
                 return <TouchableOpacity key={slot} accessibilityRole="tab" accessibilityState={{ selected: active }}
                   accessibilityLabel={`${MEAL_TAB_LABELS[slot]} meals`} onPress={() => setMealTab(slot)} activeOpacity={0.85}
-                  style={[styles.mealTab, { backgroundColor: active ? theme === 'performance' ? '#1664D9' : '#8F3A1F' : theme === 'performance' ? '#F3F6FA' : '#1D1814', borderColor: active ? theme === 'performance' ? '#1664D9' : '#B6532B' : theme === 'performance' ? '#D7E0EC' : '#44352B' }]}>
+                  style={[styles.mealTab, { minWidth: slot === 'all' ? 42 : slot === 'breakfast' ? 78 : 54, backgroundColor: active ? theme === 'performance' ? '#1664D9' : '#8F3A1F' : theme === 'performance' ? '#F3F6FA' : '#1D1814', borderColor: active ? theme === 'performance' ? '#1664D9' : '#B6532B' : theme === 'performance' ? '#D7E0EC' : '#44352B' }]}>
                   <Text style={[styles.mealTabText, { color: active ? '#FFFFFF' : theme === 'performance' ? '#46566B' : '#D8C8B8' }]}>{MEAL_TAB_LABELS[slot]}</Text>
                 </TouchableOpacity>;
               })}
             </ScrollView>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add recent food to ${MEAL_TAB_LABELS[mealTab]}`}
-              onPress={() => setRecentTarget({ slot: mealTab, date: currentDate })} activeOpacity={0.84}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={mealTab === 'all' ? 'Add recent food. Choose a meal category' : `Add recent food to ${MEAL_TAB_LABELS[mealTab]}`}
+              onPress={() => {
+                if (mealTab === 'all') setRecentCategoryDate(currentDate);
+                else setRecentTarget({ slot: mealTab, date: currentDate });
+              }} activeOpacity={0.84}
               style={[styles.mealAddButton, { backgroundColor: theme === 'performance' ? '#1664D9' : '#8F3A1F' }]}>
               <Ionicons name="add" size={27} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
 
           {[mealTab].map((slot) => {
-            const slotEntries = grouped[slot];
+            const slotEntries = slot === 'all' ? dayEntries : grouped[slot];
             return (
               <View key={slot} style={styles.slotSection}>
-                {slotEntries.length === 0 && <Text style={[styles.emptyMealTab, { color: theme === 'performance' ? '#46566B' : 'rgba(248,241,232,0.62)' }]}>No {MEAL_TAB_LABELS[slot].toLocaleLowerCase()} added for this day yet.</Text>}
+                {!loading && slotEntries.length === 0 && <Text style={[styles.emptyMealTab, { color: theme === 'performance' ? '#46566B' : 'rgba(248,241,232,0.62)' }]}>{slot === 'all' ? 'No meals added for this day yet.' : `No ${MEAL_TAB_LABELS[slot].toLocaleLowerCase()} added for this day yet.`}</Text>}
                 {slotEntries.map((entry) => {
                     const isAutoplanPlaceholder = entry.recipeId.startsWith('autoplan_') && entry.recipe?.status === 'building';
                     const isGenerating = generatingIds.has(entry.id);
@@ -1545,6 +1554,7 @@ ${cookTimeInstruction}
                           }
                         }}
                         {...mealCardDetails(entry)}
+                        portion={slot === 'all' ? `${TRACKER_SLOT_LABELS[entry.slot]} · ${mealCardDetails(entry).portion}` : mealCardDetails(entry).portion}
                         pending={isAutoplanPlaceholder} generating={isGenerating}
                         onOpen={handleCardTap}
                         onRemove={() => handleRemove(entry)}
@@ -1608,6 +1618,23 @@ ${cookTimeInstruction}
         </View>
       </Modal>
 
+      <Modal visible={recentCategoryDate !== null} transparent animationType="fade" onRequestClose={() => setRecentCategoryDate(null)}>
+        <Pressable style={styles.calBackdrop} onPress={() => setRecentCategoryDate(null)}>
+          <Pressable style={[styles.calSheet, { backgroundColor: theme === 'performance' ? '#FFFFFF' : '#1C1C1E' }]} onPress={event => event.stopPropagation()}>
+            <Text style={styles.browseHelpTitle}>Add to which meal?</Text>
+            <View style={{ gap: 8 }}>{SLOT_ORDER.map(slot => <TouchableOpacity key={slot} accessibilityRole="button"
+              accessibilityLabel={`Add recent food to ${MEAL_TAB_LABELS[slot]}`} style={[styles.qaSlotOption, { minHeight: 44 }]}
+              onPress={() => {
+                if (recentCategoryDate) setRecentTarget({ slot, date: recentCategoryDate });
+                setRecentCategoryDate(null);
+              }}><Text style={styles.qaSlotOptionText}>{MEAL_TAB_LABELS[slot]}</Text></TouchableOpacity>)}</View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel adding recent food" onPress={() => setRecentCategoryDate(null)}
+              style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
+              <Text style={styles.qaSlotOptionText}>Cancel</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
       {recentTarget && <RecentFoodsModal slot={recentTarget.slot} date={recentTarget.date}
         onClose={() => setRecentTarget(null)}
         onAdded={() => {
@@ -2888,7 +2915,7 @@ const styles = StyleSheet.create({
   mealTabsRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 12 },
   mealTabsScroll: { flex: 1, minWidth: 0 },
   mealTabsContent: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2 },
-  mealTab: { flex: 1, minWidth: 0, minHeight: 40, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mealTab: { flexGrow: 1, flexShrink: 0, minHeight: 44, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   mealTabText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
   mealAddButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   slotSection: { marginBottom: 16 },
