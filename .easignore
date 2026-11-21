@@ -33,3 +33,6 @@ output/
 .eas-archive-inspect/
 .expo-tmp/
 supabase/.temp/
+spicestrong-website/
+ios-assets/
+ios.jsbundle

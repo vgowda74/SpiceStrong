@@ -79,7 +79,7 @@ export default function HealthConnectionScreen() {
       <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle }}>← Back</Text></TouchableOpacity>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>{healthProvider}</Text>
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
-      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Connect the Apple Health data you choose to share: active calories for Cal Tracker, steps for Home, and sleep duration. Each is optional and requests read access only. SpiceStrong does not write data to Apple Health.</Text>}
+      {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Choose which Apple Health data to share: active calories for Cal Tracker, steps for Home, and sleep duration. These optional phone connections request read access only. The Apple Watch companion requests separate permission when you start a workout to read heart rate and active calories and save workouts and active energy to Apple Health.</Text>}
       <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Calories burned</Text>
@@ -106,9 +106,9 @@ export default function HealthConnectionScreen() {
         <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.7, lineHeight: 21 }}>{Platform.OS === 'ios' ? 'Your Apple Watch or sleep app must sync sleep to Apple Health first.' : 'Your wearable app must sync sleep to Health Connect first.'} SpiceStrong reads sleep duration on this device and does not save it to your SpiceStrong account.</Text>
         {!!sleepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{sleepStatus}</Text>}
       </View>
-      {(enabled || stepsEnabled || sleepEnabled) && <TouchableOpacity accessibilityRole="button" onPress={() => {
+      {(enabled || stepsEnabled || sleepEnabled || Platform.OS === 'ios') && <TouchableOpacity accessibilityRole="button" onPress={() => {
         if (Platform.OS === 'android') void import('react-native-health-connect').then(hc => hc.openHealthConnectSettings()).catch(() => Alert.alert('Settings unavailable', 'Open Health Connect from your phone Settings.'));
-        else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review Active Energy, Steps, and Sleep access. Connect each feature here first if it is missing.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
+        else Alert.alert('Manage Apple Health access', 'Open Apple Health → your profile → Apps → SpiceStrong to review Active Energy, Steps, and Sleep access. Connect each phone feature here first if it is missing. For Watch workouts, review SpiceStrong’s Health permissions on your Apple Watch.', [{ text: 'OK' }, { text: 'Open Health', onPress: () => { Linking.openURL('x-apple-health://').catch(() => {}); } }]);
       }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, textAlign: 'center', fontWeight: '700' }}>Manage Health Permissions</Text></TouchableOpacity>}
       <Text style={{ color: ink, opacity: 0.65, lineHeight: 22 }}>Disconnect stops SpiceStrong from reading the selected data in the app. To revoke Apple Health permission too, use {healthProvider} settings. Missing data appears as unavailable, not zero.</Text>
     </ScrollView>
