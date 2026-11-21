@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,19 +89,6 @@ function SpiceCoachContent({ owner }: { owner: string }) {
   useEffect(() => {
     if (conversation?.messages.length) setTimeout(() => chatScroll.current?.scrollToEnd({ animated: true }), 40);
   }, [conversation?.messages.length, sending]);
-
-  const latestBody = snapshot?.bodyMeasurements[0];
-  const todayMeals = useMemo(() => {
-    if (!snapshot) return [];
-    return snapshot.meals.filter(meal => meal.date === snapshot.asOf && meal.status === 'consumed');
-  }, [snapshot]);
-  const totals = useMemo(() => todayMeals.reduce((sum, meal) => {
-    const nutrition = meal.nutrition as Record<string, number> | null;
-    return {
-      calories: sum.calories + (Number(nutrition?.calories) || 0),
-      protein: sum.protein + (Number(nutrition?.proteinG) || 0),
-    };
-  }, { calories: 0, protein: 0 }), [todayMeals]);
 
   const openConversation = (item: SpiceCoachConversation) => { setConversation(item); setError(''); };
   const startNewConversation = () => { setConversation(null); setInput(''); setError(''); };
@@ -199,41 +186,14 @@ function SpiceCoachContent({ owner }: { owner: string }) {
           {sending && <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 8 }}><ActivityIndicator size="small" color={palette.accent} /><Text style={{ color: palette.muted }}>Spice Coach is checking your records…</Text></View>}
           {!!error && <Text accessibilityRole="alert" style={{ color: '#D85A48', marginTop: 8 }}>{error}</Text>}
         </ScrollView>
-        <View style={{ padding: 12, paddingBottom: Math.max(insets.bottom, 12), borderTopWidth: 1, borderTopColor: palette.border, backgroundColor: palette.background }}>
-          {voicePhase && <Text style={{ color: palette.accent, fontSize: 12, marginBottom: 6 }}>{voicePhase === 'listening' ? 'Listening… tap the mic when you’re done' : voicePhase === 'starting' ? 'Starting microphone…' : 'Finishing voice input…'}</Text>}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <TextInput value={input} onChangeText={setInput} placeholder="Ask about your food, workouts, or profile" placeholderTextColor={palette.muted} multiline maxLength={1200} returnKeyType="default" style={{ flex: 1, maxHeight: 110, minHeight: 46, backgroundColor: palette.surface, color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontSize: 15 }} />
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={voicePhase ? 'Stop voice question' : 'Ask by voice'} disabled={sending} onPress={toggleVoice} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: voicePhase ? '#C74236' : palette.surface, borderColor: palette.border, borderWidth: 1, alignItems: 'center', justifyContent: 'center', opacity: sending ? 0.5 : 1 }}>
-              <Ionicons name={voicePhase ? 'stop' : 'mic-outline'} size={21} color={voicePhase ? '#FFFFFF' : palette.accent} />
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send question" disabled={sending || !input.trim()} onPress={() => void sendMessage(input)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center', opacity: sending || !input.trim() ? 0.5 : 1 }}>
-              <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        </View>
       </> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 24), gap: 16 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: '#D85A48' }}>{error}</Text> : null}
-        <View style={[cardStyle, { padding: 16, gap: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Ionicons name="sparkles" size={20} color="#A65BEE" /><Text style={{ color: palette.text, fontWeight: '800', fontSize: 16 }}>Your latest snapshot</Text></View>
-          <Text style={{ color: palette.muted, fontSize: 12 }}>Today · {shortDate(snapshot?.asOf)}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 128, borderRadius: 14, backgroundColor: palette.background, padding: 11 }}><Text style={{ color: palette.muted, fontSize: 12 }}>Calories logged</Text><Text style={{ color: palette.text, fontSize: 19, fontWeight: '800', marginTop: 4 }}>{todayMeals.length ? Math.round(totals.calories).toLocaleString() : '—'}</Text></View>
-            <View style={{ flex: 1, minWidth: 128, borderRadius: 14, backgroundColor: palette.background, padding: 11 }}><Text style={{ color: palette.muted, fontSize: 12 }}>Protein logged</Text><Text style={{ color: palette.text, fontSize: 19, fontWeight: '800', marginTop: 4 }}>{todayMeals.length ? `${Math.round(totals.protein)} g` : '—'}</Text></View>
-          </View>
-          <Text style={{ color: palette.muted, fontSize: 13, lineHeight: 19 }}>
-            {latestBody?.bodyFatPercent != null ? `Latest body fat: ${latestBody.bodyFatPercent}% · ${shortDate(String(latestBody.date))}` : 'Body fat: no measurement recorded'}
-          </Text>
-          <Text style={{ color: palette.muted, fontSize: 13, lineHeight: 19 }}>
-            {snapshot?.workouts[0] ? `Last workout: ${String(snapshot.workouts[0].name)} · ${shortDate(String(snapshot.workouts[0].date))}` : 'No completed workouts recorded yet'}
-          </Text>
-        </View>
-
         <View style={{ gap: 9 }}>
           <Text style={{ color: palette.text, fontWeight: '800', fontSize: 16 }}>Ask Spice Coach</Text>
-          {QUESTIONS.map((question, index) => <TouchableOpacity key={question} accessibilityRole="button" onPress={() => void sendMessage(question)} style={[cardStyle, { minHeight: 52, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+          {QUESTIONS.map((question, index) => <TouchableOpacity key={question} accessibilityRole="button" accessibilityLabel={`Fill question: ${question}`} onPress={() => setInput(question)} style={[cardStyle, { minHeight: 52, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Ionicons name={(['nutrition-outline', 'barbell-outline', 'body-outline', 'trending-up-outline'] as const)[index]} size={19} color={['#F08C58', '#72A9F4', '#B17BDF', '#61BC91'][index]} />
             <Text style={{ flex: 1, color: palette.text, fontSize: 13, lineHeight: 18 }}>{question}</Text>
-            <Ionicons name="arrow-forward" size={16} color={palette.muted} />
+            <Ionicons name="arrow-down" size={16} color={palette.muted} />
           </TouchableOpacity>)}
         </View>
 
@@ -246,6 +206,18 @@ function SpiceCoachContent({ owner }: { owner: string }) {
           </TouchableOpacity>)}
         </View>}
       </ScrollView>}
+      {!loading && <View style={{ padding: 12, paddingBottom: Math.max(insets.bottom, 12), borderTopWidth: 1, borderTopColor: palette.border, backgroundColor: palette.background }}>
+        {voicePhase && <Text style={{ color: palette.accent, fontSize: 12, marginBottom: 6 }}>{voicePhase === 'listening' ? 'Listening… tap the mic when you’re done' : voicePhase === 'starting' ? 'Starting microphone…' : 'Finishing voice input…'}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <TextInput value={input} onChangeText={setInput} placeholder="Ask about your food, workouts, or profile" placeholderTextColor={palette.muted} multiline maxLength={1200} returnKeyType="default" style={{ flex: 1, maxHeight: 110, minHeight: 46, backgroundColor: palette.surface, color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontSize: 15 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={voicePhase ? 'Stop voice question' : 'Ask by voice'} disabled={sending} onPress={toggleVoice} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: voicePhase ? '#C74236' : palette.surface, borderColor: palette.border, borderWidth: 1, alignItems: 'center', justifyContent: 'center', opacity: sending ? 0.5 : 1 }}>
+            <Ionicons name={voicePhase ? 'stop' : 'mic-outline'} size={21} color={voicePhase ? '#FFFFFF' : palette.accent} />
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send question" disabled={sending || !input.trim()} onPress={() => void sendMessage(input)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center', opacity: sending || !input.trim() ? 0.5 : 1 }}>
+            <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </View>}
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
