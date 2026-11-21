@@ -6,6 +6,8 @@ export type MuscleFocusIconProps = {
   selected: boolean;
   accent: string;
   size?: number;
+  view?: 'front' | 'back';
+  selectedMuscles?: readonly string[];
 };
 
 type MuscleRegion = { muscle: string; paths: string[] };
@@ -137,8 +139,8 @@ const BACK_REGIONS: MuscleRegion[] = [
 ];
 
 /** Decorative anatomy cue; the parent tile supplies the accessible label. */
-export function MuscleFocusIcon({ muscle, selected, accent, size = 86 }: MuscleFocusIconProps) {
-  const backView = BACK_VIEW.has(muscle);
+export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles }: MuscleFocusIconProps) {
+  const backView = view ? view === 'back' : BACK_VIEW.has(muscle);
   const regions = backView ? BACK_REGIONS : FRONT_REGIONS;
 
   return (
@@ -157,7 +159,9 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86 }: MuscleF
       </G>
 
       {regions.map(region => {
-        const highlighted = selected && region.muscle === muscle;
+        const highlighted = selectedMuscles
+          ? selectedMuscles.includes('full_body') || selectedMuscles.includes(region.muscle)
+          : selected && region.muscle === muscle;
         return (
           <G
             key={region.muscle}
