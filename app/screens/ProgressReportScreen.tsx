@@ -232,17 +232,19 @@ function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntr
     detail: `Starting weight: ${lbs(baseline.weightKg)} lb on ${baseline.date}. Latest: ${latest.date}.${progress === null ? ' Your target matches your starting weight.' : ''}` };
 }
 
-function OverallProgressRing({ title, metric, progress, caption, detail }: { title: string; metric: string; progress: number | null; caption: string; detail: string }) {
+function OverallProgressRing({ title, metric, progress, caption, detail, display = 'percentage' }: {
+  title: string; metric: string; progress: number | null; caption: string; detail: string; display?: 'percentage' | 'score';
+}) {
   const styles = useThemedStyles(baseStyles); const themeColor = useAppThemeColor();
   const percent = progress === null ? null : Math.round(progress * 100);
   return <View style={styles.ratingCard} accessible accessibilityRole={percent === null ? 'text' : 'progressbar'}
     accessibilityLabel={`${title}. ${metric}. ${caption}. ${detail}`}
-    accessibilityValue={percent === null ? { text: 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: `${percent} percent` }}>
+    accessibilityValue={percent === null ? { text: 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: display === 'score' ? `${percent} out of 100` : `${percent} percent` }}>
     <View style={styles.overallProgressCopy}>
       <Text style={[styles.ratingEyebrow, { flex: 0 }]}>{title}</Text>
       <Text style={styles.overallProgressMetric}>{metric}</Text>
-      <Text style={styles.overallProgressCaption}>{caption}</Text>
-      <Text style={styles.overallProgressDetail}>{detail}</Text>
+      {!!caption && <Text style={styles.overallProgressCaption}>{caption}</Text>}
+      {!!detail && <Text style={styles.overallProgressDetail}>{detail}</Text>}
     </View>
     <View style={styles.ratingGauge}>
       <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
@@ -250,7 +252,9 @@ function OverallProgressRing({ title, metric, progress, caption, detail }: { tit
         {progress !== null && progress > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')} strokeWidth={8}
           strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`} strokeDashoffset={2 * Math.PI * 48 * (1 - progress)} rotation={-90} origin="56,56" />}
       </Svg>
-      <View pointerEvents="none" style={styles.ratingGaugeCenter}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>{percent === null ? '—' : `${percent}%`}</Text></View>
+      <View pointerEvents="none" style={styles.ratingGaugeCenter}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
+        {percent === null ? '—' : display === 'score' ? <>{percent}<Text style={styles.ratingGaugeMaximum}>/100</Text></> : `${percent}%`}
+      </Text></View>
     </View>
   </View>;
 }
@@ -921,36 +925,27 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         </TouchableOpacity>)}
       </View>
 
+      {/* One fixed summary slot for every tab/range. AI content only changes the
+          scrolling details below this header, never the summary's position. */}
+      <View style={styles.overallSummaryHeader}>
+        {reportLoading ? <OverallProgressRing title={`Overall ${activeSection} progress`}
+          metric={activeSection === 'nutrition' ? 'Nutrition rating' : activeSection === 'training' ? 'Workout plan completion' : 'Weight goal'}
+          progress={null} caption="Loading saved progress…" detail="" display={activeSection === 'nutrition' ? 'score' : 'percentage'} />
+          : activeSection === 'nutrition' ? <OverallProgressRing title="Overall nutrition progress" metric="Weighted nutrition rating"
+            progress={currentStats ? currentStats.avgRating / 100 : null} display="score"
+            caption={currentStats ? getRatingLabel(currentStats.avgRating) : 'No nutrition progress available'} detail={`${periodName(period)} view`} />
+            : activeSection === 'training' ? <OverallProgressRing title="Overall training progress" metric="Workout plan completion" progress={trainingProgress.progress}
+              caption={trainingProgress.total ? `${trainingProgress.completed} completed / ${trainingProgress.total} finished attempts` : 'No finished attempts in this range'}
+              detail={`${periodName(period)} view`} />
+              : <OverallProgressRing title="Overall body progress" metric="Weight goal" progress={bodyProgress.progress} caption={bodyProgress.caption} detail={bodyProgress.detail} />}
+      </View>
+
       {activeSection === 'nutrition' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
 
           {currentStats && <MacroAverageRings stats={currentStats} targets={getFallbackTargets(profile)} period={period} />}
-
-          {/* Nutrition rating */}
-          {currentStats && (
-            <View style={styles.ratingCard} accessible accessibilityRole="progressbar"
-              accessibilityLabel="Weighted nutrition rating" accessibilityValue={{ min: 0, max: 100, now: currentStats.avgRating, text: `${currentStats.avgRating} out of 100` }}>
-              <View style={styles.overallProgressCopy}>
-                <Text style={[styles.ratingEyebrow, { flex: 0 }]}>Overall nutrition progress</Text>
-                <Text style={styles.overallProgressMetric}>Weighted nutrition rating · {getRatingLabel(currentStats.avgRating)}</Text>
-              </View>
-              <View style={styles.ratingGauge}>
-                <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
-                  <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
-                  {currentStats.avgRating > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')}
-                    strokeWidth={8} strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`}
-                    strokeDashoffset={2 * Math.PI * 48 * (1 - Math.min(1, Math.max(0, currentStats.avgRating / 100)))} rotation={-90} origin="56,56" />}
-                </Svg>
-                <View pointerEvents="none" style={styles.ratingGaugeCenter}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
-                    {currentStats.avgRating}<Text style={styles.ratingGaugeMaximum}>/100</Text>
-                  </Text>
-                </View>
-              </View>
-            </View>
-          )}
 
           {/* AI Summary */}
           {aiSummary ? (
@@ -1090,9 +1085,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-          <OverallProgressRing title="Overall training progress" metric="Workout plan completion" progress={trainingProgress.progress}
-            caption={trainingProgress.total ? `${trainingProgress.completed} completed / ${trainingProgress.total} finished attempts` : 'No finished attempts in this range'}
-            detail={`${periodName(period)} view`} />
           <WorkoutProgressCharts history={workoutHistory} range={period} />
         </ScrollView>
       ))}
@@ -1100,7 +1092,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-          <OverallProgressRing title="Overall body progress" metric="Weight goal" progress={bodyProgress.progress} caption={bodyProgress.caption} detail={bodyProgress.detail} />
           <View style={styles.fitnessBodySection}>
             <Text style={styles.cardTitle}>Body Measurements</Text>
             <Text style={styles.bodyIntro}>Add or update your measurements, then review your trends below.</Text>
@@ -1140,6 +1131,7 @@ const styles = StyleSheet.create({
   progressTabs: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', gap: 4 },
   progressTab: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   rangeSelector: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, marginBottom: 2, padding: 4, borderRadius: 14, backgroundColor: '#17212D', gap: 4 },
+  overallSummaryHeader: { paddingHorizontal: 20, paddingTop: 10, flexShrink: 0 },
   rangeButton: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   rangeButtonActive: { backgroundColor: '#FFD500' },
   rangeButtonText: { color: '#FFD500', fontSize: 13, fontWeight: '800' },
