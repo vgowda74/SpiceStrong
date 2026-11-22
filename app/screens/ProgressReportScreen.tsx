@@ -1137,7 +1137,7 @@ const styles = StyleSheet.create({
   rangeButtonText: { color: '#FFD500', fontSize: 13, fontWeight: '800' },
   rangeButtonTextActive: { color: '#151A22' },
   progressTabActive: { backgroundColor: ORANGE },
-  progressTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.62)', fontWeight: '700' },
+  progressTabText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, color: 'rgba(255,255,255,0.62)', fontWeight: '700' },
   progressTabTextActive: { color: '#FFFFFF' },
   bodyIntro: { fontFamily: Typography.fontFamily, fontSize: 14, color: 'rgba(255,255,255,0.68)', lineHeight: 21, marginBottom: 14 },
   backBtn: {
