@@ -30,6 +30,7 @@ import PaywallModal from '@/components/PaywallModal';
 import { BodyScanConsent } from '@/components/BodyScanConsent';
 import { advanceFrontGuide, advanceTurnGuide, newFrontGuide, newTurnGuide, poseQuality, readyForTurn, staysStill, TURN_CUES, type PoseSnapshot, type TurnGuideState } from '@/src/bodyScan/captureGuidance';
 import { readSavedBodyScanEstimate, validateBodyScanEstimate, type BodyScanEstimate } from '@/src/bodyScan/resultValidation';
+import { BODY_SCAN_FLOW_NAME, ENABLE_LEGACY_BODY_SCAN } from '@/src/bodyScan/flowConfig';
 
 const ORANGE = '#E85D26';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -42,7 +43,10 @@ type NativePoseCameraHandle = {
   startRotationRecording: () => Promise<void>;
   stopRotationRecording: () => Promise<string>;
 };
-type NativePoseCameraApi = { extractRotationFrames: (videoUri: string, frameCount: number) => Promise<string[]> };
+type NativePoseCameraApi = {
+  extractRotationFrames: (videoUri: string, frameCount: number) => Promise<string[]>;
+  getGuidedCaptureCapabilities?: () => Promise<{ version: number }>;
+};
 type NativePoseCameraProps = ViewProps & {
   active?: boolean;
   onCameraReady?: (event: { nativeEvent: Record<string, never> }) => void;
@@ -160,6 +164,8 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const cameraRef = useRef<CameraView>(null);
   const poseCameraRef = useRef<NativePoseCameraHandle>(null);
   const [nativePoseUnavailable, setNativePoseUnavailable] = useState(false);
+  const [guidedCapability, setGuidedCapability] = useState<'unchecked' | 'checking' | 'ready' | 'updateRequired'>('unchecked');
+  const [guidedNotice, setGuidedNotice] = useState('Follow the short introduction, then let the camera coach your front photo and slow turn.');
   const hasNativePoseCamera = Platform.OS === 'ios' && NativePoseCameraView !== null && !nativePoseUnavailable;
   const PoseCameraView = NativePoseCameraView as ComponentType<NativePoseCameraProps & React.RefAttributes<NativePoseCameraHandle>>;
   const isFocused = useIsFocused();
@@ -305,8 +311,15 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setCameraMounted(false); setCameraReady(false); cameraSessionRef.current += 1;
     turnGuideRef.current = null; setRotationProcessing(false);
     setRotationPrepSeconds(0); rotationReadySince.current = 0; rotationReadyAnchor.current = null;
+    setGuidedCapability(value => value === 'checking' ? 'unchecked' : value);
     Speech.stop();
   }, []);
+  useEffect(() => {
+    if (ENABLE_LEGACY_BODY_SCAN || !guidanceUnsupported || (screen !== 'camera' && screen !== 'rotation')) return;
+    stopCapture(); setGuidedCapability('updateRequired'); setNativePoseUnavailable(true);
+    setGuidedNotice('The installed camera module does not support fresh guided tracking. Install the latest compatible app build to use AI Body Scan 360.');
+    setScreen('start');
+  }, [guidanceUnsupported, screen, stopCapture]);
   useFocusEffect(useCallback(() => () => {
     stopCapture();
     if (rotationRecordingRef.current) {
@@ -338,7 +351,11 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
           void poseCameraRef.current?.stopRotationRecording().then(removeTemporaryPhoto).catch(() => {});
         }
       }
-      if (state !== 'active' && (captureContext.current.screen === 'camera' || captureContext.current.screen === 'rotation')) { stopCapture(); setScreen('start'); }
+      if (!ENABLE_LEGACY_BODY_SCAN && state === 'background') {
+        guideCameraStarted.current = true; stopCapture(); setScreen('start');
+        setGuidedNotice('The scan paused when you left the app. Restart when you are ready. Accepted views stay private on this screen until you leave or start over.');
+      }
+      else if (state !== 'active' && (captureContext.current.screen === 'camera' || captureContext.current.screen === 'rotation')) { stopCapture(); setScreen('start'); }
       else if (state === 'background') stopCapture();
     });
     return () => { mounted = false; mountedRef.current = false; operationRef.current += 1; listener.remove(); };
@@ -354,12 +371,12 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     frontGuideRef.current = newFrontGuide(); setGuidePaused(false); setGuidanceUnsupported(false);
     rotationReadySince.current = 0; setRotationReady(false);
     rotationReadyAnchor.current = null; setRotationPrepSeconds(0); setRotationAutoPaused(false);
-    if ((screen !== 'camera' && screen !== 'rotation') || !isFocused || !appActive || samplesVisible) return;
+    if ((screen !== 'camera' && screen !== 'rotation') || !isFocused || !appActive || samplesVisible || (!ENABLE_LEGACY_BODY_SCAN && guidedCapability !== 'ready')) return;
     const restart = setTimeout(() => {
       setCameraSession(session); setCameraMounted(true);
     }, 250);
     return () => { clearTimeout(restart); cameraSessionRef.current += 1; };
-  }, [screen, facing, pose, isFocused, appActive, samplesVisible, cameraAttempt]);
+  }, [screen, facing, pose, isFocused, appActive, samplesVisible, cameraAttempt, guidedCapability]);
 
   useEffect(() => {
     if (!cameraMounted || cameraReady) return;
@@ -386,6 +403,9 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setScanResult(null); setImageUnusable(false); setUnusableReason('');
   }, [stopCapture]);
   const retake = (nextPose: Pose) => {
+    if (!ENABLE_LEGACY_BODY_SCAN) {
+      resetScan(); setGuidedNotice('Ready for a new front photo and guided turn. Watch the introduction, then follow the live coach.'); setScreen('start'); return;
+    }
     stopCapture(); setPose(nextPose); setPendingPhoto(null);
     if (nextPose === 'front') {
       if (rotationVideoUri) { removeTemporaryPhoto(rotationVideoUri); scanFiles.current.delete(rotationVideoUri); }
@@ -395,14 +415,52 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setScanResult(null); setImageUnusable(false); setUnusableReason('');
     setScreen('start');
   };
+  const checkGuidedCapabilities = async (operation: number): Promise<boolean> => {
+    if (ENABLE_LEGACY_BODY_SCAN) return true;
+    const unavailable = () => {
+      if (operation !== operationRef.current || !mountedRef.current) return;
+      setGuidedCapability('updateRequired'); setNativePoseUnavailable(true);
+      setGuidedNotice('This installed app does not include the guided 360 camera. Install the latest compatible iOS development build or release to continue.');
+      setScreen('start');
+    };
+    if (!NativePoseCameraView || typeof NativePoseCameraApi?.getGuidedCaptureCapabilities !== 'function') { unavailable(); return false; }
+    try {
+      setGuidedCapability('checking');
+      const capabilities = await boundedCapture(NativePoseCameraApi.getGuidedCaptureCapabilities(), 5000, () => {});
+      if (operation !== operationRef.current || !mountedRef.current || !photoConsent.current) return false;
+      if (!capabilities || typeof capabilities.version !== 'number' || !Number.isFinite(capabilities.version) || capabilities.version < 1) { unavailable(); return false; }
+      setGuidedCapability('ready'); setNativePoseUnavailable(false); return true;
+    } catch { unavailable(); return false; }
+  };
+  const restartGuidedCapture = (resumeTurn = false) => {
+    if (ENABLE_LEGACY_BODY_SCAN || !photoConsent.current) return;
+    if (!resumeTurn) {
+      resetScan(); guideCameraStarted.current = false; setGuideFinished(false); setScreen('clothingGuide'); return;
+    }
+    const operation = ++operationRef.current;
+    void checkGuidedCapabilities(operation).then(ready => {
+      if (!ready || operation !== operationRef.current || !captureContext.current.isFocused || !captureContext.current.appActive) return;
+      setPose('front'); setCameraAttempt(value => value + 1); setScreen('rotation');
+    });
+  };
+  const guidedCameraError = (message: string, updateRequired = false) => {
+    const camera = poseCameraRef.current;
+    if (rotationRecordingRef.current && camera) void camera.stopRotationRecording().then(removeTemporaryPhoto).catch(() => {});
+    rotationRecordingRef.current = false; setRotationRecording(false);
+    stopCapture(); setGuidedNotice(message); setScreen('start');
+    if (updateRequired) { setGuidedCapability('updateRequired'); setNativePoseUnavailable(true); }
+  };
   const startCamera = async (nextPose: Pose) => {
     if (!photoConsent.current || !owner || !captureContext.current.isFocused || !captureContext.current.appActive) return;
+    if (!ENABLE_LEGACY_BODY_SCAN && nextPose !== 'front') return;
     const operation = ++operationRef.current;
     try {
+      if (!await checkGuidedCapabilities(operation)) return;
       const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
       if (operation !== operationRef.current) return;
       if (!permission.granted) {
-        Alert.alert('Camera access needed', 'Allow camera access in Settings, or choose a photo from your library.', [
+        if (!ENABLE_LEGACY_BODY_SCAN) { setGuidedNotice('Camera access is needed for AI Body Scan 360. Allow it in Settings, then restart the guided scan.'); setScreen('start'); }
+        Alert.alert('Camera access needed', ENABLE_LEGACY_BODY_SCAN ? 'Allow camera access in Settings, or choose a photo from your library.' : 'Allow camera access in Settings to use AI Body Scan 360.', [
           { text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
         ]);
         return;
@@ -413,7 +471,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       setGuidePaused(false); setFrontCountdown(0);
       lastSpeechRef.current = { key: '', time: 0 };
       setCameraAttempt(value => value + 1); setScreen('camera');
-    } catch { Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }
+    } catch { if (ENABLE_LEGACY_BODY_SCAN) Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); else guidedCameraError('The guided camera could not start. Check camera access and restart the scan.'); }
   };
   const beginCapture = () => {
     if (pose === 'front' && !frontUri && !sideUri) {
@@ -440,6 +498,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     const capturedPose = pose;
     let copiedUri: string | null = null;
     try {
+      if (!ENABLE_LEGACY_BODY_SCAN && (!hasNativePoseCamera || !poseCameraRef.current || capturedPose !== 'front')) throw new Error('The guided camera needs the latest compatible app build.');
       const capturePromise = hasNativePoseCamera && poseCameraRef.current
         ? poseCameraRef.current.captureStill()
         : cameraRef.current!.takePictureAsync({ quality: 0.85, skipProcessing: false }).then(photo => photo?.uri);
@@ -459,18 +518,19 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         rotationNotBefore.current = Date.now() + 4200;
         speakGuidance('Front captured. Stay still. Your turn starts next.', 'front-captured', true);
         setScreen('rotation');
-      } else { setPendingPhoto({ uri, b64, pose: capturedPose }); setScreen('photo'); }
+      } else if (ENABLE_LEGACY_BODY_SCAN) { setPendingPhoto({ uri, b64, pose: capturedPose }); setScreen('photo'); }
     } catch (error: any) {
       if (copiedUri) { removeTemporaryPhoto(copiedUri); scanFiles.current.delete(copiedUri); }
       if (operation === operationRef.current) {
         stopCapture(); setScreen('start');
+        if (!ENABLE_LEGACY_BODY_SCAN) setGuidedNotice(error?.message || 'We could not get a clear front photo. Restart the guided scan and follow the framing instructions.');
         Alert.alert('Try this photo again', error?.message || 'Restart this view to try again. Your accepted photos are safe.');
       }
     } finally { if (operation === operationRef.current) { busyRef.current = false; setCapturing(false); } }
   };
   captureLatest.current = () => { void capturePhoto(); };
   useEffect(() => {
-    if (screen !== 'camera' || !cameraReady || !counting || (hasNativePoseCamera && pose === 'front')) return;
+    if (!ENABLE_LEGACY_BODY_SCAN || screen !== 'camera' || !cameraReady || !counting || (hasNativePoseCamera && pose === 'front')) return;
     let remaining = 12;
     if (soundRef.current) Speech.speak(pose === 'front' ? 'Face the camera. Keep your full body in the frame.' : 'Turn to the side. Keep your full body in the frame.', { rate: 0.92 });
     const interval = setInterval(() => {
@@ -482,6 +542,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   }, [screen, cameraReady, counting, pose, hasNativePoseCamera]);
 
   const pickFromGallery = async (nextPose: Pose) => {
+    if (!ENABLE_LEGACY_BODY_SCAN) return;
     if (!owner || !photoConsent.current || busyRef.current) return;
     busyRef.current = true; setUploadingPose(nextPose);
     const operation = ++operationRef.current;
@@ -500,6 +561,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     finally { if (operation === operationRef.current) { busyRef.current = false; setUploadingPose(null); } }
   };
   const usePhoto = () => {
+    if (!ENABLE_LEGACY_BODY_SCAN) return;
     if (!pendingPhoto) return;
     const photo = pendingPhoto;
     if (photo.pose === 'front') { setFrontUri(photo.uri); setFrontB64(photo.b64); }
@@ -557,7 +619,8 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       discard();
       if (current()) {
         setRotationVideoUri(null); setRotationFramesUri([]); setRotationFramesB64([]); setRotationGuideComplete(false);
-        setCameraAttempt(value => value + 1);
+        if (ENABLE_LEGACY_BODY_SCAN) setCameraAttempt(value => value + 1);
+        else { setGuidedNotice(error?.message || 'We could not collect clear views. Continue the guided turn or start a new scan.'); setScreen('start'); }
         Alert.alert('Try the turn again', error?.message || 'We could not collect clear views. Your front photo is safe.');
       }
     } finally {
@@ -587,7 +650,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       rotationRecordingRef.current = true;
       speakGuidance(TURN_CUES[0].spoken, 'turn-start', true);
     } catch (error: any) {
-      if (operation === operationRef.current) { setCameraAttempt(value => value + 1); Alert.alert('Could not start the turn', error?.message || 'Please try again.'); }
+      if (operation === operationRef.current) { if (ENABLE_LEGACY_BODY_SCAN) setCameraAttempt(value => value + 1); else guidedCameraError(error?.message || 'The turn could not start. Please retry the guided scan.'); Alert.alert('Could not start the turn', error?.message || 'Please try again.'); }
     } finally { startingRotationRef.current = false; }
   };
   startRotationLatest.current = () => { void startRotationCapture(); };
@@ -599,6 +662,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setRotationRecording(false);
     setRotationGuideComplete(false); setTurnConfirmed(false);
     setScreen('start');
+    if (!ENABLE_LEGACY_BODY_SCAN) setGuidedNotice(retryMessage || 'The turn was canceled. Your accepted front photo is private and ready if you want to try the guided turn again.');
     if (recording && camera) {
       try { removeTemporaryPhoto(await boundedCapture(camera.stopRotationRecording(), 12000, removeTemporaryPhoto)); } catch { /* A retiring session may already have stopped. */ }
     }
@@ -606,6 +670,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   };
   cancelRotationRef.current = message => { void cancelRotationCapture(message); };
   const usePhotoFallback = () => {
+    if (!ENABLE_LEGACY_BODY_SCAN) { guidedCameraError('The guided camera is unavailable. Restart AI Body Scan 360, or install the latest compatible app build.', true); return; }
     const camera = poseCameraRef.current;
     if (rotationRecordingRef.current && camera) void camera.stopRotationRecording().then(removeTemporaryPhoto).catch(() => {});
     rotationRecordingRef.current = false; setRotationRecording(false);
@@ -654,6 +719,28 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     <Text style={styles.privacyNote}>Photos are sent to our AI service only when you tap Analyze. Photo-based estimates are for trend tracking, not medical measurements.</Text>
   </ScrollView>;
 
+  const renderGuidedRestart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
+    <Text style={styles.reviewTitle}>{guidedCapability === 'updateRequired' ? 'Update required' : 'Your guided 360 scan'}</Text>
+    <View style={styles.poseIllustration}><BodyOutline pose="front" gender={profile?.gender ?? 'other'} color={themeColor(ORANGE)} height={190} /></View>
+    <Text style={styles.guideLine}>{guidedNotice}</Text>
+    <View style={styles.guideCard}>
+      <Text style={styles.guideLine}>📱 Set your phone upright on a stable support, with room to show your whole body.</Text>
+      <Text style={styles.guideLine}>🧍 The live coach checks your position and hand movement, then takes your front photo automatically.</Text>
+      <Text style={styles.guideLine}>↪️ Follow the slow-turn cues. Review the captured views before you choose Analyze.</Text>
+    </View>
+    {guidedCapability === 'checking' ? <ActivityIndicator color={themeColor(ORANGE)} /> : guidedCapability === 'updateRequired' ?
+      <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void startCamera('front'); }}><Text style={styles.analyseBtnText}>Check Installed Build</Text></TouchableOpacity> : <>
+        {frontUri && !rotationFramesUri.length && <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => restartGuidedCapture(true)}><Text style={styles.analyseBtnText}>Continue Guided Turn</Text></TouchableOpacity>}
+        {frontUri && rotationFramesUri.length >= 8 && <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => setScreen('review')}><Text style={styles.analyseBtnText}>Review Captured Views</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => restartGuidedCapture()}><Text style={styles.secondaryActionText}>{frontUri ? 'Start a New 360 Scan' : 'Start AI Body Scan 360'}</Text></TouchableOpacity>
+      </>}
+    {previousResult && <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => Alert.alert('Last saved visual estimate', [
+      `Model-estimated body fat ${previousResult.bodyFatLow}–${previousResult.bodyFatHigh}%`, previousResult.assessment,
+      'Visual estimate for trend tracking, not a medical measurement.',
+    ].join('\n\n'))}><Text style={styles.secondaryActionText}>View Last Saved Result</Text></TouchableOpacity>}
+    <Text style={styles.privacyNote}>Photos stay private on this device until you choose Analyze. Only your front photo and selected still frames are sent; the video stays on the device. Results are visual estimates, not medical measurements or a 3D reconstruction.</Text>
+  </ScrollView>;
+
   const renderClothingGuide = () => (
     <View style={[styles.clothingGuideScreen, { paddingBottom: insets.bottom + 20 }]}>
       <Text style={styles.clothingGuideTitle}>Before your scan</Text>
@@ -690,22 +777,22 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         onPoseDetected={event => receivePose(event.nativeEvent, cameraSession)}
         onCameraError={event => {
           if (cameraSession !== cameraSessionRef.current) return;
-          usePhotoFallback();
-          Alert.alert('Live scan unavailable', `${event.nativeEvent.message || 'Pose tracking could not start.'} You can continue with the two-photo scan.`);
+          if (ENABLE_LEGACY_BODY_SCAN) { usePhotoFallback(); Alert.alert('Live scan unavailable', `${event.nativeEvent.message || 'Pose tracking could not start.'} You can continue with the two-photo scan.`); }
+          else guidedCameraError(event.nativeEvent.message || 'The guided camera could not start. Restart the scan to try again.');
         }}
       />
-      : <CameraView key={`${cameraSession}-${facing}-${pose}`} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
+      : ENABLE_LEGACY_BODY_SCAN ? <CameraView key={`${cameraSession}-${facing}-${pose}`} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
         onCameraReady={() => { if (cameraSession === cameraSessionRef.current) { setCameraReady(true); setCameraStalled(false); } }}
-        onMountError={() => { if (cameraSession !== cameraSessionRef.current) return; stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} />)}
+        onMountError={() => { if (cameraSession !== cameraSessionRef.current) return; stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} /> : null)}
     {hasNativePoseCamera && pose === 'front' && poseSnapshot && previewSize.width > 0 && <PoseSkeleton snapshot={poseSnapshot} width={previewSize.width} height={previewSize.height} mirrored />}
     <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
-        <Text style={styles.liveTitle}>{hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
+        <Text style={styles.liveTitle}>{!ENABLE_LEGACY_BODY_SCAN ? 'AI Body Scan 360 · Front' : hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
       <View style={[styles.liveFrame, { borderColor: guideColor }]} onLayout={event => setFrameHeight(event.nativeEvent.layout.height)}>
-        {!(hasNativePoseCamera && pose === 'front') && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        {ENABLE_LEGACY_BODY_SCAN && !(hasNativePoseCamera && pose === 'front') && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color={guideColor} opacity={0.9} sideWidthScale={1.25} height={Math.max(160, (frameHeight || height - insets.top - insets.bottom - 100) - 24)} />
         </View>}
         {hasNativePoseCamera && pose === 'front' && <View pointerEvents="none" style={styles.poseStatusPill}><Text accessibilityLiveRegion="polite" style={styles.poseStatusText}>{!cameraReady ? 'Starting live pose tracking…' : guidePaused ? 'Automatic capture paused' : coachMessage}</Text></View>}
@@ -714,7 +801,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       <View style={{ flex: 1 }} pointerEvents="none" />
       <View style={styles.liveInstructions}>
         <Text style={styles.liveInstructionText}>{hasNativePoseCamera && pose === 'front' ? 'Stand facing forward · Keep your whole body in frame' : pose === 'front' ? 'Face the camera · Head and feet inside the frame' : 'Turn 90° · Show your full side profile'}</Text>
-        <Text style={styles.liveHint}>{hasNativePoseCamera && pose === 'front' ? guidanceUnsupported ? 'This installed build needs the updated live camera module. Use the two-photo option below.' : poseSnapshot?.motion?.available ? 'Phone tilt is checked live. Raise, then lower both hands when asked. Hold still for an automatic photo.' : 'Keep the phone upright on a stable support. Automatic phone-level sensing is unavailable on this device.' : counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
+        <Text style={styles.liveHint}>{hasNativePoseCamera && pose === 'front' ? guidanceUnsupported ? ENABLE_LEGACY_BODY_SCAN ? 'This installed build needs the updated live camera module. Use the two-photo option below.' : 'Install the latest compatible build to continue guided tracking.' : poseSnapshot?.motion?.available ? 'Phone tilt is checked live. Raise, then lower both hands when asked. Hold still for an automatic photo.' : 'Keep the phone upright on a stable support. Automatic phone-level sensing is unavailable on this device.' : counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
       </View>
       {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}>
         <Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text>
@@ -723,12 +810,12 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         onPress={() => { if (hasNativePoseCamera && pose === 'front') { frontGuideRef.current = newFrontGuide(); setFrontCountdown(0); setGuidePaused(value => !value); Speech.stop(); } else if (counting) { setCounting(false); Speech.stop(); } else { setTimer(12); setCounting(true); } }}>
         <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : hasNativePoseCamera && pose === 'front' ? guidePaused ? 'Resume Guided Capture' : 'Pause Automatic Capture' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
       </TouchableOpacity>
-      <View style={styles.liveBottomRow}>
+      {ENABLE_LEGACY_BODY_SCAN && <View style={styles.liveBottomRow}>
         <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => setSamplesVisible(true)} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Sample Pics</Text></TouchableOpacity>
         {hasNativePoseCamera && <TouchableOpacity accessibilityRole="button" disabled={capturing} onPress={usePhotoFallback} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Use Two Photos</Text></TouchableOpacity>}
         {!(hasNativePoseCamera && pose === 'front') && <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || counting || capturing} onPress={() => { void capturePhoto(); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Take Photo Now</Text></TouchableOpacity>}
         {!(hasNativePoseCamera && pose === 'front') && <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => { setCameraReady(false); setFacing(value => value === 'front' ? 'back' : 'front'); }} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Flip Camera</Text></TouchableOpacity>}
-      </View>
+      </View>}
       </View>
     </View>
   </View>;
@@ -743,15 +830,15 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       onPoseDetected={event => receivePose(event.nativeEvent, cameraSession)}
       onCameraError={event => {
         if (cameraSession !== cameraSessionRef.current) return;
-        usePhotoFallback();
-        Alert.alert('Live scan unavailable', `${event.nativeEvent.message || 'Pose tracking could not start.'} You can continue with the two-photo scan.`);
+        if (ENABLE_LEGACY_BODY_SCAN) { usePhotoFallback(); Alert.alert('Live scan unavailable', `${event.nativeEvent.message || 'Pose tracking could not start.'} You can continue with the two-photo scan.`); }
+        else guidedCameraError(event.nativeEvent.message || 'The guided camera could not start. Restart the scan to try again.');
       }}
     />}
     {poseSnapshot && previewSize.width > 0 && <PoseSkeleton snapshot={poseSnapshot} width={previewSize.width} height={previewSize.height} mirrored />}
     <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel 360 degree turn" onPress={() => { void cancelRotationCapture(); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
-        <Text style={styles.liveTitle}>{rotationProcessing ? 'Selecting clear views…' : 'Guided full-body turn'}</Text>
+        <Text style={styles.liveTitle}>{rotationProcessing ? 'Selecting clear views…' : !ENABLE_LEGACY_BODY_SCAN ? 'AI Body Scan 360 · Turn' : 'Guided full-body turn'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
       <View style={[styles.liveFrame, { borderColor: guideColor }]}>
@@ -770,7 +857,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         onPress={() => { rotationReadySince.current = 0; rotationReadyAnchor.current = null; setRotationPrepSeconds(0); setRotationAutoPaused(value => !value); Speech.stop(); }}>
         <Text style={styles.livePrimaryText}>{rotationProcessing ? 'Preparing Review…' : rotationRecording ? 'Follow the Turn Cues…' : !cameraReady ? 'Starting camera…' : rotationAutoPaused ? 'Resume Automatic Turn' : 'Pause Automatic Turn'}</Text>
       </TouchableOpacity>
-      {!rotationRecording && !rotationProcessing && <TouchableOpacity accessibilityRole="button" style={[styles.liveSecondary, { flex: 0, marginTop: 8 }]} onPress={usePhotoFallback}><Text style={styles.liveSecondaryText}>Use Front + Side Photos Instead</Text></TouchableOpacity>}
+      {ENABLE_LEGACY_BODY_SCAN && !rotationRecording && !rotationProcessing && <TouchableOpacity accessibilityRole="button" style={[styles.liveSecondary, { flex: 0, marginTop: 8 }]} onPress={usePhotoFallback}><Text style={styles.liveSecondaryText}>Use Front + Side Photos Instead</Text></TouchableOpacity>}
     </View>
   </View>;
 
@@ -786,6 +873,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
 
   // ── Run AI analysis ──
   const runAnalysis = async () => {
+    if (!ENABLE_LEGACY_BODY_SCAN && (!hasNativePoseCamera || guidedCapability !== 'ready')) return;
     const analysisImages = hasNativePoseCamera ? [frontB64, ...rotationFramesB64] : [frontB64, sideB64];
     if (!owner || !photoConsent.current || !frontB64 || (hasNativePoseCamera ? rotationFramesB64.length < 8 || !rotationGuideComplete || !turnConfirmed : !sideB64) || busyRef.current) return;
     busyRef.current = true;
@@ -867,7 +955,10 @@ Return ONLY this JSON:
       if (!await sameAccount()) return;
       trackEvent('body_scan_completed', { screen: 'BodyScanScreen', metadata: { confidence: result.confidence, gender } });
     } catch (err: any) {
-      if (current()) Alert.alert('Analysis unavailable', err?.message || 'Could not analyze the photos. Please try again.');
+      if (current()) {
+        if (!ENABLE_LEGACY_BODY_SCAN) { setGuidedNotice(err?.message || 'The visual estimate could not be prepared. Review your captured views or restart the guided scan.'); setScreen('start'); }
+        Alert.alert('Analysis unavailable', err?.message || 'Could not analyze the photos. Please try again.');
+      }
     } finally {
       if (current()) { busyRef.current = false; setScanning(false); }
     }
@@ -881,7 +972,7 @@ Return ONLY this JSON:
     >
       <Text style={styles.reviewTitle}>Review Your Photos</Text>
       <Text style={styles.reviewSub}>{hasNativePoseCamera ? 'Review the front photo and sampled views from your guided turn.' : 'Make sure your full body is visible in both shots'}</Text>
-      <TouchableOpacity accessibilityRole="button" disabled={scanning} style={[styles.secondaryAction, { marginBottom: 16 }]} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>
+      {ENABLE_LEGACY_BODY_SCAN && <TouchableOpacity accessibilityRole="button" disabled={scanning} style={[styles.secondaryAction, { marginBottom: 16 }]} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>}
 
       {/* Captured photos stay visible for review; scan feedback takes focus during analysis. */}
       {!scanning && hasNativePoseCamera && <View style={styles.nativeReviewPhotos}>
@@ -906,7 +997,7 @@ Return ONLY this JSON:
           setPose('front'); setScreen('rotation');
         }}><Text style={styles.retakeButtonText}>Retake turn · Keep front photo</Text></TouchableOpacity>
       </View>}
-      {!scanning && !hasNativePoseCamera && <View style={styles.photoRow}>
+      {ENABLE_LEGACY_BODY_SCAN && !scanning && !hasNativePoseCamera && <View style={styles.photoRow}>
         <View style={styles.photoCard}>
           <Text style={styles.photoLabel}>1 · Front view</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>
@@ -1014,12 +1105,20 @@ Return ONLY this JSON:
   );
 
 
-  if (!hasPhotoConsent) return <BodyScanConsent onAccept={() => { if (!owner) { Alert.alert('Sign in required', 'Sign in before starting a private body scan.'); return; } photoConsent.current = true; setHasPhotoConsent(true); }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />;
+  const guidedCameraAvailable = hasNativePoseCamera && guidedCapability === 'ready';
+  const liveStage = screen === 'camera' || screen === 'rotation';
+  const showGuidedRecovery = !ENABLE_LEGACY_BODY_SCAN && (screen === 'start' || screen === 'photo' || ((liveStage || screen === 'review') && !guidedCameraAvailable));
+
+  if (!hasPhotoConsent) return <BodyScanConsent flowName={BODY_SCAN_FLOW_NAME} onAccept={() => {
+    if (!owner) { Alert.alert('Sign in required', 'Sign in before starting a private body scan.'); return; }
+    photoConsent.current = true; setHasPhotoConsent(true);
+    if (!ENABLE_LEGACY_BODY_SCAN) { guideCameraStarted.current = false; setGuideFinished(false); setScreen('clothingGuide'); }
+  }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />;
 
   return <PremiumScreen>
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
-    <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />
-    {screen !== 'camera' && screen !== 'rotation' && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+    {ENABLE_LEGACY_BODY_SCAN && <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />}
+    {(!liveStage || showGuidedRecovery) && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
         if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }
         else if (screen === 'clothingGuide') { guideCameraStarted.current = true; stopCapture(); setScreen('start'); }
@@ -1027,14 +1126,15 @@ Return ONLY this JSON:
         else if (screen === 'review' && !scanning) { setPose('front'); setScreen('start'); }
         else { stopCapture(); router.back(); }
       }}><Text style={styles.back}>←</Text></TouchableOpacity>
-      <Text style={styles.headerTitle}>AI Body Scan</Text><HomeButton />
+      <Text style={styles.headerTitle}>{BODY_SCAN_FLOW_NAME}</Text><HomeButton />
     </View>}
-    {screen === 'start' && renderStart()}
+    {ENABLE_LEGACY_BODY_SCAN && screen === 'start' && renderStart()}
+    {showGuidedRecovery && renderGuidedRestart()}
     {screen === 'clothingGuide' && renderClothingGuide()}
-    {screen === 'camera' && renderCamera()}
-    {screen === 'rotation' && renderRotation()}
-    {screen === 'photo' && renderPhoto()}
-    {screen === 'review' && renderReview()}
+    {screen === 'camera' && (ENABLE_LEGACY_BODY_SCAN || guidedCameraAvailable) && renderCamera()}
+    {screen === 'rotation' && (ENABLE_LEGACY_BODY_SCAN || guidedCameraAvailable) && renderRotation()}
+    {ENABLE_LEGACY_BODY_SCAN && screen === 'photo' && renderPhoto()}
+    {screen === 'review' && (ENABLE_LEGACY_BODY_SCAN || guidedCameraAvailable) && renderReview()}
   </PremiumScreen>;
 }
 const styles = StyleSheet.create({

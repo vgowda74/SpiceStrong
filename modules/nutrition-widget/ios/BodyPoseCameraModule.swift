@@ -6,6 +6,9 @@ import Vision
 public class BodyPoseCameraModule: Module {
   public func definition() -> ModuleDefinition {
     Name("BodyPoseCamera")
+    // JS must negotiate this API before offering Body Scan360. An older
+    // installed module must not be mistaken for this guided capture pipeline.
+    AsyncFunction("getGuidedCaptureCapabilities") { () -> [String: Int] in ["version": 1] }
     View(BodyPoseCameraView.self) {
       Events("onCameraReady", "onPoseDetected", "onCameraError")
       Prop("active") { (view: BodyPoseCameraView, active: Bool) in view.setActive(active) }

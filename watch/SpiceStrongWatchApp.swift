@@ -423,73 +423,98 @@ struct WatchSetEntryDraft {
 
 struct WatchWorkoutView: View {
   @EnvironmentObject private var model: WatchWorkoutModel
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   var body: some View {
     GeometryReader { geometry in
       TimelineView(.periodic(from: .now, by: 1)) { context in
+        let compact = geometry.size.height < 190 || geometry.size.width < 150 || dynamicTypeSize.isAccessibilitySize
+          || (!model.actionError.isEmpty && geometry.size.height < 220)
+        let tight = geometry.size.height < 150
+        let buttonHeight: CGFloat = tight ? 32 : compact ? 36 : 40
         let showsExerciseArtwork = model.setEntry == nil && !model.canFinish && !model.awaitingLog
           && !model.exerciseId.isEmpty && model.restRemaining(at: context.date) == 0
-        VStack(spacing: 3) {
+        VStack(spacing: compact ? 2 : 3) {
           if model.videoMode {
-            videoTrackingView(at: context.date)
+            videoTrackingView(at: context.date, compact: compact, tight: tight, buttonHeight: buttonHeight)
           } else if model.active {
-            if !showsExerciseArtwork { heartRateBadge(at: context.date, prominent: false) }
+            if !showsExerciseArtwork && model.setEntry == nil {
+              heartRateBadge(at: context.date, prominent: false, compact: compact).frame(height: compact ? 16 : 20)
+            }
             if let entry = model.setEntry {
-              WatchSetEntryView(entry: entry).id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
+              WatchSetEntryView(entry: entry, compact: compact, tight: tight, heartRate: model.currentHeartRate(at: context.date))
+                .id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
             } else if model.canFinish {
               Spacer(minLength: 0)
-              Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
-              Text("All exercises saved").font(.headline).multilineTextAlignment(.center)
+              Image(systemName: "checkmark.circle.fill").font(.system(size: compact ? 24 : 30)).foregroundStyle(.green)
+              Text("All exercises saved").font(.system(size: compact ? 13 : 16, weight: .semibold))
+                .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
               Spacer(minLength: 0)
-              Button("Finish workout") { model.finishHealthWorkout() }
-                .buttonStyle(.borderedProminent).tint(.orange)
+              Button { model.finishHealthWorkout() } label: {
+                actionLabel("Finish workout", height: buttonHeight, compact: compact)
+              }.buttonStyle(.plain)
                 .disabled(model.finishingWorkout || model.pendingActionId != nil)
             } else if model.awaitingLog {
               Spacer(minLength: 0)
-              Image(systemName: "iphone").font(.largeTitle).foregroundStyle(.orange)
-              Text("Sets completed").font(.headline)
+              Image(systemName: "iphone").font(.system(size: compact ? 24 : 30)).foregroundStyle(.orange)
+              Text("Sets completed").font(.system(size: compact ? 13 : 16, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
               Text("Enter reps and weight on your iPhone to continue.")
-                .font(.caption).multilineTextAlignment(.center)
+                .font(.system(size: compact ? 11 : 12)).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
               Spacer(minLength: 0)
             } else if model.exerciseId.isEmpty {
               Spacer(minLength: 0)
-              Text("Choose an exercise on your iPhone to begin.").font(.caption).multilineTextAlignment(.center)
+              Text("Choose an exercise on your iPhone to begin.").font(.system(size: compact ? 11 : 12))
+                .lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
               Spacer(minLength: 0)
             } else if model.restRemaining(at: context.date) > 0 {
-              Text(model.restPausedSeconds == nil ? "Rest" : "Rest paused").font(.headline)
-              Spacer(minLength: 0)
-              Text(clock(model.restRemaining(at: context.date)))
-                .font(.system(size: 42, weight: .semibold, design: .rounded)).monospacedDigit()
-                .minimumScaleFactor(0.7).lineLimit(1)
-              Spacer(minLength: 0)
-              HStack(spacing: 12) {
+              if compact {
+                HStack(spacing: 6) {
+                  Text(model.restPausedSeconds == nil ? "Rest" : "Rest paused")
+                    .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                  Spacer(minLength: 0)
+                  Text(clock(model.restRemaining(at: context.date)))
+                    .font(.system(size: tight ? 24 : 28, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .minimumScaleFactor(0.7).lineLimit(1)
+                }.frame(height: tight ? 30 : 34)
+              } else {
+                Text(model.restPausedSeconds == nil ? "Rest" : "Rest paused")
+                  .font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Text(clock(model.restRemaining(at: context.date)))
+                  .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
+                  .minimumScaleFactor(0.7).lineLimit(1)
+                Spacer(minLength: 0)
+              }
+              HStack(spacing: compact ? 6 : 8) {
                 Button { model.performAction("adjustRest", fields: ["restDeltaSeconds": -15]) } label: {
-                  Text("−15s").font(.caption).frame(maxWidth: .infinity)
+                  actionLabel("−15s", height: compact ? 30 : 34, compact: compact, primary: false)
                 }.accessibilityLabel("Decrease rest by 15 seconds")
                 Button { model.performAction("adjustRest", fields: ["restDeltaSeconds": 15]) } label: {
-                  Text("+15s").font(.caption).frame(maxWidth: .infinity)
+                  actionLabel("+15s", height: compact ? 30 : 34, compact: compact, primary: false)
                 }.accessibilityLabel("Increase rest by 15 seconds")
-              }.buttonStyle(.bordered).disabled(model.pendingActionId != nil)
-              Button("Skip rest") { model.performAction("skipRest") }
-                .buttonStyle(.borderedProminent).tint(.orange).disabled(model.pendingActionId != nil)
+              }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
+              Button { model.performAction("skipRest") } label: {
+                actionLabel("Skip rest", height: buttonHeight, compact: compact)
+              }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
             } else {
               exerciseArtwork
                 .frame(maxWidth: .infinity)
-                .frame(height: min(76, max(32, geometry.size.height * 0.24)))
+                .frame(height: min(compact ? 52 : 76, max(tight ? 24 : 32, geometry.size.height * (compact ? 0.2 : 0.24))))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel("\(model.exerciseName) exercise image")
                 .overlay(alignment: .topTrailing) {
-                  heartRateBadge(at: context.date, prominent: true).padding(.top, 1).padding(.trailing, 3)
+                  heartRateBadge(at: context.date, prominent: true, compact: compact).padding(.top, 1).padding(.trailing, 3)
                 }
-              Text(model.exerciseName).font(.system(size: 15, weight: .bold))
-                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+              Text(model.exerciseName).font(.system(size: compact ? 13 : 15, weight: .bold))
+                .lineLimit(tight ? 1 : 2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-              if !model.muscle.isEmpty {
-                Text(model.muscle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+              if !model.muscle.isEmpty && !compact {
+                Text(model.muscle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
               }
               Spacer(minLength: 0)
               if model.stage == "strength" {
                 Text("Set \(model.setNumber) of \(model.setCount) · \(model.completedSetNumbers.count) done")
-                  .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                  .font(.system(size: compact ? 10 : 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
               }
               Button {
                 model.completeCurrentSet()
@@ -497,72 +522,88 @@ struct WatchWorkoutView: View {
                 Text(model.pendingActionId == nil
                   ? (model.stage == "strength" ? "Set \(model.setNumber) completed" : "Activity completed")
                   : "Saving…")
-                  .font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                  .frame(maxWidth: .infinity, minHeight: 36)
+                  .font(.system(size: compact ? 12 : 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                  .frame(maxWidth: .infinity).frame(height: buttonHeight)
                   .background(.orange, in: RoundedRectangle(cornerRadius: 12))
                   .foregroundStyle(.white)
               }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
             }
-            if !model.actionError.isEmpty {
+            if !model.actionError.isEmpty && model.setEntry == nil {
               Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                .frame(height: compact ? 20 : 24)
             }
           } else {
             Spacer(minLength: 0)
-            Image(systemName: "iphone.and.arrow.forward").font(.title2)
-            Text("Start or resume a workout on your iPhone.").font(.caption).multilineTextAlignment(.center)
+            Image(systemName: "iphone.and.arrow.forward").font(.system(size: compact ? 23 : 28))
+            Text("Start or resume a workout on your iPhone.").font(.system(size: compact ? 11 : 12))
+              .lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             Spacer(minLength: 0)
           }
         }.padding(.horizontal, 4).padding(.vertical, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
           .overlay {
             if model.connectionNeedsRetry(at: context.date) {
-              VStack(spacing: 12) {
-                Text("Keep the workout open on your iPhone.").font(.caption).multilineTextAlignment(.center)
-                Button("Retry connection") { model.retryPendingAction() }
-                  .buttonStyle(.borderedProminent).tint(.orange)
-              }.padding(8).frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
+              VStack(spacing: compact ? 6 : 10) {
+                Text("Keep the workout open on your iPhone.").font(.system(size: compact ? 11 : 12))
+                  .lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                Button { model.retryPendingAction() } label: {
+                  actionLabel("Retry connection", height: buttonHeight, compact: compact)
+                }.buttonStyle(.plain)
+              }.padding(6).frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
             }
           }
       }
     }
   }
 
-  private func videoTrackingView(at date: Date) -> some View {
-    VStack(spacing: 6) {
-      Text(model.videoTitle).font(.system(size: 15, weight: .bold))
-        .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
-      Spacer(minLength: 0)
+  private func actionLabel(_ title: String, height: CGFloat, compact: Bool, primary: Bool = true) -> some View {
+    Text(title).font(.system(size: compact ? 12 : 14, weight: .semibold))
+      .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity).frame(height: height)
+      .background(primary ? Color.orange : Color.gray.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+      .foregroundStyle(.white).contentShape(RoundedRectangle(cornerRadius: 10))
+  }
+
+  private func videoTrackingView(at date: Date, compact: Bool, tight: Bool, buttonHeight: CGFloat) -> some View {
+    VStack(spacing: compact ? 2 : 3) {
+      Text(model.videoTitle).font(.system(size: compact ? 12 : 15, weight: .bold))
+        .lineLimit(tight || (compact && !model.actionError.isEmpty) ? 1 : 2)
+        .minimumScaleFactor(0.75).multilineTextAlignment(.center)
+      if !compact { Spacer(minLength: 0) }
       Text(clock(model.videoElapsed(at: date)))
-        .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
+        .font(.system(size: tight ? 24 : compact ? 27 : 34, weight: .semibold, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.75)
         .accessibilityLabel("Tracking time \(clock(model.videoElapsed(at: date)))")
-      if !model.videoTrackingEnded { heartRateBadge(at: date, prominent: true) }
-      Text(model.videoTrackingEnded ? "Tracking ended"
-        : model.status == "Allow Health access to capture heart rate" ? "Allow Health access on Watch" : "Watch heart rate")
-        .font(.caption2).foregroundStyle(.secondary)
-      Spacer(minLength: 0)
+      if !model.videoTrackingEnded { heartRateBadge(at: date, prominent: true, compact: compact) }
+      if !compact || (!tight && model.actionError.isEmpty) || model.videoTrackingEnded {
+        Text(model.videoTrackingEnded ? "Tracking ended"
+          : model.status == "Allow Health access to capture heart rate" ? "Allow Health access on Watch" : "Watch heart rate")
+          .font(.system(size: compact ? 9 : 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+      }
+      if !compact { Spacer(minLength: 0) }
       if !model.videoTrackingEnded {
-        Button("End tracking") { model.finishHealthWorkout() }
-          .buttonStyle(.borderedProminent).tint(.orange)
+        Button { model.finishHealthWorkout() } label: {
+          actionLabel("End tracking", height: buttonHeight, compact: compact)
+        }.buttonStyle(.plain)
           .disabled(model.finishingWorkout || model.pendingActionId != nil)
       } else {
         Text(model.finishingWorkout || model.pendingActionId != nil ? "Syncing with iPhone…" : "Mark the video completed on your iPhone.")
-          .font(.caption2).multilineTextAlignment(.center).foregroundStyle(.secondary)
+          .font(.system(size: compact ? 10 : 11)).lineLimit(2).minimumScaleFactor(0.8)
+          .multilineTextAlignment(.center).foregroundStyle(.secondary)
       }
       if !model.actionError.isEmpty {
         Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
-          .multilineTextAlignment(.center).lineLimit(2)
+          .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: compact ? 20 : 24)
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  private func heartRateBadge(at date: Date, prominent: Bool) -> some View {
+  private func heartRateBadge(at date: Date, prominent: Bool, compact: Bool) -> some View {
     let bpm = model.currentHeartRate(at: date)
     return HStack(spacing: 4) {
       Image(systemName: "heart.fill")
-        .font(.system(size: prominent ? 19 : 13)).foregroundStyle(.red)
+        .font(.system(size: prominent ? (compact ? 15 : 19) : (compact ? 11 : 13))).foregroundStyle(.red)
       Text(bpm.map { String($0) } ?? "—")
-        .font(.system(size: prominent ? 22 : 15, weight: .bold, design: .rounded))
+        .font(.system(size: prominent ? (compact ? 18 : 22) : (compact ? 12 : 15), weight: .bold, design: .rounded))
         .monospacedDigit().lineLimit(1).foregroundStyle(.white)
     }
     .padding(.horizontal, prominent ? 6 : 4).padding(.vertical, prominent ? 2 : 0)
@@ -588,6 +629,9 @@ struct WatchWorkoutView: View {
 struct WatchSetEntryView: View {
   @EnvironmentObject private var model: WatchWorkoutModel
   let entry: WatchSetEntryDraft
+  let compact: Bool
+  let tight: Bool
+  let heartRate: Int?
 
   private var saving: Bool { model.pendingActionId != nil }
   private var effort: Binding<Double> {
@@ -603,19 +647,32 @@ struct WatchSetEntryView: View {
   }
 
   var body: some View {
-    VStack(spacing: 4) {
-      Text(entry.exerciseName).font(.system(size: 13, weight: .semibold))
+    VStack(spacing: compact ? 2 : 4) {
+      Text(entry.exerciseName).font(.system(size: compact ? 12 : 13, weight: .semibold))
         .lineLimit(1).minimumScaleFactor(0.7)
-      Text("Set \(entry.setNumber)").font(.caption2).foregroundStyle(.secondary)
+      HStack(spacing: 4) {
+        Text("Set \(entry.setNumber)").font(.system(size: compact ? 10 : 11)).foregroundStyle(.secondary)
+          .lineLimit(1).minimumScaleFactor(0.8)
+        Spacer(minLength: 0)
+        Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(.red).accessibilityHidden(true)
+        Text(heartRate.map { String($0) } ?? "—").font(.system(size: 12, weight: .semibold, design: .rounded))
+          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+          .accessibilityLabel(heartRate.map { "\($0) beats per minute" } ?? "Heart rate unavailable")
+      }
       HStack(spacing: 6) {
         WatchSetNumberField(title: entry.timed ? "Seconds" : "Reps", unit: entry.timed ? "sec" : "reps",
-          value: effort, limits: 1...(entry.timed ? 7200 : 1000), step: 1, initiallyFocused: true, disabled: saving)
+          value: effort, limits: 1...(entry.timed ? 7200 : 1000), step: 1, initiallyFocused: true, disabled: saving,
+          compact: compact, height: tight ? 44 : compact ? 48 : 58)
         if entry.tracksWeight {
           WatchSetNumberField(title: "Weight", unit: entry.unit, value: weight,
-            limits: 0...2000, step: 0.5, initiallyFocused: false, disabled: saving)
+            limits: 0...2000, step: 0.5, initiallyFocused: false, disabled: saving,
+            compact: compact, height: tight ? 44 : compact ? 48 : 58)
         }
       }
-      if model.actionError.isEmpty {
+      if !model.actionError.isEmpty {
+        Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
+          .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: compact ? 20 : 24)
+      } else {
         Text(entry.tracksWeight && entry.weight <= 0 ? "Choose a weight" : "Tap · swipe · turn Crown")
           .font(.system(size: 9)).foregroundStyle(entry.tracksWeight && entry.weight <= 0 ? Color.orange : Color.secondary)
           .lineLimit(1).minimumScaleFactor(0.8)
@@ -623,12 +680,12 @@ struct WatchSetEntryView: View {
       Spacer(minLength: 0)
       HStack(spacing: 6) {
         Button { model.cancelSetEntry() } label: {
-          Image(systemName: "chevron.backward").frame(width: 32, height: 34)
+          Image(systemName: "chevron.backward").frame(width: 34, height: tight ? 32 : 36)
         }.buttonStyle(.plain).background(.gray.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
           .accessibilityLabel("Cancel set entry").disabled(saving)
         Button { model.saveSetEntry() } label: {
           Text(saving ? "Saving…" : "Save set").font(.system(size: 13, weight: .semibold))
-            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 34)
+            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: tight ? 32 : 36)
             .background(.orange, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(.white)
         }.buttonStyle(.plain).disabled(saving || !entry.isValid).opacity(entry.isValid ? 1 : 0.45)
       }
@@ -646,6 +703,8 @@ struct WatchSetNumberField: View {
   let step: Double
   let initiallyFocused: Bool
   let disabled: Bool
+  let compact: Bool
+  let height: CGFloat
   @FocusState private var focused: Bool
   @State private var crownTicks = 0.0
   @State private var lastCrownTicks = 0.0
@@ -666,11 +725,11 @@ struct WatchSetNumberField: View {
 
   var body: some View {
     VStack(spacing: 2) {
-      Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
-      Text(formattedValue).font(.system(size: 22, weight: .semibold, design: .rounded))
+      Text(title == "Reps" ? title : "\(title) · \(unit)")
+        .font(.system(size: compact ? 9 : 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+      Text(formattedValue).font(.system(size: compact ? 20 : 24, weight: .semibold, design: .rounded))
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      Text(unit).font(.system(size: 9)).foregroundStyle(.secondary)
-    }.frame(maxWidth: .infinity, minHeight: 58)
+    }.frame(maxWidth: .infinity).frame(height: height)
       .background(focused ? Color.orange.opacity(0.15) : Color.gray.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
       .overlay { RoundedRectangle(cornerRadius: 10).stroke(focused ? Color.orange : Color.gray.opacity(0.4), lineWidth: focused ? 2 : 1) }
       .contentShape(RoundedRectangle(cornerRadius: 10))

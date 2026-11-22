@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { BODY_SCAN_PRIVACY } from '@/src/privacy/bodyScanPrivacy';
 
-export function BodyScanConsent({ onAccept, onDecline }: { onAccept: () => void; onDecline: () => void }) {
+export function BodyScanConsent({ onAccept, onDecline, flowName }: { onAccept: () => void; onDecline: () => void; flowName?: string }) {
   const [checked, setChecked] = useState(false);
   const { theme } = useAppTheme(); const insets = useSafeAreaInsets(); const light = theme === 'performance';
   const ink = light ? '#172334' : '#F8F1E8'; const accent = light ? '#1664D9' : '#A94724';
   return <ScrollView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24, gap: 20 }}>
-    <Text accessibilityRole="header" style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 27, fontWeight: '700' }}>Before your body scan</Text>
+    <Text accessibilityRole="header" style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 27, fontWeight: '700' }}>{flowName ? `Before ${flowName}` : 'Before your body scan'}</Text>
     {[['Photo storage', BODY_SCAN_PRIVACY.storage], ['AI processing', BODY_SCAN_PRIVACY.processing], ['Provider retention', BODY_SCAN_PRIVACY.retention], ['Your choice', BODY_SCAN_PRIVACY.choice]].map(([heading, body]) => <View key={heading} style={{ gap: 8 }}><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 17, fontWeight: '700' }}>{heading}</Text><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 15, lineHeight: 23 }}>{body}</Text></View>)}
     <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(BODY_SCAN_PRIVACY.providerPolicy).catch(() => Alert.alert('Could not open policy', 'Please try again.')); }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: light ? '#1664D9' : '#E8A87C', fontWeight: '700' }}>Read Anthropic’s retention policy ↗</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setChecked(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}><Ionicons name={checked ? 'checkbox' : 'square-outline'} size={28} color={light ? '#1664D9' : '#E8A87C'} /><Text style={{ flex: 1, color: ink, lineHeight: 22 }}>I understand the photo processing and retention terms and consent to AI body-scan analysis.</Text></TouchableOpacity>

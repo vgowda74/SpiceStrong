@@ -147,7 +147,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
       items: [
         { icon: 'body-outline', label: 'Fitness Goals', onPress: handleFitnessProfile },
         { icon: 'resize-outline', label: 'Body Measurements', onPress: handleBodyMeasurements },
-        { icon: 'scan-outline', label: 'AI Body Scan', onPress: handleBodyScan },
+        { icon: 'scan-outline', label: 'AI Body Scan 360', onPress: handleBodyScan },
         { icon: 'stats-chart-outline', label: 'Progress Report', onPress: handleProgressReport },
         { icon: 'leaf-outline', label: 'Dietary Choices', onPress: handleDietary },
         { icon: 'settings-outline', label: 'App Preferences', onPress: () => closeMenu(() => router.push('/screens/PreferencesScreen')) },

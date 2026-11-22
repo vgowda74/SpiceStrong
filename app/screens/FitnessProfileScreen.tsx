@@ -281,7 +281,7 @@ export default function FitnessProfileScreen() {
 
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/BodyScanScreen')}
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: themeColor('rgba(248,241,232,0.2)'), marginBottom: 18 }}>
-            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.body, fontWeight: '700' }}>AI Body Scan</Text>
+            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.body, fontWeight: '700' }}>AI Body Scan 360</Text>
             <Text style={{ fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontSize: Typography.sectionTitle }}>→</Text>
           </TouchableOpacity>
           {/* STEP 1: Goal */}
