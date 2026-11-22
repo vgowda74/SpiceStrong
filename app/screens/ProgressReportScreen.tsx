@@ -1123,7 +1123,7 @@ const styles = StyleSheet.create({
   summaryIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   summaryEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8,
     textTransform: 'uppercase', color: 'rgba(255,255,255,0.72)', flex: 1 },
-  summaryHeadline: { fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 31, fontWeight: '800', color: '#FFFFFF' },
+  summaryHeadline: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: '800', color: '#FFFFFF' },
   summaryText: { fontFamily: Typography.fontFamily, fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
   macroAverageCard: { backgroundColor: '#17212D', borderRadius: 20, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
   macroAverageGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
