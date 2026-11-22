@@ -723,50 +723,89 @@ struct WatchSetNumberField: View {
     if bounded != value { value = bounded }
   }
 
-  var body: some View {
+  // Keep the modifier groups separate so Swift can type-check each opaque view
+  // independently instead of solving one large gesture/focus/accessibility type.
+  private var fieldContents: some View {
     VStack(spacing: 2) {
       Text(title == "Reps" ? title : "\(title) · \(unit)")
-        .font(.system(size: compact ? 9 : 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
-      Text(formattedValue).font(.system(size: compact ? 20 : 24, weight: .semibold, design: .rounded))
+        .font(.system(size: compact ? 9 : 10)).foregroundStyle(.secondary)
+        .lineLimit(1).minimumScaleFactor(0.7)
+      Text(formattedValue)
+        .font(.system(size: compact ? 20 : 24, weight: .semibold, design: .rounded))
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-    }.frame(maxWidth: .infinity).frame(height: height)
-      .background(focused ? Color.orange.opacity(0.15) : Color.gray.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).stroke(focused ? Color.orange : Color.gray.opacity(0.4), lineWidth: focused ? 2 : 1) }
+    }
+  }
+
+  private var fieldSurface: some View {
+    let fill: Color = focused ? Color.orange.opacity(0.15) : Color.gray.opacity(0.16)
+    let outline: Color = focused ? Color.orange : Color.gray.opacity(0.4)
+    let outlineWidth: CGFloat = focused ? 2 : 1
+    return fieldContents
+      .frame(maxWidth: .infinity).frame(height: height)
+      .background(fill, in: RoundedRectangle(cornerRadius: 10))
+      .overlay {
+        RoundedRectangle(cornerRadius: 10).stroke(outline, lineWidth: outlineWidth)
+      }
       .contentShape(RoundedRectangle(cornerRadius: 10))
+  }
+
+  private var crownInput: some View {
+    fieldSurface
       .focusable(!disabled)
       .focused($focused)
-      .digitalCrownRotation($crownTicks, from: -10000, through: 10000, by: 1,
+      .digitalCrownRotation($crownTicks, from: -10000.0, through: 10000.0, by: 1.0,
         sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
-      .onChange(of: crownTicks) { _, next in
-        let change = next - lastCrownTicks
-        lastCrownTicks = next
-        if focused && !disabled { setValue(value + change * step) }
-      }
-      .onChange(of: focused) { _, selected in
-        if selected { lastCrownTicks = 0; crownTicks = 0 }
-      }
+      .onChange(of: crownTicks) { _, next in crownChanged(next) }
+      .onChange(of: focused) { _, selected in focusChanged(selected) }
+  }
+
+  private var adjustmentGesture: some Gesture {
+    DragGesture(minimumDistance: 8)
+      .onChanged { gesture in dragChanged(gesture) }
+      .onEnded { _ in dragStart = nil }
+  }
+
+  private var interactiveField: some View {
+    crownInput
       .onTapGesture { if !disabled { focused = true } }
-      .gesture(DragGesture(minimumDistance: 8)
-        .onChanged { gesture in
-          guard !disabled else { return }
-          focused = true
-          if dragStart == nil { dragStart = value }
-          let steps = (-Double(gesture.translation.height) / 18).rounded(.towardZero)
-          setValue((dragStart ?? value) + steps * step)
-        }.onEnded { _ in dragStart = nil })
+      .gesture(adjustmentGesture)
       .onAppear { if initiallyFocused && !disabled { focused = true } }
+  }
+
+  var body: some View {
+    interactiveField
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(title)
-      .accessibilityValue("\(formattedValue) \(unit)")
-      .accessibilityHint("Swipe up or down, or turn the Digital Crown, to adjust")
-      .accessibilityAdjustableAction { direction in
-        switch direction {
-        case .increment: setValue(value + step)
-        case .decrement: setValue(value - step)
-        @unknown default: break
-        }
-      }
+      .accessibilityLabel(Text(title))
+      .accessibilityValue(Text("\(formattedValue) \(unit)"))
+      .accessibilityHint(Text("Swipe up or down, or turn the Digital Crown, to adjust"))
+      .accessibilityAdjustableAction { direction in adjustForAccessibility(direction) }
       .opacity(disabled ? 0.45 : 1)
+  }
+
+  private func crownChanged(_ next: Double) {
+    let change: Double = next - lastCrownTicks
+    lastCrownTicks = next
+    if focused && !disabled { setValue(value + change * step) }
+  }
+
+  private func focusChanged(_ selected: Bool) {
+    if selected { lastCrownTicks = 0; crownTicks = 0 }
+  }
+
+  private func dragChanged(_ gesture: DragGesture.Value) {
+    guard !disabled else { return }
+    focused = true
+    if dragStart == nil { dragStart = value }
+    let steps: Double = (-Double(gesture.translation.height) / 18.0).rounded(.towardZero)
+    setValue((dragStart ?? value) + steps * step)
+  }
+
+  private func adjustForAccessibility(_ direction: AccessibilityAdjustmentDirection) {
+    switch direction {
+    case .increment: setValue(value + step)
+    case .decrement: setValue(value - step)
+    @unknown default: break
+    }
   }
 }
 
