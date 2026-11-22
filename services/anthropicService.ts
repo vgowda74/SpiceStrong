@@ -5,6 +5,8 @@ type AnthropicMessageRequest = {
   max_tokens: number;
   system?: string;
   messages: unknown[];
+  thinking?: { type: 'adaptive' | 'disabled' };
+  output_config?: { effort: 'low' | 'medium' | 'high' };
   tools?: Array<
     | { type: 'web_search_20250305'; name: 'web_search'; max_uses: number }
     | { name: string; description: string; input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] } }

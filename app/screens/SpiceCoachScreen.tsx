@@ -73,6 +73,7 @@ function SpiceCoachContent({ owner }: { owner: string }) {
   const [sending, setSending] = useState(false);
   const [voicePhase, setVoicePhase] = useState<VoicePhase | null>(null);
   const [error, setError] = useState('');
+  const [failedQuestion, setFailedQuestion] = useState<{ conversationId: string; messageId: string; shouldSpeakReply: boolean } | null>(null);
   const voiceSession = useRef<{ session: AbortController; stop: AbortController } | null>(null);
   const sendingRef = useRef(false);
   const focusedRef = useRef(false);
@@ -157,6 +158,7 @@ function SpiceCoachContent({ owner }: { owner: string }) {
     conversationRef.current = item;
     setConversation(item);
     setError('');
+    setFailedQuestion(null);
   };
   const startNewConversation = () => {
     stopVoice();
@@ -164,11 +166,15 @@ function SpiceCoachContent({ owner }: { owner: string }) {
     setConversation(null);
     setInput('');
     setError('');
+    setFailedQuestion(null);
   };
 
-  const sendMessage = async (rawText: string, shouldSpeakReply = false) => {
+  const sendMessage = async (rawText: string, shouldSpeakReply = false, retryTarget?: { conversationId: string; messageId: string }) => {
     const text = rawText.trim();
     if (!text || sendingRef.current || !focusedRef.current) return;
+    const open = conversationRef.current;
+    const latest = open?.messages[open.messages.length - 1];
+    if (retryTarget && (open?.id !== retryTarget.conversationId || latest?.id !== retryTarget.messageId || latest.role !== 'user' || latest.text.trim() !== text)) return;
     stopVoice();
     const generation = ++sendGeneration.current;
     const focus = loadGeneration.current;
@@ -176,19 +182,22 @@ function SpiceCoachContent({ owner }: { owner: string }) {
     sendingRef.current = true;
     setSending(true);
     setError('');
+    setFailedQuestion(null);
     const now = Date.now();
     const current = conversationRef.current ?? { id: id(), title: text.slice(0, 56), updatedAt: now, messages: [] };
-    const userMessage: SpiceCoachMessage = { id: id(), role: 'user', text, createdAt: now };
+    const existingQuestion = latest?.role === 'user' && latest.text.trim() === text ? latest : null;
+    const userMessage: SpiceCoachMessage = existingQuestion ?? { id: id(), role: 'user', text, createdAt: now };
     const pending: SpiceCoachConversation = {
       ...current,
       title: current.messages.length ? current.title : text.slice(0, 56),
       updatedAt: now,
-      messages: [...current.messages, userMessage],
+      messages: existingQuestion ? current.messages : [...current.messages, userMessage],
     };
     activeSendConversation.current = pending.id;
     conversationRef.current = pending;
     setConversation(pending);
-    setInput('');
+    if (retryTarget) setInput(value => value.trim() === text ? '' : value);
+    else setInput('');
     setConversations(items => [pending, ...items.filter(item => item.id !== pending.id)]);
     try {
       await saveSpiceCoachConversation(owner, pending);
@@ -198,7 +207,7 @@ function SpiceCoachContent({ owner }: { owner: string }) {
       if (!currentSend()) return;
       await assertAccount(owner);
       if (!currentSend()) return;
-      const answer = await replyFromSpiceCoach(currentSnapshot, pending.messages);
+      const answer = await replyFromSpiceCoach(currentSnapshot, pending.messages, { owner, isCurrent: currentSend });
       if (!currentSend()) return;
       if (!answer) throw new Error('The coach did not return an answer. Please try again.');
       const reply: SpiceCoachMessage = { id: id(), role: 'assistant', text: answer, createdAt: Date.now() };
@@ -211,7 +220,11 @@ function SpiceCoachContent({ owner }: { owner: string }) {
       await saveSpiceCoachConversation(owner, completed);
       if (currentSend() && shouldSpeakReply && conversationRef.current?.id === completed.id) Speech.speak(answer, { language: 'en-US', rate: 0.94 });
     } catch (failure) {
-      if (currentSend() && conversationRef.current?.id === pending.id) setError(failure instanceof Error ? failure.message : 'The coach could not answer right now. Try again.');
+      if (currentSend() && conversationRef.current?.id === pending.id) {
+        setError(failure instanceof Error ? failure.message : 'The coach could not answer right now. Try again.');
+        const unanswered = conversationRef.current.messages[conversationRef.current.messages.length - 1];
+        if (unanswered?.role === 'user' && unanswered.id === userMessage.id) setFailedQuestion({ conversationId: pending.id, messageId: userMessage.id, shouldSpeakReply });
+      }
     } finally {
       if (sendGeneration.current === generation) {
         sendingRef.current = false;
@@ -256,6 +269,8 @@ function SpiceCoachContent({ owner }: { owner: string }) {
   };
 
   const cardStyle = { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 20 } as const;
+  const latestMessage = conversation?.messages[conversation.messages.length - 1];
+  const retryableQuestion = error && failedQuestion?.conversationId === conversation?.id && latestMessage?.role === 'user' && failedQuestion?.messageId === latestMessage.id ? latestMessage : null;
   const renderMessage = (message: SpiceCoachMessage) => <View key={message.id} style={{ alignSelf: message.role === 'user' ? 'flex-end' : 'stretch', maxWidth: message.role === 'user' ? '88%' : '100%', marginBottom: 12 }}>
     <View style={{ backgroundColor: message.role === 'user' ? palette.userBubble : palette.surface, borderColor: palette.border, borderWidth: message.role === 'assistant' ? 1 : 0, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 }}>
       <Text selectable style={{ color: palette.text, fontSize: 15, lineHeight: 22 }}>{message.text}</Text>
@@ -287,7 +302,12 @@ function SpiceCoachContent({ owner }: { owner: string }) {
           <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 14 }}>Your question and relevant SpiceStrong records are sent to the AI service to answer. Replies are general wellness guidance, not medical advice.</Text>
           {conversation.messages.map(renderMessage)}
           {sending && activeSendConversation.current === conversation.id && <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 8 }}><ActivityIndicator size="small" color={palette.accent} /><Text style={{ color: palette.muted }}>Spice Coach is checking your records…</Text></View>}
-          {!!error && <Text accessibilityRole="alert" style={{ color: '#D85A48', marginTop: 8 }}>{error}</Text>}
+          {!!error && <View style={{ marginTop: 8, gap: 4 }}>
+            <Text accessibilityRole="alert" style={{ color: '#D85A48' }}>{error}</Text>
+            {retryableQuestion && failedQuestion && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry the unanswered question" disabled={sending} onPress={() => void sendMessage(retryableQuestion.text, failedQuestion.shouldSpeakReply, failedQuestion)} style={{ alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 8, justifyContent: 'center', opacity: sending ? 0.5 : 1 }}>
+              <Text style={{ color: palette.accent, fontWeight: '700', fontSize: 13 }}>Retry</Text>
+            </TouchableOpacity>}
+          </View>}
         </ScrollView>
       </> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 24), gap: 16 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: '#D85A48' }}>{error}</Text> : null}
