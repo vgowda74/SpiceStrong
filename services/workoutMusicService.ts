@@ -21,23 +21,20 @@ function requestMusicApp(): Promise<WorkoutMusicApp | null> {
 }
 
 async function openMusicApp(choice: Exclude<WorkoutMusicApp, 'none'>): Promise<void> {
-  try {
-    if (choice === 'spotify') {
-      // Spotify documents this URI scheme and its Info.plist query declaration:
-      // https://developer.spotify.com/documentation/ios/tutorials/content-linking
-      if (!await Linking.canOpenURL('spotify:')) {
-        Alert.alert('Spotify unavailable', 'Open Spotify after installing it, or choose another music app. Your workout is ready in SpiceStrong.');
-        return;
-      }
-      await Linking.openURL('spotify:');
-    } else {
-      // Use Apple's public music link so the OS can route to Music, with a web
-      // fallback if the app or its universal-link association is unavailable.
-      await Linking.openURL('https://music.apple.com/');
-    }
-  } catch {
-    Alert.alert('Could not open music', 'Open your music app manually, then return to SpiceStrong. Your workout is ready.');
+  const name = choice === 'spotify' ? 'Spotify' : 'Apple Music';
+  const links = choice === 'spotify'
+    ? ['spotify:', 'https://open.spotify.com/']
+    : ['https://music.apple.com/'];
+  // Launch directly: iOS can reject canOpenURL in an older development build
+  // whose query-scheme list predates Spotify, even when Spotify is installed.
+  // A public music link also gives the OS its normal app/web fallback.
+  for (const link of links) {
+    try {
+      await Linking.openURL(link);
+      return;
+    } catch { /* Try the public link if the direct app launch is unavailable. */ }
   }
+  Alert.alert(`Could not open ${name}`, `Open ${name} manually, then return to SpiceStrong. You can use the Music button to choose another app. Your workout is ready.`);
 }
 
 /** Remember an account's app choice; launching music never starts playback. */

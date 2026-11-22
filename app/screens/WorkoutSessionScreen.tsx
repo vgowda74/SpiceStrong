@@ -769,7 +769,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {activeExercise?.stage === 'strength' && <Text style={[s.label, { fontSize: 14 }]}>{`Set ${(session?.setIndex ?? 0) + 1} of ${activeExercise.sets.length}`}</Text>}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app" disabled={!owner || busy}
-            onPress={() => { if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {}); }}
+            onPress={() => { if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
+              Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
+            }); }}
             style={[s.button, { minHeight: 44, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 4 }, (!owner || busy) && s.disabled]}>
             <Ionicons name="musical-notes" size={16} color={color(Colors.primary)} />
             <Text style={[s.label, { fontSize: 12 }]}>Music</Text>
