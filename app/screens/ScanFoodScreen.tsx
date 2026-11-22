@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  BackHandler,
   Keyboard,
   Modal,
   ScrollView,
@@ -239,13 +240,14 @@ export default function ScanFoodScreen() {
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
-  const [cameraPresented, setCameraPresented] = useState(false);
   const [nativeCameraSession, setNativeCameraSession] = useState<number | null>(null);
   const [cameraMode, setCameraMode] = useState<'food' | 'label'>('food');
   const cameraSession = useRef(0);
   const pendingCameraOpen = useRef<number | null>(null);
   const cameraRequested = useRef(false);
   const captureLock = useRef(false);
+  const cameraReadySession = useRef<number | null>(null);
+  const cameraReadyWaiter = useRef<{ session: number; finish: (ready: boolean) => void } | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraViewKey, setCameraViewKey] = useState(0);
   const [capturing, setCapturing] = useState(false);
@@ -268,14 +270,18 @@ export default function ScanFoodScreen() {
     return () => { screenActive.current = false; };
   }, []);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const releaseReadiness = () => {
+    cameraReadySession.current = null;
+    cameraReadyWaiter.current?.finish(false);
+  };
   const closeCamera = () => {
     cameraSession.current += 1;
+    releaseReadiness();
     pendingCameraOpen.current = null;
     cameraRequested.current = false;
     captureLock.current = false;
     setCapturing(false);
     setCameraReady(false);
-    setCameraPresented(false);
     setNativeCameraSession(null);
     setLabelCameraOpen(false);
   };
@@ -283,12 +289,18 @@ export default function ScanFoodScreen() {
     screenFocused.current = true;
     return () => { screenFocused.current = false; closeCamera(); };
   }, []));
+  useFocusEffect(useCallback(() => {
+    if (!labelCameraOpen) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => { closeCamera(); return true; });
+    return () => listener.remove();
+  }, [labelCameraOpen]));
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
       const nextForeground = state === 'active';
       if (foregroundRef.current === nextForeground) return;
       foregroundRef.current = nextForeground;
       setForeground(nextForeground);
+      releaseReadiness();
       setNativeCameraSession(null);
       setCameraReady(false);
       setCapturing(false);
@@ -304,14 +316,15 @@ export default function ScanFoodScreen() {
     return () => { cameraSession.current += 1; listener.remove(); };
   }, []);
 
-  const shouldRunNativeCamera = focused && foreground && labelCameraOpen && cameraPresented && !pendingPhoto;
+  const shouldRunNativeCamera = focused && foreground && labelCameraOpen && !pendingPhoto;
   useEffect(() => {
+    releaseReadiness();
     setNativeCameraSession(null);
     setCameraReady(false);
     if (!shouldRunNativeCamera || cameraViewKey !== cameraSession.current) return;
     const session = cameraViewKey;
-    // Refreshing a visible modal does not fire onShow again. First remove the
-    // previous native view, then allow its capture session time to release.
+    // As in Scan Label, each opening starts with the old native view removed.
+    // Give its capture session time to release before mounting the next view.
     const timer = setTimeout(() => {
       if (screenActive.current && screenFocused.current && foregroundRef.current
         && cameraRequested.current && cameraSession.current === session) setNativeCameraSession(session);
@@ -459,6 +472,7 @@ export default function ScanFoodScreen() {
   const openCamera = async (mode: 'food' | 'label') => {
     if (!screenActive.current || !screenFocused.current || !foregroundRef.current || scanLock.current || saveLock.current) return;
     const session = ++cameraSession.current;
+    releaseReadiness();
     pendingCameraOpen.current = session;
     // Each opening owns a fresh native view. A cancelled native capture must
     // never keep a later opening locked or restore its unused photo.
@@ -470,7 +484,6 @@ export default function ScanFoodScreen() {
     setPortion(null);
     setCameraMode(mode);
     setCameraViewKey(session);
-    if (!labelCameraOpen) setCameraPresented(false);
     try {
       const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
       if (!screenActive.current || !screenFocused.current || session !== cameraSession.current) return;
@@ -487,15 +500,36 @@ export default function ScanFoodScreen() {
     }
   };
 
+  const waitForCameraReady = (session: number): Promise<boolean> => {
+    if (cameraReadySession.current === session) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const finish = (ready: boolean) => {
+        clearTimeout(timer);
+        if (cameraReadyWaiter.current?.finish === finish) cameraReadyWaiter.current = null;
+        resolve(ready);
+      };
+      const timer = setTimeout(() => finish(false), 5000);
+      cameraReadyWaiter.current = { session, finish };
+    });
+  };
+
   const capturePhoto = async () => {
     if (!screenFocused.current || !foregroundRef.current || !cameraRequested.current
-      || cameraViewKey !== cameraSession.current || nativeCameraSession !== cameraViewKey
-      || !cameraRef.current || !cameraReady || captureLock.current) return;
+      || captureLock.current) return;
+    if (cameraViewKey !== cameraSession.current || nativeCameraSession !== cameraViewKey || !cameraRef.current) {
+      Alert.alert('Camera starting', 'The camera is still opening. Please try the capture button again in a moment.');
+      return;
+    }
     captureLock.current = true;
     const session = cameraSession.current;
     let captureTimer: ReturnType<typeof setTimeout> | undefined;
     setCapturing(true);
     try {
+      // A tap while the preview starts must respond, but native capture still
+      // waits for this exact camera's ready event, with a bounded recovery.
+      const ready = await waitForCameraReady(session);
+      if (!screenActive.current || !screenFocused.current || !foregroundRef.current || session !== cameraSession.current) return;
+      if (!ready || !cameraRef.current) throw new Error('Camera did not become ready.');
       const photo = await Promise.race([
         cameraRef.current.takePictureAsync({ quality: 0.75, skipProcessing: false }),
         new Promise<never>((_, reject) => {
@@ -570,6 +604,66 @@ export default function ScanFoodScreen() {
       setSaving(false);
     }
   };
+
+  // Match Scan Label's dedicated camera screen. Do not keep a camera inside
+  // the portion Modal: a captured photo must release the native view first.
+  if (labelCameraOpen) return (
+    <View style={baseStyles.labelCameraWrap}>
+      {shouldRunNativeCamera && nativeCameraSession === cameraViewKey && <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" active={shouldRunNativeCamera}
+        onCameraReady={() => {
+          if (screenFocused.current && foregroundRef.current && cameraRequested.current && cameraViewKey === cameraSession.current) {
+            cameraReadySession.current = cameraViewKey;
+            setCameraReady(true);
+            if (cameraReadyWaiter.current?.session === cameraViewKey) cameraReadyWaiter.current.finish(true);
+          }
+        }}
+        onMountError={() => {
+          if (!screenActive.current || !screenFocused.current || !foregroundRef.current || cameraViewKey !== cameraSession.current) return;
+          closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
+        }} />}
+      <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
+        <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>
+            <Ionicons name="close" size={26} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={baseStyles.labelBadge}>
+            <Ionicons name={cameraMode === 'food' ? 'restaurant-outline' : 'reader-outline'} size={17} color="#FFFFFF" />
+            <Text style={baseStyles.labelBadgeText}>{cameraMode === 'food' ? 'Scan Food' : 'Nutrition Label'}</Text>
+          </View>
+        </View>
+        <View style={[baseStyles.labelFrameWrap, { alignItems: 'center' }]} pointerEvents="none">
+          <View style={cameraMode === 'food' ? baseStyles.foodFrame : baseStyles.labelFrame}>
+            <View style={[baseStyles.corner, baseStyles.cornerTl]} />
+            <View style={[baseStyles.corner, baseStyles.cornerTr]} />
+            <View style={[baseStyles.corner, baseStyles.cornerBl]} />
+            <View style={[baseStyles.corner, baseStyles.cornerBr]} />
+            {cameraMode === 'label' && <>
+              <Text style={baseStyles.labelFrameTitle}>Cover nutrition details</Text>
+              <Text style={baseStyles.labelFrameText}>Fit the full Nutrition Facts panel inside this frame</Text>
+            </>}
+          </View>
+          {cameraMode === 'food' && <View style={baseStyles.foodFrameHint}>
+            <Text style={baseStyles.labelFrameTitle}>Frame your meal</Text>
+            <Text style={baseStyles.labelFrameText}>Keep the whole plate inside the corners</Text>
+          </View>}
+        </View>
+        <View style={[baseStyles.captureWrap, { paddingBottom: insets.bottom + 20 }]}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={cameraMode === 'food' ? 'Take meal photo' : 'Take nutrition label photo'}
+            accessibilityState={{ busy: capturing }}
+            style={[baseStyles.captureBtn, capturing && baseStyles.captureBtnDisabled]}
+            onPress={capturePhoto}
+            disabled={capturing}
+            activeOpacity={0.82}
+          >
+            {capturing ? <ActivityIndicator color="#172334" /> : <View style={baseStyles.captureInner} />}
+          </TouchableOpacity>
+          {!cameraReady && !capturing && <Text style={baseStyles.cameraStartingText}>Preparing camera…</Text>}
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
@@ -748,72 +842,16 @@ export default function ScanFoodScreen() {
         </View>
       )}
 
-      {(labelCameraOpen || pendingPhoto) && <Modal visible animationType="fade" transparent
-        onShow={() => {
-          if (screenFocused.current && cameraRequested.current && labelCameraOpen && cameraViewKey === cameraSession.current) setCameraPresented(true);
-        }}
-        onRequestClose={() => { if (scanLock.current) return; if (pendingPhoto) setPendingPhoto(null); else closeCamera(); }}>
-        {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
+      {pendingPhoto && <Modal visible animationType="fade" transparent
+        onRequestClose={() => { if (!scanLock.current) setPendingPhoto(null); }}>
+        <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
           portion={portion} onSelect={value => {
             setPortion(value);
             if (!pendingPhoto?.label && value <= 1) {
               setLastPortion(value);
               void accountId().then(owner => updateTrackerLoggingPreferences(owner, { lastScanPortion: value })).catch(() => {});
             }
-          }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
-        <View style={baseStyles.labelCameraWrap}>
-          {shouldRunNativeCamera && nativeCameraSession === cameraViewKey && <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" active={shouldRunNativeCamera}
-            onCameraReady={() => {
-              if (screenFocused.current && foregroundRef.current && cameraRequested.current && cameraViewKey === cameraSession.current) setCameraReady(true);
-            }}
-            onMountError={() => {
-              if (!screenActive.current || !screenFocused.current || !foregroundRef.current || cameraViewKey !== cameraSession.current) return;
-              closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
-            }} />}
-          <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
-            <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>
-                <Ionicons name="close" size={26} color="#FFFFFF" />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh camera" style={baseStyles.floatingBtn}
-                onPress={() => { void openCamera(cameraMode); }} activeOpacity={0.82}>
-                <Ionicons name="refresh" size={24} color="#FFFFFF" />
-              </TouchableOpacity>
-              <View style={baseStyles.labelBadge}>
-                <Ionicons name={cameraMode === 'food' ? 'restaurant-outline' : 'reader-outline'} size={17} color="#FFFFFF" />
-                <Text style={baseStyles.labelBadgeText}>{cameraMode === 'food' ? 'Scan Food' : 'Nutrition Label'}</Text>
-              </View>
-            </View>
-            <View style={[baseStyles.labelFrameWrap, { alignItems: 'center' }]} pointerEvents="none">
-              <View style={cameraMode === 'food' ? baseStyles.foodFrame : baseStyles.labelFrame}>
-                <View style={[baseStyles.corner, baseStyles.cornerTl]} />
-                <View style={[baseStyles.corner, baseStyles.cornerTr]} />
-                <View style={[baseStyles.corner, baseStyles.cornerBl]} />
-                <View style={[baseStyles.corner, baseStyles.cornerBr]} />
-                {cameraMode === 'label' && <>
-                  <Text style={baseStyles.labelFrameTitle}>Cover nutrition details</Text>
-                  <Text style={baseStyles.labelFrameText}>Fit the full Nutrition Facts panel inside this frame</Text>
-                </>}
-              </View>
-              {cameraMode === 'food' && <View style={baseStyles.foodFrameHint}>
-                <Text style={baseStyles.labelFrameTitle}>Frame your meal</Text>
-                <Text style={baseStyles.labelFrameText}>Keep the whole plate inside the corners</Text>
-              </View>}
-            </View>
-            <View style={[baseStyles.captureWrap, { paddingBottom: insets.bottom + 20 }]}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={cameraMode === 'food' ? 'Take meal photo' : 'Take nutrition label photo'}
-                style={[baseStyles.captureBtn, (!cameraReady || capturing) && baseStyles.captureBtnDisabled]}
-                onPress={capturePhoto}
-                disabled={!cameraReady || capturing}
-                activeOpacity={0.82}
-              >
-                {capturing ? <ActivityIndicator color="#172334" /> : <View style={baseStyles.captureInner} />}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>)}
+          }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} />
       </Modal>}
     </PremiumScreen>
   );
@@ -1209,6 +1247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   captureBtnDisabled: { opacity: 0.55 },
+  cameraStartingText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, marginTop: 8 },
   captureInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' },
 });
 
