@@ -484,6 +484,13 @@ export default function ProgressReportScreen() {
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [aiSummary, setAiSummary] = useState('');
+  // Format the existing assessment without changing the AI's wording.
+  const summaryCopy = aiSummary.trim();
+  const summaryLineEnd = summaryCopy.indexOf('\n');
+  const summarySentenceEnd = summaryCopy.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0].length;
+  const summaryHeadlineEnd = Math.min(summaryLineEnd > 0 ? summaryLineEnd : summaryCopy.length, summarySentenceEnd ?? summaryCopy.length);
+  const summaryHeadline = summaryCopy.slice(0, summaryHeadlineEnd);
+  const summaryDetails = summaryCopy.slice(summaryHeadlineEnd).trim();
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const photoInProgress = useRef(false);
   const photoScreenActive = useRef(false);
@@ -806,7 +813,12 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           {/* AI Summary */}
           {aiSummary ? (
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryText}>{aiSummary}</Text>
+              <View style={styles.summaryHeader}>
+                <View style={styles.summaryIcon}><Ionicons name="sparkles" size={20} color="#FFFFFF" accessible={false} /></View>
+                <Text style={styles.summaryEyebrow}>AI nutrition assessment</Text>
+              </View>
+              <Text accessibilityRole="header" style={styles.summaryHeadline}>{summaryHeadline}</Text>
+              {!!summaryDetails && <Text style={styles.summaryText}>{summaryDetails}</Text>}
             </View>
           ) : null}
 
@@ -1053,8 +1065,14 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 12 },
 
   // AI Summary
-  summaryCard: { backgroundColor: 'rgba(143,58,31,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(143,58,31,0.20)', padding: 16, marginBottom: 14 },
-  summaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.80)', lineHeight: 22 },
+  summaryCard: { backgroundColor: '#1D1814', borderRadius: 20, borderWidth: 1.5, borderLeftWidth: 4, borderColor: ORANGE,
+    padding: 18, gap: 12, marginBottom: 14, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 8, elevation: 3 },
+  summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  summaryIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  summaryEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8,
+    textTransform: 'uppercase', color: 'rgba(255,255,255,0.72)', flex: 1 },
+  summaryHeadline: { fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 31, fontWeight: '800', color: '#FFFFFF' },
+  summaryText: { fontFamily: Typography.fontFamily, fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
   macroAverageCard: { backgroundColor: '#17212D', borderRadius: 20, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
   macroAverageGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   macroAverageItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 14, backgroundColor: '#222D3B' },
