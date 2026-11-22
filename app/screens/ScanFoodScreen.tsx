@@ -261,9 +261,12 @@ export default function ScanFoodScreen() {
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const closeCamera = () => {
     cameraSession.current += 1;
+    captureLock.current = false;
+    setCapturing(false);
     setCameraReady(false);
     setLabelCameraOpen(false);
   };
+  useFocusEffect(useCallback(() => () => closeCamera(), []));
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => { if (state === 'background') closeCamera(); });
     return () => { cameraSession.current += 1; listener.remove(); };
@@ -407,45 +410,60 @@ export default function ScanFoodScreen() {
   };
 
   const openCamera = async (mode: 'food' | 'label') => {
-    if (scanning || captureLock.current) return;
+    if (!screenActive.current || scanLock.current || saveLock.current) return;
     const session = ++cameraSession.current;
-    try {
-    const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-    if (session !== cameraSession.current) return;
-    if (!perm.granted) {
-      Alert.alert('Permission needed', 'Camera access is required.');
-      return;
-    }
-    setCameraReady(false);
+    // Each opening owns a fresh native view. A cancelled native capture must
+    // never keep a later opening locked or restore its unused photo.
+    captureLock.current = false;
     setCapturing(false);
-    setCameraViewKey(key => key + 1);
+    setCameraReady(false);
+    setPendingPhoto(null);
+    setPortion(null);
     setCameraMode(mode);
-    setLabelCameraOpen(true);
-    } catch { Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }
+    setCameraViewKey(session);
+    try {
+      const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!screenActive.current || session !== cameraSession.current) return;
+      if (!perm.granted) {
+        Alert.alert('Permission needed', 'Camera access is required.');
+        return;
+      }
+      setLabelCameraOpen(true);
+    } catch {
+      if (screenActive.current && session === cameraSession.current) Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
+    }
   };
 
   const capturePhoto = async () => {
     if (!cameraRef.current || !cameraReady || captureLock.current) return;
     captureLock.current = true;
     const session = cameraSession.current;
-    let processingPhoto = false;
+    let captureTimer: ReturnType<typeof setTimeout> | undefined;
     setCapturing(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.75,
-        base64: true,
-        skipProcessing: false,
-      });
-      if (photo?.uri && session === cameraSession.current) {
-        processingPhoto = true;
-        closeCamera();
-        choosePortion(photo.uri, cameraMode === 'label');
-      }
+      const photo = await Promise.race([
+        cameraRef.current.takePictureAsync({ quality: 0.75, skipProcessing: false }),
+        new Promise<never>((_, reject) => {
+          captureTimer = setTimeout(() => reject(new Error('Camera capture timed out.')), 12000);
+        }),
+      ]);
+      if (!screenActive.current || session !== cameraSession.current) return;
+      if (!photo?.uri) throw new Error('No photo was captured.');
+      closeCamera();
+      choosePortion(photo.uri, cameraMode === 'label');
     } catch {
-      if (processingPhoto || session === cameraSession.current) Alert.alert('Photo failed', processingPhoto ? 'Could not process this photo. Please try again.' : 'Could not take the photo. Please try again.');
+      if (screenActive.current && session === cameraSession.current) {
+        // Recreate the preview after a native failure instead of leaving a
+        // stopped camera behind an apparently usable shutter.
+        void openCamera(cameraMode);
+        Alert.alert('Photo failed', 'The camera has been reset. Please try again or choose a photo from Gallery.');
+      }
     } finally {
-      setCapturing(false);
-      captureLock.current = false;
+      clearTimeout(captureTimer);
+      if (screenActive.current && session === cameraSession.current) {
+        setCapturing(false);
+        captureLock.current = false;
+      }
     }
   };
 
@@ -686,11 +704,20 @@ export default function ScanFoodScreen() {
             }
           }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
-          <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(false); closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.'); }} />
+          <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back"
+            onCameraReady={() => { if (cameraViewKey === cameraSession.current) setCameraReady(true); }}
+            onMountError={() => {
+              if (!screenActive.current || cameraViewKey !== cameraSession.current) return;
+              closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
+            }} />
           <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
             <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>
                 <Ionicons name="close" size={26} color="#FFFFFF" />
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh camera" style={baseStyles.floatingBtn}
+                onPress={() => { void openCamera(cameraMode); }} activeOpacity={0.82}>
+                <Ionicons name="refresh" size={24} color="#FFFFFF" />
               </TouchableOpacity>
               <View style={baseStyles.labelBadge}>
                 <Ionicons name={cameraMode === 'food' ? 'restaurant-outline' : 'reader-outline'} size={17} color="#FFFFFF" />
