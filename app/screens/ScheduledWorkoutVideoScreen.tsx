@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BrandLockup } from '@/components/BrandName';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
+import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking';
 import { CURATED_WORKOUTS, workoutUrl } from '@/src/data/curatedWorkouts';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -35,6 +36,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   const [error, setError] = useState(''); const [playerFailed, setPlayerFailed] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true); const [playerRevision, setPlayerRevision] = useState(0);
   const [today, setToday] = useState(() => localDay(new Date().toISOString()));
+  const [watchSetupOpen, setWatchSetupOpen] = useState(false);
   const tracking = useVideoWatchTracking(owner, video?.id, completion, setCompletion);
   const alive = useRef(true); const saveLock = useRef(false); const allowLeave = useRef(false);
   const completedToday = completion?.completedDate === today;
@@ -148,6 +150,8 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
           <Text style={s.muted}>{tracking.run?.status === 'active'
             ? 'Track this session on your Watch while the video plays on your phone.'
             : 'Record heart rate and calories for this video with your paired Watch.'}</Text>
+          {Platform.OS === 'ios' && <WorkoutButton title="Set up Apple Watch" disabled={saving || tracking.busy}
+            onPress={() => setWatchSetupOpen(true)} />}
           <WorkoutButton title={tracking.busy ? 'Please wait…' : tracking.run?.status === 'active' ? 'End tracking' : 'Start Watch tracking'}
             disabled={saving || tracking.busy} onPress={() => {
               if (tracking.run?.status === 'active') void tracking.stop().catch(() => {});
@@ -161,6 +165,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
         <WorkoutButton title="Open in YouTube" onPress={() => { void openExternal(workoutUrl(video.id)); }} />
       </View>
     </ScrollView>}
+    <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />
   </View>;
 }
 

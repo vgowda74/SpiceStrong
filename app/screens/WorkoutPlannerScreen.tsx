@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
+import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import { type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
@@ -50,6 +51,7 @@ export default function WorkoutPlannerScreen() {
 }
 
 function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
+  const [watchSetupOpen, setWatchSetupOpen] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string | string[]; selection?: string | string[] }>();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
@@ -319,6 +321,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
             <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
           </TouchableOpacity>)}
       </View>
+      {Platform.OS === 'ios' && tab === 'plans' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Set up Apple Watch"
+        onPress={() => setWatchSetupOpen(true)} style={[s.card, { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+        <Ionicons name="watch-outline" size={28} color={color(Colors.primary)} />
+        <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>Set up Apple Watch</Text>
+          <Text style={s.muted}>Easy steps to install SpiceStrong on your Watch.</Text></View>
+        <Ionicons name="chevron-forward" size={20} color={color(Colors.textSecondary)} />
+      </TouchableOpacity>}
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
         {tab === 'plans' && <>
@@ -340,6 +349,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} videoCompletions={videoCompletions} busy={busy} onDelete={deleteHistorySession} /></>}
       </>}
     </ScrollView>
+    <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />
   </View>;
 }
 
