@@ -27,6 +27,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -43,7 +44,8 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
-import { WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
+import { BodyProgressSummary } from '@/components/BodyProgressSummary';
+import { WorkoutActivitySummary, WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
 import type { WorkoutSession } from '@/src/workouts/types';
 
 const ORANGE = '#8F3A1F';
@@ -214,7 +216,7 @@ function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntr
     if (!Number.isFinite(date.getTime()) || formatDate(date) !== entry.date) continue;
     const previous = byDate.get(entry.date);
     const timestamp = Number.isFinite(entry.timestamp) ? entry.timestamp : 0;
-    if (!previous || timestamp >= (Number.isFinite(previous.timestamp) ? previous.timestamp : 0)) byDate.set(entry.date, entry);
+    if (!previous || timestamp > (Number.isFinite(previous.timestamp) ? previous.timestamp : 0)) byDate.set(entry.date, entry);
   }
   const saved = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   if (saved.length < 2) return { progress: null, caption: 'Add another weight check-in', detail: 'Record your weight on two different days to see progress.' };
@@ -232,29 +234,46 @@ function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntr
     detail: `Starting weight: ${lbs(baseline.weightKg)} lb on ${baseline.date}. Latest: ${latest.date}.${progress === null ? ' Your target matches your starting weight.' : ''}` };
 }
 
-function OverallProgressRing({ title, metric, progress, caption, detail, display = 'percentage' }: {
-  title: string; metric: string; progress: number | null; caption: string; detail: string; display?: 'percentage' | 'score';
-}) {
+function NutritionProgressSummary({ stats, period, loading }: { stats: PeriodStats | null; period: Period; loading: boolean }) {
   const styles = useThemedStyles(baseStyles); const themeColor = useAppThemeColor();
-  const percent = progress === null ? null : Math.round(progress * 100);
-  return <View style={styles.ratingCard} accessible accessibilityRole={percent === null ? 'text' : 'progressbar'}
-    accessibilityLabel={`${title}. ${metric}. ${caption}. ${detail}`}
-    accessibilityValue={percent === null ? { text: 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: display === 'score' ? `${percent} out of 100` : `${percent} percent` }}>
-    <View style={styles.overallProgressCopy}>
-      <Text style={[styles.ratingEyebrow, { flex: 0 }]}>{title}</Text>
-      <Text style={styles.overallProgressMetric}>{metric}</Text>
-      {!!caption && <Text style={styles.overallProgressCaption}>{caption}</Text>}
-      {!!detail && <Text style={styles.overallProgressDetail}>{detail}</Text>}
+  const { width } = useWindowDimensions();
+  const ringSize = Math.max(48, Math.min(72, (width - 88) / 4));
+  const ready = !loading && stats !== null;
+  const adherence = ready && stats.daysTracked > 0 ? Math.round(stats.proteinGoalHits / stats.daysTracked * 100) : 0;
+  const rating = ready ? stats.avgRating : null;
+  const items = [
+    { label: 'Days\nTracked', value: ready ? `${stats.daysTracked}/${stats.totalDays}` : '—' },
+    { label: 'Protein\nGoal Hit', value: ready ? `${stats.proteinGoalHits}/${stats.daysTracked}` : '—' },
+    { label: 'Adherence', value: ready ? `${adherence}%` : '—' },
+  ];
+  return <View style={[styles.ratingCard, styles.nutritionOverviewCard]}>
+    <View style={styles.nutritionOverviewHeader}>
+      <Text accessibilityRole="header" style={styles.ratingEyebrow}>Overall nutrition progress</Text>
+      <Text style={styles.overallProgressDetail}>{loading ? 'Loading…' : periodName(period)}</Text>
     </View>
-    <View style={styles.ratingGauge}>
-      <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
-        <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
-        {progress !== null && progress > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')} strokeWidth={8}
-          strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`} strokeDashoffset={2 * Math.PI * 48 * (1 - progress)} rotation={-90} origin="56,56" />}
-      </Svg>
-      <View pointerEvents="none" style={styles.ratingGaugeCenter}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
-        {percent === null ? '—' : display === 'score' ? <>{percent}<Text style={styles.ratingGaugeMaximum}>/100</Text></> : `${percent}%`}
-      </Text></View>
+    <View style={styles.nutritionOverviewMetrics}>
+      {items.map(item => <View key={item.label} style={styles.nutritionOverviewItem} accessible accessibilityLabel={`${item.label.replace('\n', ' ')}: ${item.value}`}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.nutritionOverviewValue}>{item.value}</Text>
+        <Text style={styles.nutritionOverviewLabel}>{item.label}</Text>
+      </View>)}
+      <View style={styles.nutritionOverviewItem}>
+        <View style={{ width: ringSize, height: ringSize }} accessible accessibilityRole={rating === null ? 'text' : 'progressbar'}
+          accessibilityLabel="Weighted nutrition rating"
+          accessibilityValue={rating === null ? { text: loading ? 'Loading progress' : 'Progress unavailable' } : { min: 0, max: 100, now: rating, text: `${rating} out of 100` }}>
+          <Svg width={ringSize} height={ringSize} viewBox="0 0 112 112" accessible={false}>
+            <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
+            {rating !== null && rating > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')} strokeWidth={8}
+              strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`}
+              strokeDashoffset={2 * Math.PI * 48 * (1 - Math.min(1, Math.max(0, rating / 100)))} rotation={-90} origin="56,56" />}
+          </Svg>
+          <View pointerEvents="none" style={styles.nutritionOverviewGaugeCenter}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.nutritionOverviewScore}>
+              {rating === null ? '—' : <>{rating}<Text style={styles.nutritionOverviewMaximum}>/100</Text></>}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.nutritionOverviewLabel}>Weighted rating</Text>
+      </View>
     </View>
   </View>;
 }
@@ -928,16 +947,11 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       {/* One fixed summary slot for every tab/range. AI content only changes the
           scrolling details below this header, never the summary's position. */}
       <View style={styles.overallSummaryHeader}>
-        {reportLoading ? <OverallProgressRing title={`Overall ${activeSection} progress`}
-          metric={activeSection === 'nutrition' ? 'Nutrition rating' : activeSection === 'training' ? 'Workout plan completion' : 'Weight goal'}
-          progress={null} caption="Loading saved progress…" detail="" display={activeSection === 'nutrition' ? 'score' : 'percentage'} />
-          : activeSection === 'nutrition' ? <OverallProgressRing title="Overall nutrition progress" metric="Weighted nutrition rating"
-            progress={currentStats ? currentStats.avgRating / 100 : null} display="score"
-            caption={currentStats ? getRatingLabel(currentStats.avgRating) : 'No nutrition progress available'} detail={`${periodName(period)} view`} />
-            : activeSection === 'training' ? <OverallProgressRing title="Overall training progress" metric="Workout plan completion" progress={trainingProgress.progress}
-              caption={trainingProgress.total ? `${trainingProgress.completed} completed / ${trainingProgress.total} finished attempts` : 'No finished attempts in this range'}
-              detail={`${periodName(period)} view`} />
-              : <OverallProgressRing title="Overall body progress" metric="Weight goal" progress={bodyProgress.progress} caption={bodyProgress.caption} detail={bodyProgress.detail} />}
+        {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
+          : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
+            progress={trainingProgress.progress} loading={reportLoading} />
+            : <BodyProgressSummary history={bodyHistory} profile={profile} range={period}
+              progress={bodyProgress.progress} loading={reportLoading} />}
       </View>
 
       {activeSection === 'nutrition' && (reportLoading ? (
@@ -984,28 +998,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                   </View>
                 );
               })}
-            </View>
-          )}
-
-          {/* Tracking Stats */}
-          {currentStats && (
-            <View style={styles.trackingCard}>
-              <View style={styles.trackingRow}>
-                <View style={styles.trackingItem}>
-                  <Text style={styles.trackingValue}>{currentStats.daysTracked}/{currentStats.totalDays}</Text>
-                  <Text style={styles.trackingLabel}>Days Tracked</Text>
-                </View>
-                <View style={styles.trackingDivider} />
-                <View style={styles.trackingItem}>
-                  <Text style={[styles.trackingValue, { color: themeColor(GREEN) }]}>{currentStats.proteinGoalHits}/{currentStats.daysTracked}</Text>
-                  <Text style={styles.trackingLabel}>Protein Goal Hit</Text>
-                </View>
-                <View style={styles.trackingDivider} />
-                <View style={styles.trackingItem}>
-                  <Text style={styles.trackingValue}>{currentStats.daysTracked > 0 ? Math.round((currentStats.proteinGoalHits / currentStats.daysTracked) * 100) : 0}%</Text>
-                  <Text style={styles.trackingLabel}>Adherence</Text>
-                </View>
-              </View>
             </View>
           )}
 
@@ -1085,7 +1077,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-          <WorkoutProgressCharts history={workoutHistory} range={period} />
+          <WorkoutProgressCharts history={workoutHistory} range={period} showSummary={false} />
         </ScrollView>
       ))}
       {activeSection === 'body' && (reportLoading ? (
@@ -1224,13 +1216,16 @@ const styles = StyleSheet.create({
   compPrev: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
   compTrend: { fontFamily: Typography.fontFamily, width: 30, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
 
-  // Tracking stats
-  trackingCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  trackingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
-  trackingItem: { alignItems: 'center', flex: 1 },
-  trackingValue: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
-  trackingLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 4 },
-  trackingDivider: { width: 1, height: 36, backgroundColor: BORDER },
+  // Compact nutrition overview
+  nutritionOverviewCard: { flexDirection: 'column', alignItems: 'stretch', padding: 12, gap: 10 },
+  nutritionOverviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nutritionOverviewMetrics: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nutritionOverviewItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  nutritionOverviewValue: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  nutritionOverviewLabel: { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 14, color: 'rgba(248,241,232,0.70)', textAlign: 'center' },
+  nutritionOverviewGaugeCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  nutritionOverviewScore: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  nutritionOverviewMaximum: { fontFamily: Typography.fontFamily, fontSize: 9, fontWeight: '600', color: 'rgba(248,241,232,0.65)' },
 
   // Weighted rating
   ratingCard: {
@@ -1246,13 +1241,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   ratingEyebrow: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '800', color: 'rgba(248,241,232,0.80)', textTransform: 'uppercase' },
-  ratingGauge: { width: 112, height: 112 },
-  ratingGaugeCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
-  ratingGaugeValue: { fontFamily: Typography.fontFamily, fontSize: 30, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
-  ratingGaugeMaximum: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600', color: 'rgba(248,241,232,0.65)' },
-  overallProgressCopy: { flex: 1, minWidth: 0, gap: 6 },
-  overallProgressMetric: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#FFFFFF', lineHeight: 18 },
-  overallProgressCaption: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: 'rgba(248,241,232,0.84)', lineHeight: 18 },
   overallProgressDetail: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(248,241,232,0.62)', lineHeight: 16 },
 
   // Daily scorecard

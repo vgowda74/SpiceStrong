@@ -26,8 +26,12 @@ const periodStart = (period: Period) => {
   return date.getTime();
 };
 
-function ActivitySummary({ history }: { history: WorkoutSession[] }) {
-  const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+function completedInRange(history: WorkoutSession[], period: Period) {
+  const cutoff = periodStart(period);
+  return history.filter(session => session.status === 'completed' && new Date(session.finishedAt ?? session.startedAt).getTime() >= cutoff);
+}
+
+function activityMetrics(history: WorkoutSession[]) {
   const completed = history.filter(session => session.status === 'completed');
   const minutes = completed.reduce((sum, session) => sum + (session.finishedAt
     ? Math.max(0, new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000 : 0), 0);
@@ -35,18 +39,56 @@ function ActivitySummary({ history }: { history: WorkoutSession[] }) {
     if (result.weight === null || result.weight <= 0 || result.reps === null || result.reps <= 0) return total;
     return total + result.weight * (result.unit === 'kg' ? 2.20462262 : 1) * result.reps;
   }, 0), 0);
-  const metrics = [
+  return [
     { value: String(completed.length), label: 'Workouts' },
     { value: `${(minutes / 60).toFixed(1)}`, label: 'Hours trained' },
     { value: loadLb >= 1000 ? `${(loadLb / 1000).toFixed(1)}K` : Math.round(loadLb).toLocaleString(), label: 'Load volume (lb·reps)' },
   ];
+}
+
+function ActivitySummary({ history }: { history: WorkoutSession[] }) {
+  const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const metrics = activityMetrics(history);
   return <View style={[s.card, { padding: 16, gap: 16 }]}>
-    <Text style={s.heading}>Total Activity</Text>
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {metrics.map((metric, index) => <View key={metric.label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: index ? 1 : 0, borderColor: Colors.border, paddingHorizontal: 4, gap: 5 }}>
         <Text style={{ color: color(Colors.primaryLight), fontSize: 29, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{metric.value}</Text>
         <Text style={[s.muted, { textAlign: 'center', lineHeight: 18 }]}>{metric.label}</Text>
       </View>)}
+    </View>
+  </View>;
+}
+
+export function WorkoutActivitySummary({ history, range, progress, loading = false }: {
+  history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean;
+}) {
+  const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const metrics = useMemo(() => activityMetrics(completedInRange(history, range)), [history, range]);
+  const fraction = !loading && progress !== null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
+  const percent = fraction === null ? null : Math.round(fraction * 100);
+  const size = 52, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
+  return <View style={[s.card, { padding: 12, gap: 10 }]}>
+    <Text style={[s.heading, { fontSize: 15 }]}>Overall training progress</Text>
+    <View style={{ flexDirection: 'row', gap: 4, alignItems: 'stretch' }}>
+      {metrics.map((metric, index) => <View key={metric.label} style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderLeftWidth: index ? 1 : 0, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}
+          style={{ color: color(Colors.primaryLight), fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{loading ? '—' : metric.value}</Text>
+        <Text style={[s.muted, { fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>{metric.label}</Text>
+      </View>)}
+      <View accessible accessibilityRole={percent === null ? 'text' : 'progressbar'}
+        accessibilityLabel={loading ? 'Workout plan completion is loading' : 'Workout plan completion'}
+        accessibilityValue={percent === null ? { text: loading ? 'Loading' : 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: `${percent} percent` }}
+        style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={size} height={size} style={{ position: 'absolute' }} accessible={false}>
+            <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.border)} strokeWidth={stroke} />
+            {fraction !== null && fraction > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.primaryLight)} strokeWidth={stroke}
+              strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - fraction)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
+          </Svg>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: color(Colors.text), fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{percent === null ? '—' : `${percent}%`}</Text>
+        </View>
+        <Text style={[s.muted, { fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>Completion</Text>
+      </View>
     </View>
   </View>;
 }
@@ -95,7 +137,7 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
   </View>;
 }
 
-export function WorkoutProgressCharts({ history, range: controlledRange, onRangeChange }: { history: WorkoutSession[]; range?: WorkoutProgressRange; onRangeChange?: (range: WorkoutProgressRange) => void }) {
+export function WorkoutProgressCharts({ history, range: controlledRange, onRangeChange, showSummary = true }: { history: WorkoutSession[]; range?: WorkoutProgressRange; onRangeChange?: (range: WorkoutProgressRange) => void; showSummary?: boolean }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const [internalPeriod, setInternalPeriod] = useState<Period>('All');
   const period = controlledRange ?? internalPeriod;
@@ -108,8 +150,7 @@ export function WorkoutProgressCharts({ history, range: controlledRange, onRange
     try { const value = hiddenRaw ? JSON.parse(hiddenRaw) : []; if (Array.isArray(value)) setHidden(value.filter(key => typeof key === 'string')); } catch { setHidden([]); }
   }).catch(() => undefined); return () => { active = false; }; }, []);
   const { summary, series } = useMemo(() => {
-    const cutoff = periodStart(period);
-    const completed = history.filter(session => session.status === 'completed' && new Date(session.finishedAt ?? session.startedAt).getTime() >= cutoff);
+    const completed = completedInRange(history, period);
     const map = new Map<string, Series>();
     for (const session of completed) {
       for (const exercise of session.plan.exercises.filter(item => item.stage === 'strength')) {
@@ -161,7 +202,7 @@ export function WorkoutProgressCharts({ history, range: controlledRange, onRange
         <Text style={[s.label, { color: period === option ? '#111318' : color(Colors.primaryLight) }]}>{option}</Text>
       </TouchableOpacity>)}
     </ScrollView>}
-    <ActivitySummary history={summary} />
+    {showSummary && <ActivitySummary history={summary} />}
     <Text style={s.heading}>Exercise Graphs</Text>
     <Text style={s.muted}>Track your best recorded load or reps for each exercise. Goals and personal records are marked on each graph.</Text>
     {visibleSeries.map(item => <ExerciseGraph key={item.key} item={item} goal={goals[item.key]} onGoal={() => openGoal(item)} onHide={() => removeTrend(item)} />)}
