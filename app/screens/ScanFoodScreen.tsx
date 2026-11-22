@@ -26,6 +26,7 @@ import { File, Directory, Paths } from 'expo-file-system';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
@@ -220,6 +221,10 @@ export default function ScanFoodScreen() {
     doneBtnText: { ...themedStyles.doneBtnText, color: '#FFFFFF' },
   } : themedStyles;
   const router = useRouter();
+  const focused = useIsFocused();
+  const screenFocused = useRef(focused);
+  const foregroundRef = useRef(AppState.currentState === 'active');
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
   useEffect(() => { logScreenView('ScanFoodScreen'); }, []);
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ date?: string }>();
@@ -234,8 +239,12 @@ export default function ScanFoodScreen() {
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
+  const [cameraPresented, setCameraPresented] = useState(false);
+  const [nativeCameraSession, setNativeCameraSession] = useState<number | null>(null);
   const [cameraMode, setCameraMode] = useState<'food' | 'label'>('food');
   const cameraSession = useRef(0);
+  const pendingCameraOpen = useRef<number | null>(null);
+  const cameraRequested = useRef(false);
   const captureLock = useRef(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraViewKey, setCameraViewKey] = useState(0);
@@ -261,16 +270,54 @@ export default function ScanFoodScreen() {
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const closeCamera = () => {
     cameraSession.current += 1;
+    pendingCameraOpen.current = null;
+    cameraRequested.current = false;
     captureLock.current = false;
     setCapturing(false);
     setCameraReady(false);
+    setCameraPresented(false);
+    setNativeCameraSession(null);
     setLabelCameraOpen(false);
   };
-  useFocusEffect(useCallback(() => () => closeCamera(), []));
+  useFocusEffect(useCallback(() => {
+    screenFocused.current = true;
+    return () => { screenFocused.current = false; closeCamera(); };
+  }, []));
   useEffect(() => {
-    const listener = AppState.addEventListener('change', state => { if (state === 'background') closeCamera(); });
+    const listener = AppState.addEventListener('change', state => {
+      const nextForeground = state === 'active';
+      if (foregroundRef.current === nextForeground) return;
+      foregroundRef.current = nextForeground;
+      setForeground(nextForeground);
+      setNativeCameraSession(null);
+      setCameraReady(false);
+      setCapturing(false);
+      captureLock.current = false;
+      if (state !== 'active') {
+        // A system permission sheet may complete after becoming inactive. Keep
+        // that open request, but invalidate interrupted native captures.
+        if (pendingCameraOpen.current !== cameraSession.current) cameraSession.current += 1;
+      } else if (cameraRequested.current) {
+        setCameraViewKey(cameraSession.current);
+      }
+    });
     return () => { cameraSession.current += 1; listener.remove(); };
   }, []);
+
+  const shouldRunNativeCamera = focused && foreground && labelCameraOpen && cameraPresented && !pendingPhoto;
+  useEffect(() => {
+    setNativeCameraSession(null);
+    setCameraReady(false);
+    if (!shouldRunNativeCamera || cameraViewKey !== cameraSession.current) return;
+    const session = cameraViewKey;
+    // Refreshing a visible modal does not fire onShow again. First remove the
+    // previous native view, then allow its capture session time to release.
+    const timer = setTimeout(() => {
+      if (screenActive.current && screenFocused.current && foregroundRef.current
+        && cameraRequested.current && cameraSession.current === session) setNativeCameraSession(session);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [shouldRunNativeCamera, cameraViewKey]);
 
   useFocusEffect(useCallback(() => {
     AsyncStorage.getItem(INGREDIENT_EDIT_OUT).then((raw) => {
@@ -410,32 +457,40 @@ export default function ScanFoodScreen() {
   };
 
   const openCamera = async (mode: 'food' | 'label') => {
-    if (!screenActive.current || scanLock.current || saveLock.current) return;
+    if (!screenActive.current || !screenFocused.current || !foregroundRef.current || scanLock.current || saveLock.current) return;
     const session = ++cameraSession.current;
+    pendingCameraOpen.current = session;
     // Each opening owns a fresh native view. A cancelled native capture must
     // never keep a later opening locked or restore its unused photo.
     captureLock.current = false;
     setCapturing(false);
     setCameraReady(false);
+    setNativeCameraSession(null);
     setPendingPhoto(null);
     setPortion(null);
     setCameraMode(mode);
     setCameraViewKey(session);
+    if (!labelCameraOpen) setCameraPresented(false);
     try {
       const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-      if (!screenActive.current || session !== cameraSession.current) return;
+      if (!screenActive.current || !screenFocused.current || session !== cameraSession.current) return;
       if (!perm.granted) {
         Alert.alert('Permission needed', 'Camera access is required.');
         return;
       }
+      cameraRequested.current = true;
       setLabelCameraOpen(true);
     } catch {
-      if (screenActive.current && session === cameraSession.current) Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
+      if (screenActive.current && screenFocused.current && session === cameraSession.current) Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
+    } finally {
+      if (pendingCameraOpen.current === session) pendingCameraOpen.current = null;
     }
   };
 
   const capturePhoto = async () => {
-    if (!cameraRef.current || !cameraReady || captureLock.current) return;
+    if (!screenFocused.current || !foregroundRef.current || !cameraRequested.current
+      || cameraViewKey !== cameraSession.current || nativeCameraSession !== cameraViewKey
+      || !cameraRef.current || !cameraReady || captureLock.current) return;
     captureLock.current = true;
     const session = cameraSession.current;
     let captureTimer: ReturnType<typeof setTimeout> | undefined;
@@ -447,12 +502,12 @@ export default function ScanFoodScreen() {
           captureTimer = setTimeout(() => reject(new Error('Camera capture timed out.')), 12000);
         }),
       ]);
-      if (!screenActive.current || session !== cameraSession.current) return;
+      if (!screenActive.current || !screenFocused.current || !foregroundRef.current || session !== cameraSession.current) return;
       if (!photo?.uri) throw new Error('No photo was captured.');
       closeCamera();
       choosePortion(photo.uri, cameraMode === 'label');
     } catch {
-      if (screenActive.current && session === cameraSession.current) {
+      if (screenActive.current && screenFocused.current && foregroundRef.current && session === cameraSession.current) {
         // Recreate the preview after a native failure instead of leaving a
         // stopped camera behind an apparently usable shutter.
         void openCamera(cameraMode);
@@ -694,6 +749,9 @@ export default function ScanFoodScreen() {
       )}
 
       {(labelCameraOpen || pendingPhoto) && <Modal visible animationType="fade" transparent
+        onShow={() => {
+          if (screenFocused.current && cameraRequested.current && labelCameraOpen && cameraViewKey === cameraSession.current) setCameraPresented(true);
+        }}
         onRequestClose={() => { if (scanLock.current) return; if (pendingPhoto) setPendingPhoto(null); else closeCamera(); }}>
         {pendingPhoto ? <ScanPortionPicker uri={pendingPhoto.uri} labelPhoto={pendingPhoto.label}
           portion={portion} onSelect={value => {
@@ -704,12 +762,14 @@ export default function ScanFoodScreen() {
             }
           }} onApply={applyPhoto} onCancel={() => setPendingPhoto(null)} busy={scanning} /> : (
         <View style={baseStyles.labelCameraWrap}>
-          <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back"
-            onCameraReady={() => { if (cameraViewKey === cameraSession.current) setCameraReady(true); }}
+          {shouldRunNativeCamera && nativeCameraSession === cameraViewKey && <CameraView key={cameraViewKey} ref={cameraRef} style={baseStyles.labelCamera} facing="back" active={shouldRunNativeCamera}
+            onCameraReady={() => {
+              if (screenFocused.current && foregroundRef.current && cameraRequested.current && cameraViewKey === cameraSession.current) setCameraReady(true);
+            }}
             onMountError={() => {
-              if (!screenActive.current || cameraViewKey !== cameraSession.current) return;
+              if (!screenActive.current || !screenFocused.current || !foregroundRef.current || cameraViewKey !== cameraSession.current) return;
               closeCamera(); Alert.alert('Camera unavailable', 'Please try again or choose a meal photo from Gallery.');
-            }} />
+            }} />}
           <View style={baseStyles.labelCameraOverlay} pointerEvents="box-none">
             <View style={[baseStyles.labelTopRow, { paddingTop: insets.top + 12 }]}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" style={baseStyles.floatingBtn} onPress={closeCamera} activeOpacity={0.82}>

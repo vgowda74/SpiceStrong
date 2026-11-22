@@ -36,6 +36,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { getDietaryRestrictions } from '../../services/dietaryService';
 import { normalizeDietType, type DietType } from '../../src/utils/dietPreference';
 import { getSavedMacroTargets } from '../../services/fitnessProfileService';
@@ -125,6 +127,13 @@ export default function ScanLabelScreen() {
   ]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const owner = useAuth().session?.user.id;
+  const ownerRef = useRef(owner);
+  ownerRef.current = owner;
+  const mounted = useRef(true);
+  const focusedRef = useRef(focused);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -142,10 +151,17 @@ export default function ScanLabelScreen() {
   const [labelCamOpen, setLabelCamOpen] = useState(true);
   const [labelCamReady, setLabelCamReady] = useState(false);
   const [labelCamKey, setLabelCamKey] = useState(0);
+  const [nativeCameraMounted, setNativeCameraMounted] = useState(false);
+  const [cameraRestart, setCameraRestart] = useState(0);
+  const [cameraClosing, setCameraClosing] = useState(false);
+  const cameraGeneration = useRef(0);
   const [labelCamCapturing, setLabelCamCapturing] = useState(false);
   const [labelGalleryOpen, setLabelGalleryOpen] = useState(false);
   const [labelCameraError, setLabelCameraError] = useState<string | null>(null);
   const labelPhotoBusy = useRef(false);
+  const photoOperation = useRef<{ id: number; kind: 'permission' | 'gallery' | 'capture' } | null>(null);
+  const nextPhotoOperation = useRef(0);
+  const analysisGeneration = useRef(0);
   const initialCameraRequested = useRef(false);
   const [labelData, setLabelData] = useState<LabelData | null>(null);
   const [healthScore, setHealthScore] = useState<HealthScore | null>(null);
@@ -154,7 +170,66 @@ export default function ScanLabelScreen() {
   const [aiSummary, setAiSummary] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [premium, setPremium] = useState(false);
-  useEffect(() => { isPremium().then(setPremium).catch(() => setPremium(false)); }, [labelData]);
+  useEffect(() => {
+    let active = true;
+    isPremium().then(value => { if (active) setPremium(value); }).catch(() => { if (active) setPremium(false); });
+    return () => { active = false; };
+  }, [owner, labelData]);
+
+  const releaseNativeCamera = useCallback(() => {
+    cameraGeneration.current += 1;
+    setNativeCameraMounted(false);
+    setLabelCamReady(false);
+    setLabelCamCapturing(false);
+    if (photoOperation.current?.kind === 'capture') {
+      photoOperation.current = null;
+      labelPhotoBusy.current = false;
+    }
+  }, []);
+  const cancelPhotoOperation = useCallback(() => {
+    photoOperation.current = null;
+    labelPhotoBusy.current = false;
+    setLabelGalleryOpen(false);
+    releaseNativeCamera();
+  }, [releaseNativeCamera]);
+  const currentPhotoOperation = (id: number, account: string | undefined) =>
+    mounted.current && focusedRef.current && ownerRef.current === account && photoOperation.current?.id === id;
+
+  useFocusEffect(useCallback(() => {
+    focusedRef.current = true;
+    setCameraClosing(false);
+    cameraStartRetries.current = 0;
+    setLabelCameraError(null);
+    setCameraRestart(value => value + 1);
+    return () => {
+      focusedRef.current = false;
+      barcodeOpenRef.current = false;
+      setBarcodeOpen(false);
+      cancelPhotoOperation();
+    };
+  }, [cancelPhotoOperation]));
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      analysisGeneration.current += 1;
+      cameraGeneration.current += 1;
+      photoOperation.current = null;
+      labelPhotoBusy.current = false;
+    };
+  }, []);
+
+  const previousOwner = useRef(owner);
+  useEffect(() => {
+    if (previousOwner.current === owner) return;
+    previousOwner.current = owner;
+    analysisGeneration.current += 1;
+    cancelPhotoOperation();
+    setImageUri(null); setLabelData(null); setHealthScore(null);
+    setDietaryViolations([]); setDailyPct(null); setAiSummary(''); setError(null);
+    setScanning(false); setPaywallVisible(false); setLabelCamOpen(true);
+    setCameraRestart(value => value + 1);
+  }, [owner, cancelPhotoOperation]);
 
   useEffect(() => { logScreenView('ScanLabelScreen'); }, []);
   useEffect(() => {
@@ -168,11 +243,15 @@ export default function ScanLabelScreen() {
   }, [barcodeOpen, barcodeScanned]);
 
   const pickImage = async (useCamera: boolean) => {
-    if (labelPhotoBusy.current) return;
+    if (!mounted.current || !focusedRef.current || labelPhotoBusy.current) return;
+    const operation = ++nextPhotoOperation.current;
+    const account = ownerRef.current;
+    photoOperation.current = { id: operation, kind: useCamera ? 'permission' : 'gallery' };
     labelPhotoBusy.current = true;
     try {
       // Freemium limit check
       const limitResult = await checkLimit('scan');
+      if (!currentPhotoOperation(operation, account)) return;
       if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
 
       const opts: ImagePicker.ImagePickerOptions = {
@@ -184,18 +263,21 @@ export default function ScanLabelScreen() {
       if (useCamera) {
         setLabelCameraError(null);
         const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+        if (!currentPhotoOperation(operation, account)) return;
         if (!perm.granted) { Alert.alert('Permission needed', 'Camera access is required.'); return; }
         cameraStartRetries.current = 0;
-        setLabelCamReady(false);
-        setLabelCamKey(key => key + 1);
+        releaseNativeCamera();
+        setCameraClosing(false);
+        setCameraRestart(value => value + 1);
         setLabelCamOpen(true);
         return;
       }
       // Present the system photo picker over this camera screen. Cancelling
       // returns here without mounting a separate upload/intro page.
+      releaseNativeCamera();
       setLabelGalleryOpen(true);
-      setLabelCamReady(false);
       const result = await ImagePicker.launchImageLibraryAsync(opts);
+      if (!currentPhotoOperation(operation, account)) return;
       if (!result.canceled && result.assets?.[0]) {
         setLabelCamOpen(false);
         setImageUri(result.assets[0].uri);
@@ -203,21 +285,26 @@ export default function ScanLabelScreen() {
         setHealthScore(null);
         setError(null);
         setAiSummary('');
-        analyzeLabelImage(result.assets[0].uri);
+        void analyzeLabelImage(result.assets[0].uri);
       }
     } catch {
-      Alert.alert('Could not open photos', 'Please try again or take a label photo.');
+      if (currentPhotoOperation(operation, account)) Alert.alert('Could not open photos', 'Please try again or take a label photo.');
     } finally {
-      labelPhotoBusy.current = false;
-      setLabelGalleryOpen(false);
+      if (photoOperation.current?.id === operation) {
+        photoOperation.current = null;
+        labelPhotoBusy.current = false;
+        if (mounted.current) setLabelGalleryOpen(false);
+      }
     }
   };
 
   const closeLabelCamera = useCallback(() => {
-    if (labelPhotoBusy.current) return;
-    // Keep the camera view in place until navigation removes this route.
+    cancelPhotoOperation();
+    setCameraClosing(true);
+    analysisGeneration.current += 1;
+    // Keep the scanner frame, but release native camera ownership immediately.
     router.dismissTo('/screens/HomeHubScreen');
-  }, [router]);
+  }, [router, cancelPhotoOperation]);
 
   useFocusEffect(useCallback(() => {
     if (!labelCamOpen) return;
@@ -230,12 +317,24 @@ export default function ScanLabelScreen() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') void getCameraPermission().catch(() => {});
+      setAppActive(state === 'active');
+      if (state === 'active') {
+        cameraStartRetries.current = 0;
+        setCameraRestart(value => value + 1);
+        void getCameraPermission().catch(() => {});
+      } else {
+        // Permission sheets and Photos may interrupt the app: release the native
+        // preview while preserving their operation, but abandon an old capture.
+        releaseNativeCamera();
+      }
     });
     return () => subscription.remove();
-  }, [getCameraPermission]);
+  }, [getCameraPermission, releaseNativeCamera]);
 
   const restartLabelScan = () => {
+    analysisGeneration.current += 1;
+    cancelPhotoOperation();
+    setScanning(false);
     setImageUri(null);
     setLabelData(null);
     setHealthScore(null);
@@ -244,7 +343,7 @@ export default function ScanLabelScreen() {
     setDietaryViolations([]);
     setDailyPct(null);
     setLabelCameraError(null);
-    setLabelCamReady(false);
+    setCameraClosing(false);
     setLabelCamOpen(true);
     void pickImage(true);
   };
@@ -257,54 +356,90 @@ export default function ScanLabelScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const wantsNativeCamera = focused && appActive && labelCamOpen && !!cameraPermission?.granted
+    && !labelGalleryOpen && !labelCameraError && !cameraClosing && !paywallVisible;
   useEffect(() => {
-    if (!labelCamOpen || !cameraPermission?.granted || labelGalleryOpen || labelCamReady || labelCameraError) return;
+    releaseNativeCamera();
+    if (!wantsNativeCamera) return;
+    const session = cameraGeneration.current;
+    setLabelCamKey(session);
+    // Let the previous AVCaptureSession leave the native view hierarchy before
+    // creating the next one; a key change alone can overlap native teardown.
     const timer = setTimeout(() => {
+      if (mounted.current && focusedRef.current && cameraGeneration.current === session) setNativeCameraMounted(true);
+    }, 180);
+    return () => { clearTimeout(timer); releaseNativeCamera(); };
+  }, [wantsNativeCamera, cameraRestart, releaseNativeCamera]);
+
+  useEffect(() => {
+    if (!wantsNativeCamera || !nativeCameraMounted || labelCamReady) return;
+    const session = cameraGeneration.current;
+    const timer = setTimeout(() => {
+      if (cameraGeneration.current !== session || !focusedRef.current) return;
       if (cameraStartRetries.current < 1) {
         cameraStartRetries.current += 1;
-        setLabelCamReady(false);
-        setLabelCamKey(key => key + 1);
+        releaseNativeCamera();
+        setCameraRestart(value => value + 1);
       } else {
         setLabelCameraError('The camera did not restart. Tap to try again or choose Photos.');
       }
     }, 8000);
     return () => clearTimeout(timer);
-  }, [labelCamOpen, cameraPermission?.granted, labelGalleryOpen, labelCamReady, labelCameraError, labelCamKey]);
+  }, [wantsNativeCamera, nativeCameraMounted, labelCamReady, labelCamKey, releaseNativeCamera]);
 
   const retryLabelCamera = () => {
+    cancelPhotoOperation();
     cameraStartRetries.current = 0;
-    setLabelCamReady(false);
     setLabelCameraError(null);
+    setCameraClosing(false);
     setLabelCamOpen(true);
-    setLabelCamKey(key => key + 1);
+    setCameraRestart(value => value + 1);
   };
 
   const captureLabel = async () => {
-    if (!labelCamRef.current || !labelCamReady || labelPhotoBusy.current) return;
+    if (!wantsNativeCamera || !nativeCameraMounted || labelCamKey !== cameraGeneration.current || !labelCamRef.current || !labelCamReady || labelPhotoBusy.current) return;
+    const operation = ++nextPhotoOperation.current;
+    const account = ownerRef.current;
+    const session = cameraGeneration.current;
+    photoOperation.current = { id: operation, kind: 'capture' };
     labelPhotoBusy.current = true;
     setLabelCamCapturing(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const photo = await labelCamRef.current.takePictureAsync({ quality: 0.75, base64: false, skipProcessing: false });
+      const photo = await Promise.race([
+        labelCamRef.current.takePictureAsync({ quality: 0.75, base64: false, skipProcessing: false }),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Camera capture timed out.')), 12000); }),
+      ]);
+      if (!currentPhotoOperation(operation, account) || cameraGeneration.current !== session) return;
       if (photo?.uri) {
+        releaseNativeCamera();
         setLabelCamOpen(false);
         setImageUri(photo.uri);
         setLabelData(null);
         setHealthScore(null);
         setError(null);
         setAiSummary('');
-        analyzeLabelImage(photo.uri);
-      }
+        void analyzeLabelImage(photo.uri);
+      } else throw new Error('No photo captured.');
     } catch {
-      Alert.alert('Capture failed', 'Could not capture the label.');
+      if (currentPhotoOperation(operation, account) && cameraGeneration.current === session) {
+        retryLabelCamera();
+        Alert.alert('Capture failed', 'The camera has been reset. Please try again or choose Photos.');
+      }
     } finally {
-      labelPhotoBusy.current = false;
-      setLabelCamCapturing(false);
+      clearTimeout(timer);
+      if (photoOperation.current?.id === operation) {
+        photoOperation.current = null;
+        labelPhotoBusy.current = false;
+        if (mounted.current) setLabelCamCapturing(false);
+      }
     }
   };
 
   const analyzeLabelImage = async (uri: string) => {
-    const access = await checkLimit('scan');
-    if (!access.allowed) { setLabelCamReady(false); setLabelCamKey(key => key + 1); setLabelCamOpen(true); setPaywallCheck(access); setPaywallVisible(true); return; }
+    const generation = ++analysisGeneration.current;
+    const account = ownerRef.current;
+    const current = () => mounted.current && analysisGeneration.current === generation && ownerRef.current === account;
     let extractedLabel = false;
     setLabelData(null);
     setHealthScore(null);
@@ -315,6 +450,12 @@ export default function ScanLabelScreen() {
     setError(null);
     setBarcodeLookupError(null);
     try {
+      const access = await checkLimit('scan');
+      if (!current()) return;
+      if (!access.allowed) {
+        releaseNativeCamera(); setCameraRestart(value => value + 1); setLabelCamOpen(true);
+        setPaywallCheck(access); setPaywallVisible(true); return;
+      }
       // Compress image
       const manipulated = await manipulateAsync(
         uri,
@@ -322,6 +463,7 @@ export default function ScanLabelScreen() {
         { compress: 0.85, format: SaveFormat.JPEG, base64: true },
       );
       const b64 = manipulated.base64;
+      if (!current()) return;
       if (!b64) throw new Error('IMAGE_PREPARATION_FAILED');
 
       // Step 1: Extract label data
@@ -403,6 +545,7 @@ Rules:
         throw new Error('LABEL_RESPONSE_INCOMPLETE');
       }
 
+      if (!current()) return;
       const label: LabelData = {
         productName: parsed.productName || 'Unknown Product',
         servingSize: parsed.servingSize || '',
@@ -425,6 +568,7 @@ Rules:
       };
       setLabelData(label);
       await recordUsage('scan');
+      if (!current()) return;
       trackEvent('scan_label', {
         screen: 'ScanLabelScreen',
         metadata: { method: 'photo', dietType: label.dietType },
@@ -437,11 +581,13 @@ Rules:
 
       // Step 3: Check dietary restrictions
       const dietary = await getDietaryRestrictions().catch(() => null);
+      if (!current()) return;
       const violations = dietary ? checkDietaryViolations(label, dietary) : [];
       setDietaryViolations(violations);
 
       // Step 4: Calculate % of daily targets
       const targets = await getSavedMacroTargets().catch(() => null);
+      if (!current()) return;
       if (targets) {
         setDailyPct({
           calories: Math.round((label.calories / targets.calories) * 100),
@@ -452,7 +598,7 @@ Rules:
       }
 
       // Step 5: Generate AI health summary
-      if (!await isPremium()) return;
+      if (!await isPremium() || !current()) return;
       const summaryData = await invokeAnthropicMessages({
         model: ANTHROPIC_MODEL,
         max_tokens: 300,
@@ -466,8 +612,9 @@ ${violations.length > 0 ? `Dietary violations: ${violations.join(', ')}` : ''}
 
 Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specific numbers.` }],
       });
-      setAiSummary(summaryData.content?.[0]?.text || '');
+      if (current()) setAiSummary(summaryData.content?.[0]?.text || '');
     } catch (err: any) {
+      if (!current()) return;
       console.error('[SpiceStrong] Label scan failed:', err);
       const msg = err?.message || '';
       if (extractedLabel) {
@@ -482,7 +629,7 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
         setError('The scanning service is temporarily unavailable. Please try again shortly.');
       }
     } finally {
-      setScanning(false);
+      if (current()) setScanning(false);
     }
   };
 
@@ -871,11 +1018,18 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
   // The camera is the scanner screen, not a modal over a landing page.
   if (labelCamOpen) return (
     <View style={styles.labelCamWrap}>
-      {cameraPermission?.granted && !labelGalleryOpen && !labelCameraError && <CameraView key={labelCamKey} ref={labelCamRef} style={styles.labelCamFull} facing="back" onCameraReady={() => { cameraStartRetries.current = 0; setLabelCamReady(true); }}
-        onMountError={() => { setLabelCamReady(false); setLabelCameraError('The camera could not start. Try again or choose Photos.'); }} />}
+      {wantsNativeCamera && nativeCameraMounted && <CameraView key={labelCamKey} ref={labelCamRef} style={styles.labelCamFull} facing="back"
+        onCameraReady={() => {
+          if (!focusedRef.current || labelCamKey !== cameraGeneration.current) return;
+          cameraStartRetries.current = 0; setLabelCamReady(true);
+        }}
+        onMountError={() => {
+          if (!focusedRef.current || labelCamKey !== cameraGeneration.current) return;
+          releaseNativeCamera(); setLabelCameraError('The camera could not start. Try again or choose Photos.');
+        }} />}
       <View style={styles.labelCamOverlay}>
         <View style={[styles.labelCamTopRow, { paddingTop: insets.top + 6 }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner and go home" disabled={labelCamCapturing || labelGalleryOpen} style={styles.labelCamFloatBtn} onPress={closeLabelCamera} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner and go home" disabled={labelGalleryOpen} style={styles.labelCamFloatBtn} onPress={closeLabelCamera} activeOpacity={0.82}>
             <Ionicons name="close" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <View style={styles.labelCamBadge}>
@@ -936,7 +1090,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
         {/* Barcode Scanner Modal */}
         <Modal visible={barcodeOpen} animationType="slide" onRequestClose={() => setBarcodeOpen(false)}>
           <View style={styles.barcodeContainer}>
-            <CameraView
+            {barcodeOpen && focused && appActive && <CameraView
               style={styles.barcodeCamera}
               barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'] }}
               onBarcodeScanned={(!barcodeReady || barcodeScanned) ? undefined : (result) => {
@@ -944,7 +1098,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
                   handleBarcodeScan(result.data);
                 }
               }}
-            />
+            />}
             <View style={styles.barcodeOverlay}>
               <View style={styles.barcodeCrosshair} />
               <Text style={styles.barcodeHint}>

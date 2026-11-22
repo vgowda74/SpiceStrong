@@ -22,6 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Dimensions,
   Keyboard,
   KeyboardAvoidingView,
@@ -41,6 +42,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -367,6 +369,7 @@ export default function MealPlanScreen() {
     cmAnalyzeBtnText: { ...themedStyles.cmAnalyzeBtnText, color: '#FFFFFF' },
   } : themedStyles;
   const router = useRouter();
+  const screenFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const today = trackerDateKey(new Date());
@@ -708,11 +711,102 @@ export default function MealPlanScreen() {
   const [quickAddRecalculating, setQuickAddRecalculating] = useState(false);
   const [labelCameraOpen, setLabelCameraOpen] = useState(false);
   const [labelCameraReady, setLabelCameraReady] = useState(false);
+  const [labelCameraPresented, setLabelCameraPresented] = useState<number | null>(null);
+  const labelCameraReadySession = useRef<number | null>(null);
   const [labelCameraKey, setLabelCameraKey] = useState(0);
   const [labelCapturing, setLabelCapturing] = useState(false);
-  const labelCaptureLock = useRef(false);
+  const labelCaptureLock = useRef<number | null>(null);
+  const labelCaptureSequence = useRef(0);
+  const labelCameraSession = useRef(0);
+  const labelCameraVisible = useRef(false);
+  const labelOpening = useRef(false);
+  const nativePickerLock = useRef(false);
+  const [nativePickerOpen, setNativePickerOpen] = useState(false);
+  const [cameraAppActive, setCameraAppActive] = useState(AppState.currentState === 'active');
+  const cameraAppActiveRef = useRef(AppState.currentState === 'active');
+  const quickAddMounted = useRef(true);
+  const quickAddFocused = useRef(screenFocused);
+  quickAddFocused.current = screenFocused;
+  const quickAddVisible = useRef(false);
+  const quickAddSession = useRef(0);
+  const quickAddAnalysis = useRef(0);
+  const pendingQuickAddForeground = useRef<{ session: number; action: () => void } | null>(null);
+  const quickAddPhotosRef = useRef<{ uri: string; base64: string }[]>([]);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const labelCameraRef = useRef<CameraView>(null);
+  const labelCameraActive = labelCameraOpen && quickAddOpen && screenFocused && cameraAppActive && !nativePickerOpen;
+  const labelCameraPreviewActive = labelCameraActive && labelCameraPresented === labelCameraKey;
+
+  const isQuickAddCurrent = (session: number) => quickAddMounted.current && quickAddFocused.current
+    && quickAddVisible.current && quickAddSession.current === session;
+  const isQuickAddAnalysisCurrent = (session: number, analysis: number) => isQuickAddCurrent(session)
+    && cameraAppActiveRef.current && quickAddAnalysis.current === analysis;
+  const invalidateQuickAddAnalysis = () => {
+    quickAddAnalysis.current += 1;
+    pendingQuickAddForeground.current = null;
+    setQuickAddScanning(false);
+    setQuickAddReanalyzing(false);
+    setQuickAddRecalculating(false);
+  };
+  const runQuickAddWhenActive = (session: number, action: () => void) => {
+    if (!isQuickAddCurrent(session)) return;
+    if (AppState.currentState === 'active') {
+      cameraAppActiveRef.current = true;
+      setCameraAppActive(true);
+      action();
+    } else pendingQuickAddForeground.current = { session, action };
+  };
+  const beginQuickAddAnalysis = (session: number) => {
+    if (!isQuickAddCurrent(session) || !cameraAppActiveRef.current) return null;
+    invalidateQuickAddAnalysis();
+    return quickAddAnalysis.current;
+  };
+  const closeLabelCamera = () => {
+    labelCameraSession.current += 1;
+    labelCameraVisible.current = false;
+    labelCameraReadySession.current = null;
+    labelCaptureLock.current = null;
+    setLabelCameraOpen(false);
+    setLabelCameraReady(false);
+    setLabelCameraPresented(null);
+    setLabelCapturing(false);
+  };
+
+  useEffect(() => {
+    quickAddMounted.current = true;
+    const listener = AppState.addEventListener('change', state => {
+      cameraAppActiveRef.current = state === 'active';
+      setCameraAppActive(state === 'active');
+      if (state !== 'active') {
+        closeLabelCamera();
+        invalidateQuickAddAnalysis();
+      } else {
+        const pending = pendingQuickAddForeground.current;
+        pendingQuickAddForeground.current = null;
+        if (pending && isQuickAddCurrent(pending.session)) pending.action();
+      }
+    });
+    return () => {
+      quickAddMounted.current = false;
+      quickAddVisible.current = false;
+      quickAddSession.current += 1;
+      quickAddAnalysis.current += 1;
+      pendingQuickAddForeground.current = null;
+      labelCameraSession.current += 1;
+      labelCameraVisible.current = false;
+      labelCameraReadySession.current = null;
+      labelCaptureLock.current = null;
+      listener.remove();
+    };
+  }, []);
+  useEffect(() => {
+    if (screenFocused) return;
+    quickAddVisible.current = false;
+    quickAddSession.current += 1;
+    invalidateQuickAddAnalysis();
+    closeLabelCamera();
+    setQuickAddOpen(false);
+  }, [screenFocused]);
 
   useEffect(() => {
     let active = true;
@@ -726,10 +820,15 @@ export default function MealPlanScreen() {
   }, []);
 
   const openQuickAdd = (slot: MealSlot) => {
+    quickAddSession.current += 1;
+    quickAddVisible.current = true;
+    invalidateQuickAddAnalysis();
+    closeLabelCamera();
     quickAddSlotRef.current = slot;
     setQuickAddSlot(slot);
     setQuickAddName('');
     setQuickAddDescription('');
+    quickAddPhotosRef.current = [];
     setQuickAddPhotos([]);
     setQuickAddScanning(false);
     setQuickAddLabelMode(false);
@@ -769,9 +868,11 @@ export default function MealPlanScreen() {
 
   const closeQuickAdd = () => {
     Keyboard.dismiss();
+    quickAddVisible.current = false;
+    quickAddSession.current += 1;
+    invalidateQuickAddAnalysis();
     setQuickAddOpen(false);
-    setLabelCameraOpen(false);
-    setLabelCameraReady(false);
+    closeLabelCamera();
   };
 
   const applyQuickAddAnalysis = (analysis: FoodPhotoAnalysis) => {
@@ -790,7 +891,8 @@ export default function MealPlanScreen() {
     setQuickAddEstimated(true);
   };
 
-  const addQuickAddPhotoFromUri = async (uri: string, providedBase64?: string) => {
+  const addQuickAddPhotoFromUri = async (uri: string, providedBase64: string | undefined, session: number) => {
+    if (!isQuickAddCurrent(session)) return;
     const compressed = providedBase64
       ? { base64: providedBase64 }
       : await manipulateAsync(
@@ -800,154 +902,204 @@ export default function MealPlanScreen() {
         );
     let b64 = compressed.base64 ?? '';
     if (b64.includes(',')) b64 = b64.split(',')[1];
-
+    if (!isQuickAddCurrent(session)) return;
+    if (quickAddPhotosRef.current.length >= MAX_MEAL_PHOTOS) return;
+    invalidateQuickAddAnalysis();
     setQuickAddEstimated(false);
-    setQuickAddPhotos((prev) => [...prev, { uri: `${uri}?t=${Date.now()}`, base64: b64 }]);
+    const photos = [...quickAddPhotosRef.current, { uri: `${uri}?t=${Date.now()}`, base64: b64 }];
+    quickAddPhotosRef.current = photos;
+    setQuickAddPhotos(photos);
 
     if (b64 && b64.length > 100) {
-      setQuickAddScanning(true);
-      try {
-        const analysis = await analyzeFoodPhotosDirect([{ base64: b64 }], quickAddName || 'meal', { portionType: quickAddPortionType });
-        applyQuickAddAnalysis(analysis);
-      } catch (err: any) {
-        console.warn('[SpiceStrong] Quick add scan failed:', err);
-      } finally {
-        setQuickAddScanning(false);
-      }
+      const photoRevision = quickAddAnalysis.current;
+      const analyzePhoto = async () => {
+        if (quickAddAnalysis.current !== photoRevision) return;
+        const analysisId = beginQuickAddAnalysis(session);
+        if (analysisId === null) return;
+        setQuickAddScanning(true);
+        try {
+          const analysis = await analyzeFoodPhotosDirect([{ base64: b64 }], quickAddName || 'meal', { portionType: quickAddPortionType });
+          if (isQuickAddAnalysisCurrent(session, analysisId)) applyQuickAddAnalysis(analysis);
+        } catch (err: any) {
+          if (isQuickAddAnalysisCurrent(session, analysisId)) console.warn('[SpiceStrong] Quick add scan failed:', err);
+        } finally {
+          if (isQuickAddAnalysisCurrent(session, analysisId)) setQuickAddScanning(false);
+        }
+      };
+      runQuickAddWhenActive(session, () => { void analyzePhoto(); });
     }
   };
 
   const pickQuickAddPhoto = async (useCamera: boolean) => {
-    if (quickAddPhotos.length >= MAX_MEAL_PHOTOS) {
+    const session = quickAddSession.current;
+    if (!isQuickAddCurrent(session) || nativePickerLock.current || labelOpening.current) return;
+    if (quickAddPhotosRef.current.length >= MAX_MEAL_PHOTOS) {
       Alert.alert('Maximum Photos', `You can add up to ${MAX_MEAL_PHOTOS} photos. Remove one to add another.`);
       return;
     }
+    // Keep this lock through the native picker only, not compression or AI work.
+    nativePickerLock.current = true;
+    setNativePickerOpen(true);
+    closeLabelCamera();
     const opts: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
       quality: 0.5,
       base64: true,
       allowsEditing: false,
     };
-    let result: ImagePicker.ImagePickerResult;
-    if (useCamera) {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Camera access required.'); return; }
-      result = await ImagePicker.launchCameraAsync(opts);
-    } else {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission needed', 'Gallery access required.'); return; }
-      result = await ImagePicker.launchImageLibraryAsync(opts);
-    }
-    if (result.canceled || !result.assets?.[0]) return;
-
-    const asset = result.assets[0];
-    const compressed = await manipulateAsync(
-      asset.uri,
-      [{ resize: { width: 1024 } }],
-      { compress: 0.5, format: SaveFormat.JPEG, base64: true },
-    );
-    let b64 = compressed.base64 ?? '';
-    if (b64.includes(',')) b64 = b64.split(',')[1];
-
-    setQuickAddEstimated(false);
-    setQuickAddPhotos((prev) => [...prev, { uri: `${asset.uri}?t=${Date.now()}`, base64: b64 }]);
-
-    // Auto-scan immediately after first photo
-    if (b64 && b64.length > 100) {
-      setQuickAddScanning(true);
-      try {
-        const analysis = await analyzeFoodPhotosDirect([{ base64: b64 }], quickAddName || 'meal', { portionType: quickAddPortionType });
-        applyQuickAddAnalysis(analysis);
-      } catch (err: any) {
-        console.warn('[SpiceStrong] Quick add scan failed:', err);
-        // Silent — user can enter manually
-      } finally {
-        setQuickAddScanning(false);
+    let asset: ImagePicker.ImagePickerAsset | undefined;
+    try {
+      const perm = useCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!isQuickAddCurrent(session)) return;
+      if (!perm.granted) {
+        Alert.alert('Permission needed', useCamera ? 'Camera access required.' : 'Gallery access required.');
+        return;
       }
+      const result = useCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+      if (isQuickAddCurrent(session) && !result.canceled) asset = result.assets?.[0];
+    } catch {
+      if (isQuickAddCurrent(session)) Alert.alert('Photo unavailable', 'Close the camera or photo library and try again.');
+    } finally {
+      nativePickerLock.current = false;
+      if (quickAddMounted.current) setNativePickerOpen(false);
+    }
+    if (asset && isQuickAddCurrent(session)) {
+      try { await addQuickAddPhotoFromUri(asset.uri, undefined, session); }
+      catch { if (isQuickAddCurrent(session)) Alert.alert('Photo unavailable', 'Could not prepare this photo. Try again.'); }
     }
   };
 
   const scanQuickAddNutritionLabel = async () => {
-    labelCaptureLock.current = false;
-    setLabelCapturing(false);
-    setQuickAddPortionType(null);
-    const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-    if (!perm.granted) {
-      Alert.alert('Permission needed', 'Camera access required.');
+    const session = quickAddSession.current;
+    if (!isQuickAddCurrent(session) || nativePickerLock.current || labelOpening.current || labelCameraVisible.current) return;
+    if (quickAddPhotosRef.current.length >= MAX_MEAL_PHOTOS) {
+      Alert.alert('Maximum Photos', `You can add up to ${MAX_MEAL_PHOTOS} photos. Remove one to add another.`);
       return;
     }
-    setLabelCameraReady(false);
-    setLabelCameraKey(key => key + 1);
-    setLabelCameraOpen(true);
+    labelOpening.current = true;
+    try {
+      const perm = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!isQuickAddCurrent(session)) return;
+      if (!perm.granted) { Alert.alert('Permission needed', 'Camera access required.'); return; }
+      runQuickAddWhenActive(session, () => {
+        if (nativePickerLock.current || labelCameraVisible.current) return;
+        setQuickAddPortionType(null);
+        labelCameraReadySession.current = null;
+        setLabelCameraReady(false);
+        setLabelCameraPresented(null);
+        setLabelCapturing(false);
+        const cameraSession = ++labelCameraSession.current;
+        labelCameraVisible.current = true;
+        setLabelCameraKey(cameraSession);
+        setLabelCameraOpen(true);
+      });
+    } catch {
+      if (isQuickAddCurrent(session)) Alert.alert('Camera unavailable', 'Could not open the scanner. Try again.');
+    } finally {
+      labelOpening.current = false;
+    }
   };
 
   const captureNutritionLabelPhoto = async () => {
-    if (!labelCameraReady || !labelCameraRef.current || labelCapturing || labelCaptureLock.current) return;
-    labelCaptureLock.current = true;
+    const session = quickAddSession.current;
+    const cameraSession = labelCameraSession.current;
+    const camera = labelCameraRef.current;
+    if (!isQuickAddCurrent(session) || !cameraAppActiveRef.current || !labelCameraVisible.current
+      || labelCameraReadySession.current !== cameraSession || !camera || labelCaptureLock.current !== null) return;
+    const captureId = ++labelCaptureSequence.current;
+    labelCaptureLock.current = captureId;
     setLabelCapturing(true);
+    let photo: { uri: string; base64?: string } | undefined;
+    let captureTimeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const photo = await labelCameraRef.current.takePictureAsync({
-        quality: 0.75,
-        base64: true,
-        skipProcessing: false,
-      });
-      if (photo?.uri) {
-        setLabelCameraOpen(false);
-        setQuickAddLabelMode(false);
-        await addQuickAddPhotoFromUri(photo.uri, photo.base64);
-      }
+      const captured = await Promise.race([
+        camera.takePictureAsync({ quality: 0.75, base64: true, skipProcessing: false }),
+        new Promise<never>((_, reject) => {
+          captureTimeout = setTimeout(() => reject(new Error('The camera did not finish capturing.')), 12000);
+        }),
+      ]);
+      if (!isQuickAddCurrent(session) || labelCameraSession.current !== cameraSession || !labelCameraVisible.current) return;
+      if (!captured?.uri) throw new Error('The camera returned no photo.');
+      photo = captured;
+      closeLabelCamera();
+      setQuickAddLabelMode(false);
     } catch {
-      Alert.alert('Capture failed', 'Could not capture the nutrition label. Try again.');
+      if (isQuickAddCurrent(session) && labelCameraSession.current === cameraSession) {
+        closeLabelCamera();
+        Alert.alert('Capture failed', 'Could not capture the nutrition label. Reopen the scanner and try again.');
+      }
     } finally {
-      labelCaptureLock.current = false;
-      setLabelCapturing(false);
+      if (captureTimeout !== undefined) clearTimeout(captureTimeout);
+      if (labelCaptureLock.current === captureId) {
+        labelCaptureLock.current = null;
+        if (quickAddMounted.current) setLabelCapturing(false);
+      }
+    }
+    // Camera ownership ends before photo preparation or AI analysis starts.
+    if (photo && isQuickAddCurrent(session)) {
+      try { await addQuickAddPhotoFromUri(photo.uri, photo.base64, session); }
+      catch { if (isQuickAddCurrent(session)) Alert.alert('Photo unavailable', 'Could not prepare this label photo. Try again.'); }
     }
   };
 
   const removeQuickAddPhoto = (idx: number) => {
+    invalidateQuickAddAnalysis();
     setQuickAddEstimated(false);
     setQuickAddCalRange(null);
     setQuickAddComponents([]);
     setQuickAddConfidence(null);
     setQuickAddFeedback(null);
-    setQuickAddPhotos((prev) => prev.filter((_, i) => i !== idx));
+    quickAddPhotosRef.current = quickAddPhotosRef.current.filter((_, i) => i !== idx);
+    setQuickAddPhotos(quickAddPhotosRef.current);
   };
 
   const analyzeQuickAddPhotos = async () => {
-    if (quickAddPhotos.length === 0) return;
+    const session = quickAddSession.current;
+    const photos = quickAddPhotosRef.current;
+    if (photos.length === 0) return;
+    const analysisId = beginQuickAddAnalysis(session);
+    if (analysisId === null) return;
     setQuickAddScanning(true);
     try {
-      const validPhotos = await hydrateMealPhotos(quickAddPhotos);
+      const validPhotos = await hydrateMealPhotos(photos);
+      if (!isQuickAddAnalysisCurrent(session, analysisId)) return;
       if (validPhotos.length === 0) throw new Error('No valid photos to analyze');
       // Send all photos in one Claude call — it handles multi-angle and multi-dish
       const analysis = await analyzeFoodPhotosDirect(validPhotos, quickAddName || 'meal', { portionType: quickAddPortionType });
-      applyQuickAddAnalysis(analysis);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) applyQuickAddAnalysis(analysis);
     } catch (err: any) {
-      console.warn('[SpiceStrong] Quick add scan failed:', err);
-      Alert.alert('Analysis Failed', `${err?.message ?? 'Unknown error'}. Try again or enter manually.`);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) {
+        console.warn('[SpiceStrong] Quick add scan failed:', err);
+        Alert.alert('Analysis Failed', `${err?.message ?? 'Unknown error'}. Try again or enter manually.`);
+      }
     } finally {
-      setQuickAddScanning(false);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) setQuickAddScanning(false);
     }
   };
 
   const handleQuickAddFeedback = async (feedback: 'too_low' | 'ok' | 'too_high') => {
+    const session = quickAddSession.current;
+    if (!isQuickAddCurrent(session)) return;
     setQuickAddFeedback(feedback);
     if (feedback === 'ok') return;
 
     // Re-analyze with the user's correction hint
+    const analysisId = beginQuickAddAnalysis(session);
+    if (analysisId === null) return;
     setQuickAddReanalyzing(true);
     try {
-      const validPhotos = await hydrateMealPhotos(quickAddPhotos);
+      const validPhotos = await hydrateMealPhotos(quickAddPhotosRef.current);
+      if (!isQuickAddAnalysisCurrent(session, analysisId)) return;
       if (validPhotos.length === 0) return;
       const analysis = await analyzeFoodPhotosDirect(validPhotos, quickAddName || 'meal', {
         portionType: quickAddPortionType,
         feedbackHint: feedback,
       });
-      applyQuickAddAnalysis(analysis);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) applyQuickAddAnalysis(analysis);
     } catch (err: any) {
-      console.warn('[SpiceStrong] Feedback re-analysis failed:', err);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) console.warn('[SpiceStrong] Feedback re-analysis failed:', err);
     } finally {
-      setQuickAddReanalyzing(false);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) setQuickAddReanalyzing(false);
     }
   };
 
@@ -958,12 +1110,16 @@ export default function MealPlanScreen() {
   };
 
   const recalculateQuickAddMacros = async () => {
+    const session = quickAddSession.current;
     const newItem = quickAddNewIngredient.trim();
     const components = (newItem ? [...quickAddEditableComponents, newItem] : [...quickAddEditableComponents]).filter((c) => c.trim());
     if (components.length === 0) return;
+    const analysisId = beginQuickAddAnalysis(session);
+    if (analysisId === null) return;
     setQuickAddRecalculating(true);
     try {
       const result = await recalculateFromComponentsList(components);
+      if (!isQuickAddAnalysisCurrent(session, analysisId)) return;
       setQuickAddMacros({
         calories: String(result.calories),
         proteinG: String(result.proteinG),
@@ -977,10 +1133,12 @@ export default function MealPlanScreen() {
       setQuickAddNewIngredient('');
       setQuickAddComponentEditMode(false);
     } catch (err: any) {
-      console.warn('[SpiceStrong] Recalculate failed:', err);
-      Alert.alert('Failed', 'Could not recalculate. Try again.');
+      if (isQuickAddAnalysisCurrent(session, analysisId)) {
+        console.warn('[SpiceStrong] Recalculate failed:', err);
+        Alert.alert('Failed', 'Could not recalculate. Try again.');
+      }
     } finally {
-      setQuickAddRecalculating(false);
+      if (isQuickAddAnalysisCurrent(session, analysisId)) setQuickAddRecalculating(false);
     }
   };
 
@@ -1018,6 +1176,8 @@ export default function MealPlanScreen() {
   };
 
   const saveQuickAdd = async () => {
+    const session = quickAddSession.current;
+    if (!isQuickAddCurrent(session)) return;
     let micronutrients;
     try { micronutrients = readExtraNutrition(quickAddExtras); } catch (error) { Alert.alert("Check nutrition", (error as Error).message); return; }
     const name = quickAddName.trim() || 'My Meal';
@@ -1041,6 +1201,7 @@ export default function MealPlanScreen() {
       consumptionStatus: 'planned', mealType: quickAddSlot,
     }, { nutritionSnapshot: JSON.stringify(override) });
 
+    if (!isQuickAddCurrent(session)) return;
     if (!result.success) {
       Alert.alert('Could not add meal', result.error ?? 'Please try again.');
       return;
@@ -1568,19 +1729,31 @@ ${cookTimeInstruction}
           })}
         </ScrollView>
 
-      <Modal visible={labelCameraOpen} animationType="slide" onRequestClose={() => setLabelCameraOpen(false)}>
+      <Modal key={labelCameraKey} visible={labelCameraActive} animationType="slide" onRequestClose={closeLabelCamera}
+        onShow={() => {
+          if (labelCameraVisible.current && labelCameraSession.current === labelCameraKey && cameraAppActiveRef.current && quickAddFocused.current) setLabelCameraPresented(labelCameraKey);
+        }}>
         <View style={styles.labelCameraWrap}>
-          <CameraView
+          {labelCameraPreviewActive && <CameraView
             key={labelCameraKey}
             ref={labelCameraRef}
             style={styles.labelCamera}
             facing="back"
-            onCameraReady={() => setLabelCameraReady(true)}
-            onMountError={() => { setLabelCameraReady(false); Alert.alert('Camera unavailable', 'The camera could not start. Close the scanner and try again.'); }}
-          />
+            onCameraReady={() => {
+              if (labelCameraVisible.current && labelCameraSession.current === labelCameraKey && cameraAppActiveRef.current && quickAddFocused.current) {
+                labelCameraReadySession.current = labelCameraKey;
+                setLabelCameraReady(true);
+              }
+            }}
+            onMountError={() => {
+              if (!labelCameraVisible.current || labelCameraSession.current !== labelCameraKey) return;
+              closeLabelCamera();
+              Alert.alert('Camera unavailable', 'The camera could not start. Reopen the scanner and try again.');
+            }}
+          />}
           <View pointerEvents="box-none" style={styles.labelCameraOverlay}>
             <View style={styles.labelCameraTopRow}>
-              <TouchableOpacity style={styles.labelCameraTopBtn} onPress={() => setLabelCameraOpen(false)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.labelCameraTopBtn} onPress={closeLabelCamera} activeOpacity={0.8}>
                 <Ionicons name="close" size={25} color={themeColor("#FFFFFF")} />
               </TouchableOpacity>
               <View style={styles.labelCameraHelpBadge}>
@@ -1645,7 +1818,7 @@ ${cookTimeInstruction}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
 
       {/* Quick Add Meal Modal */}
-      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
+      <Modal visible={quickAddOpen && screenFocused} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.cmBackdrop} onPress={() => { Keyboard.dismiss(); closeQuickAdd(); }}>
           <ScrollView>
