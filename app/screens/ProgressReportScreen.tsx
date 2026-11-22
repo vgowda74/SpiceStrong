@@ -872,16 +872,23 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
             </View>
           )}
 
-          {/* Body Stats — current vs previous period */}
+          {/* Nutrition rating */}
           {currentStats && (
-            <View style={styles.ratingCard}>
-              <View style={styles.ratingCopy}>
-                <Text style={styles.ratingEyebrow}>Weighted Rating</Text>
-                <Text style={styles.ratingTitle}>{currentStats.avgRating}/100</Text>
-                <Text style={styles.ratingSub}>{getRatingLabel(currentStats.avgRating)} - calories 35%, protein 35%, carbs 15%, fat 15%</Text>
-              </View>
-              <View style={styles.ratingBadge}>
-                <Text style={styles.ratingBadgeText}>{getRatingLabel(currentStats.avgRating)}</Text>
+            <View style={styles.ratingCard} accessible accessibilityRole="progressbar"
+              accessibilityLabel="Weighted nutrition rating" accessibilityValue={{ min: 0, max: 100, now: currentStats.avgRating, text: `${currentStats.avgRating} out of 100` }}>
+              <Text style={styles.ratingEyebrow}>Weighted Rating</Text>
+              <View style={styles.ratingGauge}>
+                <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
+                  <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
+                  {currentStats.avgRating > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')}
+                    strokeWidth={8} strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`}
+                    strokeDashoffset={2 * Math.PI * 48 * (1 - Math.min(1, Math.max(0, currentStats.avgRating / 100)))} rotation={-90} origin="56,56" />}
+                </Svg>
+                <View pointerEvents="none" style={styles.ratingGaugeCenter}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
+                    {currentStats.avgRating}<Text style={styles.ratingGaugeMaximum}>/100</Text>
+                  </Text>
+                </View>
               </View>
             </View>
           )}
@@ -1121,21 +1128,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  ratingCopy: { flex: 1 },
-  ratingEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700', color: 'rgba(248,241,232,0.50)', textTransform: 'uppercase' },
-  ratingTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, fontWeight: '700', color: '#FFFFFF', marginTop: 4 },
-  ratingSub: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17, fontWeight: '700', color: 'rgba(248,241,232,0.58)', marginTop: 2 },
-  ratingBadge: {
-    minWidth: 72,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: 'rgba(34,197,94,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.26)',
-    alignItems: 'center',
-  },
-  ratingBadgeText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: GREEN },
+  ratingEyebrow: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '800', color: 'rgba(248,241,232,0.80)', textTransform: 'uppercase' },
+  ratingGauge: { width: 112, height: 112 },
+  ratingGaugeCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
+  ratingGaugeValue: { fontFamily: Typography.fontFamily, fontSize: 30, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  ratingGaugeMaximum: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600', color: 'rgba(248,241,232,0.65)' },
 
   // Daily scorecard
   dailyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
