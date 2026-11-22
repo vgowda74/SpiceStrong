@@ -17,7 +17,7 @@ import type { SavedRecipe } from '@/src/store/recipes';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 import { RecipeImportTutorial, type ImportTutorialKind } from '@/components/RecipeImportTutorial';
-import { getSavedWorkoutVideos, saveWorkoutVideo, workoutVideoPlatform, WORKOUT_VIDEO_CATEGORIES, WORKOUT_VIDEO_COVERAGES, musclesForWorkoutCategory, type WorkoutVideoCategory, type WorkoutVideoCoverage } from '@/services/workoutVideoLibraryService';
+import { getSavedWorkoutVideos, isNonMuscleWorkoutVideoCategory, saveWorkoutVideo, workoutVideoPlatform, WORKOUT_VIDEO_CATEGORIES, WORKOUT_VIDEO_COVERAGES, musclesForWorkoutCategory, type WorkoutVideoCategory, type WorkoutVideoCoverage } from '@/services/workoutVideoLibraryService';
 
 const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 'SpiceStrong Rejected', unverified: 'SpiceStrong Not Verified' };
 
@@ -113,7 +113,8 @@ export default function SocialRecipeImportScreen() {
     if (!url.trim()) { Alert.alert('Video link needed', 'Share or paste a public workout video link first.'); return; }
     if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in My Video Library.'); return; }
     const availableMuscles = musclesForWorkoutCategory(workoutCategory);
-    if (workoutCoverage === 'Specific muscle group' && !availableMuscles.includes(workoutMuscle)) {
+    const coverage = isNonMuscleWorkoutVideoCategory(workoutCategory) ? 'Full workout' : workoutCoverage;
+    if (coverage === 'Specific muscle group' && !availableMuscles.includes(workoutMuscle)) {
       Alert.alert('Choose a muscle group', 'Select a muscle group that matches the workout category.'); return;
     }
     const platform = workoutVideoPlatform(url);
@@ -127,10 +128,10 @@ export default function SocialRecipeImportScreen() {
       await saveWorkoutVideo(owner, {
         id: `workout-video-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform,
-        category: workoutCategory, coverage: workoutCoverage,
-        ...(workoutCoverage === 'Specific muscle group' ? { muscle: workoutMuscle } : {}),
+        category: workoutCategory, coverage,
+        ...(coverage === 'Specific muscle group' ? { muscle: workoutMuscle } : {}),
       });
-      router.replace('/screens/MyWorkoutVideosScreen');
+      router.replace({ pathname: '/screens/MyWorkoutVideosScreen', params: { category: workoutCategory } });
     } catch (error) {
       Alert.alert('Could not import workout', error instanceof Error ? error.message : 'Please check the link and try again.');
     } finally { setSavingWorkout(false); }
@@ -209,13 +210,13 @@ export default function SocialRecipeImportScreen() {
             <Text style={{ flex: 1, color: color.text, fontFamily: Typography.fontFamily, fontSize: Typography.body }}>{workoutCategory}</Text>
             <Ionicons name="chevron-down" size={20} color={color.secondary} />
           </TouchableOpacity>
-          {!['Warm-up', 'Cool-down'].includes(workoutCategory) && <>
+          {!isNonMuscleWorkoutVideoCategory(workoutCategory) && <>
             <Text style={[styles.label, { color: color.text }]}>Video type</Text>
             <View style={styles.choiceGrid}>{WORKOUT_VIDEO_COVERAGES.map(coverage => <TouchableOpacity key={coverage} accessibilityRole="radio" accessibilityState={{ selected: workoutCoverage === coverage }} onPress={() => setWorkoutCoverage(coverage)} style={[styles.choiceChip, { borderColor: color.border, backgroundColor: workoutCoverage === coverage ? color.primary : color.card }]}>
               <Text style={{ color: workoutCoverage === coverage ? '#FFFFFF' : color.text, fontFamily: Typography.fontFamily, fontWeight: '700' }}>{coverage}</Text>
             </TouchableOpacity>)}</View>
           </>}
-          {workoutCoverage === 'Specific muscle group' && !['Warm-up', 'Cool-down'].includes(workoutCategory) && <>
+          {workoutCoverage === 'Specific muscle group' && !isNonMuscleWorkoutVideoCategory(workoutCategory) && <>
             <Text style={[styles.label, { color: color.text }]}>Choose a muscle group</Text>
             <View style={styles.choiceGrid}>{musclesForWorkoutCategory(workoutCategory).map(muscle => <TouchableOpacity key={muscle} accessibilityRole="radio" accessibilityState={{ selected: workoutMuscle === muscle }} onPress={() => setWorkoutMuscle(muscle)} style={[styles.choiceChip, { borderColor: color.border, backgroundColor: workoutMuscle === muscle ? color.primary : color.card }]}>
               <Text style={{ color: workoutMuscle === muscle ? '#FFFFFF' : color.text, fontFamily: Typography.fontFamily, fontWeight: '700' }}>{muscle}</Text>
@@ -247,9 +248,10 @@ export default function SocialRecipeImportScreen() {
     <Modal visible={categoryPickerOpen} transparent animationType="fade" onRequestClose={() => setCategoryPickerOpen(false)}>
       <View style={styles.modalBackdrop}><View style={[styles.categoryModal, { backgroundColor: color.card, borderColor: color.border }]}>
         <Text style={[styles.heading, { color: color.text }]}>Choose a category</Text>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>
         {WORKOUT_VIDEO_CATEGORIES.map(category => <TouchableOpacity key={category} accessibilityRole="radio" accessibilityState={{ selected: workoutCategory === category }} onPress={() => {
           setWorkoutCategory(category);
-          if (['Warm-up', 'Cool-down'].includes(category)) setWorkoutCoverage('Full workout');
+          if (isNonMuscleWorkoutVideoCategory(category)) { setWorkoutCoverage('Full workout'); setWorkoutMuscle(''); }
           const muscles = musclesForWorkoutCategory(category);
           if (muscles.length && !muscles.includes(workoutMuscle)) setWorkoutMuscle(muscles[0]);
           setCategoryPickerOpen(false);
@@ -257,6 +259,7 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.body, { flex: 1, color: color.text }]}>{category}</Text>
           {workoutCategory === category && <Ionicons name="checkmark-circle" size={22} color={color.primary} />}
         </TouchableOpacity>)}
+        </ScrollView>
         <TouchableOpacity accessibilityRole="button" onPress={() => setCategoryPickerOpen(false)} style={styles.secondaryButton}><Text style={{ color: color.primary, fontWeight: '700' }}>Cancel</Text></TouchableOpacity>
       </View></View>
     </Modal>
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
   choiceChip: { minHeight: 42, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderRadius: 20, justifyContent: 'center' },
   categorySelect: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center', padding: 20 },
-  categoryModal: { borderWidth: 1, borderRadius: 20, padding: 18, gap: 8 },
+  categoryModal: { width: '100%', maxHeight: '88%', borderWidth: 1, borderRadius: 20, padding: 18, gap: 8 },
   categoryOption: { minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', lineHeight: 30 }, body: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
   small: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 19 }, label: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', marginTop: 6 },

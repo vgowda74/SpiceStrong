@@ -5,13 +5,14 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
+import { WorkoutVideoLibraryPicker } from '@/components/workouts/WorkoutVideoLibraryPicker';
 import { WorkoutImageSearch } from '@/components/workouts/WorkoutImageSearch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
-import { emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
-import { exerciseTracksWeight } from '@/src/workouts/setRules';
-import type { WorkoutExercise } from '@/src/workouts/types';
+import { EQUIPMENT, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
+import type { WeightUnit, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { keepWorkoutExercisePhoto } from '@/services/workoutExercisePhotoFiles';
 import { getWorkoutPlans } from '@/services/workoutPlannerService';
@@ -31,7 +32,9 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   const [equipment, setEquipment] = useState('');
   const [setsText, setSetsText] = useState('3');
   const [repsText, setRepsText] = useState('12');
+  const [secondsText, setSecondsText] = useState('30');
   const [weightText, setWeightText] = useState('');
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>('lb');
   const [minutesText, setMinutesText] = useState('5');
   const [videoUrl, setVideoUrl] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -46,7 +49,8 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [videoExerciseBase] = useState(() => newExercise(stage));
-  const tracksWeight = exerciseTracksWeight({ stage: 'strength', name, equipment });
+  const tracksWeight = exerciseTracksWeight({ stage, name, equipment });
+  const timed = exerciseUsesTimedSets({ name });
   useEffect(() => {
     let active = true;
     void getWorkoutPlans(owner).then(plans => {
@@ -114,14 +118,16 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
       exercise.sets = [{ id: newId(), reps: null, seconds: Math.round(minutes * 60), weight: null, unit: 'lb', basis: 'bodyweight' }];
     } else {
       const setCount = readNumber(setsText);
-      const reps = readNumber(repsText);
-      const weight = weightText.trim() ? readNumber(weightText) : null;
+      const reps = timed ? null : readNumber(repsText);
+      const seconds = timed ? readNumber(secondsText) : null;
+      const weight = tracksWeight && weightText.trim() ? readNumber(weightText) : null;
       if (setCount === null || !Number.isInteger(setCount) || setCount < 1 || setCount > 20) { setError('Choose 1 to 20 sets.'); return; }
-      if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 1000) { setError('Choose 1 to 1,000 repetitions per set.'); return; }
+      if (!timed && (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 1000)) { setError('Choose 1 to 1,000 repetitions per set.'); return; }
+      if (timed && (seconds === null || !Number.isInteger(seconds) || seconds < 1 || seconds > 7200)) { setError('Choose a hold time from 1 to 7,200 seconds per set.'); return; }
       if (weight !== null && (!Number.isFinite(weight) || weight <= 0 || weight > 2000)) { setError('Enter a positive planned weight, or leave it blank.'); return; }
       exercise.sets = Array.from({ length: setCount }, () => ({
-        id: newId(), reps, seconds: null, weight: tracksWeight ? weight : null,
-        unit: 'lb' as const, basis: tracksWeight ? 'unspecified' as const : 'bodyweight' as const,
+        id: newId(), reps, seconds, weight,
+        unit: weightUnit, basis: tracksWeight ? 'unspecified' as const : 'bodyweight' as const,
       }));
     }
     try {
@@ -140,7 +146,9 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
     setEquipment(saved.equipment);
     setSetsText(String(saved.sets.length));
     setRepsText(String(saved.sets[0]?.reps ?? 12));
+    setSecondsText(String(saved.sets[0]?.seconds ?? 30));
     setWeightText(saved.sets[0]?.weight == null ? '' : String(saved.sets[0].weight));
+    setWeightUnit(saved.sets[0]?.unit ?? 'lb');
     setMinutesText(String(Math.max(1, Math.round((saved.sets[0]?.seconds ?? 300) / 60))));
     setVideoUrl(saved.video?.url ?? '');
     setPhotoUri(saved.imageUri ?? null);
@@ -192,11 +200,37 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
           <Text style={s.label}>Equipment</Text>
           <TextInput accessibilityLabel="Equipment" value={equipment} onChangeText={setEquipment}
             placeholder="Type equipment or Bodyweight" placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
+            {EQUIPMENT.filter(option => option !== 'Other').map(option => <TouchableOpacity key={option} accessibilityRole="radio"
+              accessibilityLabel={`Equipment: ${option}`} accessibilityState={{ checked: equipment.toLowerCase() === option.toLowerCase() }}
+              onPress={() => { setEquipment(option); setError(''); }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, borderWidth: 1,
+                borderColor: color(Colors.border), backgroundColor: color(equipment.toLowerCase() === option.toLowerCase() ? Colors.primary : Colors.surface) }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: equipment.toLowerCase() === option.toLowerCase() ? '#FFFFFF' : color(Colors.text) }}>{option}</Text>
+            </TouchableOpacity>)}
+          </ScrollView>
+          {tracksWeight && <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 4 }}>
+            {(['lb', 'kg'] as const).map(unit => <TouchableOpacity key={unit} accessibilityRole="radio"
+              accessibilityLabel={`Weight unit ${unit === 'lb' ? 'pounds' : 'kilograms'}`} accessibilityState={{ checked: weightUnit === unit }}
+              onPress={() => {
+                if (unit === weightUnit) return;
+                setWeightText(text => {
+                  const weight = readNumber(text);
+                  return weight === null || !Number.isFinite(weight) ? text
+                    : String(Math.round(weight * (unit === 'kg' ? 0.45359237 : 1 / 0.45359237) * 100) / 100);
+                });
+                setWeightUnit(unit);
+              }}
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8,
+                backgroundColor: color(weightUnit === unit ? Colors.primary : Colors.surface) }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: weightUnit === unit ? '#FFFFFF' : color(Colors.text) }}>{unit.toUpperCase()}</Text>
+            </TouchableOpacity>)}
+          </View>}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Text style={s.label}>Sets</Text><TextInput accessibilityLabel="Number of sets" keyboardType="number-pad" value={setsText} onChangeText={setSetsText} style={input} /></View>
-            <View style={{ flex: 1 }}><Text style={s.label}>Reps per set</Text><TextInput accessibilityLabel="Repetitions per set" keyboardType="number-pad" value={repsText} onChangeText={setRepsText} style={input} /></View>
+            <View style={{ flex: 1 }}><Text style={s.label}>{timed ? 'Hold (sec)' : 'Reps per set'}</Text><TextInput accessibilityLabel={timed ? 'Hold seconds per set' : 'Repetitions per set'} keyboardType="number-pad" value={timed ? secondsText : repsText} onChangeText={timed ? setSecondsText : setRepsText} style={input} /></View>
+            {tracksWeight && <View style={{ flex: 1 }}><Text style={s.label}>{`Weight (${weightUnit})`}</Text><TextInput accessibilityLabel={`Planned weight in ${weightUnit === 'lb' ? 'pounds' : 'kilograms'}`} keyboardType="decimal-pad" value={weightText} onChangeText={setWeightText} placeholder="Optional" placeholderTextColor={color(Colors.textSecondary)} style={input} /></View>}
           </View>
-          {tracksWeight && <><Text style={s.label}>Planned weight in lb (optional)</Text><TextInput accessibilityLabel="Planned weight in pounds" keyboardType="decimal-pad" value={weightText} onChangeText={setWeightText} placeholder="Leave blank if unsure" placeholderTextColor={color(Colors.textSecondary)} style={input} /></>}
         </>}
         {stage === 'warmup' && <><Text style={s.label}>Duration in minutes</Text><TextInput accessibilityLabel="Warm-up duration in minutes" keyboardType="decimal-pad" value={minutesText} onChangeText={setMinutesText} style={input} /></>}
         <Text style={s.label}>Instructions or notes (optional)</Text>
@@ -216,6 +250,8 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         <WorkoutVideoSuggestions exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }} onSaveVideoUrl={setVideoUrl} />
         <Text style={s.label}>Or paste a video link (optional)</Text>
         <TextInput accessibilityLabel="Video link" value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={input} />
+        <WorkoutVideoLibraryPicker owner={owner} exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }}
+          disabled={busy} onSelect={url => { setVideoUrl(url); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />
       </ScrollView>}

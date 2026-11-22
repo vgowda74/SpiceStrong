@@ -3,17 +3,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeButton } from '@/components/HomeButton';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { getSavedWorkoutVideos, musclesForWorkoutCategory, removeSavedWorkoutVideo, WORKOUT_VIDEO_CATEGORIES, type SavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
+import { getSavedWorkoutVideos, isNonMuscleWorkoutVideoCategory, musclesForWorkoutCategory, removeSavedWorkoutVideo, WORKOUT_VIDEO_CATEGORIES, type SavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
 import { describeWorkoutVideoReference, getWorkoutVideoPreview } from '@/services/workoutVideoPreview';
 
 export default function MyWorkoutVideosScreen() {
   const owner = useAuth().session?.user.id;
+  const { category: importedCategory } = useLocalSearchParams<{ category?: string }>();
   const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
   const light = theme === 'performance';
   const palette = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', text: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
@@ -29,6 +30,11 @@ export default function MyWorkoutVideosScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (typeof importedCategory !== 'string' || !WORKOUT_VIDEO_CATEGORIES.includes(importedCategory as WorkoutVideoCategory)) return;
+    const selected = importedCategory as WorkoutVideoCategory;
+    setCategories([selected]); setDraftCategories([selected]); setMuscles([]); setDraftMuscles([]); setSearch('');
+  }, [importedCategory]);
   const refresh = useCallback(() => {
     if (!owner) { setVideos([]); setLoading(false); return () => {}; }
     let active = true;
@@ -51,7 +57,7 @@ export default function MyWorkoutVideosScreen() {
   }, [videos]);
   const query = search.trim().toLocaleLowerCase();
   const shown = videos.filter(video => (categories.includes(video.category as WorkoutVideoCategory) || (video.category === 'Core / Abs' && (categories.includes('Core') || categories.includes('Abs'))))
-    && (!muscles.length || (video.coverage === 'Specific muscle group' && !!video.muscle && muscles.includes(video.muscle)))
+    && (isNonMuscleWorkoutVideoCategory(video.category) || !muscles.length || (video.coverage === 'Specific muscle group' && !!video.muscle && muscles.includes(video.muscle)))
     && (!query || `${video.title} ${video.category} ${video.muscle ?? ''} ${video.platform}`.toLocaleLowerCase().includes(query)));
   const toggleDraftMuscle = (value: string) => setDraftMuscles(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
   const toggleDraftCategory = (value: WorkoutVideoCategory) => {
@@ -110,7 +116,7 @@ export default function MyWorkoutVideosScreen() {
         </TouchableOpacity>
         <View style={s.cardDetails}>
           <Text style={[s.name, { color: palette.text }]} numberOfLines={3}>{video.title}</Text>
-          <Text style={[s.meta, { color: palette.muted }]} numberOfLines={2}>{video.category === 'Core / Abs' ? 'Core / Abs' : video.category} · {video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'}</Text>
+          <Text style={[s.meta, { color: palette.muted }]} numberOfLines={2}>{video.category}{!isNonMuscleWorkoutVideoCategory(video.category) ? ` · ${video.coverage === 'Specific muscle group' ? video.muscle : 'Full workout'}` : ''}</Text>
           <Text style={[s.platform, { color: palette.muted }]}>Watch on {video.platform}</Text>
           <View style={s.actions}>
             <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(video.url).catch(() => setError('Could not open this video link.')); }} style={[s.action, { backgroundColor: palette.accent }]}>

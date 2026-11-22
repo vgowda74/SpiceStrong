@@ -55,7 +55,7 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
     <View accessible={false} style={s.columns}>
       <Text style={[s.columnLabel, s.setLabel]}>Set</Text>
       <Text style={[s.columnLabel, s.numericCell]}>{timed ? 'Hold (s)' : 'Reps'}</Text>
-      <Text style={[s.columnLabel, s.numericCell]}>{allowWeight ? 'Weight' : 'Weight (not used)'}</Text>
+      {allowWeight && <Text style={[s.columnLabel, s.numericCell]}>Weight</Text>}
       <View style={s.restActions}>
         <Text style={[s.columnLabel, s.restCell]}>Rest (s)</Text>
         <View style={s.iconSpace} />
@@ -65,13 +65,13 @@ export function PlannedSetRows({ sets, defaultRestSeconds, onChange, disabled = 
       <Text style={s.setLabel}>Set {index + 1}</Text>
       <BufferedNumber label={`Set ${index + 1} ${timed ? 'hold seconds' : 'reps'}`} value={timed ? set.seconds : set.reps} disabled={disabled} cellStyle={s.numericCell}
         onChange={value => update(set.id, timed ? { seconds: value, reps: null } : { reps: value, ...(value !== null && Number.isFinite(value) && value > 0 ? { seconds: null } : {}) })} />
-      <View style={s.numericCell}>
-        <BufferedNumber label={`Set ${index + 1} weight${allowWeight ? ` in ${set.unit === 'lb' ? 'pounds' : 'kilograms'}` : ', not used'}`}
-          value={allowWeight ? set.weight : null} disabled={disabled || !allowWeight} onChange={weight => update(set.id, {
+      {allowWeight && <View style={s.numericCell}>
+        <BufferedNumber label={`Set ${index + 1} weight in ${set.unit === 'lb' ? 'pounds' : 'kilograms'}`}
+          value={set.weight} disabled={disabled} onChange={weight => update(set.id, {
             weight, ...(weight !== null && Number.isFinite(weight) && weight > 0 && set.basis === 'bodyweight' ? { basis: 'unspecified' } : {}),
           })} />
         {allowWeight && mixedUnits && <Text style={s.rowUnit}>{set.unit}</Text>}
-      </View>
+      </View>}
       <View style={s.restActions}>
         <BufferedNumber label={`Set ${index + 1} rest seconds; blank uses ${defaultRestSeconds} seconds`}
           value={set.restSeconds} placeholder={Number.isFinite(defaultRestSeconds) ? String(defaultRestSeconds) : '—'}

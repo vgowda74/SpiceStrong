@@ -9,8 +9,10 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
 import { WorkoutVideoReference } from './WorkoutVideoReference';
+import { WorkoutVideoLibraryPicker } from './WorkoutVideoLibraryPicker';
 
 export type WarmupExerciseEditorProps = {
+  owner?: string;
   exercise: WorkoutExercise;
   onSave: (exercise: WorkoutExercise) => void | Promise<void>;
   onCancel: () => void;
@@ -18,7 +20,7 @@ export type WarmupExerciseEditorProps = {
 };
 
 /** Mount for one warm-up bundle. Video changes preserve its existing targets. */
-export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: WarmupExerciseEditorProps) {
+export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDelete }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
   const stage = exercise.stage === 'cardio' ? 'cardio' : exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
   const title = stage === 'cardio' ? 'Cardio' : stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
@@ -76,6 +78,8 @@ export function WarmupExerciseEditor({ exercise, onSave, onCancel, onDelete }: W
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
         <WorkoutVideoReference url={url.trim()} title={`${title} video`} compact />
+        {owner && stage !== 'cardio' && <WorkoutVideoLibraryPicker owner={owner} exercise={{ ...original, stage }} disabled={applying}
+          onSelect={value => { setUrl(value); setDirty(true); setError(''); }} />}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}
