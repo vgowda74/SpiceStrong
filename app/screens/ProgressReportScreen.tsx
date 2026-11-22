@@ -5,6 +5,7 @@ import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
+import { useAuth } from '@/src/auth/AuthProvider';
 /**
  * ProgressReportScreen.tsx — SpiceStrong
  * Weekly/Monthly progress report with side-by-side comparison.
@@ -478,11 +479,18 @@ export default function ProgressReportScreen() {
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
 
   const [period, setPeriod] = useState<Period>('All');
+  const owner = useAuth().session?.user.id;
+  const loadGeneration = useRef(0);
+  const loadContext = `${owner ?? ''}:${period}`;
+  const loadContextRef = useRef(loadContext);
+  loadContextRef.current = loadContext;
+  const [loadedContext, setLoadedContext] = useState('');
   const [activeSection, setActiveSection] = useState<'nutrition' | 'training' | 'body'>('nutrition');
   const [currentStats, setCurrentStats] = useState<PeriodStats | null>(null);
   const [previousStats, setPreviousStats] = useState<PeriodStats | null>(null);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const reportLoading = loading || loadedContext !== loadContext;
   const [aiSummary, setAiSummary] = useState('');
   // Format the existing assessment without changing the AI's wording.
   const summaryCopy = aiSummary.trim();
@@ -493,6 +501,7 @@ export default function ProgressReportScreen() {
   const summaryDetails = summaryCopy.slice(summaryHeadlineEnd).trim();
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const photoInProgress = useRef(false);
+  const photoRevision = useRef(0);
   const photoScreenActive = useRef(false);
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
@@ -500,10 +509,30 @@ export default function ProgressReportScreen() {
   const [sharingReport, setSharingReport] = useState(false);
 
   const loadData = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    const context = `${owner ?? ''}:${period}`;
+    const current = () => photoScreenActive.current && loadGeneration.current === generation && loadContextRef.current === context;
     setLoading(true);
-    const prof = await getFitnessProfile();
-    setProfile(prof);
+    setCurrentStats(null);
+    setPreviousStats(null);
+    setProfile(null);
+    setWorkoutHistory([]);
+    setBodyHistory([]);
+    setAiSummary('');
+    setPhotos([]);
+    if (!owner) {
+      if (current()) { setLoadedContext(context); setLoading(false); }
+      return;
+    }
 
+    // Local photos and the optional AI assessment never hold the report's data spinner.
+    const photosAtRevision = photoRevision.current;
+    void readProgressPhotos().then(async saved => {
+      await assertAccount(owner);
+      if (current() && photoRevision.current === photosAtRevision) setPhotos(saved);
+    }).catch(() => {});
+
+    try {
     const today = new Date();
     const todayKey = formatDate(today);
     const daysBack = period === 'All' ? undefined : PERIOD_DAYS[period];
@@ -516,11 +545,13 @@ export default function ProgressReportScreen() {
       ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
       : [];
 
-    const [rows, workoutRows, history] = await Promise.all([
-      getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey),
-      getWorkoutHistory(await accountId()),
-      getBodyStatsHistory(),
+    const [prof, rows, workoutRows, history] = await Promise.all([
+      getFitnessProfile(),
+      getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
+      getWorkoutHistory(owner),
+      getBodyStatsHistory(owner),
     ]);
+    if (!current()) return;
     const byDay = new Map<string, MealPlanEntry[]>();
     for (const row of rows) {
       const day = byDay.get(row.date);
@@ -533,24 +564,33 @@ export default function ProgressReportScreen() {
       const days = Math.max(1, Math.floor((new Date(`${todayKey}T00:00:00`).getTime() - start.getTime()) / 86400000) + 1);
       currentDates.push(...Array.from({ length: days }, (_, index) => formatDate(shiftDate(start, index))));
     }
-    const currentS = await calculatePeriodStats(currentDates, prof, byDay);
-    const previousS = period === 'All'
-      ? { avgCalories: 0, avgProteinG: 0, avgCarbsG: 0, avgFatG: 0, avgRating: 0, daysTracked: 0, proteinGoalHits: 0, totalDays: 0, dailyReports: [] }
-      : await calculatePeriodStats(previousDates, prof, byDay);
+    const recipes = new Map<string, ReturnType<typeof getRecipeById>>();
+    const readRecipe = (id: string) => {
+      if (!current()) return Promise.resolve(null);
+      let request = recipes.get(id);
+      if (!request) { request = getRecipeById(id); recipes.set(id, request); }
+      return request;
+    };
+    const [currentS, previousS] = await Promise.all([
+      calculatePeriodStats(currentDates, prof, byDay, readRecipe),
+      period === 'All'
+        ? Promise.resolve<PeriodStats>({ avgCalories: 0, avgProteinG: 0, avgCarbsG: 0, avgFatG: 0, avgRating: 0, daysTracked: 0, proteinGoalHits: 0, totalDays: 0, dailyReports: [] })
+        : calculatePeriodStats(previousDates, prof, byDay, readRecipe),
+    ]);
+    await assertAccount(owner);
+    if (!current()) return;
+    setProfile(prof);
     setCurrentStats(currentS);
     setPreviousStats(previousS);
     setWorkoutHistory(workoutRows);
 
     setBodyHistory(history);
-
-    // Load progress photos
-    try {
-      setPhotos(await readProgressPhotos());
-    } catch {}
+    setLoadedContext(context);
+    setLoading(false);
 
     // AI summary
     if (currentS.daysTracked > 0) {
-      try {
+      void (async () => { try {
         const data = await invokeAnthropicMessages({
           model: 'claude-sonnet-4-6',
           max_tokens: 200,
@@ -562,20 +602,25 @@ ${prof ? `Goal: ${prof.goal}, Target: ~${Math.round(prof.weightKg * 2)}g protein
 
 Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvements or concerns.` }],
         });
-        setAiSummary(data.content?.[0]?.text || '');
-      } catch {}
+        if (current()) setAiSummary(data.content?.[0]?.text || '');
+      } catch {} })();
     }
-
-    setLoading(false);
-  }, [period]);
+    } catch {
+      if (current()) {
+        setLoadedContext(context);
+        setLoading(false);
+        Alert.alert('Could not load progress', 'Check your connection and try again.');
+      }
+    }
+  }, [owner, period]);
 
   useFocusEffect(useCallback(() => {
     photoScreenActive.current = true;
-    loadData().catch(() => { setLoading(false); Alert.alert('Could not load progress', 'Check your connection and try again.'); });
-    return () => { photoScreenActive.current = false; };
+    void loadData();
+    return () => { photoScreenActive.current = false; loadGeneration.current += 1; };
   }, [loadData]));
 
-  async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null, byDay: Map<string, MealPlanEntry[]>): Promise<PeriodStats> {
+  async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null, byDay: Map<string, MealPlanEntry[]>, readRecipe: typeof getRecipeById): Promise<PeriodStats> {
     let totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0;
     let daysTracked = 0;
     let proteinGoalHits = 0;
@@ -602,7 +647,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         } catch {}
 
         // Get from recipe
-        const recipe = await getRecipeById(entry.recipeId);
+        const recipe = await readRecipe(entry.recipeId);
         if (recipe) {
           const stats = getCompletionStats(recipe, '2-3 servings');
           dayCal += stats.calories;
@@ -712,7 +757,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       const updated = [...existing.filter(photo => photo.date >= sixMonthsAgoStr), newPhoto];
       await AsyncStorage.setItem(PROGRESS_PHOTOS_KEY, JSON.stringify(updated));
       unsavedUri = undefined;
-      if (photoScreenActive.current) setPhotos(updated);
+      if (photoScreenActive.current) { photoRevision.current += 1; setPhotos(updated); }
     } catch {
       if (photoScreenActive.current) Alert.alert('Could not add progress photo', failureMessage);
     } finally {
@@ -745,7 +790,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
   };
 
   const shareProgressReport = async () => {
-    if (!currentStats || !previousStats) {
+    if (reportLoading || !currentStats || !previousStats) {
       Alert.alert('Report Not Ready', 'Your progress data is still loading.');
       return;
     }
@@ -803,7 +848,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         </TouchableOpacity>)}
       </View>
 
-      {activeSection === 'nutrition' && (loading ? (
+      {activeSection === 'nutrition' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
@@ -965,14 +1010,14 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           </View>
         </ScrollView>
       ))}
-      {activeSection === 'training' && (loading ? (
+      {activeSection === 'training' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
           <WorkoutProgressCharts history={workoutHistory} range={period} />
         </ScrollView>
       ))}
-      {activeSection === 'body' && (loading ? (
+      {activeSection === 'body' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
@@ -986,7 +1031,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           </View>
         </ScrollView>
       ))}
-      {!loading && currentStats && previousStats ? (
+      {!reportLoading && currentStats && previousStats ? (
         <View style={styles.hiddenShareSlide} pointerEvents="none">
           <ViewShot ref={shareSlideRef} options={{ format: 'png', quality: 1 }}>
             <ProgressReportShareSlide

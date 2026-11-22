@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -48,17 +48,18 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     return dates;
   }, [todayKey]);
   const todayIndex = dateRange.findIndex(date => trackerDateKey(date) === todayKey);
-  const [nutrition, setNutrition] = useState<string>('Loading meals…');
-  const [workout, setWorkout] = useState<string>('Loading workouts…');
+  const [nutritionValue, setNutrition] = useState<string>('Loading meals…');
+  const [workoutValue, setWorkout] = useState<string>('Loading workouts…');
   const [target, setTarget] = useState<MacroTargets | null>(null);
-  const [totals, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
-  const [workoutNames, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
-  const [burnedCalories, setBurnedCalories] = useState('Loading…');
-  const [hasBurnedCalories, setHasBurnedCalories] = useState(false);
-  const [steps, setSteps] = useState('Loading…');
-  const [hasSteps, setHasSteps] = useState(false);
-  const [sleep, setSleep] = useState('Connect sleep');
+  const [totalsValue, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
+  const [workoutNamesValue, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
+  const [burnedCaloriesValue, setBurnedCalories] = useState('Loading…');
+  const [hasBurnedCaloriesValue, setHasBurnedCalories] = useState(false);
+  const [stepsValue, setSteps] = useState('Loading…');
+  const [hasStepsValue, setHasSteps] = useState(false);
+  const [sleepValue, setSleep] = useState('Connect sleep');
   const [healthConnections, setHealthConnections] = useState({ calories: false, steps: false, sleep: false });
+  const displayedDay = useRef<string | null>(null);
   const allHealthConnectionsEnabled = healthConnections.calories && healthConnections.steps && healthConnections.sleep;
   const openHealthApp = () => {
     if (Platform.OS === 'ios') {
@@ -76,8 +77,13 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     let alive = true; let lastDate = '';
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
-      setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
-      setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading…'); setHasSteps(false);
+      // Keep the current day's cards visible while refreshing after navigation.
+      // A different date must start empty, so yesterday's values never look current.
+      if (displayedDay.current !== today) {
+        displayedDay.current = today;
+        setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
+        setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading…'); setHasSteps(false); setSleep('Loading…');
+      }
       void Promise.all([healthCaloriesEnabled(), dailyStepsEnabled(), dailySleepEnabled()]).then(async ([calories, stepsEnabled, sleepEnabled]) => {
         await assertAccount(owner);
         if (alive) setHealthConnections({ calories, steps: stepsEnabled, sleep: sleepEnabled });
@@ -100,16 +106,16 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         await assertAccount(owner);
         if (alive) setTarget(profile ? calculateMacroTargets(profile) : null);
       }).catch(() => {});
-      void getMealPlanForDate(today).then(async meals => {
+      void getMealPlanForDate(today, { includePhotos: false }).then(async meals => {
         const consumed = meals.filter(isMealConsumed);
-        const loadCard = createMealCardLoader({ includeImages: false });
+        const loadCard = createMealCardLoader({ includeImages: false, snapshotMacrosOnly: true });
         const cards = await Promise.all(consumed.map(loadCard));
         await assertAccount(owner);
         if (alive) {
           setTotals(cards.reduce((sum, meal) => ({ calories: sum.calories + meal.calories, proteinG: sum.proteinG + meal.proteinG, carbsG: sum.carbsG + meal.carbsG, fatG: sum.fatG + meal.fatG }), { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }));
           setNutrition(`${consumed.length} meals logged`);
         }
-      }).catch(() => { if (alive) setNutrition('Meals unavailable. Open Cal Tracker to retry.'); });
+      }).catch(() => { if (alive) { setTotals(null); setNutrition('Meals unavailable. Open Cal Tracker to retry.'); } });
       void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner)]).then(async ([plans, videos, history]) => {
         await assertAccount(owner);
         const completedThatDay = history.filter(session => session.status === 'completed'
@@ -135,7 +141,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
         }
-      }).catch(() => { if (alive) setWorkout('Workouts unavailable. Open Workout Planner to retry.'); });
+      }).catch(() => { if (alive) { setWorkoutNames([]); setWorkout('Workouts unavailable. Open Workout Planner to retry.'); } });
     };
     load();
     const timer = setInterval(() => {
@@ -144,12 +150,25 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     }, 60000);
     return () => { alive = false; clearInterval(timer); };
   }, [owner, selectedDay]));
+  // Gate the first render of a newly selected date, before its focus effect runs.
+  const showingSelectedDay = displayedDay.current === selectedDay;
+  const nutrition = showingSelectedDay ? nutritionValue : 'Loading meals…';
+  const workout = showingSelectedDay ? workoutValue : 'Loading workouts…';
+  const totals = showingSelectedDay ? totalsValue : null;
+  const workoutNames = showingSelectedDay ? workoutNamesValue : [];
+  const burnedCalories = showingSelectedDay ? burnedCaloriesValue : 'Loading…';
+  const hasBurnedCalories = showingSelectedDay && hasBurnedCaloriesValue;
+  const steps = showingSelectedDay ? stepsValue : 'Loading…';
+  const hasSteps = showingSelectedDay && hasStepsValue;
+  const sleep = showingSelectedDay ? sleepValue : 'Loading…';
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
-    <ScrollView key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator
-      contentOffset={{ x: Math.max(0, todayIndex) * 48, y: 0 }}
-      contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }} accessibilityLabel="Daily dashboard dates, six months of history">
-      {dateRange.map(date => {
+    <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
+      data={dateRange} extraData={selectedDay} keyExtractor={date => trackerDateKey(date)}
+      initialScrollIndex={Math.max(0, todayIndex)} initialNumToRender={10} maxToRenderPerBatch={12} windowSize={5}
+      getItemLayout={(_, index) => ({ length: 48, offset: index * 48, index })}
+      contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }} accessibilityLabel="Daily dashboard dates, six months of history"
+      renderItem={({ item: date }) => {
         const key = trackerDateKey(date); const selected = key === selectedDay;
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
@@ -159,8 +178,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
             <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{date.getDate()}</Text>
           </View>
         </TouchableOpacity>;
-      })}
-    </ScrollView>
+      }} />
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}
       activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>

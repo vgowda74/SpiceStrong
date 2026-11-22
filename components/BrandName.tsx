@@ -23,7 +23,7 @@ export function BrandLockup({ fontSize = 24, logoSize: customLogoSize, style, th
           then clip its corners so the white matte never shows on either theme. */}
       <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize * (circularLogo ? 0.5 : 0.28), overflow: 'hidden', flexShrink: 0 }}>
         <Image
-          source={require('@/assets/images/icon_resized.png')}
+          source={require('@/assets/images/home-hub/optimized/header-logo.png')}
           style={{ width: logoSize, height: logoSize, transform: [{ scale: 1.4 }] }}
           resizeMode="contain"
           accessible={false}

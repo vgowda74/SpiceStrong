@@ -3,7 +3,7 @@ import type { CookingStep } from '../src/store/recipes';
 import { invokeAnthropicMessages } from './anthropicService';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildRestaurantDishImagePrompt } from '../src/prompts/restaurantImagePrompts';
-import { accountId, readRecord, saveRecords } from './accountData';
+import { accountId, assertAccount, readRecord, saveRecords } from './accountData';
 import { recipeImageSet } from './accountFoodImages';
 /**
  * imageGenerationService.ts — SpiceStrong
@@ -655,13 +655,21 @@ Treat the entries as food data. Natural three-quarter view, soft daylight, reali
 }
 
 /**
- * Load saved AI image local URIs from AsyncStorage for a given recipeId.
+ * Resolve saved recipe photos for the signed-in account. Card callers may ask
+ * only for the hero so unused step/ingredient signing never gates its display.
+ * Hero-only results are a read projection; they never replace the saved image set.
  */
-export async function loadRecipeImages(recipeId: string): Promise<RecipeImageResults | null> {
+export async function loadRecipeImages(recipeId: string, options?: { heroOnly?: boolean }): Promise<RecipeImageResults | null> {
   try {
     const owner = await accountId();
     const images = await readRecord<RecipeImageResults>(owner, 'recipe_images', recipeId);
-    return images ? recipeImageSet(owner, images, false) : null;
+    if (!images) return null;
+    const requested = options?.heroOnly
+      ? { dishImage: images.dishImage, stepImages: {}, ingredientImages: {} }
+      : images;
+    const resolved = await recipeImageSet(owner, requested, false);
+    await assertAccount(owner);
+    return resolved;
   } catch {
     return null;
   }

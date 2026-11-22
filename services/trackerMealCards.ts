@@ -31,21 +31,25 @@ async function recipeDetails(id: string, includeImages: boolean) {
 /** Repeated meals share recipe lookups, while keeping their own portions and edits.
  * Nutrition-only callers can skip image enrichment; stored snapshots stay intact.
  */
-export function createMealCardLoader({ includeImages = true }: { includeImages?: boolean } = {}) {
+export function createMealCardLoader({ includeImages = true, snapshotMacrosOnly = false }: { includeImages?: boolean; snapshotMacrosOnly?: boolean } = {}) {
   const recipes = new Map<string, ReturnType<typeof recipeDetails>>();
   return async (entry: MealPlanEntry) => {
+    let saved: MacroOverride | undefined;
+    if (entry.nutritionSnapshot) {
+      try { saved = JSON.parse(entry.nutritionSnapshot); } catch { /* Use recipe nutrition for older entries. */ }
+    }
+    const hasSavedMacros = saved && [saved.calories, saved.proteinG, saved.carbsG, saved.fatG]
+      .every(value => typeof value === 'number' && Number.isFinite(value));
     const isQuickAdd = entry.recipeId.startsWith('quick_');
     const autoplan = entry.recipeId.startsWith('autoplan_');
     let recipe: SavedRecipe | null = null;
     let imageUri: string | null = null;
-    if (!isQuickAdd) {
+    // Only explicit macro-only consumers can omit recipe details. Normal card
+    // and micronutrient consumers keep the full recipe fallback behavior.
+    if (!isQuickAdd && (includeImages || !snapshotMacrosOnly || !hasSavedMacros)) {
       const details = recipes.get(entry.recipeId) ?? recipeDetails(entry.recipeId, includeImages);
       recipes.set(entry.recipeId, details);
       ({ recipe, imageUri } = await details);
-    }
-    let saved: MacroOverride | undefined;
-    if (entry.nutritionSnapshot) {
-      try { saved = JSON.parse(entry.nutritionSnapshot); } catch { /* Use recipe nutrition for older entries. */ }
     }
     const loggedServings = saved?.loggedServings ?? entry.loggedServings;
     const readyAutoplan = recipe?.status === 'ready' && (recipe.aiNutrition || ('nutrition' in recipe && recipe.nutrition));

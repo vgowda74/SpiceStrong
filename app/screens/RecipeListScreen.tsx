@@ -387,15 +387,15 @@ export default function RecipeListScreen() {
           const ordered = [...allRecipes.filter(item => visible.has(item.id)), ...allRecipes.filter(item => !visible.has(item.id))];
           for (let start = 0; start < ordered.length; start += 4) {
             if (!isCurrent() || version !== imageLoadVersion) return;
-            const batch = await Promise.all(ordered.slice(start, start + 4).map(async item => {
+            await Promise.all(ordered.slice(start, start + 4).map(async item => {
               const native = builtInIds.has(item.id) || item.id.startsWith('spicestrong-') || item.id.startsWith('curated-');
-              const dish = native ? null : (await loadRecipeImages(item.id))?.dishImage;
+              const dish = native ? null : (await loadRecipeImages(item.id, { heroOnly: true }))?.dishImage;
               const hero = dish ? null : (await getCachedRecipeImageUrls(item.id))?.heroUrl;
-              return { id: item.id, dish: dish ?? '', hero: hero ?? '' };
+              if (!isCurrent() || version !== imageLoadVersion) return;
+              // Publish each ready card; one slow lookup must not hold its peers.
+              setAiDishImages(previous => previous[item.id] === (dish ?? '') ? previous : { ...previous, [item.id]: dish ?? '' });
+              setSupabaseHeroImages(previous => previous[item.id] === (hero ?? '') ? previous : { ...previous, [item.id]: hero ?? '' });
             }));
-            if (!isCurrent() || version !== imageLoadVersion) return;
-            setAiDishImages(previous => ({ ...previous, ...Object.fromEntries(batch.map(item => [item.id, item.dish])) }));
-            setSupabaseHeroImages(previous => ({ ...previous, ...Object.fromEntries(batch.map(item => [item.id, item.hero])) }));
           }
         };
 
@@ -468,27 +468,41 @@ export default function RecipeListScreen() {
     const hasBuilding = recipes.some((r) => r.status === 'building');
     if (!hasBuilding) return;
 
+    let active = true;
+    let polling = false;
     const interval = setInterval(async () => {
+      if (polling || !active || currentOwner.current !== owner) return;
+      polling = true;
       const loadGeneration = getRecipeNavigationGeneration();
-      const allRecipes = await getAllRecipesForProtein(proteinId);
-      if (loadGeneration !== getRecipeNavigationGeneration()) return;
-      const stillBuilding = allRecipes.some((r) => r.status === 'building');
-      replaceLoadedRecipes(allRecipes, loadGeneration);
+      const cycle = loadCycle.current;
+      const isNavigationCurrent = () => currentOwner.current === owner && cycle === loadCycle.current
+        && loadGeneration === getRecipeNavigationGeneration();
+      const isCurrent = () => active && isNavigationCurrent();
+      try {
+        const allRecipes = await getAllRecipesForProtein(proteinId);
+        if (!isCurrent()) return;
+        const stillBuilding = allRecipes.some((r) => r.status === 'building');
+        replaceLoadedRecipes(allRecipes, loadGeneration);
 
-      // Reload AI dish images when recipes finish building
-      if (!stillBuilding) {
-        const aiRecipes = allRecipes.filter((r) => !builtInIds.has(r.id));
-        const dishImgs: Record<string, string> = {};
-        await Promise.all(aiRecipes.map(async (r) => {
-          const imgs = await loadRecipeImages(r.id);
-          if (imgs?.dishImage) dishImgs[r.id] = imgs.dishImage;
-        }));
-        setAiDishImages(dishImgs);
-      }
+        // Reload hero images only when recipes finish building.
+        if (!stillBuilding) {
+          const aiRecipes = allRecipes.filter((r) => !builtInIds.has(r.id));
+          await Promise.all(aiRecipes.map(async (r) => {
+            const imgs = await loadRecipeImages(r.id, { heroOnly: true });
+            // Publishing ready recipes restarts this effect. Their image reads
+            // may still finish for the same account/navigation, but not a new one.
+            if (isNavigationCurrent() && imgs?.dishImage) {
+              const dishImage = imgs.dishImage;
+              setAiDishImages(previous => previous[r.id] === dishImage ? previous : { ...previous, [r.id]: dishImage });
+            }
+          }));
+        }
+      } catch { /* A later poll or focus refresh retries without blocking cards. */ }
+      finally { polling = false; }
     }, 5000);
 
-    return () => clearInterval(interval);
-  }, [recipes, proteinId]);
+    return () => { active = false; clearInterval(interval); };
+  }, [recipes, proteinId, owner]);
 
   // Fetch community ratings for visible recipes (cached per recipeId)
   const fetchCommunityRating = useCallback(async (recipeId: string) => {

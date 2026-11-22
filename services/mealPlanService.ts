@@ -71,18 +71,23 @@ export interface MealPlanEntry {
   loggedServings?: number; // Portions eaten, separate from the quantity prepared.
 }
 
-export async function readTrackerEntry(owner: string, row: AccountRecord<MealPlanEntry>): Promise<MealPlanEntry> {
+type MealReadOptions = { includePhotos?: boolean };
+
+export async function readTrackerEntry(owner: string, row: AccountRecord<MealPlanEntry>, options: MealReadOptions = {}): Promise<MealPlanEntry> {
   return {
     ...row.value,
     consumptionStatus: row.consumption ?? row.value.consumptionStatus,
-    nutritionSnapshot: row.nutrition ? JSON.stringify(await mealPhotos(owner, row.nutrition, false)) : undefined,
+    // Nutrition summaries do not display photos. Avoid signing image URLs just
+    // to read macros; normal tracker/card consumers still resolve them by default.
+    nutritionSnapshot: row.nutrition ? JSON.stringify(options.includePhotos === false
+      ? row.nutrition : await mealPhotos(owner, row.nutrition, false)) : undefined,
   };
 }
 
-export async function getMealsForRange(start: string, end: string): Promise<MealPlanEntry[]> {
+export async function getMealsForRange(start: string, end: string, options: MealReadOptions = {}): Promise<MealPlanEntry[]> {
   const owner = await accountId();
   const rows = await listRecords<MealPlanEntry>(owner, 'meal', { from: start, through: end });
-  const entries = await Promise.all(rows.map(row => readTrackerEntry(owner, row)));
+  const entries = await Promise.all(rows.map(row => readTrackerEntry(owner, row, options)));
   await assertAccount(owner);
   return entries;
 }
@@ -162,8 +167,8 @@ export async function togglePinnedRecentFoodName(owner: string, name: string) {
   return pinnedNames;
 }
 
-export function getMealPlanForDate(date: string): Promise<MealPlanEntry[]> {
-  return getMealsForRange(date, date);
+export function getMealPlanForDate(date: string, options: MealReadOptions = {}): Promise<MealPlanEntry[]> {
+  return getMealsForRange(date, date, options);
 }
 
 export async function getMealPlanForMonth(year: number, month: number): Promise<Record<string, MealPlanEntry[]>> {

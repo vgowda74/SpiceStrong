@@ -18,7 +18,7 @@ export default function CreateRecipeScreen() {
   const visuals = [
     { image: require('@/assets/images/recipes/pepper-chicken/final.jpg'), tint: '#582711', glow: '#FFD5A1', gradient: ['rgba(49, 20, 9, 0.95)', 'rgba(83, 35, 12, 0.86)', 'rgba(83, 35, 12, 0.48)'] as const },
     { image: require('@/assets/images/recipes/Healthy Paneer Masala/hero.jpg'), tint: '#233E32', glow: '#C7F1CD', gradient: ['rgba(12, 37, 28, 0.95)', 'rgba(24, 64, 45, 0.86)', 'rgba(24, 64, 45, 0.48)'] as const },
-    { image: require('@/assets/images/recipes/meal-prep/chicken-five-containers.png'), tint: '#343457', glow: '#DDD5FF', gradient: ['rgba(28, 23, 52, 0.95)', 'rgba(57, 42, 86, 0.86)', 'rgba(57, 42, 86, 0.48)'] as const },
+    { image: require('@/assets/images/home-hub/optimized/chicken-meal-prep.jpg'), tint: '#343457', glow: '#DDD5FF', gradient: ['rgba(28, 23, 52, 0.95)', 'rgba(57, 42, 86, 0.86)', 'rgba(57, 42, 86, 0.48)'] as const },
   ];
   const options = [
     { title: 'Add a Recipe', icon: 'create-outline' as const, eyebrow: 'YOUR OWN RECIPE', description: 'Enter your ingredients and cooking steps in the recipe editor.', onPress: () => router.push({ pathname: '/screens/AddRecipeScreen', params: { proteinId: '', proteinName: '', proteinEmoji: '', fromMenu: 'true' } }) },
