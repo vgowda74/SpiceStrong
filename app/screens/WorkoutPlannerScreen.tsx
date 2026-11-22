@@ -19,13 +19,23 @@ import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduled
 import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getIncompleteWorkoutHistory, getWorkoutHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
+
+function mergeCompletedHistory(history: WorkoutSession[], updates: WorkoutSession[], deleted: Set<string>): WorkoutSession[] {
+  const merged = new Map(history.filter(session => session.status === 'completed' && !deleted.has(session.id)).map(session => [session.id, session]));
+  for (const update of updates) {
+    if (update.status !== 'completed' || deleted.has(update.id)) continue;
+    const existing = merged.get(update.id);
+    merged.set(update.id, existing ? { ...existing, healthMetrics: { ...existing.healthMetrics, ...update.healthMetrics } } : update);
+  }
+  return [...merged.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
 
 export default function WorkoutPlannerScreen() {
   const { session } = useAuth();
@@ -53,28 +63,59 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     if (routeSelection) setTab('plans');
   }, [routeDay, routeSelection]);
   const request = useRef(0);
+  const hasLoaded = useRef(false);
+  const deletedSessions = useRef(new Set<string>());
+  const watchRevision = useRef(0);
+  const watchHistoryUpdates = useRef(new Map<string, { revision: number; session: WorkoutSession }>());
   const locked = useRef(false); const visible = useRef(false); const openingSession = useRef(false);
   const load = useCallback(async () => {
     if (!owner) return;
     const token = ++request.current;
-    await drainCompletedWatchWorkoutHealthSummaries(owner);
-    const nextActive = await getActiveWorkout(owner);
-    const [nextPlans, nextHistory, nextIncomplete, nextVideos, nextBodyChecks, nextVideoCompletions] = await Promise.all([getWorkoutPlans(owner), getWorkoutHistory(owner), getIncompleteWorkoutHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner), getWorkoutVideoCompletions(owner)]);
-    if (visible.current && token === request.current) { setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]); setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]); setHistory(nextHistory); setIncompleteHistory(nextIncomplete); setVideoCompletions(nextVideoCompletions); setActive(nextActive); setBodyChecks(nextBodyChecks); setError(''); }
+    const snapshotRevision = watchRevision.current;
+    if (visible.current && !hasLoaded.current) setLoading(true);
+    try {
+      const [nextPlans, nextHistory, nextVideos, nextBodyChecks, nextVideoCompletions] = await Promise.all([
+        getWorkoutPlans(owner), getWorkoutPlannerHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner), getWorkoutVideoCompletions(owner),
+      ]);
+      if (!visible.current || token !== request.current) return;
+      // A Watch save may finish after this history snapshot was requested.
+      const concurrentUpdates = [...watchHistoryUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.session);
+      setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]);
+      setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]);
+      setHistory(mergeCompletedHistory(nextHistory.completed, concurrentUpdates, deletedSessions.current));
+      setIncompleteHistory(nextHistory.incomplete.filter(session => !deletedSessions.current.has(session.id)));
+      setVideoCompletions(nextVideoCompletions); setActive(nextHistory.active); setBodyChecks(nextBodyChecks); setError('');
+      hasLoaded.current = true;
+      for (const [id, update] of watchHistoryUpdates.current) {
+        if (update.revision <= snapshotRevision) watchHistoryUpdates.current.delete(id);
+      }
+    } catch (failure) {
+      if (visible.current && token === request.current) setError(failure instanceof Error ? failure.message : 'Could not load your workouts.');
+    } finally {
+      if (visible.current && token === request.current) setLoading(false);
+    }
   }, [owner]);
   useFocusEffect(useCallback(() => {
-    visible.current = true; setLoading(true);
+    visible.current = true;
     let focused = true;
     let syncingWatch = false;
-    void load().catch(error => { if (focused) setError(error instanceof Error ? error.message : 'Could not load your workouts.'); }).finally(() => { if (focused) setLoading(false); });
-    const timer = setInterval(() => {
+    void load();
+    const syncWatch = () => {
       if (!owner || !focused || syncingWatch || locked.current) return;
       syncingWatch = true;
       void drainCompletedWatchWorkoutHealthSummaries(owner)
-        .then(updated => { if (focused && updated.length) return load(); })
+        .then(updated => {
+          if (!focused || !visible.current) return;
+          const accepted = updated.filter(session => session.status === 'completed' && !deletedSessions.current.has(session.id));
+          for (const session of accepted) watchHistoryUpdates.current.set(session.id, { revision: ++watchRevision.current, session });
+          if (accepted.length && hasLoaded.current) setHistory(previous => mergeCompletedHistory(previous, accepted, deletedSessions.current));
+        })
         .catch(() => { /* A later focus or poll retries the queued health summary. */ })
         .finally(() => { syncingWatch = false; });
-    }, 1800);
+    };
+    // Sensor enrichment must not delay publishing the account's calendar.
+    syncWatch();
+    const timer = setInterval(syncWatch, 1800);
     return () => { focused = false; visible.current = false; request.current += 1; clearInterval(timer); };
   }, [load, owner]));
   const perform = async (fn: () => Promise<unknown>) => {
@@ -231,7 +272,16 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const deleteHistorySession = (item: WorkoutSession) => Alert.alert('Delete this workout record?', `Remove “${item.plan.name}” from workout history? This cannot be undone.`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete record', style: 'destructive', onPress: () => void perform(async () => {
-      if (owner) { await removeCompletedWorkoutSession(owner, item.id); await load(); }
+      if (!owner) return;
+      deletedSessions.current.add(item.id);
+      watchHistoryUpdates.current.delete(item.id);
+      try { await removeCompletedWorkoutSession(owner, item.id); }
+      catch (failure) {
+        deletedSessions.current.delete(item.id);
+        await load();
+        throw failure;
+      }
+      await load();
     }) },
   ]);
   return <View style={[s.screen, { paddingTop: insets.top }]}>

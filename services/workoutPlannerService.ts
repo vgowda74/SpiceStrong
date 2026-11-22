@@ -2,6 +2,7 @@ import { accountId, assertAccount, deleteRecord, listRecords, readRecord, saveRe
 import { createSession, isWorkoutExerciseComplete, localDay, validatePlan } from '@/src/workouts/domain';
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
+import { supabase } from './supabase';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
@@ -61,6 +62,16 @@ export async function getIncompleteWorkoutHistory(owner: string, range?: { from?
   const rows = await listRecords<WorkoutSession>(owner, 'workout_session', range);
   return rows.map(row => row.value).filter(row => row.status === 'incomplete').sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
+/** Resolve expiry before taking one complete history snapshot for the planner. */
+export async function getWorkoutPlannerHistory(owner: string): Promise<{
+  active: WorkoutSession | null; completed: WorkoutSession[]; incomplete: WorkoutSession[];
+}> {
+  const active = await getActiveWorkout(owner);
+  const sessions = (await listRecords<WorkoutSession>(owner, 'workout_session')).map(row => row.value)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  return { active, completed: sessions.filter(session => session.status === 'completed'),
+    incomplete: sessions.filter(session => session.status === 'incomplete') };
+}
 export async function getWorkoutSession(owner: string, id: string) {
   const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
   if (!session || session.status !== 'active' || localDay(session.startedAt) === localDay(new Date().toISOString())) return session;
@@ -80,9 +91,14 @@ export async function saveCompletedWorkoutHealthMetrics(owner: string, id: strin
   const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
   if (!session || session.status !== 'completed') return null;
   const updated = { ...session, healthMetrics: { ...session.healthMetrics, ...healthMetrics } };
-  await saveRecords(owner, [{ kind: 'workout_session', id, day: localDay(session.startedAt), value: updated }]);
+  // A late Watch summary must update an existing completed record, never recreate
+  // one deleted after the read above. Keep its saved date and completion status.
+  const { data, error } = await supabase.from('account_records').update({ value: updated })
+    .eq('user_id', owner).eq('kind', 'workout_session').eq('id', id).eq('value->>status', 'completed')
+    .select('value').maybeSingle();
+  if (error) throw new Error(error.message);
   await assertAccount(owner);
-  return updated;
+  return (data?.value as WorkoutSession | undefined) ?? null;
 }
 export async function persistWorkout(owner: string, session: WorkoutSession) {
   await saveRecords(owner, [
