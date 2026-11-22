@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
-import { accountId, assertAccount } from '@/services/accountData';
+import { accountId, assertAccount, listRecords } from '@/services/accountData';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -15,7 +15,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
  * - AI weekly summary
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -44,7 +44,6 @@ import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
 import { WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
-import { getWorkoutHistory } from '@/services/workoutPlannerService';
 import type { WorkoutSession } from '@/src/workouts/types';
 
 const ORANGE = '#8F3A1F';
@@ -184,6 +183,74 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
           <Text style={styles.macroAverageTarget} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>Target {Math.round(metric.target).toLocaleString()}</Text>
         </View>;
       })}
+    </View>
+  </View>;
+}
+
+function trainingCompletion(history: WorkoutSession[], period: Period) {
+  const now = new Date();
+  // Match WorkoutProgressCharts' finish-date range, including its rolling cutoff.
+  const cutoff = period === 'All' ? 0 : shiftDate(now, -PERIOD_DAYS[period] + 1).getTime();
+  const attempts = history.filter(session => {
+    if (session.status !== 'completed' && session.status !== 'incomplete') return false;
+    const finished = new Date(session.finishedAt ?? session.startedAt).getTime();
+    return Number.isFinite(finished) && finished >= cutoff && finished <= now.getTime();
+  });
+  const completed = attempts.filter(session => session.status === 'completed').length;
+  return { progress: attempts.length ? completed / attempts.length : null, completed, total: attempts.length };
+}
+
+function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntry[], period: Period): { progress: number | null; caption: string; detail: string } {
+  const target = profile?.targetWeightKg;
+  if (typeof target !== 'number' || !Number.isFinite(target) || target <= 0) {
+    return { progress: null, caption: 'Set a weight goal', detail: 'Save a target weight in Fitness Goals to see your weight-goal progress.' };
+  }
+  const today = formatDate(new Date());
+  const byDate = new Map<string, BodyStatsEntry>();
+  for (const entry of history) {
+    if (typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || entry.date > today ||
+      typeof entry.weightKg !== 'number' || !Number.isFinite(entry.weightKg) || entry.weightKg <= 0) continue;
+    const date = new Date(`${entry.date}T12:00:00`);
+    if (!Number.isFinite(date.getTime()) || formatDate(date) !== entry.date) continue;
+    const previous = byDate.get(entry.date);
+    const timestamp = Number.isFinite(entry.timestamp) ? entry.timestamp : 0;
+    if (!previous || timestamp >= (Number.isFinite(previous.timestamp) ? previous.timestamp : 0)) byDate.set(entry.date, entry);
+  }
+  const saved = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (saved.length < 2) return { progress: null, caption: 'Add another weight check-in', detail: 'Record your weight on two different days to see progress.' };
+  const baseline = saved[0];
+  const cutoff = period === 'All' ? '' : formatDate(shiftDate(new Date(), -PERIOD_DAYS[period] + 1));
+  const inRange = saved.filter(entry => entry.date >= cutoff);
+  const latest = inRange[inRange.length - 1];
+  if (!latest) return { progress: null, caption: 'Add a weight check-in in this range', detail: `Your all-time starting weight was saved on ${baseline.date}. No saved weight is available in this range.` };
+  const changeNeeded = baseline.weightKg - target;
+  const fraction = changeNeeded === 0 ? latest.weightKg === target ? 1 : null : (baseline.weightKg - latest.weightKg) / changeNeeded;
+  const progress = fraction !== null && Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : null;
+  const lbs = (value: number) => Number((value * 2.20462).toFixed(1));
+  return { progress,
+    caption: progress === null ? 'Review your weight goal' : `${lbs(latest.weightKg)} lb current · ${lbs(target)} lb goal`,
+    detail: `Starting weight: ${lbs(baseline.weightKg)} lb on ${baseline.date}. Latest: ${latest.date}.${progress === null ? ' Your target matches your starting weight.' : ''}` };
+}
+
+function OverallProgressRing({ title, metric, progress, caption, detail }: { title: string; metric: string; progress: number | null; caption: string; detail: string }) {
+  const styles = useThemedStyles(baseStyles); const themeColor = useAppThemeColor();
+  const percent = progress === null ? null : Math.round(progress * 100);
+  return <View style={styles.ratingCard} accessible accessibilityRole={percent === null ? 'text' : 'progressbar'}
+    accessibilityLabel={`${title}. ${metric}. ${caption}. ${detail}`}
+    accessibilityValue={percent === null ? { text: 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: `${percent} percent` }}>
+    <View style={styles.overallProgressCopy}>
+      <Text style={[styles.ratingEyebrow, { flex: 0 }]}>{title}</Text>
+      <Text style={styles.overallProgressMetric}>{metric}</Text>
+      <Text style={styles.overallProgressCaption}>{caption}</Text>
+      <Text style={styles.overallProgressDetail}>{detail}</Text>
+    </View>
+    <View style={styles.ratingGauge}>
+      <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
+        <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
+        {progress !== null && progress > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')} strokeWidth={8}
+          strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`} strokeDashoffset={2 * Math.PI * 48 * (1 - progress)} rotation={-90} origin="56,56" />}
+      </Svg>
+      <View pointerEvents="none" style={styles.ratingGaugeCenter}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>{percent === null ? '—' : `${percent}%`}</Text></View>
     </View>
   </View>;
 }
@@ -506,7 +573,10 @@ export default function ProgressReportScreen() {
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>([]);
+  const [workoutAttempts, setWorkoutAttempts] = useState<WorkoutSession[]>([]);
   const [sharingReport, setSharingReport] = useState(false);
+  const trainingProgress = useMemo(() => trainingCompletion(workoutAttempts, period), [workoutAttempts, period]);
+  const bodyProgress = useMemo(() => bodyGoalProgress(profile, bodyHistory, period), [profile, bodyHistory, period]);
 
   const loadData = useCallback(async () => {
     const generation = ++loadGeneration.current;
@@ -517,6 +587,7 @@ export default function ProgressReportScreen() {
     setPreviousStats(null);
     setProfile(null);
     setWorkoutHistory([]);
+    setWorkoutAttempts([]);
     setBodyHistory([]);
     setAiSummary('');
     setPhotos([]);
@@ -545,10 +616,10 @@ export default function ProgressReportScreen() {
       ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
       : [];
 
-    const [prof, rows, workoutRows, history] = await Promise.all([
+    const [prof, rows, workoutRecords, history] = await Promise.all([
       getFitnessProfile(),
       getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
-      getWorkoutHistory(owner),
+      listRecords<WorkoutSession>(owner, 'workout_session'),
       getBodyStatsHistory(owner),
     ]);
     if (!current()) return;
@@ -582,7 +653,9 @@ export default function ProgressReportScreen() {
     setProfile(prof);
     setCurrentStats(currentS);
     setPreviousStats(previousS);
-    setWorkoutHistory(workoutRows);
+    const workoutRows = workoutRecords.map(record => record.value).filter(session => session && (session.status === 'completed' || session.status === 'incomplete'));
+    setWorkoutHistory(workoutRows.filter(session => session.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
+    setWorkoutAttempts(workoutRows);
 
     setBodyHistory(history);
     setLoadedContext(context);
@@ -855,6 +928,30 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
           {currentStats && <MacroAverageRings stats={currentStats} targets={getFallbackTargets(profile)} period={period} />}
 
+          {/* Nutrition rating */}
+          {currentStats && (
+            <View style={styles.ratingCard} accessible accessibilityRole="progressbar"
+              accessibilityLabel="Weighted nutrition rating" accessibilityValue={{ min: 0, max: 100, now: currentStats.avgRating, text: `${currentStats.avgRating} out of 100` }}>
+              <View style={styles.overallProgressCopy}>
+                <Text style={[styles.ratingEyebrow, { flex: 0 }]}>Overall nutrition progress</Text>
+                <Text style={styles.overallProgressMetric}>Weighted nutrition rating · {getRatingLabel(currentStats.avgRating)}</Text>
+              </View>
+              <View style={styles.ratingGauge}>
+                <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
+                  <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
+                  {currentStats.avgRating > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')}
+                    strokeWidth={8} strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`}
+                    strokeDashoffset={2 * Math.PI * 48 * (1 - Math.min(1, Math.max(0, currentStats.avgRating / 100)))} rotation={-90} origin="56,56" />}
+                </Svg>
+                <View pointerEvents="none" style={styles.ratingGaugeCenter}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
+                    {currentStats.avgRating}<Text style={styles.ratingGaugeMaximum}>/100</Text>
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* AI Summary */}
           {aiSummary ? (
             <View style={styles.summaryCard}>
@@ -912,27 +1009,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
                 <View style={styles.trackingItem}>
                   <Text style={styles.trackingValue}>{currentStats.daysTracked > 0 ? Math.round((currentStats.proteinGoalHits / currentStats.daysTracked) * 100) : 0}%</Text>
                   <Text style={styles.trackingLabel}>Adherence</Text>
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* Nutrition rating */}
-          {currentStats && (
-            <View style={styles.ratingCard} accessible accessibilityRole="progressbar"
-              accessibilityLabel="Weighted nutrition rating" accessibilityValue={{ min: 0, max: 100, now: currentStats.avgRating, text: `${currentStats.avgRating} out of 100` }}>
-              <Text style={styles.ratingEyebrow}>Weighted Rating</Text>
-              <View style={styles.ratingGauge}>
-                <Svg width={112} height={112} viewBox="0 0 112 112" accessible={false}>
-                  <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('rgba(248,241,232,0.14)')} strokeWidth={8} />
-                  {currentStats.avgRating > 0 && <Circle cx={56} cy={56} r={48} fill="none" stroke={themeColor('#E85D26')}
-                    strokeWidth={8} strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`}
-                    strokeDashoffset={2 * Math.PI * 48 * (1 - Math.min(1, Math.max(0, currentStats.avgRating / 100)))} rotation={-90} origin="56,56" />}
-                </Svg>
-                <View pointerEvents="none" style={styles.ratingGaugeCenter}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.ratingGaugeValue}>
-                    {currentStats.avgRating}<Text style={styles.ratingGaugeMaximum}>/100</Text>
-                  </Text>
                 </View>
               </View>
             </View>
@@ -1014,6 +1090,9 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+          <OverallProgressRing title="Overall training progress" metric="Workout plan completion" progress={trainingProgress.progress}
+            caption={trainingProgress.total ? `${trainingProgress.completed} completed / ${trainingProgress.total} finished attempts` : 'No finished attempts in this range'}
+            detail={`${periodName(period)} view`} />
           <WorkoutProgressCharts history={workoutHistory} range={period} />
         </ScrollView>
       ))}
@@ -1021,6 +1100,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+          <OverallProgressRing title="Overall body progress" metric="Weight goal" progress={bodyProgress.progress} caption={bodyProgress.caption} detail={bodyProgress.detail} />
           <View style={styles.fitnessBodySection}>
             <Text style={styles.cardTitle}>Body Measurements</Text>
             <Text style={styles.bodyIntro}>Add or update your measurements, then review your trends below.</Text>
@@ -1178,6 +1258,10 @@ const styles = StyleSheet.create({
   ratingGaugeCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
   ratingGaugeValue: { fontFamily: Typography.fontFamily, fontSize: 30, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   ratingGaugeMaximum: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600', color: 'rgba(248,241,232,0.65)' },
+  overallProgressCopy: { flex: 1, minWidth: 0, gap: 6 },
+  overallProgressMetric: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#FFFFFF', lineHeight: 18 },
+  overallProgressCaption: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: 'rgba(248,241,232,0.84)', lineHeight: 18 },
+  overallProgressDetail: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(248,241,232,0.62)', lineHeight: 16 },
 
   // Daily scorecard
   dailyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
