@@ -35,20 +35,38 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   @Published private var imagePaths: [String: String] = [:]
   private var recorder: WatchHealthRecorder?
   private var recorderSessionId: String?
+  private var recorderAge: Int?
+  private var recorderVideoMode = false
   private var startingHealthWorkout = false
   private var lastHeartRateSent = Date.distantPast
   private var pendingCommand: [String: Any]?
   private var pendingSince: Date?
+  @Published private var stoppedVideoSessions: [String: Double] = [:]
 
   override init() {
     super.init()
     imagePaths = UserDefaults.standard.dictionary(forKey: "workoutExerciseImages") as? [String: String] ?? [:]
+    stoppedVideoSessions = UserDefaults.standard.dictionary(forKey: "stoppedVideoWorkoutSessions") as? [String: Double] ?? [:]
     guard WCSession.isSupported() else { status = "Watch connection unavailable"; return }
     WCSession.default.delegate = self
     WCSession.default.activate()
   }
 
   var active: Bool { snapshot["status"] as? String == "active" }
+  var videoMode: Bool { snapshot["mode"] as? String == "video" }
+  var videoTitle: String { snapshot["videoTitle"] as? String ?? "Video workout" }
+  var videoTrackingEnded: Bool {
+    !active || stoppedVideoSessions[snapshot["sessionId"] as? String ?? ""] != nil
+  }
+  private var shouldRecord: Bool { active && (!videoMode || !videoTrackingEnded) }
+  private var activityType: HKWorkoutActivityType {
+    guard videoMode else { return .traditionalStrengthTraining }
+    switch snapshot["activityType"] as? String {
+    case "yoga": return .yoga
+    case "mindAndBody": return .mindAndBody
+    default: return .other
+    }
+  }
   var exerciseName: String { snapshot["exerciseName"] as? String ?? "Workout" }
   var exerciseId: String { snapshot["exerciseId"] as? String ?? "" }
   var setId: String { snapshot["setId"] as? String ?? "" }
@@ -74,25 +92,66 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     guard let heartRate, let heartRateAt, date.timeIntervalSince(heartRateAt) <= 30 else { return nil }
     return Int(heartRate.rounded())
   }
+  func videoElapsed(at date: Date) -> Int {
+    guard let startedAt = snapshot["startedAt"] as? Double, startedAt.isFinite else { return 0 }
+    let stoppedAt = stoppedVideoSessions[snapshot["sessionId"] as? String ?? ""]
+    let until = stoppedAt ?? date.timeIntervalSince1970 * 1000
+    return Int(min(604_800, max(0, (until - startedAt) / 1000)))
+  }
+  private func stopVideoSession(_ sessionId: String) {
+    guard !sessionId.isEmpty, stoppedVideoSessions[sessionId] == nil else { return }
+    stoppedVideoSessions[sessionId] = Date().timeIntervalSince1970 * 1000
+    while stoppedVideoSessions.count > 32,
+          let oldest = stoppedVideoSessions.min(by: { $0.value < $1.value })?.key {
+      stoppedVideoSessions.removeValue(forKey: oldest)
+    }
+    // A stale active application context after a Watch relaunch must not start
+    // the same workout again while its End command is waiting for the phone.
+    UserDefaults.standard.set(stoppedVideoSessions, forKey: "stoppedVideoWorkoutSessions")
+  }
   func connectionNeedsRetry(at date: Date) -> Bool {
     pendingActionId != nil && date.timeIntervalSince(pendingSince ?? date) >= 8
   }
 
   nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
     Task { @MainActor in
-      if let context = session.receivedApplicationContext["workoutSnapshot"] as? [String: Any] { apply(context) }
+      receiveContext(session.receivedApplicationContext)
     }
   }
   nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
-    Task { @MainActor in if let next = context["workoutSnapshot"] as? [String: Any] { apply(next) } }
+    Task { @MainActor in receiveContext(context) }
+  }
+  private func receiveContext(_ context: [String: Any]) {
+    if let requestId = context["watchCapabilityRequest"] as? String {
+      let capabilities: [String: Any] = ["watchCapabilities": ["videoTracking": true, "requestId": requestId]]
+      let connection = WCSession.default
+      if connection.activationState == .activated {
+        try? connection.updateApplicationContext(capabilities)
+        if connection.isReachable { connection.sendMessage(capabilities, replyHandler: nil, errorHandler: { _ in }) }
+      }
+    }
+    if let next = context["workoutSnapshot"] as? [String: Any] { apply(next) }
   }
   private func apply(_ next: [String: Any]) {
+    if next["mode"] as? String == "video" {
+      guard let id = next["sessionId"] as? String, id.hasPrefix("video:"),
+            let startedAt = next["startedAt"] as? Double, startedAt.isFinite,
+            ["active", "ended"].contains(next["status"] as? String ?? "") else { return }
+    }
     let oldSession = snapshot["sessionId"] as? String
     let wasActive = active
+    let wasVideo = videoMode
     let oldSet = setId
     let oldExercise = exerciseId
     snapshot = next
-    if let receipt = next["actionReceipt"] as? [String: Any], receipt["id"] as? String == pendingActionId {
+    if wasVideo, wasActive, let oldSession, oldSession != next["sessionId"] as? String { stopVideoSession(oldSession) }
+    if videoMode, !active, let sessionId = next["sessionId"] as? String { stopVideoSession(sessionId) }
+    if videoMode, !active, pendingCommand?["type"] as? String == "finish",
+       pendingCommand?["sessionId"] as? String == next["sessionId"] as? String {
+      // The phone may publish the saved terminal state without an action
+      // receipt (for example after reconnecting). That confirms End tracking.
+      pendingActionId = nil; pendingCommand = nil; pendingSince = nil; actionError = ""
+    } else if let receipt = next["actionReceipt"] as? [String: Any], receipt["id"] as? String == pendingActionId {
       let savedSet = pendingCommand?["type"] as? String == "logSet"
       actionError = receipt["error"] as? String ?? ""
       pendingActionId = nil
@@ -112,14 +171,14 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       || !active || awaitingLog || canFinish || restRemaining(at: Date()) > 0 {
       setEntry = nil
     }
-    if next["status"] as? String == "active", oldSession != next["sessionId"] as? String {
+    if shouldRecord, oldSession != next["sessionId"] as? String {
       Task { await startHealthWorkout(age: next["age"] as? Int) }
     }
     if next["status"] as? String != "active" {
-      status = "Workout complete"
-      if wasActive && recorder != nil { finishHealthWorkout(finishPhoneWorkout: false) }
+      status = videoMode ? "Tracking ended" : "Workout complete"
+      if wasActive && (recorder != nil || videoMode) { finishHealthWorkout(finishPhoneWorkout: false) }
     }
-    else { status = "Connected to iPhone" }
+    else { status = videoMode && videoTrackingEnded ? "Tracking ended" : "Connected to iPhone" }
   }
 
   @discardableResult
@@ -128,6 +187,10 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     command["id"] = UUID().uuidString
     command["type"] = type
     command["sessionId"] = sessionId ?? snapshot["sessionId"] as? String ?? ""
+    if type == "finish" || type == "healthSummary",
+       let id = command["sessionId"] as? String, id.hasPrefix("video:"), let endedAt = stoppedVideoSessions[id] {
+      command["endedAt"] = endedAt
+    }
     deliver(command)
     return command["id"] as! String
   }
@@ -145,6 +208,10 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     command["id"] = UUID().uuidString
     command["type"] = type
     command["sessionId"] = snapshot["sessionId"] as? String ?? ""
+    if type == "finish" || type == "healthSummary",
+       let id = command["sessionId"] as? String, id.hasPrefix("video:"), let endedAt = stoppedVideoSessions[id] {
+      command["endedAt"] = endedAt
+    }
     pendingCommand = command
     pendingActionId = command["id"] as? String
     pendingSince = Date()
@@ -214,20 +281,27 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   func startHealthWorkout(age: Int?) async {
     guard !startingHealthWorkout && !finishingWorkout else { return }
     let sessionId = snapshot["sessionId"] as? String ?? ""
-    guard active, !sessionId.isEmpty else { return }
+    guard shouldRecord, !sessionId.isEmpty else { return }
+    let nextActivityType = activityType
+    let nextVideoMode = videoMode
     startingHealthWorkout = true
     defer {
       startingHealthWorkout = false
-      if active, snapshot["sessionId"] as? String != sessionId {
+      if shouldRecord, snapshot["sessionId"] as? String != sessionId {
         Task { await startHealthWorkout(age: snapshot["age"] as? Int) }
       }
     }
     if let previous = recorder {
       if recorderSessionId == sessionId { return }
+      let previousSessionId = recorderSessionId
+      let previousAge = recorderAge
       recorder = nil
       recorderSessionId = nil
-      _ = await previous.finish(age: nil)
-      guard active, snapshot["sessionId"] as? String == sessionId else { return }
+      recorderAge = nil
+      recorderVideoMode = false
+      let summary = await previous.finish(age: previousAge)
+      if let previousSessionId { send("healthSummary", fields: summary ?? [:], sessionId: previousSessionId) }
+      guard shouldRecord, snapshot["sessionId"] as? String == sessionId else { return }
     }
     heartRate = nil
     heartRateAt = nil
@@ -235,7 +309,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     let recorder = WatchHealthRecorder()
     recorder.onHeartRate = { [weak self] bpm, date in
       Task { @MainActor in
-        guard let self, self.active, self.snapshot["sessionId"] as? String == sessionId else { return }
+        guard let self, self.shouldRecord, self.snapshot["sessionId"] as? String == sessionId else { return }
         self.heartRate = bpm
         self.heartRateAt = date
         let connection = WCSession.default
@@ -247,34 +321,47 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       }
     }
     do {
-      try await recorder.start()
-      guard active, snapshot["sessionId"] as? String == sessionId else {
-        _ = await recorder.finish(age: age)
+      try await recorder.start(activityType: nextActivityType)
+      guard shouldRecord, snapshot["sessionId"] as? String == sessionId else {
+        let summary = await recorder.finish(age: age)
+        if nextVideoMode { send("healthSummary", fields: summary ?? [:], sessionId: sessionId) }
         return
       }
       self.recorder = recorder
       recorderSessionId = sessionId
+      recorderAge = age
+      recorderVideoMode = nextVideoMode
       status = "Workout sensors active"
-    } catch { status = "Allow Health access to capture heart rate" }
+    } catch {
+      if shouldRecord, snapshot["sessionId"] as? String == sessionId { status = "Allow Health access to capture heart rate" }
+    }
   }
 
   func finishHealthWorkout(finishPhoneWorkout: Bool = true) {
     guard !finishingWorkout else { return }
+    let finishingSessionId = recorderSessionId ?? snapshot["sessionId"] as? String ?? ""
+    let finishingVideo = recorder != nil ? recorderVideoMode : videoMode
+    if finishingVideo {
+      stopVideoSession(finishingSessionId)
+      status = "Tracking ended"
+    }
     guard let recorder else {
       if finishPhoneWorkout { performAction("finish") }
+      else if finishingVideo { send("healthSummary", sessionId: finishingSessionId) }
       return
     }
     finishingWorkout = true
-    let finishingSessionId = recorderSessionId ?? snapshot["sessionId"] as? String ?? ""
-    let finishingAge = snapshot["age"] as? Int
+    let finishingAge = recorderAge
     Task {
       let summary = await recorder.finish(age: finishingAge)
       if finishPhoneWorkout && snapshot["sessionId"] as? String == finishingSessionId {
         performAction("finish", fields: summary ?? [:])
       } else { send("healthSummary", fields: summary ?? [:], sessionId: finishingSessionId) }
-      if self.recorder === recorder { self.recorder = nil; recorderSessionId = nil }
+      if self.recorder === recorder {
+        self.recorder = nil; recorderSessionId = nil; recorderAge = nil; recorderVideoMode = false
+      }
       self.finishingWorkout = false
-      if active, snapshot["sessionId"] as? String != finishingSessionId {
+      if shouldRecord, snapshot["sessionId"] as? String != finishingSessionId {
         await startHealthWorkout(age: snapshot["age"] as? Int)
       }
     }
@@ -282,9 +369,13 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
 
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
     Task { @MainActor in
-      if let next = message["workoutSnapshot"] as? [String: Any] { apply(next) }
+      receiveContext(message)
       replyHandler(["received": true])
     }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    Task { @MainActor in receiveContext(message) }
   }
 
   nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
@@ -338,7 +429,9 @@ struct WatchWorkoutView: View {
         let showsExerciseArtwork = model.setEntry == nil && !model.canFinish && !model.awaitingLog
           && !model.exerciseId.isEmpty && model.restRemaining(at: context.date) == 0
         VStack(spacing: 3) {
-          if model.active {
+          if model.videoMode {
+            videoTrackingView(at: context.date)
+          } else if model.active {
             if !showsExerciseArtwork { heartRateBadge(at: context.date, prominent: false) }
             if let entry = model.setEntry {
               WatchSetEntryView(entry: entry).id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
@@ -432,6 +525,35 @@ struct WatchWorkoutView: View {
           }
       }
     }
+  }
+
+  private func videoTrackingView(at date: Date) -> some View {
+    VStack(spacing: 6) {
+      Text(model.videoTitle).font(.system(size: 15, weight: .bold))
+        .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
+      Spacer(minLength: 0)
+      Text(clock(model.videoElapsed(at: date)))
+        .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .accessibilityLabel("Tracking time \(clock(model.videoElapsed(at: date)))")
+      if !model.videoTrackingEnded { heartRateBadge(at: date, prominent: true) }
+      Text(model.videoTrackingEnded ? "Tracking ended"
+        : model.status == "Allow Health access to capture heart rate" ? "Allow Health access on Watch" : "Watch heart rate")
+        .font(.caption2).foregroundStyle(.secondary)
+      Spacer(minLength: 0)
+      if !model.videoTrackingEnded {
+        Button("End tracking") { model.finishHealthWorkout() }
+          .buttonStyle(.borderedProminent).tint(.orange)
+          .disabled(model.finishingWorkout || model.pendingActionId != nil)
+      } else {
+        Text(model.finishingWorkout || model.pendingActionId != nil ? "Syncing with iPhone…" : "Mark the video completed on your iPhone.")
+          .font(.caption2).multilineTextAlignment(.center).foregroundStyle(.secondary)
+      }
+      if !model.actionError.isEmpty {
+        Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
+          .multilineTextAlignment(.center).lineLimit(2)
+      }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   private func heartRateBadge(at date: Date, prominent: Bool) -> some View {
@@ -595,7 +717,7 @@ final class WatchHealthRecorder: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
   private var builder: HKLiveWorkoutBuilder?
   var onHeartRate: ((Double, Date) -> Void)?
 
-  func start() async throws {
+  func start(activityType: HKWorkoutActivityType = .traditionalStrengthTraining) async throws {
     guard HKHealthStore.isHealthDataAvailable(),
           let heart = HKObjectType.quantityType(forIdentifier: .heartRate),
           let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) else { throw WatchHealthError.unavailable }
@@ -607,7 +729,7 @@ final class WatchHealthRecorder: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
       }
     }
     let configuration = HKWorkoutConfiguration()
-    configuration.activityType = .traditionalStrengthTraining
+    configuration.activityType = activityType
     configuration.locationType = .indoor
     let workout = try HKWorkoutSession(healthStore: store, configuration: configuration)
     let liveBuilder = workout.associatedWorkoutBuilder()

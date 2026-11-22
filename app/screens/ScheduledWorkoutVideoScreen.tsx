@@ -7,6 +7,8 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandLockup } from '@/components/BrandName';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
+import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
+import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking';
 import { CURATED_WORKOUTS, workoutUrl } from '@/src/data/curatedWorkouts';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
@@ -33,12 +35,13 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   const [error, setError] = useState(''); const [playerFailed, setPlayerFailed] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true); const [playerRevision, setPlayerRevision] = useState(0);
   const [today, setToday] = useState(() => localDay(new Date().toISOString()));
+  const tracking = useVideoWatchTracking(owner, video?.id, completion, setCompletion);
   const alive = useRef(true); const saveLock = useRef(false); const allowLeave = useRef(false);
   const completedToday = completion?.completedDate === today;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  usePreventRemove(saving, ({ data }) => {
+  usePreventRemove(saving || tracking.busy, ({ data }) => {
     if (allowLeave.current) navigation.dispatch(data.action);
-    else Alert.alert('Saving completion', 'Please wait until your completion is saved.');
+    else Alert.alert('Saving workout', 'Please wait until this workout action finishes.');
   });
   useEffect(() => {
     const updateDate = () => setToday(localDay(new Date().toISOString()));
@@ -58,7 +61,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     return () => { current = false; };
   }, [owner, video?.id, today]);
   const back = () => {
-    if (saveLock.current) return;
+    if (saveLock.current || tracking.busy) return;
     if (router.canGoBack()) router.back();
     else router.replace('/screens/WorkoutPlannerScreen' as Href);
   };
@@ -67,12 +70,13 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     catch { if (alive.current) setError('Could not open this link. Please try again.'); }
   };
   const markCompleted = async () => {
-    if (!owner || !video || saveLock.current || completedToday) return;
+    if (!owner || !video || saveLock.current || tracking.busy || completedToday) return;
     saveLock.current = true; setSaving(true); setError('');
     try {
       // Playback and opening the page never write a completion. This explicit
       // action records the actual local day, independently of calendar browsing.
-      const saved = await completeWorkoutVideo(owner, video.id);
+      const run = await tracking.stop();
+      const saved = await completeWorkoutVideo(owner, video.id, run ? { trackingSessionId: run.id } : {});
       if (!alive.current) return;
       setCompletion(saved);
       setToday(saved.completedDate);
@@ -88,13 +92,13 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   };
   return <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving} onPress={back}
-        style={[s.back, saving && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back}
+        style={[s.back, (saving || tracking.busy) && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
       <View style={s.brand}><BrandLockup fontSize={15} logoSize={25} theme={theme} circularLogo /></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={completedToday ? 'Already completed today' : 'Mark this session completed'}
-        accessibilityState={{ disabled: !owner || !video || checking || saving || completedToday, busy: saving }}
-        disabled={!owner || !video || checking || saving || completedToday} onPress={() => { void markCompleted(); }}
-        style={[s.done, (!owner || !video || checking || saving || completedToday) && s.disabled]}>
+        accessibilityState={{ disabled: !owner || !video || checking || saving || tracking.busy || completedToday, busy: saving }}
+        disabled={!owner || !video || checking || saving || tracking.busy || completedToday} onPress={() => { void markCompleted(); }}
+        style={[s.done, (!owner || !video || checking || saving || tracking.busy || completedToday) && s.disabled]}>
         <Text style={s.doneText}>{saving ? 'Saving…' : 'Completed'}</Text>
       </TouchableOpacity>
     </View>
@@ -131,6 +135,27 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
           setSupportMultipleWindows={false} allowsInlineMediaPlayback allowsFullscreenVideo mediaPlaybackRequiresUserAction />}
       </View>
       <View style={s.details}>
+        <View style={s.watchCard}>
+          <View style={s.watchHeading}>
+            <Ionicons name="watch-outline" size={24} color={color(Colors.primary)} />
+            <Text style={[s.title, { flex: 1 }]}>Apple Watch</Text>
+            {tracking.run && <Text style={s.elapsed}>{tracking.elapsed}</Text>}
+            {tracking.run?.status === 'active' && <View style={s.heartRate}
+              accessibilityLabel={tracking.heartRate === null ? 'Heart rate unavailable' : `${tracking.heartRate} beats per minute`}>
+              <Ionicons name="heart" size={26} color="#EF4565" /><Text style={s.heartNumber}>{tracking.heartRate ?? '—'}</Text>
+            </View>}
+          </View>
+          <Text style={s.muted}>{tracking.run?.status === 'active'
+            ? 'Track this session on your Watch while the video plays on your phone.'
+            : 'Record heart rate and calories for this video with your paired Watch.'}</Text>
+          <WorkoutButton title={tracking.busy ? 'Please wait…' : tracking.run?.status === 'active' ? 'End tracking' : 'Start Watch tracking'}
+            disabled={saving || tracking.busy} onPress={() => {
+              if (tracking.run?.status === 'active') void tracking.stop().catch(() => {});
+              else void tracking.start();
+            }} />
+          {!!tracking.notice && <Text accessibilityLiveRegion="polite" style={s.muted}>{tracking.notice}</Text>}
+          {tracking.run?.healthMetrics && <WorkoutHeartRateSummary metrics={tracking.run.healthMetrics} />}
+        </View>
         {video.practiceNote && <Text style={s.muted}>{video.practiceNote}</Text>}
         {video.sourceUrl && <WorkoutButton title="Creator guidance" onPress={() => { void openExternal(video.sourceUrl!); }} />}
         <WorkoutButton title="Open in YouTube" onPress={() => { void openExternal(workoutUrl(video.id)); }} />
@@ -154,5 +179,10 @@ const styles = StyleSheet.create({
   error: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.primaryLight },
   loading: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   player: { width: '100%', minHeight: 200, backgroundColor: Colors.surface }, webView: { flex: 1 },
+  watchCard: { borderRadius: 16, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 14, gap: 10 },
+  watchHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  elapsed: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
+  heartRate: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  heartNumber: { fontFamily: Typography.fontFamily, fontSize: 25, fontWeight: '800', color: Colors.text, fontVariant: ['tabular-nums'] },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 },
 });

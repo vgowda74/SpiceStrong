@@ -1,43 +1,34 @@
 import type { WorkoutSession } from '@/src/workouts/types';
+import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { assertAccount, readRecord } from './accountData';
 import { saveCompletedWorkoutHealthMetrics } from './workoutPlannerService';
+import { watchWorkoutHealthMetrics } from './workoutHealthMetrics';
+import { mirrorVideoTrackingCompletionHealth } from './workoutVideoCompletionService';
+import { saveVideoTrackingHealthSummary, type VideoTrackingSession } from './workoutVideoTrackingService';
 import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, type WatchWorkoutCommand } from './watchWorkoutService';
 
-type HealthMetrics = NonNullable<WorkoutSession['healthMetrics']>;
-export type WatchHealthSummaryResult = { handled: boolean; session: WorkoutSession | null };
+export { watchWorkoutHealthMetrics } from './workoutHealthMetrics';
+export type WatchHealthSummaryResult = {
+  handled: boolean;
+  session: WorkoutSession | null;
+  videoTracking?: VideoTrackingSession;
+  completion?: WorkoutVideoCompletion;
+};
 const syncing = new Map<string, Promise<WatchHealthSummaryResult>>();
 const deferredUntil = new Map<string, number>();
 
-function within(value: unknown, minimum: number, maximum: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum;
-}
-
-/** Keep only supplied measurements; never fill missing Watch data with estimates. */
-export function watchWorkoutHealthMetrics(command: WatchWorkoutCommand): HealthMetrics | null {
-  const metrics: HealthMetrics = {};
-  if (within(command.activeCalories, 0, 100_000)) metrics.activeCalories = command.activeCalories;
-  if (within(command.averageHeartRate, 20, 300)) metrics.averageHeartRate = Math.round(command.averageHeartRate);
-  if (within(command.maxHeartRate, 20, 300)
-    && (metrics.averageHeartRate === undefined || command.maxHeartRate >= metrics.averageHeartRate)) {
-    metrics.maxHeartRate = Math.round(command.maxHeartRate);
-  }
-  const zones = command.heartRateZoneMinutes;
-  const validZones = Array.isArray(zones) && zones.length === 5
-    && zones.every(minutes => within(minutes, 0, 1440))
-    && zones.reduce((sum, minutes) => sum + minutes, 0) <= 1440;
-  // This Watch protocol derives zones from the reported age-based maximum.
-  // A partial/invalid zone payload must not be presented as measured zones.
-  if (validZones && zones && within(command.estimatedMaxHeartRate, 100, 240)
-    && (metrics.averageHeartRate !== undefined || metrics.maxHeartRate !== undefined || zones.some(minutes => minutes > 0))) {
-    metrics.estimatedMaxHeartRate = Math.round(command.estimatedMaxHeartRate);
-    metrics.heartRateZoneMinutes = [...zones];
-    metrics.heartRateZonesEstimated = true;
-  }
-  return Object.keys(metrics).length ? metrics : null;
-}
-
 async function saveSummary(owner: string, command: WatchWorkoutCommand): Promise<WatchHealthSummaryResult> {
   const metrics = watchWorkoutHealthMetrics(command);
+  // Video runs have no strength plan or set data. Route even empty finish
+  // messages here before the structured handler; ending sensors is not Completed.
+  if (command.sessionId.startsWith('video:')) {
+    const videoTracking = await saveVideoTrackingHealthSummary(owner, command.sessionId, metrics, command.endedAt);
+    if (!videoTracking) return { handled: false, session: null };
+    const completion = await mirrorVideoTrackingCompletionHealth(owner, videoTracking);
+    await assertAccount(owner);
+    await acknowledgeWatchWorkoutCommand(command.id);
+    return { handled: true, session: null, videoTracking, ...(completion ? { completion } : {}) };
+  }
   if (!metrics) {
     if (command.type === 'healthSummary') {
       // Empty/invalid summaries have no measurements to preserve.
@@ -88,7 +79,9 @@ export async function syncCompletedWatchWorkoutHealthSummary(owner: string, comm
 }
 
 /** A failed/unmatched save stays queued for a later focus or connection retry. */
-export async function drainCompletedWatchWorkoutHealthSummaries(owner: string): Promise<WorkoutSession[]> {
+export async function drainCompletedWatchWorkoutHealthSummaries(owner: string, options: {
+  onVideoTracking?: (session: VideoTrackingSession, completion?: WorkoutVideoCompletion) => void;
+} = {}): Promise<WorkoutSession[]> {
   await assertAccount(owner);
   const updated: WorkoutSession[] = [];
   for (const command of await pendingWatchWorkoutCommands()) {
@@ -96,6 +89,7 @@ export async function drainCompletedWatchWorkoutHealthSummaries(owner: string): 
     try {
       const result = await syncCompletedWatchWorkoutHealthSummary(owner, command);
       if (result.session) updated.push(result.session);
+      if (result.videoTracking) options.onVideoTracking?.(result.videoTracking, result.completion);
     } catch { /* Preserve the native command until its account-scoped save succeeds. */ }
   }
   await assertAccount(owner);

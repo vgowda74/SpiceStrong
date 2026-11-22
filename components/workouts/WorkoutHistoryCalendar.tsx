@@ -11,6 +11,7 @@ import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+import { WorkoutHeartRateSummary } from './WorkoutHeartRateSummary';
 
 export function WorkoutHistoryCalendar({ history, incomplete = [], videoCompletions = [], busy = false, onDelete }: {
   history: WorkoutSession[]; incomplete?: WorkoutSession[]; videoCompletions?: WorkoutVideoCompletion[]; busy?: boolean; onDelete: (session: WorkoutSession) => void;
@@ -77,6 +78,7 @@ export function WorkoutHistoryCalendar({ history, incomplete = [], videoCompleti
       </View>
       <Text style={s.muted}>{item.creator}</Text>
       <Text style={s.label}>{item.category === 'meditation' ? 'Meditation completed' : 'Video session completed'}</Text>
+      {item.healthMetrics && <WorkoutHeartRateSummary metrics={item.healthMetrics} />}
       {CURATED_WORKOUTS.some(video => video.id === item.videoId) && <WorkoutButton title="Open video" disabled={busy}
         onPress={() => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId: item.videoId } } as Href)} />}
     </View>)}

@@ -1,4 +1,5 @@
 import type { WorkoutCategory } from '@/src/data/workouts';
+import type { WorkoutSession } from '@/src/workouts/types';
 
 /** A recurring curated video, kept separate from editable strength plans. */
 export interface ScheduledWorkoutVideo {
@@ -23,6 +24,9 @@ export interface WorkoutVideoCompletion {
   completedAt: string;
   /** Calendar date at the moment of completion, preserved across timezone changes. */
   completedDate: string;
+  /** Present only when the user explicitly completes a tracked video run. */
+  trackingSessionId?: string;
+  healthMetrics?: WorkoutSession['healthMetrics'];
 }
 
 export const WORKOUT_CALENDAR_DAYS = [

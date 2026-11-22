@@ -37,6 +37,12 @@ function mergeCompletedHistory(history: WorkoutSession[], updates: WorkoutSessio
   return [...merged.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
+function mergeVideoCompletions(history: WorkoutVideoCompletion[], updates: WorkoutVideoCompletion[]): WorkoutVideoCompletion[] {
+  const merged = new Map(history.map(completion => [completion.id, completion]));
+  for (const update of updates) merged.set(update.id, update);
+  return [...merged.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+}
+
 export default function WorkoutPlannerScreen() {
   const { session } = useAuth();
   const owner = session?.user.id;
@@ -67,6 +73,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const deletedSessions = useRef(new Set<string>());
   const watchRevision = useRef(0);
   const watchHistoryUpdates = useRef(new Map<string, { revision: number; session: WorkoutSession }>());
+  const watchVideoUpdates = useRef(new Map<string, { revision: number; completion: WorkoutVideoCompletion }>());
   const locked = useRef(false); const visible = useRef(false); const openingSession = useRef(false);
   const load = useCallback(async () => {
     if (!owner) return;
@@ -80,14 +87,18 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       if (!visible.current || token !== request.current) return;
       // A Watch save may finish after this history snapshot was requested.
       const concurrentUpdates = [...watchHistoryUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.session);
+      const concurrentVideoUpdates = [...watchVideoUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.completion);
       setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]);
       setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]);
       setHistory(mergeCompletedHistory(nextHistory.completed, concurrentUpdates, deletedSessions.current));
       setIncompleteHistory(nextHistory.incomplete.filter(session => !deletedSessions.current.has(session.id)));
-      setVideoCompletions(nextVideoCompletions); setActive(nextHistory.active); setBodyChecks(nextBodyChecks); setError('');
+      setVideoCompletions(mergeVideoCompletions(nextVideoCompletions, concurrentVideoUpdates)); setActive(nextHistory.active); setBodyChecks(nextBodyChecks); setError('');
       hasLoaded.current = true;
       for (const [id, update] of watchHistoryUpdates.current) {
         if (update.revision <= snapshotRevision) watchHistoryUpdates.current.delete(id);
+      }
+      for (const [id, update] of watchVideoUpdates.current) {
+        if (update.revision <= snapshotRevision) watchVideoUpdates.current.delete(id);
       }
     } catch (failure) {
       if (visible.current && token === request.current) setError(failure instanceof Error ? failure.message : 'Could not load your workouts.');
@@ -103,7 +114,11 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     const syncWatch = () => {
       if (!owner || !focused || syncingWatch || locked.current) return;
       syncingWatch = true;
-      void drainCompletedWatchWorkoutHealthSummaries(owner)
+      void drainCompletedWatchWorkoutHealthSummaries(owner, { onVideoTracking: (_run, completion) => {
+        if (!completion || !focused || !visible.current) return;
+        watchVideoUpdates.current.set(completion.id, { revision: ++watchRevision.current, completion });
+        if (hasLoaded.current) setVideoCompletions(previous => mergeVideoCompletions(previous, [completion]));
+      } })
         .then(updated => {
           if (!focused || !visible.current) return;
           const accepted = updated.filter(session => session.status === 'completed' && !deletedSessions.current.has(session.id));

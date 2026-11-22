@@ -2,6 +2,9 @@ import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
 import { WORKOUTS, type WorkoutCategory } from '@/src/data/workouts';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { assertAccount, listRecords, readRecord, saveRecords } from './accountData';
+import { supabase } from './supabase';
+import { watchWorkoutHealthMetrics } from './workoutHealthMetrics';
+import { getVideoTrackingSession, getVideoTrackingSessionSnapshot, isVideoTrackingSessionId, type VideoTrackingSession } from './workoutVideoTrackingService';
 
 const RECORD_KIND = 'workout_video_completion';
 const pendingCompletions = new Map<string, Promise<WorkoutVideoCompletion>>();
@@ -30,11 +33,15 @@ function parseCompletion(value: unknown, id: string, day?: string | null): Worko
   const timestamp = Date.parse(saved.completedAt);
   const completedDate = validDate(saved.completedDate) ? saved.completedDate : validDate(day) ? day : null;
   if (!Number.isFinite(timestamp) || !completedDate) return null;
+  const trackingSessionId = isVideoTrackingSessionId(saved.trackingSessionId) ? saved.trackingSessionId : undefined;
+  const healthMetrics = trackingSessionId ? watchWorkoutHealthMetrics(saved.healthMetrics) : null;
   // Keep the saved name/creator even if a catalog entry or schedule was removed.
   return {
     id, videoId: saved.videoId, title: saved.title, creator: saved.creator,
     category: saved.category as WorkoutCategory['id'],
     completedAt: new Date(timestamp).toISOString(), completedDate,
+    ...(trackingSessionId ? { trackingSessionId } : {}),
+    ...(healthMetrics ? { healthMetrics } : {}),
   };
 }
 
@@ -77,9 +84,73 @@ async function saveCompletion(owner: string, videoId: string, now: Date, complet
   return saved;
 }
 
+/** Link a real run to an existing explicit completion; never create one here. */
+async function attachTrackingRun(owner: string, completionId: string, session: VideoTrackingSession, allowFirstLink: boolean): Promise<WorkoutVideoCompletion | null> {
+  await assertAccount(owner);
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const run = await getVideoTrackingSessionSnapshot(owner, session.id);
+    if (!run || run.session.videoId !== session.videoId) return null;
+    const value = await readRecord<unknown>(owner, RECORD_KIND, completionId);
+    const completion = parseCompletion(value, completionId);
+    if (!completion || completion.videoId !== session.videoId) return null;
+    // Once-per-day counts stay unchanged. A later run or replay must not take
+    // ownership of the health summary already linked to another actual run.
+    if (completion.trackingSessionId && completion.trackingSessionId !== session.id) return completion;
+    if (!completion.trackingSessionId && !allowFirstLink) return null;
+    const raw = value as Record<string, unknown>;
+    if (raw.trackingSessionId !== undefined && raw.trackingSessionId !== null && raw.trackingSessionId !== session.id) return completion;
+    const revision = raw.trackingRevision;
+    if (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)) {
+      throw new Error('Could not update this completed workout. Please try again.');
+    }
+    const savedHealthRevision = typeof raw.trackingHealthRevision === 'number' && Number.isSafeInteger(raw.trackingHealthRevision) ? raw.trackingHealthRevision : -1;
+    const applyHealth = !completion.trackingSessionId || run.revision >= savedHealthRevision;
+    const healthMetrics = watchWorkoutHealthMetrics({ ...completion.healthMetrics, ...(applyHealth ? run.session.healthMetrics : {}) });
+    const next: WorkoutVideoCompletion = { ...completion, trackingSessionId: session.id, ...(healthMetrics ? { healthMetrics } : {}) };
+    await assertAccount(owner);
+    let query = supabase.from('account_records').update({ value: { ...raw, ...next, trackingRevision: (revision ?? 0) + 1,
+      trackingHealthRevision: applyHealth ? run.revision : savedHealthRevision } })
+      .eq('user_id', owner).eq('kind', RECORD_KIND).eq('id', completionId).eq('value->>videoId', session.videoId);
+    query = completion.trackingSessionId
+      ? query.eq('value->>trackingSessionId', session.id)
+      : query.is('value->>trackingSessionId', null);
+    query = revision === undefined ? query.is('value->>trackingRevision', null) : query.eq('value->>trackingRevision', String(revision));
+    const { data, error } = await query.select('value').maybeSingle();
+    if (error) throw new Error(error.message);
+    await assertAccount(owner);
+    const saved = parseCompletion(data?.value, completionId);
+    if (saved) return saved;
+  }
+  throw new Error('This workout changed while saving. Please try again.');
+}
+
+/** Mirror late health only into an explicit completion linked to this exact run. */
+export async function mirrorVideoTrackingCompletionHealth(owner: string, session: VideoTrackingSession): Promise<WorkoutVideoCompletion | undefined> {
+  await assertAccount(owner);
+  const { data, error } = await supabase.from('account_records').select('id,value,day')
+    .eq('user_id', owner).eq('kind', RECORD_KIND).eq('value->>trackingSessionId', session.id)
+    .eq('value->>videoId', session.videoId);
+  if (error) throw new Error(error.message);
+  await assertAccount(owner);
+  let mirrored: WorkoutVideoCompletion | undefined;
+  for (const row of data ?? []) {
+    const completion = parseCompletion(row.value, row.id, row.day);
+    if (!completion || completion.trackingSessionId !== session.id) continue;
+    const saved = await attachTrackingRun(owner, completion.id, session, false);
+    if (saved?.trackingSessionId === session.id) mirrored = saved;
+  }
+  await assertAccount(owner);
+  return mirrored;
+}
+
 /** Call only after the user explicitly marks a video completed, never on open/play. */
-export async function completeWorkoutVideo(owner: string, videoId: string): Promise<WorkoutVideoCompletion> {
+export async function completeWorkoutVideo(owner: string, videoId: string, options: { trackingSessionId?: string } = {}): Promise<WorkoutVideoCompletion> {
   if (!savedText(videoId, 128)) throw new Error('Choose a workout video from Discover Workouts.');
+  let trackingSession: VideoTrackingSession | null = null;
+  if (options.trackingSessionId !== undefined) {
+    trackingSession = await getVideoTrackingSession(owner, options.trackingSessionId);
+    if (!trackingSession || trackingSession.videoId !== videoId) throw new Error('This video tracking session is no longer available.');
+  }
   const now = new Date();
   const completedDate = localDate(now);
   const key = `${owner}:${videoId}:${completedDate}`;
@@ -91,6 +162,17 @@ export async function completeWorkoutVideo(owner: string, videoId: string): Prom
   try {
     const saved = await request;
     await assertAccount(owner);
+    if (trackingSession) {
+      // Re-read after completion creation in case a final Watch summary arrived
+      // while the explicit completion was being saved.
+      const latest = await getVideoTrackingSession(owner, trackingSession.id);
+      if (!latest || latest.videoId !== videoId) throw new Error('This video tracking session is no longer available.');
+      const linked = await attachTrackingRun(owner, saved.id, latest, true);
+      if (!linked) throw new Error('Could not link this workout’s tracking summary. Please try again.');
+      // A summary may have been saved just before the first link existed. Once
+      // linked, read its current revision again; future summaries see the link.
+      return (await attachTrackingRun(owner, saved.id, latest, false)) ?? linked;
+    }
     return saved;
   } finally {
     if (pendingCompletions.get(key) === request) pendingCompletions.delete(key);

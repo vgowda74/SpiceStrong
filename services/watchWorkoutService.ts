@@ -1,8 +1,13 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
+export type WatchWorkoutAvailability = {
+  supported: boolean; paired: boolean; installed: boolean; reachable: boolean;
+  /** True only after this phone and its currently paired Watch negotiate video mode. */
+  videoTrackingSupported?: boolean;
+};
 type WatchWorkoutNative = {
-  status(): Promise<{ supported: boolean; paired: boolean; installed: boolean; reachable: boolean }>;
+  status(): Promise<WatchWorkoutAvailability>;
   publishSnapshot(json: string): Promise<boolean>;
   startWatchWorkout?(): Promise<boolean>;
   pendingCommands(): Promise<string>;
@@ -16,10 +21,17 @@ export type WatchWorkoutCommand = {
   estimatedMaxHeartRate?: number; heartRateZoneMinutes?: number[];
   reviewId?: string;
   restDeltaSeconds?: number; heartRate?: number; capturedAt?: number;
+  /** Watch-local stop time for a video tracking session, independent of sync time. */
+  endedAt?: number;
 };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<WatchWorkoutNative>('WatchWorkout') : null;
-export const watchWorkoutAvailable = () => native?.status() ?? Promise.resolve({ supported: false, paired: false, installed: false, reachable: false });
+export const watchWorkoutAvailable = (): Promise<WatchWorkoutAvailability> => native?.status()
+  ?? Promise.resolve({ supported: false, paired: false, installed: false, reachable: false, videoTrackingSupported: false });
+let latestSnapshotSession: string | null = null;
+let requestedSnapshotSession: string | null = null;
+let snapshotRevision = 0;
+let publishingSnapshot = Promise.resolve();
 export async function requestWatchWorkoutStart(): Promise<boolean> {
   if (!native?.startWatchWorkout) return false;
   try {
@@ -29,9 +41,44 @@ export async function requestWatchWorkoutStart(): Promise<boolean> {
   }
   catch { return false; }
 }
-export async function publishWatchWorkoutSnapshot(snapshot: Record<string, unknown>): Promise<void> {
-  if (!native) return;
-  try { await native.publishSnapshot(JSON.stringify(snapshot)); } catch { /* The phone workout remains usable without a Watch. */ }
+export async function publishWatchWorkoutSnapshot(snapshot: Record<string, unknown>): Promise<boolean> {
+  if (!native) return false;
+  const sessionId = typeof snapshot.sessionId === 'string' ? snapshot.sessionId : null;
+  if (snapshot.status === 'active' && sessionId) requestedSnapshotSession = sessionId;
+  // A delayed stop/receipt from a previous screen must not replace the current
+  // workout's single WatchConnectivity application context.
+  else if (sessionId && (requestedSnapshotSession ?? latestSnapshotSession)
+    && sessionId !== (requestedSnapshotSession ?? latestSnapshotSession)) return false;
+  const revision = ++snapshotRevision;
+  let acceptedSnapshot = false;
+  const publish = async () => {
+    if (revision !== snapshotRevision) return;
+    const previousSession = latestSnapshotSession;
+    const startsVideo = snapshot.mode === 'video' && snapshot.status === 'active';
+    try {
+      if (startsVideo && (await native.status()).videoTrackingSupported !== true) {
+        if (revision === snapshotRevision) requestedSnapshotSession = latestSnapshotSession;
+        return;
+      }
+      if (revision !== snapshotRevision) return;
+      if (snapshot.status === 'active' && sessionId) latestSnapshotSession = sessionId;
+      const accepted = await native.publishSnapshot(JSON.stringify(snapshot));
+      acceptedSnapshot = accepted;
+      if (startsVideo && !accepted && revision === snapshotRevision) {
+        latestSnapshotSession = previousSession; requestedSnapshotSession = previousSession;
+      }
+    } catch {
+      if (startsVideo && revision === snapshotRevision) {
+        latestSnapshotSession = previousSession; requestedSnapshotSession = previousSession;
+      }
+      // The phone workout remains usable without a Watch.
+    }
+  };
+  // Serialize native calls as well as guarding awaits: an older native publish
+  // cannot finish after a newly requested session has already been published.
+  publishingSnapshot = publishingSnapshot.then(publish, publish);
+  await publishingSnapshot;
+  return acceptedSnapshot;
 }
 export async function pendingWatchWorkoutCommands(): Promise<WatchWorkoutCommand[]> {
   if (!native) return [];

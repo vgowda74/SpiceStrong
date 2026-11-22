@@ -14,10 +14,7 @@ public final class WatchWorkoutModule: Module {
     OnDestroy { self.bridge.deactivate() }
 
     AsyncFunction("status") { () -> [String: Bool] in
-      guard WCSession.isSupported() else { return ["supported": false, "paired": false, "installed": false] }
-      let session = WCSession.default
-      return ["supported": true, "paired": session.isPaired, "installed": session.isWatchAppInstalled,
-              "reachable": session.isReachable]
+      self.bridge.status()
     }
 
     AsyncFunction("publishSnapshot") { (json: String) throws -> Bool in
@@ -47,8 +44,42 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
   private let processedKey = "spicestrong.watch.workout.processedCommands"
   private let processedLimit = 1024
   private let lock = NSLock()
+  private let publicationQueue = DispatchQueue(label: "com.spicestrong.watch.snapshot-publication")
   private let healthStore = HKHealthStore()
   private var latestSnapshot: [String: Any]?
+  private var capabilityWatchDirectory: String?
+  private var capabilityRequestId = UUID().uuidString
+  private var videoTrackingSupported = false
+
+  func status() -> [String: Bool] {
+    guard WCSession.isSupported() else {
+      return ["supported": false, "paired": false, "installed": false, "reachable": false, "videoTrackingSupported": false]
+    }
+    let session = WCSession.default
+    refreshWatchIdentity(session)
+    _ = publishLatestSnapshot()
+    lock.lock()
+    let supportsVideo = videoTrackingSupported
+    lock.unlock()
+    return ["supported": true, "paired": session.isPaired, "installed": session.isWatchAppInstalled,
+            "reachable": session.isReachable, "videoTrackingSupported": supportsVideo]
+  }
+
+  private func refreshWatchIdentity(_ session: WCSession, forceReset: Bool = false) {
+    // watchDirectoryURL is specific to the currently paired Watch. Never reuse
+    // a previous Watch's advertised features after switching/unpairing devices.
+    let directory = session.isPaired ? session.watchDirectoryURL?.path : nil
+    lock.lock(); defer { lock.unlock() }
+    if forceReset || capabilityWatchDirectory != directory {
+      // Installation/reachability callbacks can concern the same Watch. Keep
+      // that workout, but withhold video until the new nonce is confirmed.
+      if capabilityWatchDirectory != nil && capabilityWatchDirectory != directory { latestSnapshot = nil }
+      capabilityWatchDirectory = directory
+      capabilityRequestId = UUID().uuidString
+      videoTrackingSupported = false
+    }
+    if directory == nil || !session.isWatchAppInstalled { videoTrackingSupported = false }
+  }
 
   func activate() {
     guard WCSession.isSupported() else { return }
@@ -56,6 +87,7 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     // The default session is shared. Do not replace another feature's delegate.
     guard session.delegate == nil || session.delegate === self else { return }
     session.delegate = self
+    refreshWatchIdentity(session)
     session.activate()
   }
 
@@ -69,19 +101,67 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     guard WCSession.isSupported(), let data = json.data(using: .utf8),
           let snapshot = try JSONSerialization.jsonObject(with: data) as? [String: Any],
           let safeSnapshot = Self.propertyListSafe(snapshot) as? [String: Any] else { return false }
+    refreshWatchIdentity(WCSession.default)
     lock.lock()
+    if safeSnapshot["mode"] as? String == "video" && !videoTrackingSupported {
+      // A previously negotiated session may still need its terminal snapshot;
+      // never authorize a new video session for an unknown/older Watch.
+      guard safeSnapshot["status"] as? String == "ended",
+            latestSnapshot?["mode"] as? String == "video",
+            safeSnapshot["sessionId"] as? String == latestSnapshot?["sessionId"] as? String else { lock.unlock(); return false }
+    }
+    if safeSnapshot["status"] as? String != "active",
+       let currentId = latestSnapshot?["sessionId"] as? String,
+       let nextId = safeSnapshot["sessionId"] as? String, currentId != nextId { lock.unlock(); return false }
     latestSnapshot = safeSnapshot
     lock.unlock()
-    return publishLatestSnapshot()
+    // Acceptance means this snapshot owns the queued context, even when the
+    // connection is temporarily unavailable. A later terminal snapshot must be
+    // able to release that same session instead of rolling its JS lease back.
+    _ = publishLatestSnapshot()
+    return true
   }
 
   private func publishLatestSnapshot() -> Bool {
+    // Capability replies and action retries can publish on different queues.
+    // Read the newest snapshot inside the same serial section as the native
+    // context write so an older callback cannot overwrite a newer workout.
+    publicationQueue.sync {
+      guard WCSession.isSupported() else { return false }
+      let session = WCSession.default
+      refreshWatchIdentity(session)
+      lock.lock()
+      let snapshot = latestSnapshot
+      let requestId = capabilityRequestId
+      let supportsVideo = videoTrackingSupported
+      lock.unlock()
+      guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return false }
+      var context: [String: Any] = ["watchCapabilityRequest": requestId]
+      if let snapshot, snapshot["mode"] as? String != "video" || supportsVideo || snapshot["status"] as? String == "ended" {
+        context["workoutSnapshot"] = snapshot
+      }
+      do {
+        try session.updateApplicationContext(context)
+        if session.isReachable { session.sendMessage(["watchCapabilityRequest": requestId], replyHandler: nil, errorHandler: { _ in }) }
+        return true
+      }
+      catch { return false }
+    }
+  }
+
+  private func receiveCapabilities(_ message: [String: Any]) -> Bool {
+    guard let capabilities = message["watchCapabilities"] as? [String: Any] else { return false }
+    let session = WCSession.default
+    refreshWatchIdentity(session)
     lock.lock()
-    let snapshot = latestSnapshot
+    guard session.isPaired, session.isWatchAppInstalled, capabilityWatchDirectory != nil,
+          capabilities["requestId"] as? String == capabilityRequestId else { lock.unlock(); return true }
+    let supported = capabilities["videoTracking"] as? Bool == true
+    let changed = supported != videoTrackingSupported
+    videoTrackingSupported = supported
     lock.unlock()
-    guard let snapshot, WCSession.default.activationState == .activated else { return false }
-    do { try WCSession.default.updateApplicationContext(["workoutSnapshot": snapshot]); return true }
-    catch { return false }
+    if changed { _ = publishLatestSnapshot() }
+    return true
   }
 
   func publishExerciseImage(_ path: String, exerciseId: String) -> Bool {
@@ -116,9 +196,22 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     }
     // A closed Watch app need not be reachable for HealthKit to launch it.
     guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return false }
+    refreshWatchIdentity(session)
+    lock.lock()
+    let snapshot = latestSnapshot
+    let supportsVideo = videoTrackingSupported
+    lock.unlock()
+    guard let snapshot, snapshot["status"] as? String == "active" else { return false }
+    if snapshot["mode"] as? String == "video" && !supportsVideo { return false }
     _ = publishLatestSnapshot()
     let configuration = HKWorkoutConfiguration()
-    configuration.activityType = .traditionalStrengthTraining
+    if snapshot["mode"] as? String == "video" {
+      switch snapshot["activityType"] as? String {
+      case "yoga": configuration.activityType = .yoga
+      case "mindAndBody": configuration.activityType = .mindAndBody
+      default: configuration.activityType = .other
+      }
+    } else { configuration.activityType = .traditionalStrengthTraining }
     configuration.locationType = .indoor
     return await withCheckedContinuation { continuation in
       healthStore.startWatchApp(with: configuration) { success, _ in
@@ -185,16 +278,25 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-    enqueue(message)
+    if !receiveCapabilities(message) { enqueue(message) }
+  }
+  func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    _ = receiveCapabilities(applicationContext)
   }
   func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-    enqueue(userInfo)
+    if !receiveCapabilities(userInfo) { enqueue(userInfo) }
   }
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    refreshWatchIdentity(session)
     if activationState == .activated { _ = publishLatestSnapshot() }
   }
-  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionWatchStateDidChange(_ session: WCSession) {
+    refreshWatchIdentity(session, forceReset: true)
+    _ = publishLatestSnapshot()
+  }
+  func sessionDidBecomeInactive(_ session: WCSession) { refreshWatchIdentity(session, forceReset: true) }
   func sessionDidDeactivate(_ session: WCSession) {
+    refreshWatchIdentity(session, forceReset: true)
     if session.delegate === self { session.activate() }
   }
 }

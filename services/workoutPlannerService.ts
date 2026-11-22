@@ -110,6 +110,13 @@ export async function persistWorkout(owner: string, session: WorkoutSession) {
 }
 export async function startWorkout(owner: string, plan: WorkoutPlan) {
   if (await getActiveWorkout(owner)) throw new Error('Resume or finish your current workout before starting another.');
+  const videoPointer = await readRecord<{ sessionId?: unknown }>(owner, 'workout_video_active', 'current');
+  if (typeof videoPointer?.sessionId === 'string' && videoPointer.sessionId.startsWith('video:')) {
+    const videoRun = await readRecord<{ id?: string; status?: string }>(owner, 'workout_video_session', videoPointer.sessionId);
+    if (videoRun?.id === videoPointer.sessionId && videoRun.status === 'active') {
+      throw new Error('End your current video tracking before starting another workout.');
+    }
+  }
   // Re-read the saved plan so a just-added video link is present in the
   // session snapshot even if the planner card held an older copy.
   const latestPlan = await getWorkoutPlan(owner, plan.id);

@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Platfo
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
@@ -99,6 +99,8 @@ export default function WorkoutSessionScreen() {
 
 function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const watchFocused = useRef(focused); watchFocused.current = focused;
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [workoutViewportHeight, setWorkoutViewportHeight] = useState(0);
@@ -433,9 +435,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     }
     const current = sessionRef.current;
     if (!current || current.status !== 'active' || command.sessionId !== current.id) {
-      // Live readings expire, but another account/session's durable actions
-      // must remain queued until a matching session can process them.
-      if (command.type === 'heartRate') await acknowledgeWatchWorkoutCommand(command.id);
+      // Another screen may own a video workout's live reading. Leave foreign
+      // readings and durable actions for their exact session to consume.
       return false;
     }
     if (command.type === 'heartRate') {
@@ -560,15 +561,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     await acknowledgeWatchWorkoutCommand(command.id);
   };
   useEffect(() => {
-    if (!session || !owner) return;
+    if (!session || !owner || !focused) return;
     let current = true;
     const poll = async () => {
-      if (watchProcessing.current || locked.current || !current) return;
+      if (watchProcessing.current || locked.current || !current || !watchFocused.current) return;
       watchProcessing.current = true;
       try {
         const commands = await pendingWatchWorkoutCommands();
         for (const command of commands) {
-          if (!current || locked.current) break;
+          if (!current || locked.current || !watchFocused.current) break;
           try {
             const applied = await processWatchCommand(command);
             if (applied !== false && current && command.type !== 'heartRate' && command.sessionId === sessionRef.current?.id) {
@@ -590,7 +591,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     void poll();
     const timer = setInterval(() => void poll(), 1200);
     return () => { current = false; clearInterval(timer); };
-  }, [session?.id, session?.status, owner]);
+  }, [session?.id, session?.status, owner, focused]);
   const loggingExercise = session?.plan.exercises.find(exercise => exercise.id === loggingId);
   const restRemaining = session ? secondsLeft(session.restUntil, session.restPausedSeconds) : 0;
   const restActive = !!session && (session.restUntil !== null || session.restPausedSeconds !== null) && restRemaining > 0;
@@ -620,8 +621,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     sets: setEntryExercise.sets.map(set => set.id === setEntry.setId ? { ...set, reps: setEntry.reps, seconds: setEntry.seconds,
       weight: setEntry.weight, unit: setEntry.unit, basis: setEntry.basis } : set) } : null;
   useEffect(() => {
-    if (session?.status === 'active' && activeExercise) void publishWatchWorkoutExerciseImage(activeExercise);
-  }, [session?.status, activeExercise?.id, activeExercise?.imageUri, activeExercise?.name,
+    if (focused && session?.status === 'active' && activeExercise) void publishWatchWorkoutExerciseImage(activeExercise);
+  }, [focused, session?.status, activeExercise?.id, activeExercise?.imageUri, activeExercise?.name,
     activeExercise?.muscle, activeExercise?.equipment, activeExercise?.libraryId]);
   const displayedHeartRate = liveHeartRate && Date.now() - liveHeartRate.capturedAt <= 30_000 ? liveHeartRate.bpm : null;
   const renderHeartRate = (overImage = false) => session?.status === 'active' && (watchInstalled || displayedHeartRate !== null) ? <View
@@ -637,7 +638,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
   const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
   useEffect(() => {
-    if (!session) return;
+    if (!session || !focused) return;
     const exercise = session.plan.exercises[session.exerciseIndex];
     const set = exercise?.sets[session.setIndex];
     const values = exercise && set ? prefillSetValues(session, exercise, set) : null;
@@ -654,15 +655,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       canFinish: !loggingId && !setEntry && session.plan.exercises.length > 0 && session.plan.exercises.every(item => isWorkoutExerciseComplete(session, item)),
       restUntil: session.restUntil, restPausedSeconds: session.restPausedSeconds, age: profileAge,
       actionReceipt: watchActionReceipt,
-      voiceReview: watchVoiceReview }).then(() => {
-      if (alive.current && session.status === 'active' && watchStartRequested.current !== session.id) {
+      voiceReview: watchVoiceReview }).then(accepted => {
+      if (accepted && alive.current && watchFocused.current && sessionRef.current?.id === session.id
+        && session.status === 'active' && watchStartRequested.current !== session.id) {
         watchStartRequested.current = session.id;
         void requestWatchWorkoutStart().then(started => {
           if (alive.current) setWatchNeedsManualOpen(!started);
         });
       }
     });
-  }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry]);
+  }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry, focused]);
   const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
   const targetFor = (set: NonNullable<typeof activeSet>) => [
     set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
