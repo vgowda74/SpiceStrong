@@ -4,7 +4,7 @@
  * Uses Mifflin-St Jeor equation for BMR + activity multiplier for TDEE.
  */
 
-import { accountId, listRecords, readRecord, saveRecords } from './accountData';
+import { accountId, assertAccount, listRecords, readRecord, saveRecords } from './accountData';
 
 
 // ═══════════════════════════════════════
@@ -218,8 +218,9 @@ export async function saveBodyCompositionMeasurement(field: BodyCompositionField
   return entry;
 }
 
-export async function saveFitnessProfile(profile: FitnessProfile): Promise<void> {
-  const owner = await accountId();
+export async function saveFitnessProfile(profile: FitnessProfile, suppliedOwner?: string): Promise<void> {
+  const owner = suppliedOwner ?? await accountId();
+  await assertAccount(owner);
   const now = new Date();
   const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   const { weightKg, bodyFatPercent, waistCm, neckCm, hipCm } = profile;
