@@ -8,14 +8,19 @@ import { BrandLockup } from '@/components/BrandName';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
+import { getDietaryFeatureImage } from '@/src/data/dietaryArtwork';
+import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 
-const FEATURES = [
-  { title: 'Your fitness starts in the kitchen.', body: 'Every meal is a chance to support your goals. Pair nourishing food with movement, rest, and habits you can keep. SpiceStrong brings eight everyday tools together to help you get started.', label: 'ONE APP. EIGHT SUPERPOWERS.', image: HOME_FEATURES[0].image },
-  ...HOME_FEATURES.map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: feature.image })),
-];
+const INTRO_FEATURE = { title: 'Your fitness starts in the kitchen.', body: 'Every meal is a chance to support your goals. Pair nourishing food with movement, rest, and habits you can keep. SpiceStrong brings eight everyday tools together to help you get started.', label: 'ONE APP. EIGHT SUPERPOWERS.' };
 
 export default function FeatureWelcome() {
   const auth = useAuth(); const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
+  const artworkDiet = useDietaryArtwork();
+  const FEATURES = [
+    { ...INTRO_FEATURE, image: getDietaryFeatureImage('recipes', HOME_FEATURES[0].image, artworkDiet), screenImage: undefined },
+    ...HOME_FEATURES.map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet),
+      screenImage: feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined })),
+  ];
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const isPreview = preview === 'true';
   const [step, setStep] = useState(0); const [busy, setBusy] = useState(false); const scroll = useRef<ScrollView>(null);
@@ -41,6 +46,11 @@ export default function FeatureWelcome() {
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 24, gap: 22 }}>
       <View style={[styles.hero, { height: Math.max(240, Math.min(380, height * 0.4)), borderWidth: 1, borderColor: light ? '#DCE4EF' : '#58402C' }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
+        {feature.screenImage && <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 10, paddingBottom: 46 }]}>
+          <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 15, borderWidth: 4, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+            <Image source={feature.screenImage} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessible={false} />
+          </View>
+        </View>}
         <LinearGradient colors={light ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.72)'] : ['transparent', 'rgba(37,19,9,0.08)', 'rgba(37,19,9,0.82)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
         <View style={[styles.heroLabelWrap, { backgroundColor: light ? 'rgba(234,242,255,0.96)' : 'rgba(83,35,15,0.85)' }]}><Text style={[styles.heroLabel, { color: light ? '#1255BC' : '#FFFFFF' }]}>{feature.label}</Text></View>
       </View>

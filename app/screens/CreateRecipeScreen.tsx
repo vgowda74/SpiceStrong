@@ -8,9 +8,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/RecipeCreationHeader';
+import { getRecipeCreationImage } from '@/src/data/dietaryArtwork';
+import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 
 export default function CreateRecipeScreen() {
   const router = useRouter();
+  const artworkDiet = useDietaryArtwork();
   const color = useRecipeCreationTheme();
   const visuals = [
     { image: require('@/assets/images/recipes/pepper-chicken/final.jpg'), tint: '#582711', glow: '#FFD5A1', gradient: ['rgba(49, 20, 9, 0.95)', 'rgba(83, 35, 12, 0.86)', 'rgba(83, 35, 12, 0.48)'] as const },
@@ -28,7 +31,7 @@ export default function CreateRecipeScreen() {
       <Text style={[styles.subtitle, { color: color.secondary }]}>Three ways to bring something new to your kitchen.</Text>
       {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, pressed && styles.cardPressed]}>
         <View pointerEvents="none" style={styles.background}>
-          <Image source={visuals[index].image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+          <Image source={getRecipeCreationImage(index, visuals[index].image, artworkDiet)} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" />
           <LinearGradient colors={visuals[index].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFillObject} />
           <View style={styles.highlight} />
           <View style={styles.bottomEdge} />

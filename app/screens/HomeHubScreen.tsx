@@ -7,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { MainBrandHeader } from '@/components/MainBrandHeader';
 import { FeatureTile } from '@/components/FeatureTile';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
+import { getDietaryFeatureImage } from '@/src/data/dietaryArtwork';
+import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { logScreenView } from '@/services/firebaseAnalytics';
 import { TodayOverview } from '@/components/TodayOverview';
@@ -22,6 +24,7 @@ const TILE_ACCENTS = ['#FF6347', '#10B9A0', '#2888F4', '#F6AD32', '#8B65ED', '#0
 
 export default function HomeHubScreen() {
   const router = useRouter();
+  const artworkDiet = useDietaryArtwork();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#332015' : '#F8F1E8';
@@ -45,7 +48,7 @@ export default function HomeHubScreen() {
     <ScrollView style={{ flex: 1, width: contentWidth }} onLayout={event => setGridHeight(event.nativeEvent.layout.height)}
       contentContainerStyle={[styles.grid, { width: contentWidth }]} showsVerticalScrollIndicator={false}>
       <View style={{ width: '100%' }}><TodayOverview /></View>
-      {HOME_FEATURES.map((feature, index) => <FeatureTile key={feature.id} title={feature.title} image={feature.image}
+      {HOME_FEATURES.map((feature, index) => <FeatureTile key={feature.id} title={feature.title} image={getDietaryFeatureImage(feature.id, feature.image, artworkDiet)}
         accent={TILE_ACCENTS[index]} preview={feature.id === 'scan-label'}
         screenImage={feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined}
         width={tileWidth} height={tileHeight} onPress={() => {

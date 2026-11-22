@@ -38,6 +38,8 @@ import { getDietPreference, hasNonVegText } from '../../src/utils/dietPreference
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { findNearbyRestaurants, type NearbyRestaurant } from '@/services/nearbyRestaurantsService';
 import { getRestaurantMenuCache, isRestaurantMenuCacheCandidate, saveRestaurantMenuCache } from '@/services/restaurantMenuCache';
+import { getDietaryFeatureImage, type ArtworkDiet } from '@/src/data/dietaryArtwork';
+import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 const ORANGE = '#8F3A1F';
 const BORDER = 'rgba(248,241,232,0.12)';
 const MIN_SPICESTRONG_PROTEIN_DENSITY = 6.4;
@@ -65,17 +67,20 @@ interface FoodOrderItem {
   fatG: number;
 }
 
-function RestaurantResultCard({ restaurant, index, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; onSelect: () => void; onTopFive: () => void }) {
+function RestaurantResultCard({ restaurant, index, artworkDiet, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; artworkDiet: ArtworkDiet; onSelect: () => void; onTopFive: () => void }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
     let active = true;
     setImageUrl(null);
     setImageFailed(false);
+    // Decorative restaurant backdrops follow the saved diet; dish photos below
+    // still represent the actual menu item selected by the user.
+    if (artworkDiet !== 'mixed') return;
     void generateFoodItemImage('A meal typical of this cuisine', restaurant.description, restaurant.name)
       .then(url => { if (active) setImageUrl(url); }).catch(() => {});
     return () => { active = false; };
-  }, [restaurant.name, restaurant.description]);
+  }, [restaurant.name, restaurant.description, artworkDiet]);
   const directions = async () => {
     const destination = `${restaurant.latitude},${restaurant.longitude}`;
     const url = Platform.OS === 'ios'
@@ -97,7 +102,7 @@ function RestaurantResultCard({ restaurant, index, onSelect, onTopFive }: { rest
   const tint = ['#FFE4C7', '#D6F0E6', '#E7DFF7', '#F9DDE5', '#DAEBF7'][index % 5];
   return <View style={restaurantCardStyles.card}>
     <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
-      <Image source={imageUrl && !imageFailed ? { uri: imageUrl } : hasNonVegText(restaurant.description)
+      <Image source={artworkDiet !== 'mixed' ? getDietaryFeatureImage('eat-out', require('@/assets/images/home-hub/optimized/eat-out.jpg'), artworkDiet) : imageUrl && !imageFailed ? { uri: imageUrl } : hasNonVegText(restaurant.description)
         ? require('@/assets/images/recipes/pepper-chicken/final.jpg')
         : require('@/assets/images/recipes/Healthy Paneer Masala/hero.jpg')}
         style={StyleSheet.absoluteFillObject} contentFit="cover" onError={() => setImageFailed(true)} />
@@ -267,6 +272,7 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 }
 
 export default function FoodOrderScreen() {
+  const artworkDiet = useDietaryArtwork();
   const themeColor = useAppThemeColor();
   const { theme } = useAppTheme();
   const styles = useThemedStyles(baseStyles, ['searchBtnText', 'rankBadge', 'rankText', 'imageKind', 'imageKindText', 'savedOverlay']);
@@ -863,7 +869,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             <Text style={styles.resultsSubtitle}>Within {searchRadius} miles of {locationDisplay} · Straight-line radius</Text>
             <Text style={styles.heroText}>Showing {Math.min(restaurantLimit, nearbyRestaurants.length)} of {nearbyRestaurants.length} restaurants. Preferred picks first, then distance. Choose one to check its high-protein dishes.</Text>
             {nearbyRestaurants.slice(0, restaurantLimit).map((restaurant, index) => (
-              <RestaurantResultCard key={restaurant.id} restaurant={restaurant} index={index}
+              <RestaurantResultCard key={restaurant.id} restaurant={restaurant} index={index} artworkDiet={artworkDiet}
                 onTopFive={() => { void findBestDishes(restaurant); }}
                 onSelect={() => { setRestaurantName(restaurant.name); setRestaurantInfo(restaurant.menuUrl); setNearbyRestaurants(null); setMenuSources([]); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} />
             ))}

@@ -29,6 +29,8 @@ import { preloadProteinRecipes } from '@/src/store/recipes';
 import { getRecipeNavigationGeneration } from '@/services/recipeNavigationCache';
 import { getRecipeBrowseBlocklist } from '@/services/recipeService';
 import { getDietaryRestrictions } from '@/services/dietaryService';
+import { getDietaryFeatureImage } from '@/src/data/dietaryArtwork';
+import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 
 /** Custom images for proteins (replaces emoji). */
 const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
@@ -124,6 +126,7 @@ function ProteinCard({
 
 export default function ProteinSelectionScreen() {
   const owner = useAuth().session?.user.id;
+  const artworkDiet = useDietaryArtwork();
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const router = useRouter();
@@ -197,9 +200,9 @@ export default function ProteinSelectionScreen() {
           </View>
           <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
-            <FeatureTile title="Discover Recipes" image={require('@/assets/images/home-hub/recipes.png')} width={actionWidth} height={136}
+            <FeatureTile title="Discover Recipes" image={getDietaryFeatureImage('recipes', require('@/assets/images/home-hub/optimized/recipes.jpg'), artworkDiet)} width={actionWidth} height={136}
               onPress={() => router.push({ pathname: '/screens/RecipeListScreen', params: { proteinId: 'all', proteinName: 'Discover Recipes', proteinEmoji: '🍽️' } })} />
-            <FeatureTile title="Create a Recipe" image={require('@/assets/images/home-hub/pantry.png')} width={actionWidth} height={136} tone="plum"
+            <FeatureTile title="Create a Recipe" image={require('@/assets/images/home-hub/optimized/pantry.jpg')} width={actionWidth} height={136} tone="plum"
               onPress={() => router.push('/screens/CreateRecipeScreen')} />
           </View>
         </View>
