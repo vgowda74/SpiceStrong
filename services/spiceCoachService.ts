@@ -85,7 +85,7 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
   const [profile, measurements, meals, workoutHistory, supplementList, supplementLog] = await Promise.all([
     getFitnessProfile(),
     getBodyStatsHistory(owner),
-    getMealsForRange(dateOffset(-29), today),
+    getMealsForRange(dateOffset(-29), today, { includePhotos: false }),
     getWorkoutHistory(owner, { from: dateMonthsAgo(6), through: today }),
     getTrackerSupplements(owner),
     getTrackerSupplementLog(today, owner),
@@ -153,15 +153,31 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
   };
 }
 
+const conversationWrites = new Map<string, Promise<void>>();
+
 export async function getSpiceCoachConversations(owner: string): Promise<SpiceCoachConversation[]> {
+  // A reopened screen must not read an older chat while its reply is still saving.
+  const pending = [...conversationWrites.entries()]
+    .filter(([key]) => key.startsWith(`${owner}:`))
+    .map(([, write]) => write);
+  await Promise.allSettled(pending);
+  await assertAccount(owner);
   const rows = await listRecords<SpiceCoachConversation>(owner, 'spice_coach_conversation');
   return rows.map(row => row.value).filter(item => item && Array.isArray(item.messages))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveSpiceCoachConversation(owner: string, conversation: SpiceCoachConversation) {
-  await saveRecords(owner, [{ kind: 'spice_coach_conversation', id: conversation.id, value: conversation }]);
-  await assertAccount(owner);
+  const key = `${owner}:${conversation.id}`;
+  // Preserve write order if a screen is reopened while its previous save finishes.
+  const previous = conversationWrites.get(key) ?? Promise.resolve();
+  const write = previous.catch(() => {}).then(async () => {
+    await saveRecords(owner, [{ kind: 'spice_coach_conversation', id: conversation.id, value: conversation }]);
+    await assertAccount(owner);
+  });
+  conversationWrites.set(key, write);
+  try { await write; }
+  finally { if (conversationWrites.get(key) === write) conversationWrites.delete(key); }
 }
 
 export async function replyFromSpiceCoach(snapshot: SpiceCoachSnapshot, messages: SpiceCoachMessage[]) {
