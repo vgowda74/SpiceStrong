@@ -28,16 +28,16 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
     <View style={[styles.face, { minHeight: height - 2, borderColor: accent || colors.edge, backgroundColor: accent || colors.base }]}>
       {screenImage ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 31 }]}>
         <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 12, borderWidth: 3, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }}>
-          <Image source={screenImage} contentFit="cover" contentPosition="top" accessible={false} style={{ width: '100%', height: '100%' }} />
+          <Image source={screenImage} cachePolicy="memory-disk" contentFit="cover" contentPosition="top" accessible={false} style={{ width: '100%', height: '100%' }} />
         </View>
       </View> : artwork ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { overflow: 'hidden' }]}>
         <View style={{ position: 'absolute', overflow: 'hidden', width: artwork.width * scale, height: artwork.height * scale,
           left: (width - artwork.width * scale) / 2, top: (height - 2 - artwork.height * scale) / 2 }}>
-          <Image source={artwork.source} contentFit="fill" accessible={false} style={{ position: 'absolute',
+          <Image source={artwork.source} cachePolicy="memory-disk" contentFit="fill" accessible={false} style={{ position: 'absolute',
             width: artwork.sourceWidth * scale, height: artwork.sourceHeight * scale, left: -artwork.x * scale, top: -artwork.y * scale }} />
         </View>
       </View> : <>
-        <Image source={image} style={StyleSheet.absoluteFillObject} contentFit="cover" accessible={false} />
+        <Image source={image} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" accessible={false} />
         {!accent && <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.wash }]} />}
       </>}
       <LinearGradient pointerEvents="none" colors={['transparent', 'transparent', accent ? '#071426B8' : colors.bottom]} locations={[0, 0.64, 1]} style={StyleSheet.absoluteFillObject} />

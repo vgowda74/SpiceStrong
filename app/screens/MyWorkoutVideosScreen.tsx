@@ -80,7 +80,7 @@ export default function MyWorkoutVideosScreen() {
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 28 }]}>
       <View style={[s.libraryCover, { backgroundColor: light ? '#29384D' : '#27150F' }]}>
         {!libraryCoverFailed
-          ? <Image source={require('@/assets/images/workouts/my-workouts-cover.png')} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" onError={() => setLibraryCoverFailed(true)} />
+          ? <Image source={require('@/assets/images/workouts/optimized/my-workouts-cover.jpg')} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" onError={() => setLibraryCoverFailed(true)} />
           : <View style={s.coverFallback}><Ionicons name="barbell-outline" size={54} color="#F5A26D" /><Text style={s.coverFallbackText}>SPICESTRONG WORKOUTS</Text></View>}
         <LinearGradient pointerEvents="none" colors={['rgba(12,8,6,0.02)', 'rgba(12,8,6,0.72)']} style={StyleSheet.absoluteFillObject} />
         <Text style={s.coverTitle}>MY VIDEO LIBRARY</Text>

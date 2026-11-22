@@ -2,21 +2,21 @@
  * Each picture represents a muscle group, not every exercise/equipment variation.
  */
 export const WORKOUT_MUSCLE_IMAGES = {
-  shoulders: require('@/assets/images/workouts/shoulders.png'),
-  biceps: require('@/assets/images/workouts/biceps.png'),
-  triceps: require('@/assets/images/workouts/triceps.png'),
-  back: require('@/assets/images/workouts/back.png'),
-  chest: require('@/assets/images/workouts/chest.png'),
-  abs: require('@/assets/images/workouts/abs.png'),
-  lower_back: require('@/assets/images/workouts/lower_back.png'),
-  glutes: require('@/assets/images/workouts/glutes.png'),
-  quads: require('@/assets/images/workouts/quads.png'),
-  hamstrings: require('@/assets/images/workouts/hamstrings.png'),
-  calves: require('@/assets/images/workouts/calves.png'),
-  forearms: require('@/assets/images/workouts/forearms.png'),
-  obliques: require('@/assets/images/workouts/obliques.png'),
-  hips: require('@/assets/images/workouts/hips.png'),
-  full_body: require('@/assets/images/workouts/full_body.png'),
+  shoulders: require('@/assets/images/workouts/optimized/shoulders.jpg'),
+  biceps: require('@/assets/images/workouts/optimized/biceps.jpg'),
+  triceps: require('@/assets/images/workouts/optimized/triceps.jpg'),
+  back: require('@/assets/images/workouts/optimized/back.jpg'),
+  chest: require('@/assets/images/workouts/optimized/chest.jpg'),
+  abs: require('@/assets/images/workouts/optimized/abs.jpg'),
+  lower_back: require('@/assets/images/workouts/optimized/lower_back.jpg'),
+  glutes: require('@/assets/images/workouts/optimized/glutes.jpg'),
+  quads: require('@/assets/images/workouts/optimized/quads.jpg'),
+  hamstrings: require('@/assets/images/workouts/optimized/hamstrings.jpg'),
+  calves: require('@/assets/images/workouts/optimized/calves.jpg'),
+  forearms: require('@/assets/images/workouts/optimized/forearms.jpg'),
+  obliques: require('@/assets/images/workouts/optimized/obliques.jpg'),
+  hips: require('@/assets/images/workouts/optimized/hips.jpg'),
+  full_body: require('@/assets/images/workouts/optimized/full_body.jpg'),
 } as const;
 
 export type WorkoutMuscleImageKey = keyof typeof WORKOUT_MUSCLE_IMAGES;

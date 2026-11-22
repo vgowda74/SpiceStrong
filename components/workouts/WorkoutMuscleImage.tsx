@@ -30,7 +30,7 @@ export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height
     accessibilityLabel={decorative ? undefined : source ? `${exercise!.name} exercise image` : `${key.replace(/_/g, ' ')} muscle diagram`}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
     style={[s.frame, { width: frameWidth, height: frameHeight }, style]}>
-    {source ? <Image key={`${exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} style={StyleSheet.absoluteFill} contentFit={contentFit} accessible={false} />
+    {source ? <Image key={`${exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} cachePolicy="memory-disk" style={StyleSheet.absoluteFill} contentFit={contentFit} accessible={false} />
       : <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={Math.min(frameWidth, frameHeight)} />}
   </View>;
 }

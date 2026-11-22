@@ -27,7 +27,7 @@ const periodStart = (period: Period) => {
 };
 
 function ActivitySummary({ history }: { history: WorkoutSession[] }) {
-  const s = useThemedStyles(workoutStyles);
+  const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const completed = history.filter(session => session.status === 'completed');
   const minutes = completed.reduce((sum, session) => sum + (session.finishedAt
     ? Math.max(0, new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000 : 0), 0);
@@ -44,7 +44,7 @@ function ActivitySummary({ history }: { history: WorkoutSession[] }) {
     <Text style={s.heading}>Total Activity</Text>
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {metrics.map((metric, index) => <View key={metric.label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: index ? 1 : 0, borderColor: Colors.border, paddingHorizontal: 4, gap: 5 }}>
-        <Text style={{ color: YELLOW, fontSize: 29, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{metric.value}</Text>
+        <Text style={{ color: color(Colors.primaryLight), fontSize: 29, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{metric.value}</Text>
         <Text style={[s.muted, { textAlign: 'center', lineHeight: 18 }]}>{metric.label}</Text>
       </View>)}
     </View>
@@ -66,13 +66,13 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
   return <View style={[s.card, { padding: 16, gap: 12 }]}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
       <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.equipment}{item.basis === 'per_hand' ? ' · per hand' : item.basis === 'total' ? ' · total load' : ''}</Text></View>
-      <Text style={[s.muted, { textAlign: 'right' }]}>Current max</Text>
+      <Text style={[s.muted, { textAlign: 'right', fontSize: 12 }]}>Current max</Text>
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <TouchableOpacity accessibilityRole="button" onPress={onGoal} style={{ minWidth: 120, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: color(Colors.surfaceLight), gap: 2 }}>
-        <Text style={s.label}>Goal</Text><Text style={{ color: YELLOW, fontSize: 29, fontWeight: '800' }}>{goal ? `${goal} ${currentUnit}` : 'Set goal'}</Text>
+        <Text style={[s.label, { fontSize: 13 }]}>Goal</Text><Text style={{ color: color(Colors.primaryLight), fontSize: 24, fontWeight: '800' }}>{goal ? `${goal} ${currentUnit}` : 'Set goal'}</Text>
       </TouchableOpacity>
-      <Text style={{ color: YELLOW, fontSize: 32, fontWeight: '700' }}>{currentMax ? `${Number(currentMax.toFixed(1))} ${currentUnit}` : '—'}</Text>
+      <Text style={{ color: color(Colors.primaryLight), fontSize: 27, fontWeight: '700' }}>{currentMax ? `${Number(currentMax.toFixed(1))} ${currentUnit}` : '—'}</Text>
     </View>
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${item.name} progress graph. Tap to view session details`} onPress={() => setExpanded(value => !value)}>
       <Svg width="100%" height={126} viewBox="0 0 300 100" accessible={false}>

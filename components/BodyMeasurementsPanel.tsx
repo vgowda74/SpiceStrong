@@ -37,20 +37,21 @@ const displayComposition = (value: number | undefined, measurement: CompositionM
 };
 
 const PLACEMENT_GUIDES: Record<TapeMeasurementField, number> = {
-  upperArmCm: require('../assets/images/measurements/biceps-tape-guide.png'),
-  chestCm: require('../assets/images/measurements/chest-tape-guide.png'),
-  shouldersCm: require('../assets/images/measurements/shoulders-tape-guide.png'),
-  abdomenCm: require('../assets/images/measurements/abdomen-tape-guide.png'),
-  waistCm: require('../assets/images/measurements/waist-tape-guide.png'),
-  hipCm: require('../assets/images/measurements/hips-tape-guide.png'),
-  thighCm: require('../assets/images/measurements/thigh-tape-guide.png'),
-  calfCm: require('../assets/images/measurements/calf-tape-guide.png'),
+  upperArmCm: require('../assets/images/measurements/optimized/biceps-tape-guide.webp'),
+  chestCm: require('../assets/images/measurements/optimized/chest-tape-guide.webp'),
+  shouldersCm: require('../assets/images/measurements/optimized/shoulders-tape-guide.webp'),
+  abdomenCm: require('../assets/images/measurements/optimized/abdomen-tape-guide.webp'),
+  waistCm: require('../assets/images/measurements/optimized/waist-tape-guide.webp'),
+  hipCm: require('../assets/images/measurements/optimized/hips-tape-guide.webp'),
+  thighCm: require('../assets/images/measurements/optimized/thigh-tape-guide.webp'),
+  calfCm: require('../assets/images/measurements/optimized/calf-tape-guide.webp'),
 };
 
 function TapePlacementIllustration({ measurement, compact = false, instructionColor = '#DCE5F0' }: { measurement: TapeMeasurement; compact?: boolean; instructionColor?: string }) {
   return <View style={{ alignItems: 'center', gap: compact ? 0 : 8 }}>
     <Image
       source={PLACEMENT_GUIDES[measurement.field]}
+      cachePolicy="memory-disk"
       contentFit="contain"
       style={{ width: compact ? 62 : 184, height: compact ? 48 : 150 }}
       accessibilityLabel={`${measurement.label} tape placement illustration`}
