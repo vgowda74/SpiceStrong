@@ -44,6 +44,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
   private var stillContinuation: CheckedContinuation<String, Error>?
   private var stillRequestId: Int64?
   private var stillTimeout: DispatchWorkItem?
+  private var stillRequiresFront = true // Session queue, scoped to stillRequestId.
   private var recordingStartContinuation: CheckedContinuation<Void, Error>?
   private var recordingContinuation: CheckedContinuation<String, Error>?
   private var recordingURL: URL?
@@ -394,7 +395,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
     }
   }
 
-  public func captureStill() async throws -> String {
+  public func captureStill(requireFront: Bool = true) async throws -> String {
     try await withCheckedThrowingContinuation { continuation in
       sessionQueue.async { [weak self] in
         guard let self, self.wantsSession, self.session.isRunning, self.cameraConfigured else {
@@ -405,6 +406,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
         }
         let settings = AVCapturePhotoSettings()
         self.stillContinuation = continuation; self.stillRequestId = settings.uniqueID
+        self.stillRequiresFront = requireFront
         let actualId = settings.uniqueID
         let timeout = DispatchWorkItem { [weak self] in
           guard let self, self.stillRequestId == actualId else { return }
@@ -418,6 +420,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
 
   private func failStill(_ error: Error) {
     stillTimeout?.cancel(); stillTimeout = nil; stillRequestId = nil
+    stillRequiresFront = true
     let continuation = stillContinuation; stillContinuation = nil
     continuation?.resume(throwing: error)
   }
@@ -486,15 +489,20 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
             let data = BodyPoseFrameUtilities.jpegData(image, maximumEdge: 1600, quality: 0.86) else {
         self.failStill(Self.cameraError(6, "Could not save the scan photo.")); return
       }
+      let requireFront = self.stillRequiresFront
       guard let upright = UIImage(data: data)?.cgImage,
-            BodyPoseFrameUtilities.usableFrameScore(upright, requireFront: true) != nil else {
-        self.failStill(Self.cameraError(6, "The photo was not clear enough. Face forward, keep your head and both feet visible, and hold still in good light.")); return
+            BodyPoseFrameUtilities.usableFrameScore(upright, requireFront: requireFront) != nil else {
+        let instruction = requireFront
+          ? "Face forward, keep your head and both feet visible, and hold still in good light."
+          : "Hold the requested pose with your head and feet visible, and keep still in good light."
+        self.failStill(Self.cameraError(6, "The photo was not clear enough. " + instruction)); return
       }
       let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("body-scan-front-\(UUID().uuidString).jpg")
+        .appendingPathComponent("body-scan-\(requireFront ? "front" : "frame")-\(UUID().uuidString).jpg")
       do {
         try data.write(to: url, options: .atomic)
         self.stillTimeout?.cancel(); self.stillTimeout = nil; self.stillRequestId = nil
+        self.stillRequiresFront = true
         let continuation = self.stillContinuation; self.stillContinuation = nil
         continuation?.resume(returning: url.absoluteString)
       } catch { try? FileManager.default.removeItem(at: url); self.failStill(error) }

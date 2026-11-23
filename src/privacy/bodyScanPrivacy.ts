@@ -1,7 +1,21 @@
-export const BODY_SCAN_PRIVACY = {
+import { ENABLE_LEGACY_BODY_SCAN } from '@/src/bodyScan/flowConfig';
+
+const LEGACY_BODY_SCAN_PRIVACY = {
   storage: 'SpiceStrong keeps captured or selected photos and the temporary rotation video on your device and does not save body-scan or progress photos in its database or cloud storage. The rotation video is used only to extract still frames and is deleted after extraction (or when scan files are cleared). Signing out clears the app’s local copies. Device or photo-library backups are controlled by your device settings.',
   processing: 'Live pose tracking runs on your iPhone. When you choose Analyze, copies of your front photo and still frames sampled from the guided turn (or your front and side photos in the fallback flow), together with available age, gender, height, and weight, are sent over HTTPS through our backend to Anthropic for AI analysis. The images therefore leave your device for processing; the rotation video itself is not uploaded.',
   retention: 'Anthropic’s standard API policy deletes inputs and outputs within 30 days, except when longer retention is required for matters such as legal obligations or enforcing its usage policies. We have not confirmed a zero-data-retention agreement for this account. Immediate deletion is not guaranteed.',
   choice: 'AI body-scan results are estimates, not medical advice. You can decline and leave without submitting photos. Accepting permits the processing described here; photos and sampled scan frames are sent only when you tap Analyze.',
   providerPolicy: 'https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data',
 };
+
+export function getBodyScanPrivacy(automaticAnalysis: boolean) {
+  if (!automaticAnalysis) return LEGACY_BODY_SCAN_PRIVACY;
+  return {
+    ...LEGACY_BODY_SCAN_PRIVACY,
+    storage: 'SpiceStrong keeps captured body-scan photos on your device and does not save those photos in its database or cloud storage. Your scan date and estimated result are saved in your account history. Signing out clears the app’s local photo copies. Device backups are controlled by your device settings.',
+    processing: 'Live pose tracking runs on your iPhone. After you accept these terms, start the scan and complete the four photos, copies of your front, both side and back photos are automatically sent over HTTPS through our backend to Anthropic for AI analysis, together with available age, gender, height and weight. The photos leave your device for processing. There is no additional photo-review or Analyze step.',
+    choice: 'AI body-scan results are estimates, not medical advice. You can decline and leave without submitting photos. Accepting and starting the scan permits automatic analysis once all four photos are captured. You can cancel before capture finishes. Closing the screen cannot recall photos already submitted for processing.',
+  };
+}
+
+export const BODY_SCAN_PRIVACY = getBodyScanPrivacy(!ENABLE_LEGACY_BODY_SCAN);

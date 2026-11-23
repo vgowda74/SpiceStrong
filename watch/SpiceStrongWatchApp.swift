@@ -673,7 +673,7 @@ struct WatchSetEntryView: View {
         Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
           .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: compact ? 20 : 24)
       } else {
-        Text(entry.tracksWeight && entry.weight <= 0 ? "Choose a weight" : "Tap · swipe · turn Crown")
+        Text(entry.tracksWeight && entry.weight <= 0 ? "Set weight · swipe ↑↓" : "Swipe ↑↓ · turn Crown")
           .font(.system(size: 9)).foregroundStyle(entry.tracksWeight && entry.weight <= 0 ? Color.orange : Color.secondary)
           .lineLimit(1).minimumScaleFactor(0.8)
       }
@@ -710,11 +710,21 @@ struct WatchSetNumberField: View {
   @State private var lastCrownTicks = 0.0
   @State private var dragStart: Double?
 
-  private var formattedValue: String {
+  private func formatted(_ number: Double) -> String {
     let formatter = NumberFormatter()
     formatter.maximumFractionDigits = 3
     formatter.minimumFractionDigits = 0
-    return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    return formatter.string(from: NSNumber(value: number)) ?? String(number)
+  }
+
+  private var formattedValue: String { formatted(value) }
+  private var tightWheel: Bool { height <= 44 }
+  private var neighborHeight: CGFloat { tightWheel ? 8 : compact ? 9 : 11 }
+  private var selectedHeight: CGFloat { tightWheel ? 16 : compact ? 18 : 22 }
+
+  private func neighbor(_ offset: Double) -> Double? {
+    let next = value + offset * step
+    return next.isFinite && limits.contains(next) ? next : nil
   }
 
   private func setValue(_ next: Double) {
@@ -725,15 +735,52 @@ struct WatchSetNumberField: View {
 
   // Keep the modifier groups separate so Swift can type-check each opaque view
   // independently instead of solving one large gesture/focus/accessibility type.
-  private var fieldContents: some View {
-    VStack(spacing: 2) {
-      Text(title == "Reps" ? title : "\(title) · \(unit)")
-        .font(.system(size: compact ? 9 : 10)).foregroundStyle(.secondary)
-        .lineLimit(1).minimumScaleFactor(0.7)
+  private func neighborRow(_ offset: Double) -> some View {
+    Text(neighbor(offset).map { formatted($0) } ?? " ")
+      .font(.system(size: tightWheel ? 9 : compact ? 10 : 12, weight: .medium, design: .rounded))
+      .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      .foregroundStyle(Color.white.opacity(0.6))
+      .scaleEffect(0.88)
+      .frame(maxWidth: .infinity).frame(height: neighborHeight)
+  }
+
+  private var numberWheel: some View {
+    VStack(spacing: 0) {
+      neighborRow(-1)
       Text(formattedValue)
-        .font(.system(size: compact ? 20 : 24, weight: .semibold, design: .rounded))
+        .font(.system(size: tightWheel ? 15 : compact ? 17 : 21, weight: .semibold, design: .rounded))
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity).frame(height: selectedHeight)
+      neighborRow(1)
     }
+    .background {
+      RoundedRectangle(cornerRadius: 6)
+        .fill(focused ? Color.orange.opacity(0.22) : Color.white.opacity(0.09))
+        .frame(height: selectedHeight)
+    }
+    .overlay(alignment: .trailing) {
+      VStack(spacing: 0) {
+        Image(systemName: "chevron.up")
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.down")
+      }
+      .font(.system(size: 6, weight: .semibold))
+      .foregroundStyle(focused ? Color.orange : Color.white.opacity(0.55))
+      .padding(.vertical, 3).padding(.trailing, 3)
+      .allowsHitTesting(false)
+    }
+  }
+
+  private var fieldContents: some View {
+    VStack(spacing: 1) {
+      Text(title == "Reps" ? title : "\(title) · \(unit)")
+        .font(.system(size: tightWheel ? 8 : compact ? 9 : 10)).foregroundStyle(.secondary)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(height: tightWheel ? 9 : 11)
+      numberWheel
+    }
+    .padding(.horizontal, 4)
   }
 
   private var fieldSurface: some View {

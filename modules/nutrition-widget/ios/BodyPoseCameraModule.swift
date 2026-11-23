@@ -8,11 +8,17 @@ public class BodyPoseCameraModule: Module {
     Name("BodyPoseCamera")
     // JS must negotiate this API before offering Body Scan360. An older
     // installed module must not be mistaken for this guided capture pipeline.
-    AsyncFunction("getGuidedCaptureCapabilities") { () -> [String: Int] in ["version": 1] }
+    AsyncFunction("getGuidedCaptureCapabilities") { () -> [String: Int] in ["version": 2] }
     View(BodyPoseCameraView.self) {
       Events("onCameraReady", "onPoseDetected", "onCameraError")
       Prop("active") { (view: BodyPoseCameraView, active: Bool) in view.setActive(active) }
       AsyncFunction("captureStill") { (view: BodyPoseCameraView) async throws -> String in try await view.captureStill() }
+      AsyncFunction("captureGuidedStill") { (view: BodyPoseCameraView, pose: String) async throws -> String in
+        guard ["sideOne", "back", "sideTwo"].contains(pose) else { throw Self.scanError("Choose a supported guided view.") }
+        // Full-body quality is checked here; JS guides the pose and analysis
+        // checks the actual orientation. This is not an angle classifier.
+        return try await view.captureStill(requireFront: false)
+      }
       AsyncFunction("startRotationRecording") { (view: BodyPoseCameraView) async throws in try await view.startRotationRecording() }
       AsyncFunction("stopRotationRecording") { (view: BodyPoseCameraView) async throws -> String in try await view.stopRotationRecording() }
     }

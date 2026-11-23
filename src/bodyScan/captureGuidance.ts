@@ -1,10 +1,14 @@
 export type PoseJoint = { x: number; y: number; confidence: number };
+/** Visible guide rectangle, normalized in the same space as previewJoints. */
+export type CaptureFrame = { left: number; top: number; right: number; bottom: number };
 export type PoseSnapshot = {
   detected: boolean;
   joints: Record<string, PoseJoint>;
   previewJoints?: Record<string, PoseJoint>;
   timestamp?: number;
   personCount?: number;
+  imageWidth?: number;
+  imageHeight?: number;
   motion?: { available: boolean; timestamp?: number; rollDegrees?: number; pitchDegrees?: number; level?: boolean };
   imageQuality?: { available: boolean; timestamp?: number; exposure?: 'dark' | 'bright' | 'ok'; sharpness?: 'lowDetail' | 'ok' };
 };
@@ -40,9 +44,15 @@ export function torsoWidth(pose: PoseSnapshot | null): number | null {
   return width > 0.005 ? width : null;
 }
 
-export function poseQuality(pose: PoseSnapshot | null, now: number, turning = false): { ready: boolean; message: string; unsupported?: boolean } {
+export function poseQuality(pose: PoseSnapshot | null, now: number, turning = false, frame?: CaptureFrame | null): { ready: boolean; message: string; unsupported?: boolean } {
   if (!pose || !Number.isFinite(pose.timestamp)) return { ready: false, message: 'Waiting for live tracking…', unsupported: !!pose };
   if (now - pose.timestamp! > 1100 || pose.timestamp! - now > 1000) return { ready: false, message: 'Tracking paused. Stay in view while it reconnects.' };
+  // A guided camera passes null until layout is measured. Only callers that
+  // omit the argument retain the legacy whole-preview framing behavior.
+  const bounds = frame ?? { left: 0, top: 0, right: 1, bottom: 1 };
+  if (frame === null || ![bounds.left, bounds.top, bounds.right, bounds.bottom].every(Number.isFinite)
+    || bounds.left < 0 || bounds.top < 0 || bounds.right > 1 || bounds.bottom > 1
+    || bounds.left >= bounds.right || bounds.top >= bounds.bottom) return { ready: false, message: 'Preparing the camera frame…' };
   if (pose.personCount !== 1) return { ready: false, message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : liveClarityCue(pose, now) ?? 'Step into view so we can find your body.' };
   if (!pose.detected) return { ready: false, message: liveClarityCue(pose, now) ?? 'Step back until your whole body is visible.' };
   if (pose.motion?.available && (!Number.isFinite(pose.motion.timestamp) || now - pose.motion.timestamp! > 1500 || pose.motion.timestamp! - now > 1000 || pose.motion.level !== true)) {
@@ -57,14 +67,22 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
   if (!head || body.length < (turning ? 4 : 8)) return { ready: false, message: liveClarityCue(pose, now) ?? 'Keep your head, hips, knees and feet visible. Move back if needed.' };
   const ankles = [previewPoint(pose, 'leftAnkle'), previewPoint(pose, 'rightAnkle')].filter((value): value is PoseJoint => value !== null);
   const bottom = Math.max(...ankles.map(value => value.y));
-  const minX = Math.min(head.x, ...body.map(value => value.x));
-  const maxX = Math.max(head.x, ...body.map(value => value.x));
-  if (head.y < (turning ? 0.035 : 0.065) || bottom > 0.94 || minX < 0.035 || maxX > 0.965) {
-    return { ready: false, message: 'Move back a little. Leave space above your head and below your feet.' };
+  const armsInView = frame ? ['leftElbow', 'rightElbow', 'leftWrist', 'rightWrist']
+    .map(name => previewPoint(pose, name)).filter((value): value is PoseJoint => value !== null) : [];
+  const outline = [head, ...body, ...armsInView];
+  const minX = Math.min(...outline.map(value => value.x));
+  const maxX = Math.max(...outline.map(value => value.x));
+  const top = Math.min(...outline.map(value => value.y));
+  const frameWidth = bounds.right - bounds.left, frameHeight = bounds.bottom - bounds.top;
+  if (top < bounds.top + frameHeight * (turning ? 0.035 : 0.065)
+    || bottom > bounds.bottom - frameHeight * 0.06
+    || minX < bounds.left + frameWidth * 0.035 || maxX > bounds.right - frameWidth * 0.035) {
+    return { ready: false, message: frame ? 'Step back until your whole body fits inside the rectangle, with space above your head and below your feet.' : 'Move back a little. Leave space above your head and below your feet.' };
   }
-  if (bottom - head.y < 0.42) return { ready: false, message: 'Move a little closer while keeping your whole body visible.' };
+  // Keep enough image coverage for the native still-photo quality check too.
+  if (bottom - head.y < Math.max(0.42, frameHeight * 0.6)) return { ready: false, message: 'Move a little closer while keeping your whole body visible.' };
   const center = (minX + maxX) / 2;
-  if (center < 0.28 || center > 0.72) return { ready: false, message: 'Move toward the middle of the frame.' };
+  if (center < bounds.left + frameWidth * 0.28 || center > bounds.left + frameWidth * 0.72) return { ready: false, message: 'Move toward the middle of the frame.' };
   return { ready: true, message: 'Your body is in view.' };
 }
 
@@ -96,9 +114,9 @@ export function staysStill(anchor: PoseSnapshot | null, pose: PoseSnapshot, tole
 export type FrontGuideState = { phase: 'position' | 'raise' | 'lower' | 'hold' | 'countdown' | 'captured'; since: number; anchor: PoseSnapshot | null; lastTimestamp: number; lostSince: number };
 export const newFrontGuide = (): FrontGuideState => ({ phase: 'position', since: 0, anchor: null, lastTimestamp: 0, lostSince: 0 });
 
-export function advanceFrontGuide(previous: FrontGuideState, pose: PoseSnapshot | null, now: number) {
+export function advanceFrontGuide(previous: FrontGuideState, pose: PoseSnapshot | null, now: number, frame?: CaptureFrame | null) {
   const state = { ...previous };
-  const quality = poseQuality(pose, now);
+  const quality = poseQuality(pose, now, false, frame);
   if (!quality.ready || !pose) {
     state.since = 0; state.anchor = null;
     if (!state.lostSince) state.lostSince = now;
@@ -155,9 +173,9 @@ export function newTurnGuide(pose: PoseSnapshot, now: number): TurnGuideState | 
   return width && width >= 0.055 ? { stage: 0, startedAt: now, stageStartedAt: now, matchedSince: 0, lostSince: 0, baselineWidth: width, anchor: null, lastTimestamp: 0 } : null;
 }
 
-export function advanceTurnGuide(previous: TurnGuideState, pose: PoseSnapshot | null, now: number) {
+export function advanceTurnGuide(previous: TurnGuideState, pose: PoseSnapshot | null, now: number, frame?: CaptureFrame | null) {
   const state = { ...previous };
-  const quality = poseQuality(pose, now, true);
+  const quality = poseQuality(pose, now, true, frame);
   if (!quality.ready || !pose) {
     state.matchedSince = 0;
     if (!state.lostSince) state.lostSince = now;

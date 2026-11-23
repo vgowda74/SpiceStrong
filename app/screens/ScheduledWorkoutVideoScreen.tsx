@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { BrandLockup } from '@/components/BrandName';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
+import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking';
 import { CURATED_WORKOUTS, workoutUrl } from '@/src/data/curatedWorkouts';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -28,6 +29,8 @@ export default function ScheduledWorkoutVideoScreen() {
 
 function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; videoId: string | undefined }) {
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const [appState, setAppState] = useState(AppState.currentState);
   const { width } = useWindowDimensions(); const { theme } = useAppTheme();
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const video = CURATED_WORKOUTS.find(item => item.id === videoId && /^[A-Za-z0-9_-]{11}$/.test(item.id));
@@ -47,7 +50,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   });
   useEffect(() => {
     const updateDate = () => setToday(localDay(new Date().toISOString()));
-    const listener = AppState.addEventListener('change', state => { if (state === 'active') updateDate(); });
+    const listener = AppState.addEventListener('change', state => { setAppState(state); if (state === 'active') updateDate(); });
     const timer = setInterval(updateDate, 60_000);
     return () => { listener.remove(); clearInterval(timer); };
   }, []);
@@ -93,6 +96,8 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     }
   };
   return <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    {owner && video && focused && appState === 'active' && tracking.run?.status === 'active'
+      && tracking.run.videoId === video.id && <SessionKeepAwake scope="workout-video" />}
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back}
         style={[s.back, (saving || tracking.busy) && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>

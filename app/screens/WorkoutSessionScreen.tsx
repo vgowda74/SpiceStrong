@@ -14,6 +14,7 @@ import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
+import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
@@ -100,6 +101,7 @@ export default function WorkoutSessionScreen() {
 function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
   const focused = useIsFocused();
+  const [appState, setAppState] = useState(AppState.currentState);
   const watchFocused = useRef(focused); watchFocused.current = focused;
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -200,7 +202,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [owner, session?.id, session?.startedAt, session?.status]);
   useEffect(() => {
     const timer = setInterval(() => tick(value => value + 1), 1000);
-    const listener = AppState.addEventListener('change', () => tick(value => value + 1));
+    const listener = AppState.addEventListener('change', state => { setAppState(state); tick(value => value + 1); });
     return () => { clearInterval(timer); listener.remove(); };
   }, []);
   useEffect(() => {
@@ -761,6 +763,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       <WorkoutButton title="View workout summary" primary onPress={() => router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: finishedSession.id } } as Href)} />
     </View>
   </View> : <View style={[s.screen, { paddingTop: insets.top }]}>
+    {owner && focused && appState === 'active' && session?.status === 'active' && <SessionKeepAwake scope="workout" />}
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
       {watchInstalled && <Text style={[s.muted, { textAlign: 'center' }]}>{watchNeedsManualOpen
