@@ -112,13 +112,13 @@ function labelForSource(type: string) {
   }
 }
 
-async function fetchYouTubeOEmbed(rawUrl: string) {
+async function fetchYouTubeOEmbed(rawUrl: string, signal?: AbortSignal) {
   try {
     const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`, {
       headers: {
         'user-agent': 'Mozilla/5.0 SpiceChefRecipeImporter/1.0',
         accept: 'application/json,text/plain;q=0.9,*/*;q=0.8',
-      },signal:AbortSignal.timeout(8000),
+      },signal:signal || AbortSignal.timeout(8000),
     });
     if (!response.ok) return '';
 
@@ -136,13 +136,13 @@ async function fetchYouTubeOEmbed(rawUrl: string) {
   }
 }
 
-async function fetchTikTokOEmbed(rawUrl: string) {
+async function fetchTikTokOEmbed(rawUrl: string, signal?: AbortSignal) {
   try {
     const response = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(rawUrl)}`, {
       headers: {
         'user-agent': 'Mozilla/5.0 SpiceChefRecipeImporter/1.0',
         accept: 'application/json,text/plain;q=0.9,*/*;q=0.8',
-      },signal:AbortSignal.timeout(8000),
+      },signal:signal || AbortSignal.timeout(8000),
     });
     if (!response.ok) return '';
 
@@ -239,6 +239,7 @@ async function requestRecipe(apiKey:string,content:any[],generated=false):Promis
         system: SYSTEM_PROMPT+(generated?'\nFINAL GENERATED RECIPE FALLBACK: Source extraction and available video analysis have already been attempted. For this mode only, you may generate a plausible recipe for a clearly identifiable food dish in the supplied evidence even if its full ingredients or directions are unavailable. This permission overrides the strict no-generation rule for this final fallback only. Preserve all usable source facts and measurements; mark approximate:true, generated_from_limited_source:true, and clearly warn that the recipe may differ from the original. If the evidence does not identify a food dish, return identified:false. Never claim generated details were extracted from the video.':''),
         messages: [{ role: 'user', content }],
       }),
+      signal: AbortSignal.timeout(45000),
     });
 }
 
@@ -263,7 +264,7 @@ export async function handleRequest(req:Request) {
     if(action==='extract' && suppliedEvidence) {
       evidence={text:String(suppliedEvidence.text||'').slice(0,48000),sources:Array.isArray(suppliedEvidence.sources)?suppliedEvidence.sources.filter((s:unknown)=>typeof s==='string').slice(0,10):[],warnings:Array.isArray(suppliedEvidence.warnings)?suppliedEvidence.warnings.filter((s:unknown)=>typeof s==='string').slice(0,10):[],image_url:suppliedEvidence.image_url,video_url:suppliedEvidence.video_url};
     } else if(url) {
-      evidence=await collectEvidence(url,extractPageText,async u=>detectSourceType(u)==='youtube'?await fetchYouTubeOEmbed(u):detectSourceType(u)==='tiktok'?await fetchTikTokOEmbed(u):'',Deno.env.get('SUPADATA_API_KEY')?.trim());
+      evidence=await collectEvidence(url,extractPageText,async (u,signal)=>detectSourceType(u)==='youtube'?await fetchYouTubeOEmbed(u,signal):detectSourceType(u)==='tiktok'?await fetchTikTokOEmbed(u,signal):'',providerKey);
     }
     if(action==='prepare')return jsonResponse({evidence});
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
@@ -354,6 +355,9 @@ export async function handleRequest(req:Request) {
       source,
     });
   } catch (error) {
+    if(error instanceof Error && (error.name==='TimeoutError'||error.name==='AbortError')){
+      return jsonResponse({ error: 'Reading this recipe took too long. Please try again later or use the original recipe page.' }, 504);
+    }
     return jsonResponse({ error: error instanceof Error ? error.message : 'Unknown error' }, 500);
   }
 }

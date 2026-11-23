@@ -22,8 +22,10 @@ export function isSupportedVideo(raw:string):boolean {
 export function needsVideoAnalysis(recipe:any):boolean {
  if(recipe.identified===false||['partial','unusable'].includes(recipe.source_quality))return true;
  const ingredients=Array.isArray(recipe.ingredients)?recipe.ingredients:[];
- const missing=ingredients.filter((i:any)=>i.quantity_missing||i.amount==null||!Number.isFinite(Number(i.amount))||Number(i.amount)<=0).length;
- return !ingredients.length||!recipe.steps?.length||missing>=2||missing>ingredients.length*0.4;
+ // The client needs every amount before scaling or calculating nutrition. Even
+ // one unknown amount should try the actual video, without estimating it.
+ const missing=ingredients.some((i:any)=>!i||i.quantity_missing||i.amount==null||!Number.isFinite(Number(i.amount))||Number(i.amount)<=0);
+ return !ingredients.length||!recipe.steps?.length||missing;
 }
 function encode(bytes:Uint8Array):string{return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function decode(value:string):Uint8Array {if(!/^[\w-]+$/.test(value))throw new Error('Invalid video analysis ticket.');return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}
