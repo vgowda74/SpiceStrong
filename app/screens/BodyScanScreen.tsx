@@ -24,12 +24,13 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import BodyOutline from '../../components/BodyOutline';
 import { HomeButton } from '../../components/HomeButton';
 import { BodyScanSamplesModal } from '../../components/BodyScanSamplesModal';
-import { invokeAnthropicMessages } from '../../services/anthropicService';
+import { analyzeBodyScanPhotos } from '@/services/bodyScanAnalysisService';
 import { checkLimit, recordUsage, type LimitCheck } from '@/services/subscriptionService';
 import PaywallModal from '@/components/PaywallModal';
 import { BodyScanConsent } from '@/components/BodyScanConsent';
+import ScanKeepAwake from '@/components/bodyScan/ScanKeepAwake';
 import { advanceFrontGuide, advanceTurnGuide, newFrontGuide, newTurnGuide, poseQuality, readyForTurn, staysStill, TURN_CUES, type PoseSnapshot, type TurnGuideState } from '@/src/bodyScan/captureGuidance';
-import { readSavedBodyScanEstimate, validateBodyScanEstimate, type BodyScanEstimate } from '@/src/bodyScan/resultValidation';
+import { readSavedBodyScanEstimate, type BodyScanEstimate } from '@/src/bodyScan/resultValidation';
 import { BODY_SCAN_FLOW_NAME, ENABLE_LEGACY_BODY_SCAN } from '@/src/bodyScan/flowConfig';
 
 const ORANGE = '#E85D26';
@@ -83,11 +84,14 @@ function PoseSkeleton({ snapshot, width, height, mirrored }: { snapshot: PoseSna
   return <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
     {bones.map(([from, to]) => {
       const a = coordinate(from); const b = coordinate(to);
-      return a && b ? <Line key={`${from}-${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#72E7FF" strokeWidth={3} strokeLinecap="round" opacity={0.95} /> : null;
+      return a && b ? <React.Fragment key={`${from}-${to}`}>
+        <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#071923" strokeWidth={10} strokeLinecap="round" opacity={0.95} />
+        <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#72E7FF" strokeWidth={6} strokeLinecap="round" />
+      </React.Fragment> : null;
     })}
     {Object.keys(snapshot.joints).map(name => {
       const point = coordinate(name);
-      return point ? <Circle key={name} cx={point.x} cy={point.y} r={4.5} fill="#FFFFFF" stroke="#15B8E8" strokeWidth={2} /> : null;
+      return point ? <Circle key={name} cx={point.x} cy={point.y} r={7} fill="#FFFFFF" stroke="#071923" strokeWidth={3} /> : null;
     })}
   </Svg>;
 }
@@ -133,10 +137,67 @@ function BodyScanProcessingVisual({ gender }: { gender: 'male' | 'female' | 'oth
           <Animated.View pointerEvents="none" style={[styles.scanSweep, { transform: [{ translateY: sweepY }] }]} />
         </View>
       </View>
-      <Text style={styles.scanVisualTitle}>Reviewing your scan</Text>
-      <Text style={styles.scanVisualCaption}>Reviewing your photos for a body composition estimate. This animation is an illustration, not a reconstruction of your body.</Text>
+      <Text style={styles.scanVisualTitle}>Reviewing your captured views</Text>
+      <Text style={styles.scanVisualCaption}>Preparing a visual estimate. This animation is an illustration, not a reconstruction of your body.</Text>
     </View>
   );
+}
+
+function TurnRotationGuide({ progress, count, complete }: { progress: number; count: number; complete: boolean }) {
+  const arrowProgress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (complete) return;
+    const animation = Animated.loop(Animated.timing(arrowProgress, { toValue: 1, duration: 8000, easing: Easing.linear, useNativeDriver: true }));
+    animation.start();
+    return () => animation.stop();
+  }, [arrowProgress, complete]);
+  const circumference = 2 * Math.PI * 40;
+  const rotate = arrowProgress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return <View pointerEvents="none" style={styles.turnGuideBadge} accessible accessibilityLabel={`Slow-turn guidance, ${count} of 10. This is a pacing cue, not an angle measurement.`}>
+    <View style={styles.turnGuideDial}>
+      <Svg width={96} height={96} style={StyleSheet.absoluteFill}>
+        <Circle cx={48} cy={48} r={40} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={4} />
+        <Circle cx={48} cy={48} r={40} fill="none" stroke="#72E7FF" strokeWidth={4} strokeLinecap="round"
+          strokeDasharray={[circumference, circumference]} strokeDashoffset={circumference * (1 - Math.max(0, Math.min(1, progress)))} rotation={-90} origin="48,48" />
+      </Svg>
+      {!complete && <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
+        <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ position: 'absolute', top: 0, left: 39 }} />
+      </Animated.View>}
+      <Text style={styles.turnGuideCount}>{count}<Text style={styles.turnGuideTotal}> / 10</Text></Text>
+    </View>
+    <Text style={styles.turnGuideCaption}>{complete ? 'Checking views' : 'Turn slowly'}</Text>
+  </View>;
+}
+
+function PhoneLevelIndicator({ snapshot, offsetTop }: { snapshot: PoseSnapshot | null; offsetTop: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(interval);
+  }, []);
+  const motion = snapshot?.motion;
+  const fresh = !!motion?.available && Number.isFinite(snapshot?.timestamp) && Math.abs(now - snapshot!.timestamp!) <= 1100
+    && Number.isFinite(motion.timestamp) && Math.abs(now - motion.timestamp!) <= 750
+    && Number.isFinite(motion.rollDegrees) && Number.isFinite(motion.pitchDegrees)
+    && Math.abs(motion.rollDegrees!) <= 180 && Math.abs(motion.pitchDegrees!) <= 90;
+  const level = fresh && motion?.level === true;
+  const roll = fresh ? Math.max(-30, Math.min(30, motion!.rollDegrees!)) : 0;
+  const pitch = fresh ? Math.max(-30, Math.min(30, motion!.pitchDegrees!)) : 0;
+  const color = level ? '#61EDAC' : fresh ? '#FFD484' : '#C4CDD4';
+  const label = level ? 'Phone level' : fresh ? 'Adjust phone tilt' : 'Level unavailable';
+  return <View pointerEvents="none" style={[styles.phoneLevelCard, { top: offsetTop, borderColor: color }]} accessible
+    accessibilityLabel={fresh ? `${label}. Roll ${Math.round(motion!.rollDegrees!)} degrees, tilt ${Math.round(motion!.pitchDegrees!)} degrees.` : 'Level reading unavailable. Keep the phone upright on a stable support.'}>
+    <Svg width={156} height={48}>
+      <Line x1={16} y1={24} x2={140} y2={24} stroke="rgba(255,255,255,0.5)" strokeWidth={2} />
+      <Circle cx={78} cy={24} r={9} fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth={1} />
+      {fresh && <>
+        {/* Native gravity gives phone-relative roll and forward/back tilt. */}
+        <Line x1={22} y1={24} x2={134} y2={24} stroke={color} strokeWidth={4} strokeLinecap="round" rotation={-roll} origin="78,24" />
+        <Circle cx={78} cy={24 + pitch * 0.5} r={5} fill={color} stroke="#071923" strokeWidth={2} />
+      </>}
+    </Svg>
+    <Text style={[styles.phoneLevelText, { color }]}>{label}</Text>
+  </View>;
 }
 
 export default function BodyScanScreen() {
@@ -152,10 +213,11 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const { theme } = useAppTheme();
   const guideColor = theme === 'performance' ? '#174A91' : '#8F3028';
   const styles = useThemedStyles(baseStyles, [
-    'liveCamera', 'liveOverlay', 'liveIconButton', 'liveTitle', 'liveFrame',
+    'liveCamera', 'liveOverlay', 'liveIconButton', 'liveTitle', 'liveFrame', 'liveFrameCorner',
     'countdownBubble', 'countdownNumber', 'liveInstructions', 'liveInstructionText',
     'liveHint', 'livePrimaryText', 'liveSecondary', 'liveSecondaryText',
     'analyseBtnText', 'tryAgainText', 'doneBtnText',
+    'poseStatusPill', 'poseStatusText',
   ]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -176,6 +238,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [cameraStalled, setCameraStalled] = useState(false);
   const [frameHeight, setFrameHeight] = useState(0);
+  const [frontFrameBounds, setFrontFrameBounds] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const [previewSize, setPreviewSize] = useState({ width: 0, height: 0 });
   const operationRef = useRef(0);
   const mountedRef = useRef(true);
@@ -229,6 +292,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [imageUnusable, setImageUnusable] = useState(false);
   const [unusableReason, setUnusableReason] = useState('');
+  const [unusableRetake, setUnusableRetake] = useState<'turn' | 'all'>('all');
   const scanFiles = useRef(new Set<string>());
   const clearScanFiles = () => { for (const uri of scanFiles.current) removeTemporaryPhoto(uri); scanFiles.current.clear(); };
   const captureLatest = useRef<() => void>(() => {});
@@ -238,6 +302,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const soundRef = useRef(sound); soundRef.current = sound;
   const captureContext = useRef({ isFocused, appActive, screen }); captureContext.current = { isFocused, appActive, screen };
   const lastSpeechRef = useRef({ key: '', time: 0 });
+  const positioningSession = useRef<number | null>(null);
   const speakGuidance = useCallback((message: string, key = message, immediate = false) => {
     const context = captureContext.current;
     if (!soundRef.current || !context.isFocused || !context.appActive || (context.screen !== 'camera' && context.screen !== 'rotation')) return;
@@ -251,6 +316,10 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   useEffect(() => {
     if (!hasNativePoseCamera || screen !== 'camera' || pose !== 'front' || !cameraReady || !appActive || !isFocused || guidePaused || capturing) return;
     const update = () => {
+      if (positioningSession.current !== cameraSession) {
+        positioningSession.current = cameraSession;
+        speakGuidance('Phone upright and steady. Step back until your head and feet fit.', `position-${cameraSession}`, true);
+      }
       const snapshot = poseSnapshotRef.current;
       const quality = poseQuality(snapshot, Date.now());
       setGuidanceUnsupported(!!quality.unsupported);
@@ -263,7 +332,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     };
     update(); const interval = setInterval(update, 200);
     return () => clearInterval(interval);
-  }, [hasNativePoseCamera, screen, pose, cameraReady, appActive, isFocused, guidePaused, capturing, speakGuidance]);
+  }, [hasNativePoseCamera, screen, pose, cameraReady, cameraSession, appActive, isFocused, guidePaused, capturing, speakGuidance]);
 
   useEffect(() => {
     if (screen !== 'rotation' || !cameraReady || !appActive || !isFocused || rotationProcessing) return;
@@ -400,7 +469,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setPoseSnapshot(null); poseSnapshotRef.current = null; frontGuideRef.current = newFrontGuide();
     setRotationGuideComplete(false); setTurnConfirmed(false); setRotationProcessing(false);
     setPendingPhoto(null); setPose('front');
-    setScanResult(null); setImageUnusable(false); setUnusableReason('');
+    setScanResult(null); setImageUnusable(false); setUnusableReason(''); setUnusableRetake('all');
   }, [stopCapture]);
   const retake = (nextPose: Pose) => {
     if (!ENABLE_LEGACY_BODY_SCAN) {
@@ -412,7 +481,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       for (const uri of rotationFramesUri) { removeTemporaryPhoto(uri); scanFiles.current.delete(uri); }
       setRotationVideoUri(null); setRotationFramesUri([]); setRotationFramesB64([]);
     }
-    setScanResult(null); setImageUnusable(false); setUnusableReason('');
+    setScanResult(null); setImageUnusable(false); setUnusableReason(''); setUnusableRetake('all');
     setScreen('start');
   };
   const checkGuidedCapabilities = async (operation: number): Promise<boolean> => {
@@ -442,6 +511,15 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       if (!ready || operation !== operationRef.current || !captureContext.current.isFocused || !captureContext.current.appActive) return;
       setPose('front'); setCameraAttempt(value => value + 1); setScreen('rotation');
     });
+  };
+  const retakeTurn = () => {
+    for (const uri of rotationFramesUri) { removeTemporaryPhoto(uri); scanFiles.current.delete(uri); }
+    if (rotationVideoUri) { removeTemporaryPhoto(rotationVideoUri); scanFiles.current.delete(rotationVideoUri); }
+    setRotationVideoUri(null); setRotationFramesUri([]); setRotationFramesB64([]);
+    setTurnConfirmed(false); setRotationGuideComplete(false);
+    setScanResult(null); setImageUnusable(false); setUnusableReason(''); setUnusableRetake('all');
+    if (ENABLE_LEGACY_BODY_SCAN) { setPose('front'); setScreen('rotation'); }
+    else restartGuidedCapture(true);
   };
   const guidedCameraError = (message: string, updateRequired = false) => {
     const camera = poseCameraRef.current;
@@ -691,6 +769,19 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       </View>;
     })}
   </View>;
+  const guidedPhases = (active: number) => <View style={styles.guidedPhaseRow}>
+    {['Position', 'Front', 'Turn', 'Review'].map((label, index) => <View key={label} accessible
+      accessibilityLabel={`${label}: ${index < active ? 'complete' : index === active ? 'current step' : 'up next'}`}
+      style={[styles.guidedPhasePill, index === active && styles.guidedPhaseActive]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.guidedPhaseLabel}>{index < active ? '✓ ' : ''}{label}</Text>
+    </View>)}
+  </View>;
+  const captureFrameCorners = () => !ENABLE_LEGACY_BODY_SCAN && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View style={[styles.liveFrameCorner, { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 18 }]} />
+    <View style={[styles.liveFrameCorner, { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 18 }]} />
+    <View style={[styles.liveFrameCorner, { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 18 }]} />
+    <View style={[styles.liveFrameCorner, { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 18 }]} />
+  </View>;
   const renderStart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
     {progress()}
     {previousResult && <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction}
@@ -721,12 +812,13 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
 
   const renderGuidedRestart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
     <Text style={styles.reviewTitle}>{guidedCapability === 'updateRequired' ? 'Update required' : 'Your guided 360 scan'}</Text>
+    {guidedCapability !== 'updateRequired' && <Text style={styles.captureTiming}>GUIDED CAPTURE · ABOUT 1 MINUTE</Text>}
     <View style={styles.poseIllustration}><BodyOutline pose="front" gender={profile?.gender ?? 'other'} color={themeColor(ORANGE)} height={190} /></View>
     <Text style={styles.guideLine}>{guidedNotice}</Text>
     <View style={styles.guideCard}>
-      <Text style={styles.guideLine}>📱 Set your phone upright on a stable support, with room to show your whole body.</Text>
-      <Text style={styles.guideLine}>🧍 The live coach checks your position and hand movement, then takes your front photo automatically.</Text>
-      <Text style={styles.guideLine}>↪️ Follow the slow-turn cues. Review the captured views before you choose Analyze.</Text>
+      <Text style={styles.guideLine}>📱 Phone upright and steady. Head and feet in view.</Text>
+      <Text style={styles.guideLine}>🧍 Follow the voice and skeleton. Your front photo is taken automatically.</Text>
+      <Text style={styles.guideLine}>↪️ Turn slowly, pause at each cue, then review your views.</Text>
     </View>
     {guidedCapability === 'checking' ? <ActivityIndicator color={themeColor(ORANGE)} /> : guidedCapability === 'updateRequired' ?
       <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void startCamera('front'); }}><Text style={styles.analyseBtnText}>Check Installed Build</Text></TouchableOpacity> : <>
@@ -738,16 +830,18 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       `Model-estimated body fat ${previousResult.bodyFatLow}–${previousResult.bodyFatHigh}%`, previousResult.assessment,
       'Visual estimate for trend tracking, not a medical measurement.',
     ].join('\n\n'))}><Text style={styles.secondaryActionText}>View Last Saved Result</Text></TouchableOpacity>}
-    <Text style={styles.privacyNote}>Photos stay private on this device until you choose Analyze. Only your front photo and selected still frames are sent; the video stays on the device. Results are visual estimates, not medical measurements or a 3D reconstruction.</Text>
+    <Text style={styles.privacyNote}>Allow about a minute for capture; analysis can take longer. Photos are sent only when you choose Analyze. Your video stays on this device. Results are visual estimates, not medical measurements.</Text>
   </ScrollView>;
 
   const renderClothingGuide = () => (
-    <View style={[styles.clothingGuideScreen, { paddingBottom: insets.bottom + 20 }]}>
-      <Text style={styles.clothingGuideTitle}>Before your scan</Text>
-      <Text style={styles.clothingGuideCaption}>Watch this short clothing and setup guide. Your front camera will open when it finishes.</Text>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.clothingGuideScreen, { paddingBottom: insets.bottom + 20 }]}>
+      <Text style={styles.clothingGuideTitle}>Ready for your 360 scan?</Text>
+      <Text style={styles.captureTiming}>GUIDED CAPTURE · ABOUT 1 MINUTE</Text>
+      <Text style={styles.clothingGuideCaption}>Watch the setup guide. Then follow the voice and live skeleton for your front photo and slow turn.</Text>
+      {!ENABLE_LEGACY_BODY_SCAN && guidedPhases(0)}
       <Video
         source={require('../../assets/videos/body-scan-clothing-guide.mp4')}
-        style={styles.clothingGuideVideo}
+        style={[styles.clothingGuideVideo, { height: Math.max(220, Math.min(380, height * 0.44)) }]}
         resizeMode={ResizeMode.CONTAIN}
         shouldPlay
         isLooping={false}
@@ -762,8 +856,8 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
           <Text style={styles.analyseBtnText}>Continue to scan</Text>
         </TouchableOpacity>
       )}
-      <Text style={styles.privacyNote}>Wear fitted clothing that you feel comfortable in. The scan is an estimate for trend tracking.</Text>
-    </View>
+      <Text style={styles.privacyNote}>Wear fitted clothing in good light. Capture takes about a minute; analysis can take longer. You review the views before sending them.</Text>
+    </ScrollView>
   );
 
   const renderCamera = () => <View style={styles.liveCamera} onLayout={event => setPreviewSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
@@ -784,31 +878,38 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       : ENABLE_LEGACY_BODY_SCAN ? <CameraView key={`${cameraSession}-${facing}-${pose}`} ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mute
         onCameraReady={() => { if (cameraSession === cameraSessionRef.current) { setCameraReady(true); setCameraStalled(false); } }}
         onMountError={() => { if (cameraSession !== cameraSessionRef.current) return; stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} /> : null)}
+    {!ENABLE_LEGACY_BODY_SCAN && pose === 'front' && frontFrameBounds.height > 96 && frontFrameBounds.width > 36 && <View pointerEvents="none" accessible accessibilityLabel="Faint positioning guide only, not your detected body shape. Fit your head and feet inside the frame."
+      style={[styles.frontPositionTarget, { left: frontFrameBounds.x, top: frontFrameBounds.y + 18, width: frontFrameBounds.width, height: frontFrameBounds.height - 96 }]}>
+      <BodyOutline pose="front" gender="other" color="#FFFFFF" opacity={0.23} height={Math.min(frontFrameBounds.height - 96, (frontFrameBounds.width - 36) / 0.361)} />
+    </View>}
     {hasNativePoseCamera && pose === 'front' && poseSnapshot && previewSize.width > 0 && <PoseSkeleton snapshot={poseSnapshot} width={previewSize.width} height={previewSize.height} mirrored />}
     <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      {sound && <View accessible accessibilityLiveRegion="polite" accessibilityLabel={coachMessage} style={styles.screenReaderStatus} />}
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
         <Text style={styles.liveTitle}>{!ENABLE_LEGACY_BODY_SCAN ? 'AI Body Scan 360 · Front' : hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
-      <View style={[styles.liveFrame, { borderColor: guideColor }]} onLayout={event => setFrameHeight(event.nativeEvent.layout.height)}>
+      <View style={[styles.liveFrame, { borderColor: ENABLE_LEGACY_BODY_SCAN ? guideColor : 'rgba(255,255,255,0.28)' }]} onLayout={event => { setFrameHeight(event.nativeEvent.layout.height); setFrontFrameBounds(event.nativeEvent.layout); }}>
+        {captureFrameCorners()}
+        {!ENABLE_LEGACY_BODY_SCAN && pose === 'front' && <PhoneLevelIndicator snapshot={poseSnapshot} offsetTop={!sound || guidePaused || guidanceUnsupported ? 76 : 14} />}
         {ENABLE_LEGACY_BODY_SCAN && !(hasNativePoseCamera && pose === 'front') && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <BodyOutline pose={pose} gender={profile?.gender ?? 'other'} color={guideColor} opacity={0.9} sideWidthScale={1.25} height={Math.max(160, (frameHeight || height - insets.top - insets.bottom - 100) - 24)} />
         </View>}
-        {hasNativePoseCamera && pose === 'front' && <View pointerEvents="none" style={styles.poseStatusPill}><Text accessibilityLiveRegion="polite" style={styles.poseStatusText}>{!cameraReady ? 'Starting live pose tracking…' : guidePaused ? 'Automatic capture paused' : coachMessage}</Text></View>}
+        {hasNativePoseCamera && pose === 'front' && (!sound || guidePaused || guidanceUnsupported) && <View pointerEvents="none" style={styles.poseStatusPill}><Text accessibilityLiveRegion="polite" style={styles.poseStatusText}>{guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Finding your position…' : guidePaused ? 'Automatic capture paused' : coachMessage}</Text></View>}
         {(counting || frontCountdown > 0) && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{frontCountdown || timer}</Text></View>}
         {capturing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <View style={styles.liveInstructions}>
-        <Text style={styles.liveInstructionText}>{hasNativePoseCamera && pose === 'front' ? 'Stand facing forward · Keep your whole body in frame' : pose === 'front' ? 'Face the camera · Head and feet inside the frame' : 'Turn 90° · Show your full side profile'}</Text>
-        <Text style={styles.liveHint}>{hasNativePoseCamera && pose === 'front' ? guidanceUnsupported ? ENABLE_LEGACY_BODY_SCAN ? 'This installed build needs the updated live camera module. Use the two-photo option below.' : 'Install the latest compatible build to continue guided tracking.' : poseSnapshot?.motion?.available ? 'Phone tilt is checked live. Raise, then lower both hands when asked. Hold still for an automatic photo.' : 'Keep the phone upright on a stable support. Automatic phone-level sensing is unavailable on this device.' : counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
-      </View>
+      {ENABLE_LEGACY_BODY_SCAN && <View style={styles.liveInstructions}>
+        <Text style={styles.liveInstructionText}>{hasNativePoseCamera && pose === 'front' ? frontCountdown ? 'Stay still · Capturing your front view' : 'Face forward · Follow the live coach' : pose === 'front' ? 'Face the camera · Head and feet inside the frame' : 'Turn 90° · Show your full side profile'}</Text>
+        <Text style={styles.liveHint}>{hasNativePoseCamera && pose === 'front' ? guidanceUnsupported ? ENABLE_LEGACY_BODY_SCAN ? 'This installed build needs the updated live camera module. Use the two-photo option below.' : 'Install the latest compatible build to continue guided tracking.' : poseSnapshot?.motion?.available ? 'Raise and lower your hands when asked. We’ll capture automatically.' : 'Keep your phone upright on a stable support. We’ll capture automatically.' : counting ? 'Hold your pose. The photo will be taken automatically.' : 'Get comfortable first. The timer starts only when you tap.'}</Text>
+      </View>}
       {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}>
         <Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text>
       </TouchableOpacity>}
-      <TouchableOpacity accessibilityRole="button" disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${guidePaused ? 'Resume' : 'Pause'} automatic capture. ${coachMessage}`} disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
         onPress={() => { if (hasNativePoseCamera && pose === 'front') { frontGuideRef.current = newFrontGuide(); setFrontCountdown(0); setGuidePaused(value => !value); Speech.stop(); } else if (counting) { setCounting(false); Speech.stop(); } else { setTimer(12); setCounting(true); } }}>
-        <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : hasNativePoseCamera && pose === 'front' ? guidePaused ? 'Resume Guided Capture' : 'Pause Automatic Capture' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
+        <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : hasNativePoseCamera && pose === 'front' ? guidePaused ? 'Resume' : 'Pause' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
       </TouchableOpacity>
       {ENABLE_LEGACY_BODY_SCAN && <View style={styles.liveBottomRow}>
         <TouchableOpacity accessibilityRole="button" disabled={counting || capturing} onPress={() => setSamplesVisible(true)} style={styles.liveSecondary}><Text style={styles.liveSecondaryText}>Sample Pics</Text></TouchableOpacity>
@@ -836,26 +937,38 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     />}
     {poseSnapshot && previewSize.width > 0 && <PoseSkeleton snapshot={poseSnapshot} width={previewSize.width} height={previewSize.height} mirrored />}
     <View style={[styles.liveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      {sound && <View accessible accessibilityLiveRegion="polite" accessibilityLabel={coachMessage} style={styles.screenReaderStatus} />}
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel 360 degree turn" onPress={() => { void cancelRotationCapture(); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
         <Text style={styles.liveTitle}>{rotationProcessing ? 'Selecting clear views…' : !ENABLE_LEGACY_BODY_SCAN ? 'AI Body Scan 360 · Turn' : 'Guided full-body turn'}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
-      <View style={[styles.liveFrame, { borderColor: guideColor }]}>
-        <View pointerEvents="none" style={styles.poseStatusPill}><Text accessibilityLiveRegion="polite" style={styles.poseStatusText}>{rotationProcessing ? 'Checking clear, time-distributed frames. Your front photo is safe.' : !cameraReady ? 'Starting camera…' : coachMessage}</Text></View>
+      <View style={[styles.liveFrame, { borderColor: ENABLE_LEGACY_BODY_SCAN ? guideColor : 'rgba(255,255,255,0.28)' }]}>
+        {captureFrameCorners()}
+        {(ENABLE_LEGACY_BODY_SCAN || !sound || rotationProcessing || rotationAutoPaused || guidanceUnsupported) && <View pointerEvents="none" style={styles.poseStatusPill}><Text accessibilityLiveRegion="polite" style={styles.poseStatusText}>{rotationProcessing ? 'Choosing clear views for your review…' : guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Getting ready for your turn…' : coachMessage}</Text></View>}
         {rotationProcessing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}
         {rotationPrepSeconds > 0 && !rotationRecording && !rotationProcessing && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{rotationPrepSeconds}</Text></View>}
+        {!ENABLE_LEGACY_BODY_SCAN && (rotationRecording || rotationProcessing) && (() => {
+          const guide = turnGuideRef.current;
+          const complete = rotationGuideComplete || rotationProcessing;
+          const stageElapsed = guide ? Math.max(0, rotationSeconds * 1000 - (guide.stageStartedAt - guide.startedAt)) : 0;
+          // Time only paces a fraction of the current pose-gated stage. It can
+          // never advance a stage, certify an angle, or reach 10 by itself.
+          const progress = complete ? 1 : (rotationStage + Math.min(0.8, stageElapsed / 4000)) / 4;
+          const count = complete ? 10 : Math.min(9, Math.floor(progress * 10) + 1);
+          return <TurnRotationGuide progress={progress} count={count} complete={complete} />;
+        })()}
         <View style={{ flex: 1 }} pointerEvents="none" />
-        <View style={styles.liveInstructions}>
-          <Text style={styles.liveInstructionText}>{rotationRecording ? `${rotationStage + 1} of 4 · ${TURN_CUES[rotationStage].title}` : 'Turn slowly in one direction, then face front and hold still.'}</Text>
-          <Text style={styles.liveHint}>{rotationRecording ? `${rotationSeconds}s · We check visible movement, not exact angles. Follow each cue without rushing.` : 'Angles are guidance only. A 2D camera cannot verify a complete 360° turn. You will review and confirm the views.'}</Text>
-          <Text style={styles.liveHint}>The video stays on this device. Selected still frames are sent only after you tap Analyze.</Text>
-        </View>
+        {ENABLE_LEGACY_BODY_SCAN && <View style={styles.liveInstructions}>
+          <Text style={styles.liveInstructionText}>{rotationRecording ? `${rotationStage + 1} of 4 · ${TURN_CUES[rotationStage].title}` : 'Stay in position · Your turn starts automatically'}</Text>
+          <Text style={styles.liveHint}>{rotationRecording ? `${rotationSeconds}s · Same direction. Pause briefly at each cue.` : 'Keep your head and feet visible. We’ll count you in.'}</Text>
+          <Text style={styles.liveHint}>Angle cues are approximate. You check the views before analysis.</Text>
+        </View>}
       </View>
       {cameraStalled && !rotationProcessing && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginVertical: 8 }]}><Text style={styles.liveSecondaryText}>Camera not ready · Restart</Text></TouchableOpacity>}
-      <TouchableOpacity accessibilityRole="button" disabled={rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported} style={[styles.livePrimary, (rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported) && { opacity: 0.55 }]}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${rotationAutoPaused ? 'Resume' : 'Pause'} automatic turn. ${coachMessage}`} disabled={rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported} style={[styles.livePrimary, (rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported) && { opacity: 0.55 }]}
         onPress={() => { rotationReadySince.current = 0; rotationReadyAnchor.current = null; setRotationPrepSeconds(0); setRotationAutoPaused(value => !value); Speech.stop(); }}>
-        <Text style={styles.livePrimaryText}>{rotationProcessing ? 'Preparing Review…' : rotationRecording ? 'Follow the Turn Cues…' : !cameraReady ? 'Starting camera…' : rotationAutoPaused ? 'Resume Automatic Turn' : 'Pause Automatic Turn'}</Text>
+        <Text style={styles.livePrimaryText}>{rotationProcessing ? 'Preparing review…' : rotationRecording ? 'Recording turn…' : !cameraReady ? 'Starting camera…' : rotationAutoPaused ? 'Resume' : 'Pause'}</Text>
       </TouchableOpacity>
       {ENABLE_LEGACY_BODY_SCAN && !rotationRecording && !rotationProcessing && <TouchableOpacity accessibilityRole="button" style={[styles.liveSecondary, { flex: 0, marginTop: 8 }]} onPress={usePhotoFallback}><Text style={styles.liveSecondaryText}>Use Front + Side Photos Instead</Text></TouchableOpacity>}
     </View>
@@ -881,6 +994,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     const current = () => mountedRef.current && operation === operationRef.current && photoConsent.current;
     const sameAccount = async () => current() && (await accountId()) === owner && current();
     setImageUnusable(false);
+    setUnusableReason(''); setUnusableRetake('all');
     setScanResult(null);
     setScanning(true);
     try {
@@ -889,54 +1003,16 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       if (!await sameAccount()) return;
       if (!access.allowed) { setPaywallCheck(access); return; }
       const gender = profile?.gender ?? 'not provided';
-      const age = profile?.age ?? 'not provided';
-      const weightKg = profile?.weightKg ?? 'not provided';
-      const heightCm = profile?.heightCm ?? 'not provided';
-
-      const content: any[] = [
-        ...analysisImages.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })),
-        {
-          type: 'text',
-          text: `Estimate body composition for trend tracking only from these ${hasNativePoseCamera ? 'front photo followed by still frames sampled from a user-guided turn; exact angles and a complete 360-degree turn are not verified' : 'front and side photos'}. These are ordinary 2D images, not a validated 3D scan; do not claim clinical accuracy. Person: ${gender}, age ${age}, ${weightKg}kg, ${heightCm}cm.
-
-First, are the photos usable? Not usable if: full body not visible, too dark/blurry, baggy clothing hiding body shape, or clearly not a body scan.
-The percentage range is your uncertain visual estimate, not a calibrated confidence interval. Confidence is qualitative model confidence, not measured accuracy. Use whole percentages with 0 < bodyFatLow <= bodyFatPercent <= bodyFatHigh < 100 and bodyFatLow < bodyFatHigh. Do not invent missing bounds; return null for any estimate you cannot support.
-
-Return ONLY this JSON:
-{
-  "imageUsable": true or false,
-  "unusableReason": "short reason if not usable, else empty string",
-  "bodyFatPercent": number,
-  "bodyFatLow": number,
-  "bodyFatHigh": number,
-  "bodyType": "ectomorph" | "mesomorph" | "endomorph" | "ecto-mesomorph" | "endo-mesomorph",
-  "muscleMass": "low" | "moderate" | "high",
-  "confidence": "low" | "medium" | "high",
-  "assessment": "one sentence body composition summary",
-  "nutritionFocus": "one short nutrition recommendation"
-}`,
-        },
-      ];
-
-      if (!await sameAccount()) return;
-      const data = await invokeAnthropicMessages({ model: 'claude-sonnet-4-6', max_tokens: 320, messages: [{ role: 'user', content }] });
-      if (!await sameAccount()) return;
-      const responseText = data.content?.[0]?.text;
-      const text = typeof responseText === 'string' ? responseText : '';
-      const s = text.indexOf('{'); const e = text.lastIndexOf('}');
-      if (s < 0 || e <= s) throw new Error('The analysis did not return a usable visual estimate. Please try again.');
-      const parsed: unknown = JSON.parse(text.slice(s, e + 1));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The analysis returned an incomplete estimate. Please try again.');
-      const response = parsed as Record<string, unknown>;
-
-      if (response.imageUsable === false) {
+      const outcome = await analyzeBodyScanPhotos({ images: analysisImages, guided: hasNativePoseCamera, profile, isCurrent: sameAccount });
+      if (!outcome || !await sameAccount()) return;
+      if (!outcome.imageUsable) {
         setImageUnusable(true);
-        setUnusableReason(typeof response.unusableReason === 'string' ? response.unusableReason.slice(0, 500) : '');
+        setUnusableReason(outcome.unusableReason);
+        setUnusableRetake(outcome.retake === 'turn' ? 'turn' : 'all');
         trackEvent('body_scan_image_unusable', { screen: 'BodyScanScreen' });
         return;
       }
-
-      const result = validateBodyScanEstimate(parsed);
+      const result = outcome.estimate;
       if (!await sameAccount()) return;
       const latestProfile = await readRecord<FitnessProfile>(owner, 'profile', 'fitness');
       if (!await sameAccount()) return;
@@ -970,32 +1046,31 @@ Return ONLY this JSON:
       contentContainerStyle={[styles.reviewScroll, { paddingBottom: insets.bottom + 24 }]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.reviewTitle}>Review Your Photos</Text>
-      <Text style={styles.reviewSub}>{hasNativePoseCamera ? 'Review the front photo and sampled views from your guided turn.' : 'Make sure your full body is visible in both shots'}</Text>
+      {!ENABLE_LEGACY_BODY_SCAN && guidedPhases(scanResult ? 4 : 3)}
+      <Text style={styles.reviewTitle}>{scanResult ? 'Your visual estimate' : scanning ? 'Preparing your estimate' : 'Review your captured views'}</Text>
+      <Text style={styles.reviewSub}>{scanResult ? 'A photo-based estimate for following changes over time.' : scanning ? 'Checking the captured views. Analysis may take longer than capture.' : hasNativePoseCamera ? 'Check the front photo, then swipe through your turn views.' : 'Make sure your full body is visible in both shots'}</Text>
       {ENABLE_LEGACY_BODY_SCAN && <TouchableOpacity accessibilityRole="button" disabled={scanning} style={[styles.secondaryAction, { marginBottom: 16 }]} onPress={() => setSamplesVisible(true)}><Text style={styles.secondaryActionText}>🖼️ Sample Pics</Text></TouchableOpacity>}
 
       {/* Captured photos stay visible for review; scan feedback takes focus during analysis. */}
-      {!scanning && hasNativePoseCamera && <View style={styles.nativeReviewPhotos}>
+      {!scanning && !scanResult && hasNativePoseCamera && <View style={styles.nativeReviewPhotos}>
         <View style={styles.nativeReviewCard}>
-          <Text style={styles.photoLabel}>Front view</Text>
+          <Text style={styles.photoLabel}>Front photo</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => retake('front')} style={styles.retakeButton}><Text style={styles.retakeButtonText}>Retake front</Text></TouchableOpacity>
           {frontUri ? <Image cachePolicy="none" source={{ uri: frontUri }} style={styles.photo} contentFit="contain" /> : <View style={[styles.photo, styles.photoEmpty]} />}
         </View>
+        <Text style={styles.photoLabel}>Turn views · captured in order</Text>
+        <Text style={styles.reviewHelp}>Swipe through and check for distinct, clear side and back views.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rotationReviewRow}>
           {rotationFramesUri.map((uri, index) => <View style={styles.rotationFrameCard} key={`${uri}-${index}`}>
-            <Text style={styles.photoLabel}>Turn {index + 1}</Text>
+            <Text style={styles.photoLabel}>View {index + 1}</Text>
             <Image cachePolicy="none" source={{ uri }} style={styles.rotationFramePhoto} contentFit="contain" />
           </View>)}
         </ScrollView>
         <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: turnConfirmed }} style={styles.secondaryAction} onPress={() => setTurnConfirmed(value => !value)}>
-          <Text style={styles.secondaryActionText}>{turnConfirmed ? '☑' : '☐'} I completed one slow turn in the same direction and can see clear front, side and back views.</Text>
+          <Text style={styles.secondaryActionText}>{turnConfirmed ? '☑' : '☐'} I can see clear front, both side and back views from one slow turn.</Text>
         </TouchableOpacity>
         <Text style={styles.privacyNote}>The angle cues and movement checks cannot verify a complete 360° turn. Review the photos yourself before continuing.</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.retakeButton} onPress={() => {
-          for (const uri of rotationFramesUri) { removeTemporaryPhoto(uri); scanFiles.current.delete(uri); }
-          setRotationFramesUri([]); setRotationFramesB64([]); setTurnConfirmed(false); setRotationGuideComplete(false);
-          setPose('front'); setScreen('rotation');
-        }}><Text style={styles.retakeButtonText}>Retake turn · Keep front photo</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={styles.retakeButton} onPress={retakeTurn}><Text style={styles.retakeButtonText}>Retake turn · Keep front photo</Text></TouchableOpacity>
       </View>}
       {ENABLE_LEGACY_BODY_SCAN && !scanning && !hasNativePoseCamera && <View style={styles.photoRow}>
         <View style={styles.photoCard}>
@@ -1018,7 +1093,7 @@ Return ONLY this JSON:
       {imageUnusable && !scanning && (
         <View style={styles.badBox}>
           <Text style={styles.badIcon}>📸</Text>
-          <Text style={styles.badTitle}>Images Not Clear Enough</Text>
+          <Text style={styles.badTitle}>We need clearer views</Text>
           <Text style={styles.badMsg}>
             {unusableReason || 'Your photos could not be used for a visual estimate.'}
             {'\n\nTips: good lighting · plain background · full body head-to-toe · form-fitting clothes.'}
@@ -1026,9 +1101,9 @@ Return ONLY this JSON:
           <TouchableOpacity
             style={styles.tryAgainBtn}
             activeOpacity={0.85}
-            onPress={() => { resetScan(); setScreen('start'); }}
+            onPress={() => { if (!ENABLE_LEGACY_BODY_SCAN && unusableRetake === 'turn' && frontUri) retakeTurn(); else { resetScan(); setScreen('start'); } }}
           >
-            <Text style={styles.tryAgainText}>Try Again</Text>
+            <Text style={styles.tryAgainText}>{!ENABLE_LEGACY_BODY_SCAN && unusableRetake === 'turn' && frontUri ? 'Retake Turn · Keep Front Photo' : 'Retake Scan'}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -1116,6 +1191,7 @@ Return ONLY this JSON:
   }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />;
 
   return <PremiumScreen>
+    {isFocused && appActive && (screen === 'clothingGuide' || screen === 'camera' || screen === 'rotation' || scanning) && <ScanKeepAwake />}
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
     {ENABLE_LEGACY_BODY_SCAN && <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />}
     {(!liveStage || showGuidedRecovery) && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
@@ -1139,10 +1215,15 @@ Return ONLY this JSON:
 }
 const styles = StyleSheet.create({
   guideScroll: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  clothingGuideScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 14 },
+  clothingGuideScreen: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   clothingGuideTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '800', textAlign: 'center' },
   clothingGuideCaption: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.72)', fontSize: Typography.label, lineHeight: 20, textAlign: 'center', marginBottom: 4 },
-  clothingGuideVideo: { width: '100%', aspectRatio: 9 / 16, maxHeight: 520, borderRadius: 18, backgroundColor: '#000000', overflow: 'hidden' },
+  clothingGuideVideo: { aspectRatio: 9 / 16, maxWidth: '100%', borderRadius: 18, backgroundColor: '#000000', overflow: 'hidden' },
+  captureTiming: { fontFamily: Typography.fontFamily, color: ORANGE, fontSize: 12, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
+  guidedPhaseRow: { width: '100%', flexDirection: 'row', gap: 6, marginBottom: 10 },
+  guidedPhasePill: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE },
+  guidedPhaseActive: { borderColor: ORANGE, backgroundColor: 'rgba(232,93,38,0.15)' },
+  guidedPhaseLabel: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: 11, fontWeight: '700', textAlign: 'center' },
   progressRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   progressStep: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
   progressSelected: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.15)' },
@@ -1157,13 +1238,23 @@ const styles = StyleSheet.create({
   retakeButtonText: { fontFamily: Typography.fontFamily, color: ORANGE, fontSize: 13, fontWeight: '600' },
   posePreview: { width: '100%', borderRadius: 20, backgroundColor: SURFACE },
   liveCamera: { flex: 1, backgroundColor: '#000000' },
-  liveOverlay: { flex: 1, paddingHorizontal: 16, backgroundColor: 'rgba(0,0,0,0.18)' },
+  liveOverlay: { flex: 1, paddingHorizontal: 16, backgroundColor: 'rgba(0,0,0,0.06)' },
+  frontPositionTarget: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  phoneLevelCard: { position: 'absolute', alignSelf: 'center', alignItems: 'center', borderRadius: 14, borderWidth: 1, paddingBottom: 8, backgroundColor: 'rgba(0,0,0,0.76)' },
+  phoneLevelText: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '700' },
+  screenReaderStatus: { position: 'absolute', width: 1, height: 1 },
+  turnGuideBadge: { position: 'absolute', bottom: 14, right: 14, width: 108, alignItems: 'center', paddingVertical: 5, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.7)' },
+  turnGuideDial: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
+  turnGuideCount: { fontFamily: Typography.fontFamily, fontSize: 27, fontWeight: '800', color: '#FFFFFF' },
+  turnGuideTotal: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
+  turnGuideCaption: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '700', color: '#FFFFFF', paddingBottom: 6 },
   liveTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   liveIconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
   liveTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.65)', padding: 10, borderRadius: 12, flexShrink: 1 },
-  liveFrame: { flex: 1, marginTop: 12, padding: 10, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden' },
+  liveFrame: { flex: 1, marginTop: 12, marginBottom: 10, padding: 10, borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden' },
+  liveFrameCorner: { position: 'absolute', width: 32, height: 32, borderColor: '#FFFFFF' },
   poseStatusPill: { position: 'absolute', top: 14, left: 14, right: 14, alignItems: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(114,231,255,0.8)', zIndex: 2 },
-  poseStatusText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '700', textAlign: 'center', lineHeight: 18 },
+  poseStatusText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
   countdownBubble: { position: 'absolute', top: '28%', alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
   countdownNumber: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 48, fontWeight: '700' },
   liveInstructions: { backgroundColor: 'rgba(0,0,0,0.75)', padding: 12, borderRadius: 14, marginBottom: 12, gap: 4 },
@@ -1318,6 +1409,7 @@ const styles = StyleSheet.create({
   reviewScroll: { paddingHorizontal: 20, paddingTop: 8, alignItems: 'center' },
   reviewTitle: { fontSize: Typography.pageTitle, fontWeight: '700', color: '#FFF', textAlign: 'center', marginBottom: 6, fontFamily: Typography.fontFamily },
   reviewSub: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
+  reviewHelp: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.70)', lineHeight: 21, textAlign: 'center' },
   photoRow: { flexDirection: 'row', gap: 14, marginBottom: 20, width: '100%' },
   nativeReviewPhotos: { width: '100%', gap: 16, marginBottom: 20 },
   nativeReviewCard: { width: '100%', alignItems: 'center', gap: 8 },
@@ -1389,8 +1481,8 @@ const styles = StyleSheet.create({
   resultTitle: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: ORANGE, textAlign: 'center', letterSpacing: 1, textTransform: 'uppercase' },
   resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   resultItem: { alignItems: 'center', flex: 1 },
-  resultValue: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FFF' },
-  resultLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 3 },
+  resultValue: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', color: '#FFF', textAlign: 'center', flexShrink: 1 },
+  resultLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.65)', marginTop: 3, textAlign: 'center' },
   resultDivider: { width: 1, height: 30, backgroundColor: BORDER },
   insightBox: {
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12,

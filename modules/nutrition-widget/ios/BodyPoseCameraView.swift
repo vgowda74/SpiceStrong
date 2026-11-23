@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreMotion
+import CoreVideo
 import ExpoModulesCore
 import Vision
 import ImageIO
@@ -30,6 +31,16 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
   private var frameGeneration = 0
   private var framesActive = false
   private var lastPoseTimestamp: TimeInterval = 0 // Frame queue only.
+  // Live quality state is confined to frameQueue, just like pose processing.
+  private var qualityGeneration: Int?
+  private var qualityPreviousLuma: [Double] = []
+  private var qualityPreviousUptime: TimeInterval = 0
+  private var qualityExposure = "ok"
+  private var qualityExposureCandidate = "ok"
+  private var qualityExposureSince: TimeInterval = 0
+  private var qualitySharpness = "ok"
+  private var qualityLowDetailSince: TimeInterval?
+  private var qualityRecoverySince: TimeInterval?
   private var stillContinuation: CheckedContinuation<String, Error>?
   private var stillRequestId: Int64?
   private var stillTimeout: DispatchWorkItem?
@@ -238,6 +249,107 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
     DispatchQueue.main.async { [weak self] in self?.onCameraError(["message": message]) }
   }
 
+  private func resetLiveQuality(generation: Int) {
+    qualityGeneration = generation
+    qualityPreviousLuma.removeAll(keepingCapacity: true); qualityPreviousUptime = 0
+    qualityExposure = "ok"; qualityExposureCandidate = "ok"; qualityExposureSince = 0
+    qualitySharpness = "ok"; qualityLowDetailSince = nil; qualityRecoverySince = nil
+  }
+
+  /** A conservative low-detail signal, not proof of blur or clothing suitability. */
+  private func liveImageQuality(_ pixels: CVPixelBuffer, timestamp: Double, uptime: TimeInterval, generation: Int) -> [String: Any] {
+    if qualityGeneration != generation { resetLiveQuality(generation: generation) }
+    guard let sample = Self.sampleLiveQuality(pixels) else {
+      resetLiveQuality(generation: generation)
+      return ["available": false, "timestamp": timestamp]
+    }
+    let continuous = qualityPreviousLuma.count == sample.luma.count && uptime - qualityPreviousUptime <= 0.8
+    let movement: Double
+    if continuous {
+      movement = zip(sample.luma, qualityPreviousLuma).reduce(0.0) { $0 + abs($1.0 - $1.1) } / Double(sample.luma.count)
+    } else {
+      movement = .infinity; qualityLowDetailSince = nil; qualityRecoverySince = nil; qualitySharpness = "ok"
+    }
+    qualityPreviousLuma = sample.luma; qualityPreviousUptime = uptime
+
+    // Enter only on persistent, clearly poor exposure; broader release bands
+    // avoid toggling as automatic exposure settles or the person turns.
+    let dark = sample.mean < 42 || (sample.darkFraction > 0.60 && sample.mean < 75)
+      || (qualityExposure == "dark" && (sample.mean < 58 || (sample.darkFraction > 0.45 && sample.mean < 85)))
+    let bright = sample.mean > 220 || (sample.brightFraction > 0.62 && sample.mean > 185)
+      || (qualityExposure == "bright" && (sample.mean > 205 || (sample.brightFraction > 0.48 && sample.mean > 175)))
+    let exposure = dark ? "dark" : bright ? "bright" : "ok"
+    if exposure != qualityExposureCandidate {
+      qualityExposureCandidate = exposure; qualityExposureSince = uptime
+    } else if uptime - qualityExposureSince >= (exposure == "ok" ? 0.8 : 0.55) {
+      qualityExposure = exposure
+    }
+
+    // Very low spatial detail must persist in adequate light while the image
+    // is still. Motion during a turn cannot itself trigger a blur warning.
+    let lowDetail = exposure == "ok" && sample.gridContrast < 2.0 && sample.localDetail < 1.1 && movement < 2.5
+    if lowDetail {
+      qualityRecoverySince = nil
+      if qualityLowDetailSince == nil { qualityLowDetailSince = uptime }
+      if uptime - (qualityLowDetailSince ?? uptime) >= 1.5 { qualitySharpness = "lowDetail" }
+    } else {
+      qualityLowDetailSince = nil
+      let recovered = exposure != "ok" || sample.gridContrast > 3.0 || sample.localDetail > 1.8 || movement > 4.0
+      if recovered {
+        if qualityRecoverySince == nil { qualityRecoverySince = uptime }
+        if uptime - (qualityRecoverySince ?? uptime) >= 0.6 { qualitySharpness = "ok" }
+      } else { qualityRecoverySince = nil }
+    }
+    return ["available": true, "timestamp": timestamp, "exposure": qualityExposure, "sharpness": qualitySharpness]
+  }
+
+  private struct LiveQualitySample {
+    let luma: [Double]
+    let mean: Double
+    let darkFraction: Double
+    let brightFraction: Double
+    let gridContrast: Double
+    let localDetail: Double
+  }
+
+  /** At most 36x48 grid points; no full-resolution image copy or pixel logging. */
+  private static func sampleLiveQuality(_ pixels: CVPixelBuffer) -> LiveQualitySample? {
+    guard CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA,
+          !CVPixelBufferIsPlanar(pixels), CVPixelBufferLockBaseAddress(pixels, .readOnly) == kCVReturnSuccess else { return nil }
+    defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+    let width = CVPixelBufferGetWidth(pixels), height = CVPixelBufferGetHeight(pixels)
+    let stride = CVPixelBufferGetBytesPerRow(pixels), dataSize = CVPixelBufferGetDataSize(pixels)
+    guard width >= 4, height >= 4, width <= Int.max / 4, stride >= width * 4,
+          stride > 0, height <= dataSize / stride, let base = CVPixelBufferGetBaseAddress(pixels) else { return nil }
+    let bytes = base.assumingMemoryBound(to: UInt8.self)
+    func luma(_ x: Int, _ y: Int) -> Double {
+      let offset = y * stride + x * 4
+      // BGRA bytes, integer BT.601-style luma approximation in [0, 255].
+      return Double((29 * Int(bytes[offset]) + 150 * Int(bytes[offset + 1]) + 77 * Int(bytes[offset + 2])) >> 8)
+    }
+    let columns = min(36, width - 2), rows = min(48, height - 2)
+    var values: [Double] = []; values.reserveCapacity(columns * rows)
+    var total = 0.0, dark = 0, bright = 0, localDetail = 0.0, gridContrast = 0.0, edges = 0
+    for row in 0..<rows {
+      let y = min(height - 2, max(1, Int((Double(row) + 0.5) * Double(height) / Double(rows))))
+      for column in 0..<columns {
+        let x = min(width - 2, max(1, Int((Double(column) + 0.5) * Double(width) / Double(columns))))
+        let value = luma(x, y)
+        total += value
+        if value <= 20 { dark += 1 }
+        if value >= 240 { bright += 1 }
+        localDetail += abs(4 * value - luma(x - 1, y) - luma(x + 1, y) - luma(x, y - 1) - luma(x, y + 1)) / 4
+        if column > 0 { gridContrast += abs(value - values[values.count - 1]); edges += 1 }
+        if row > 0 { gridContrast += abs(value - values[values.count - columns]); edges += 1 }
+        values.append(value)
+      }
+    }
+    let count = Double(values.count)
+    guard count > 0, edges > 0 else { return nil }
+    return LiveQualitySample(luma: values, mean: total / count, darkFraction: Double(dark) / count,
+      brightFraction: Double(bright) / count, gridContrast: gridContrast / Double(edges), localDetail: localDetail / count)
+  }
+
   public func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
     guard output === videoOutput, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     frameStateLock.lock(); let active = framesActive; let generation = frameGeneration; frameStateLock.unlock()
@@ -247,6 +359,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
     lastPoseTimestamp = uptime
     let timestamp = Date().timeIntervalSince1970 * 1000
     let imageWidth = CVPixelBufferGetWidth(pixels), imageHeight = CVPixelBufferGetHeight(pixels)
+    let imageQuality = liveImageQuality(pixels, timestamp: timestamp, uptime: uptime, generation: generation)
     var joints: [String: [String: Double]] = [:]
     var personCount = 0
     do {
@@ -277,7 +390,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
         "joints": joints, "previewJoints": previewJoints, "timestamp": timestamp, "session": generation,
         "imageWidth": imageWidth, "imageHeight": imageHeight, "previewWidth": Double(width), "previewHeight": Double(height),
         "coordinateSpace": "image-normalized", "previewCoordinateSpace": "preview-normalized", "previewMirrored": true,
-        "motion": self.currentMotion(at: Date().timeIntervalSince1970 * 1000)])
+        "motion": self.currentMotion(at: Date().timeIntervalSince1970 * 1000), "imageQuality": imageQuality])
     }
   }
 

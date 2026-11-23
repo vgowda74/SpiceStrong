@@ -6,6 +6,7 @@ export type PoseSnapshot = {
   timestamp?: number;
   personCount?: number;
   motion?: { available: boolean; timestamp?: number; rollDegrees?: number; pitchDegrees?: number; level?: boolean };
+  imageQuality?: { available: boolean; timestamp?: number; exposure?: 'dark' | 'bright' | 'ok'; sharpness?: 'lowDetail' | 'ok' };
 };
 
 const confident = (point?: PoseJoint) => !!point && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.confidence) && point.confidence >= 0.24;
@@ -13,6 +14,17 @@ const point = (pose: PoseSnapshot, name: string) => confident(pose.joints[name])
 const previewPoint = (pose: PoseSnapshot, name: string) => pose.previewJoints
   ? confident(pose.previewJoints[name]) ? pose.previewJoints[name] : null
   : point(pose, name) ? { ...pose.joints[name], y: 1 - pose.joints[name].y } : null;
+
+/** Advisory only: low detail can also come from plain scenery or clothing. */
+function liveClarityCue(pose: PoseSnapshot, now: number, includeDetail = false): string | null {
+  const quality = pose.imageQuality;
+  if (!quality?.available || !Number.isFinite(quality.timestamp)
+    || now - quality.timestamp! > 1100 || quality.timestamp! - now > 1000) return null;
+  if (quality.exposure === 'dark') return 'Try more even light so your body outline is clear.';
+  if (quality.exposure === 'bright') return 'Avoid glare or a bright window behind you. Use even lighting.';
+  if (includeDetail && quality.sharpness === 'lowDetail') return 'Keep the phone steady and check that the lens is clear.';
+  return null;
+}
 
 export function hasFullBody(pose: PoseSnapshot | null): boolean {
   if (!pose?.detected) return false;
@@ -31,8 +43,8 @@ export function torsoWidth(pose: PoseSnapshot | null): number | null {
 export function poseQuality(pose: PoseSnapshot | null, now: number, turning = false): { ready: boolean; message: string; unsupported?: boolean } {
   if (!pose || !Number.isFinite(pose.timestamp)) return { ready: false, message: 'Waiting for live tracking…', unsupported: !!pose };
   if (now - pose.timestamp! > 1100 || pose.timestamp! - now > 1000) return { ready: false, message: 'Tracking paused. Stay in view while it reconnects.' };
-  if (pose.personCount !== 1) return { ready: false, message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : 'Step into view so we can find your body.' };
-  if (!pose.detected) return { ready: false, message: 'Step back until your whole body is visible.' };
+  if (pose.personCount !== 1) return { ready: false, message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : liveClarityCue(pose, now) ?? 'Step into view so we can find your body.' };
+  if (!pose.detected) return { ready: false, message: liveClarityCue(pose, now) ?? 'Step back until your whole body is visible.' };
   if (pose.motion?.available && (!Number.isFinite(pose.motion.timestamp) || now - pose.motion.timestamp! > 1500 || pose.motion.timestamp! - now > 1000 || pose.motion.level !== true)) {
     return { ready: false, message: 'Keep the phone upright and level. Adjust its tilt on a stable support.' };
   }
@@ -42,7 +54,7 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
     const left = previewPoint(pose, `left${part}`); const right = previewPoint(pose, `right${part}`);
     return turning ? [left ?? right].filter((value): value is PoseJoint => value !== null) : [left, right].filter((value): value is PoseJoint => value !== null);
   });
-  if (!head || body.length < (turning ? 4 : 8)) return { ready: false, message: 'Keep your head, hips, knees and feet visible. Move back if needed.' };
+  if (!head || body.length < (turning ? 4 : 8)) return { ready: false, message: liveClarityCue(pose, now) ?? 'Keep your head, hips, knees and feet visible. Move back if needed.' };
   const ankles = [previewPoint(pose, 'leftAnkle'), previewPoint(pose, 'rightAnkle')].filter((value): value is PoseJoint => value !== null);
   const bottom = Math.max(...ankles.map(value => value.y));
   const minX = Math.min(head.x, ...body.map(value => value.x));
@@ -127,7 +139,8 @@ export function advanceFrontGuide(previous: FrontGuideState, pose: PoseSnapshot 
   const seconds = state.phase === 'countdown' ? Math.max(0, Math.ceil((3000 - (now - state.since)) / 1000)) : 0;
   const capture = state.phase === 'countdown' && seconds === 0 && newSample;
   if (capture) state.phase = 'captured';
-  return { state, message: state.phase === 'countdown' ? 'Hold still. Your front photo is about to be taken.' : 'Hold still with your arms slightly apart.', seconds, capture };
+  const clarityCue = state.phase === 'hold' ? liveClarityCue(pose, now, true) : null;
+  return { state, message: clarityCue ?? (state.phase === 'countdown' ? 'Hold still. Your front photo is about to be taken.' : 'Hold still with your arms slightly apart.'), seconds, capture };
 }
 
 export const TURN_CUES = [
