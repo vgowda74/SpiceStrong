@@ -1,8 +1,9 @@
 // Ported from SpiceChef social recipe import pipeline; keep source-evidence protections intact.
+import { hasPreservedSourceQuantity } from './videoAnalysis.ts';
 /** Estimates may fill gaps, but may never rewrite facts extracted from the source. */
 export function mergeRecipeEstimates(source:any,estimated:any):any {
  const ingredients=source.ingredients.map((item:any)=>{
-  if(Number(item.amount)>0&&!item.quantity_missing)return item;
+  if(hasPreservedSourceQuantity(item)||(Number(item.amount)>0&&!item.quantity_missing))return item;
   const candidate=(estimated.ingredients||[]).find((v:any)=>String(v.name).trim().toLowerCase()===String(item.name).trim().toLowerCase());
   if(!candidate||!Number.isFinite(Number(candidate.amount))||Number(candidate.amount)<=0)return item;
   return {...item,amount:Number(candidate.amount),unit:candidate.unit||item.unit||'',quantity_missing:false,quantity_estimated:true,needs_review:true};

@@ -11,7 +11,7 @@ export async function finishVideoRecipeImport(result:any,options:{
 }):Promise<any>{
  const token=result?.video_analysis?.token;
  if(!token)return result;
- options.progress('Reading the video’s ingredients and cooking steps. This can take a few minutes.');
+ options.progress('Reading ingredients shown in the video…');
  const wait=options.wait||((ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms)));
  const now=options.now||Date.now;
  const deadline=now()+180000;
@@ -47,7 +47,7 @@ export async function finishVideoRecipeImport(result:any,options:{
   if(!status.text)return fallback(status.warning||'The video could not be read. Paste its recipe caption or upload ingredient screenshots.');
   const prior=result.evidence||{text:'',sources:[],warnings:[]};
   const evidence:Evidence={...prior,text:('Video observations (read from the actual video; unknown values are not measurements):\n'+status.text+'\n\n'+prior.text).slice(0,48000),sources:[...new Set<string>([...(prior.sources||[]),'Video visual/audio analysis'])],warnings:(prior.warnings||[]).filter((w:string)=>!w.includes('Video audio could not be read')&&!w.includes('full video description could not be read'))};
-  options.progress('Preparing your recipe from the video details');
+  options.progress('Combining caption and video details…');
   return options.resume({evidence,video_analysis_attempted:true});
  }
  return fallback(timeoutMessage);

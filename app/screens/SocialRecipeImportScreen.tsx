@@ -1,10 +1,12 @@
 import { Typography } from '@/src/theme/typography';
-import { ProcessingRing } from '@/components/ProcessingRing';
+import { RecipeImportProgress } from '@/components/RecipeImportProgress';
+import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { BrandCopy } from '@/components/BrandName';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { RecipeCreationHeader, useRecipeCreationTheme } from '@/components/RecipeCreationHeader';
@@ -23,10 +25,13 @@ const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 
 
 export default function SocialRecipeImportScreen() {
   const router = useRouter();
+  const focused = useIsFocused();
+  const [appState, setAppState] = useState(AppState.currentState);
   const { sharedUrl, shareId } = useLocalSearchParams<{ sharedUrl?: string; shareId?: string }>();
   const color = useRecipeCreationTheme();
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState('');
   const [draft, setDraft] = useState<SocialRecipeDraft | null>(null);
@@ -45,19 +50,24 @@ export default function SocialRecipeImportScreen() {
     if (typeof sharedUrl !== 'string' || savingRef.current) return;
     try {
       const link = normalizeRecipeUrl(sharedUrl);
-      request.current?.abort();
+      if (request.current) { setCancelling(true); request.current.abort(); }
       setDraft(null);
       setUrl(link);
       setImportMode('recipe');
     } catch {}
   }, [sharedUrl, shareId]);
   useEffect(() => { active.current = true; return () => { active.current = false; request.current?.abort(); }; }, []);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', setAppState);
+    return () => listener.remove();
+  }, []);
   const fieldStyle = [styles.input, { color: color.text, borderColor: color.border, backgroundColor: color.card }];
   const beginImport = async () => {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
-    setProgress('Preparing import…');
+    setCancelling(false);
+    setProgress('Preparing your import…');
     setBusy(true);
     Keyboard.dismiss();
     try {
@@ -75,7 +85,7 @@ export default function SocialRecipeImportScreen() {
       if (active.current && !controller.signal.aborted) Alert.alert('Could not import recipe', error instanceof Error ? error.message : 'Please try again.');
     } finally {
       if (request.current === controller) request.current = null;
-      if (active.current) { setBusy(false); setProgress(''); }
+      if (active.current) { setBusy(false); setCancelling(false); setProgress(''); }
     }
   };
   const discard = () => { if (savingRef.current) return; setDraft(null); };
@@ -152,6 +162,7 @@ export default function SocialRecipeImportScreen() {
   </>;
   const stats = draft ? getCompletionStats(draft.recipe) : null;
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
+    {busy && !cancelling && focused && appState === 'active' && <SessionKeepAwake scope="recipe-import" />}
     <RecipeCreationHeader title="Social Media Imports" titleSize={22} />
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {!draft && <View accessibilityRole="tablist" style={[styles.importTabs, { borderColor: color.border, backgroundColor: color.card }]}>
@@ -186,9 +197,8 @@ export default function SocialRecipeImportScreen() {
           <Text style={[styles.linkLabel, { color: color.primary }]}>RECIPE LINK</Text>
           <TextInput accessibilityLabel="Recipe or social media link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a social post or recipe website link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" editable={!busy} />
           {busy ? <View style={[styles.progress, { borderColor: color.border, backgroundColor: color.card }]}>
-            <ProcessingRing color={color.primary} trackColor={color.border} size={104} expectedMs={45000} sublabel="Estimated progress · video analysis may take a few minutes" />
-            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text, textAlign: 'center' }]}>{progress || 'Preparing import…'}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => request.current?.abort()} style={styles.secondaryButton}><Text style={{ color: color.danger }}>Cancel import</Text></TouchableOpacity>
+            <RecipeImportProgress message={cancelling ? 'Cancelling import…' : progress || 'Preparing your import…'} running={!cancelling && focused && appState === 'active'} />
+            <TouchableOpacity accessibilityRole="button" disabled={cancelling} accessibilityState={{ disabled: cancelling }} onPress={() => { setCancelling(true); request.current?.abort(); }} style={styles.secondaryButton}><Text style={{ color: color.danger }}>{cancelling ? 'Cancelling…' : 'Cancel import'}</Text></TouchableOpacity>
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Ionicons name="sparkles" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
           <Text style={[styles.small, { color: color.secondary }]}>Use a public post or recipe website with accessible ingredients, directions, and servings. One AI recipe credit is used after a successful import. Review before saving.</Text>
         </> : !draft ? <>

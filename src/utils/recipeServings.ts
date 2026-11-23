@@ -36,12 +36,17 @@ function formatAmount(value: number): string {
 }
 /** Scale only the leading amount/range, preserving units, package sizes and instructions. */
 export function scaleIngredientQuantity(quantity: string, factor: number): string {
-  if (factor === 1 || !quantity.trim()) return quantity;
+  if (factor === 1 || !quantity.trim() || /^Amount not stated in source$/i.test(quantity.trim())) return quantity;
   const normalized = quantity.replace(/(\d)([¼½¾⅓⅔⅛⅜⅝⅞⅙⅚])/g, '$1 $2').replace(/[¼½¾⅓⅔⅛⅜⅝⅞⅙⅚]/g, value => fractions[value]);
   const match = normalized.match(new RegExp(`^(\\s*(?:~|≈|about\\s+|approximately\\s+)?)(` + numberPattern + `)(?:\\s*([-–—]|to)\\s*(` + numberPattern + `))?(.*)$`, 'i'));
   if (!match) {
     // Preserve qualitative measures such as "to taste"; make unparsed amounts explicit.
     return /to taste|as needed|optional|for garnish|for serving/i.test(quantity) ? quantity : `${formatAmount(factor)} × (${quantity})`;
+  }
+  // A unit before the separator ("300 g–400 g") hides the second endpoint
+  // from the compact-range pattern. Never scale only the first endpoint.
+  if (!match[4] && new RegExp(`^[^\\d]*?(?:[-–—]|\\bto\\b)\\s*${numberPattern}`, 'i').test(match[5])) {
+    return `${formatAmount(factor)} × (${quantity})`;
   }
   const first = readAmount(match[2]);
   const second = match[4] ? readAmount(match[4]) : undefined;

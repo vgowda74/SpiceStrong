@@ -19,12 +19,19 @@ const schema={type:'object',properties:{title:{type:'string'},base_serves:{type:
 export function isSupportedVideo(raw:string):boolean {
  try{return /(^|\.)(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.watch)$/.test(publicUrl(raw).hostname)}catch{return false}
 }
+/** Non-numeric source quantities are recipe data, not failed transcription. */
+export function hasPreservedSourceQuantity(item:any):boolean {
+ return !!item && ['range','qualitative','unspecified'].includes(item.quantity_kind)
+  && typeof item.quantity_text==='string' && !!item.quantity_text.trim()
+  && item.quantity_text.length<=200 && item.quantity_estimated!==true;
+}
 export function needsVideoAnalysis(recipe:any):boolean {
  if(recipe.identified===false||['partial','unusable'].includes(recipe.source_quality))return true;
  const ingredients=Array.isArray(recipe.ingredients)?recipe.ingredients:[];
- // The client needs every amount before scaling or calculating nutrition. Even
- // one unknown amount should try the actual video, without estimating it.
- const missing=ingredients.some((i:any)=>!i||i.quantity_missing||i.amount==null||!Number.isFinite(Number(i.amount))||Number(i.amount)<=0);
+ // Read the video for genuinely missing evidence, not to turn source phrases
+ // such as "to taste" or an explicitly unspecified oil spray into fake grams.
+ const missing=ingredients.some((i:any)=>!i||i.quantity_missing||(!hasPreservedSourceQuantity(i)
+  && (i.amount==null||!Number.isFinite(Number(i.amount))||Number(i.amount)<=0)));
  return !ingredients.length||!recipe.steps?.length||missing;
 }
 function encode(bytes:Uint8Array):string{return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
