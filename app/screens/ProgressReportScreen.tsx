@@ -15,7 +15,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
  * - AI weekly summary
  */
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -36,7 +36,7 @@ import * as Sharing from 'expo-sharing';
 import ViewShot from 'react-native-view-shot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { getMealsForRange, isMealConsumed, type MealPlanEntry } from '../../services/mealPlanService';
 import { getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory, type FitnessProfile, type BodyStatsEntry, type MacroTargets } from '../../services/fitnessProfileService';
@@ -57,6 +57,7 @@ const RED = '#EF4444';
 const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
 
 type Period = WorkoutProgressRange;
+type ProgressSection = 'nutrition' | 'training' | 'body';
 const PERIODS: readonly Period[] = ['7D', '30D', '6M', '12M', 'All'];
 const PERIOD_DAYS: Record<Exclude<Period, 'All'>, number> = { '7D': 7, '30D': 30, '6M': 183, '12M': 365 };
 const periodName = (period: Period) => ({ '7D': '7-day', '30D': '30-day', '6M': '6-month', '12M': '12-month', All: 'all-time' })[period];
@@ -565,6 +566,10 @@ export default function ProgressReportScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
+  const params = useLocalSearchParams<{ section?: string | string[]; selection?: string | string[] }>();
+  const requestedSection = params.section === 'nutrition' || params.section === 'training' || params.section === 'body'
+    ? params.section : undefined;
+  const routeSelection = typeof params.selection === 'string' ? params.selection : undefined;
   const insets = useSafeAreaInsets();
   const shareSlideRef = useRef<{ capture?: () => Promise<string> } | null>(null);
 
@@ -575,7 +580,12 @@ export default function ProgressReportScreen() {
   const loadContextRef = useRef(loadContext);
   loadContextRef.current = loadContext;
   const [loadedContext, setLoadedContext] = useState('');
-  const [activeSection, setActiveSection] = useState<'nutrition' | 'training' | 'body'>('nutrition');
+  const [activeSection, setActiveSection] = useState<ProgressSection>(requestedSection ?? 'nutrition');
+  // A new badge tap also selects its section if the router reuses this screen.
+  // Manual tab changes remain available after the navigation request is applied.
+  useEffect(() => {
+    if (requestedSection) setActiveSection(requestedSection);
+  }, [requestedSection, routeSelection]);
   const [currentStats, setCurrentStats] = useState<PeriodStats | null>(null);
   const [previousStats, setPreviousStats] = useState<PeriodStats | null>(null);
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
