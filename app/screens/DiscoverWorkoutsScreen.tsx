@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, BackHandler, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,11 +9,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { WORKOUTS, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
-import { CURATED_WORKOUTS, filterCuratedWorkouts, workoutUrl, type CuratedWorkout } from '@/src/data/curatedWorkouts';
+import { CURATED_WORKOUTS, filterCuratedWorkouts as filterCatalogWorkouts, workoutUrl, type CuratedWorkout } from '@/src/data/curatedWorkouts';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { getScheduledWorkoutVideos, scheduleCuratedWorkout } from '@/services/workoutCalendarService';
+import { getScheduledWorkoutVideos, removeCuratedWorkoutFromExplore, scheduleCuratedWorkout } from '@/services/workoutCalendarService';
+import { getHiddenWorkoutVideoIds } from '@/services/workoutExploreVisibilityService';
 import type { ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 
 export default function DiscoverWorkoutsScreen() {
@@ -46,6 +47,8 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   const [libraryCoverFailed, setLibraryCoverFailed] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
   const [scheduled, setScheduled] = useState<Map<string, ScheduledWorkoutVideo>>(new Map());
+  const [hiddenVideos, setHiddenVideos] = useState<Set<string> | null>(null);
+  const [removingVideo, setRemovingVideo] = useState<string | null>(null);
   const [schedulesReady, setSchedulesReady] = useState(false);
   const [loadingSchedules, setLoadingSchedules] = useState(false);
   const [scheduleVideo, setScheduleVideo] = useState<CuratedWorkout | null>(null);
@@ -53,6 +56,8 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
   const scheduleLock = useRef(false);
+  const removeLock = useRef(false);
+  const loadRevision = useRef(0);
   const mounted = useRef(true);
   const pendingSchedules = useRef<Promise<ScheduledWorkoutVideo[]> | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -65,16 +70,29 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
     void request.then(release, release);
     return request;
   }, [owner]);
-  useFocusEffect(useCallback(() => {
-    let active = true;
+  const loadExplore = useCallback(async () => {
+    const revision = ++loadRevision.current;
     setSchedulesReady(false);
     setLoadingSchedules(true);
-    void readSchedules().then(items => {
-      if (active) { setScheduled(new Map(items.map(item => [item.videoId, item]))); setSchedulesReady(true); }
-    }).catch(() => { /* The plus button retries before choosing defaults. */ })
-      .finally(() => { if (active) setLoadingSchedules(false); });
-    return () => { active = false; };
-  }, [readSchedules]));
+    setHiddenVideos(null);
+    setError('');
+    try {
+      const [items, hidden] = owner
+        ? await Promise.all([readSchedules(), getHiddenWorkoutVideoIds(owner)])
+        : [[], new Set<string>()] as const;
+      if (!mounted.current || revision !== loadRevision.current) return;
+      setScheduled(new Map(items.filter(item => !hidden.has(item.videoId)).map(item => [item.videoId, item])));
+      setHiddenVideos(hidden); setSchedulesReady(true);
+    } catch {
+      if (mounted.current && revision === loadRevision.current) setError('Could not load your workout collection. Please try again.');
+    } finally {
+      if (mounted.current && revision === loadRevision.current) setLoadingSchedules(false);
+    }
+  }, [owner, readSchedules]);
+  useFocusEffect(useCallback(() => {
+    void loadExplore();
+    return () => { loadRevision.current += 1; };
+  }, [loadExplore]));
   useFocusEffect(useCallback(() => {
     if (!category) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -83,6 +101,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
     return () => listener.remove();
   }, [category]));
   const openSchedule = async (video: CuratedWorkout) => {
+    if (removeLock.current || scheduleLock.current || !owner) return;
     Keyboard.dismiss(); setError(''); setScheduleError('');
     try {
       let saved = scheduled.get(video.id);
@@ -100,7 +119,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
   };
   const closeSchedule = () => { if (!scheduleLock.current) setScheduleVideo(null); };
   const saveSchedule = async () => {
-    if (!owner || !scheduleVideo || scheduleLock.current || !selectedDays.length) return;
+    if (!owner || !scheduleVideo || scheduleLock.current || removeLock.current || !selectedDays.length) return;
     scheduleLock.current = true; setSavingSchedule(true); setScheduleError('');
     try {
       const entry = await scheduleCuratedWorkout(owner, scheduleVideo.id, selectedDays);
@@ -115,11 +134,58 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
       if (mounted.current) setSavingSchedule(false);
     }
   };
+  const releaseRemoval = () => {
+    removeLock.current = false;
+    if (mounted.current) setRemovingVideo(null);
+  };
+  const removeVideo = async (video: CuratedWorkout) => {
+    if (!owner || !mounted.current) { releaseRemoval(); return; }
+    try {
+      await removeCuratedWorkoutFromExplore(owner, video.id);
+      if (!mounted.current) return;
+      // A read started before this deletion must not bring the card back.
+      loadRevision.current += 1;
+      setHiddenVideos(previous => new Set(previous ?? hiddenVideos ?? []).add(video.id));
+      setScheduled(previous => { const next = new Map(previous); next.delete(video.id); return next; });
+      setLoadingSchedules(false);
+      setSchedulesReady(true);
+    } catch {
+      if (mounted.current) {
+        // Refresh both stores after an interrupted write so a retry is truthful.
+        await loadExplore();
+        if (mounted.current) setError('Could not finish removing this video. Please try again.');
+      }
+    } finally { releaseRemoval(); }
+  };
+  const confirmRemoval = async (video: CuratedWorkout) => {
+    if (!owner || removeLock.current || scheduleLock.current || loadingSchedules) return;
+    removeLock.current = true; setRemovingVideo(video.id); setError(''); Keyboard.dismiss();
+    try {
+      const items = await getScheduledWorkoutVideos(owner);
+      if (!mounted.current) { releaseRemoval(); return; }
+      const entry = items.find(item => item.videoId === video.id);
+      setScheduled(new Map(items.map(item => [item.videoId, item])));
+      const message = entry
+        ? `“${video.title}” is currently scheduled on ${entry.weekdays.length} ${entry.weekdays.length === 1 ? 'day' : 'days'} each week. Remove it from Explore Workouts and every day in your schedule?`
+        : `Remove “${video.title}” from Explore Workouts and any scheduled days?`;
+      Alert.alert('Remove this workout video?', `${message}\n\nCompleted workout history will be kept.`, [
+        { text: 'Cancel', style: 'cancel', onPress: releaseRemoval },
+        { text: 'Remove video', style: 'destructive', onPress: () => { void removeVideo(video); } },
+      ], { cancelable: false });
+    } catch {
+      if (mounted.current) setError('Could not check this video’s schedule. Please try again.');
+      releaseRemoval();
+    }
+  };
   // Keep the eight discovery tiles in equal-width columns.
   const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
   const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open this resource. Please try again.'); } };
+  const videoVisible = (video: CuratedWorkout) => hiddenVideos !== null && !hiddenVideos.has(video.id);
+  const filterCuratedWorkouts = (categoryId: WorkoutCategory['id'], query: string, choices: WorkoutFilters) =>
+    filterCatalogWorkouts(categoryId, query, choices).filter(videoVisible);
   const shown = category ? filterCuratedWorkouts(category.id, search, filters) : [];
+  const actionsDisabled = !owner || loadingSchedules || savingSchedule || removingVideo !== null || hiddenVideos === null;
   const availableGroups = category ? Object.entries(workoutGroups(category)).reduce<Record<string, readonly string[]>>((groups, [group, options]) => {
     const available = options.filter(option => filterCuratedWorkouts(category.id, '', { [group]: [option] }).length > 0);
     if (available.length) groups[group] = available;
@@ -153,7 +219,7 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
       })}</View>
     </ScrollView> : <>
       <View style={s.searchRow}><TextInput accessibilityLabel="Search workout videos" placeholder="Search workouts" placeholderTextColor={p.muted} value={search} onChangeText={setSearch} returnKeyType="search" style={[s.search, panel, text]} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open workout filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="filter-outline" size={22} color={p.accent} />{activeCount > 0 && <View style={[s.filterBadge, { backgroundColor: p.accent }]}><Text style={s.filterBadgeText}>{activeCount}</Text></View>}</TouchableOpacity></View>
-      <Text style={[s.helper, { color: p.muted }]}>{shown.length} of {CURATED_WORKOUTS.filter(item => item.category === category.id).length} curated videos · Search this collection</Text>
+      <Text style={[s.helper, { color: p.muted }]}>{hiddenVideos === null ? 'Loading your collection…' : `${shown.length} of ${CURATED_WORKOUTS.filter(item => item.category === category.id && videoVisible(item)).length} curated videos · Search this collection`}</Text>
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
       <FlatList key={category.id} data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} by ${item.creator} on YouTube`} onPress={() => { setError(''); void openUrl(workoutUrl(item.id)); }} style={s.videoLink}>
         <View style={s.photo}>
@@ -172,17 +238,26 @@ function WorkoutDiscoveryContent({ owner, title }: { owner: string | undefined; 
           <Text style={{ fontFamily: Typography.fontFamily, color: p.muted, fontSize: 11 }}>Watch on YouTube</Text>
         </View>
       </TouchableOpacity><View style={s.scheduleAction}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Schedule ${item.title}`}
-        accessibilityHint="Choose the days this video appears in your workout schedule" accessibilityState={{ disabled: loadingSchedules || savingSchedule }}
-        disabled={loadingSchedules || savingSchedule} onPress={() => { void openSchedule(item); }}
-        style={[s.schedulePlus, { backgroundColor: p.accent, opacity: loadingSchedules || savingSchedule ? 0.5 : 1 }]}>
+        accessibilityHint="Choose the days this video appears in your workout schedule" accessibilityState={{ disabled: actionsDisabled }}
+        disabled={actionsDisabled} onPress={() => { void openSchedule(item); }}
+        style={[s.schedulePlus, { backgroundColor: p.accent, opacity: actionsDisabled ? 0.5 : 1 }]}>
         <Ionicons name="add" size={26} color="#FFFFFF" />
       </TouchableOpacity>{scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}
       {item.sourceUrl && <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Read ${item.creator} practice guidance`}
         onPress={() => { void openUrl(item.sourceUrl!); }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
         <Ionicons name="book-outline" size={18} color={p.accent} />
         <Text style={{ color: p.accent, fontFamily: Typography.fontFamily, fontSize: 10, textDecorationLine: 'underline' }}>Guide</Text>
-      </TouchableOpacity>}</View></View>}
-        ListEmptyComponent={<View><Text style={[s.empty, text]}>No curated videos match. Try fewer filters or another search.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ fontFamily: Typography.fontFamily, color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
+      </TouchableOpacity>}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.title}`}
+        accessibilityHint="Shows confirmation before removing this video from Explore and your schedule"
+        accessibilityState={{ disabled: actionsDisabled, busy: removingVideo === item.id }} disabled={actionsDisabled}
+        onPress={() => { void confirmRemoval(item); }}
+        style={[s.removeVideo, { borderColor: p.border, backgroundColor: p.bg, opacity: actionsDisabled ? 0.5 : 1 }]}>
+        <Ionicons name="trash-outline" size={21} color={p.accent} />
+      </TouchableOpacity></View></View>}
+        ListEmptyComponent={hiddenVideos === null
+          ? <View><Text style={[s.empty, text]}>{loadingSchedules ? 'Loading workouts…' : 'Your collection could not be loaded.'}</Text>{!loadingSchedules && <WorkoutButton title="Try again" onPress={() => { void loadExplore(); }} />}</View>
+          : <View><Text style={[s.empty, text]}>No videos to show. Try fewer filters or another category.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ fontFamily: Typography.fontFamily, color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate and based on creator titles or descriptions. Tutorials may be shorter than full workouts. Video availability can change on YouTube.</Text>} />
     </>}
     <Modal visible={!!scheduleVideo} transparent animationType="slide" onRequestClose={closeSchedule}>
@@ -212,8 +287,9 @@ const badgeStyles = StyleSheet.create({
 });
 const s = StyleSheet.create({
   videoLink: { flex: 1, minWidth: 0, flexDirection: 'row' },
-  scheduleAction: { width: 60, paddingVertical: 12, gap: 5, alignItems: 'center', justifyContent: 'center' },
+  scheduleAction: { width: 60, paddingVertical: 12, gap: 5, alignItems: 'center', justifyContent: 'flex-start' },
   schedulePlus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  removeVideo: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, marginTop: 'auto', alignItems: 'center', justifyContent: 'center' },
   scheduledDays: { fontFamily: Typography.fontFamily, fontSize: 11, textAlign: 'center' },
   scheduleBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   scheduleSheet: { width: '100%', maxWidth: 720, maxHeight: '75%', alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingVertical: 20, paddingHorizontal: 12, gap: 18 },
