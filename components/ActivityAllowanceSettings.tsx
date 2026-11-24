@@ -155,6 +155,7 @@ function AllowanceSettingsContent({ owner, compact, summary, renderTrigger }: Ac
               <Text style={[textStyle, { color: palette.muted, fontSize: Typography.caption }]}>{validValues ? `Example: 1,400 active cal → ${example.toLocaleString()} extra cal` : 'Enter valid values to preview the allowance.'}</Text>
             </View>
             <Text style={[textStyle, { color: palette.muted, fontSize: Typography.caption }]}>Your base calorie and macro goals stay the same.</Text>
+            <Text style={[textStyle, { color: palette.muted, fontSize: Typography.caption }]}>Changes apply to all dates, including past days with recorded activity. Each day uses its own activity total; days without activity data show the base goal.</Text>
             {!!error && <Text accessibilityLiveRegion="polite" style={[textStyle, { color: palette.error, fontSize: Typography.label }]}>{error}</Text>}
             {!loading && !ready && <TouchableOpacity accessibilityRole="button" onPress={() => { void load(); }} style={styles.retryButton}><Text style={[textStyle, { color: light ? palette.accent : '#E8A87C', fontWeight: '700' }]}>Retry</Text></TouchableOpacity>}
           </ScrollView>

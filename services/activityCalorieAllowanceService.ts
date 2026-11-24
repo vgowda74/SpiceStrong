@@ -75,20 +75,25 @@ function validDay(day: string): boolean {
   return date.getFullYear() === Number(match[1]) && date.getMonth() === Number(match[2]) - 1 && date.getDate() === Number(match[3]);
 }
 
-/** Use the selected day's cumulative Active Energy once; workout totals overlap it. */
+/** Recalculate any selected date with current settings and that day's Active Energy. */
 export async function getDailyActivityAllowance(day: string, suppliedOwner?: string, providedHealth?: HealthCalories): Promise<DailyActivityAllowance> {
   const owner = suppliedOwner ?? await accountId();
   const settings = await getActivityAllowanceSettings(owner);
   const empty: DailyActivityAllowance = { ...settings, day, activeCalories: null, extraCalories: 0,
     source: 'none', status: settings.enabled ? 'unavailable' : 'disabled' };
-  if (!settings.enabled || !validDay(day) || day > localDay()) return empty;
-  if (!await healthCaloriesEnabled()) { await assertAccount(owner); return empty; }
+  const today = localDay();
+  if (!settings.enabled || !validDay(day) || day > today) return empty;
+  const isPastDay = day < today;
+  // Past dates can use account-saved totals even on a new/disconnected phone.
+  // readHealthCalories still respects device permission and falls back only to
+  // this account's saved total for the exact date; workout totals overlap it.
+  if (!isPastDay && !await healthCaloriesEnabled()) { await assertAccount(owner); return empty; }
   const health = providedHealth ?? await readHealthCalories(day);
   await assertAccount(owner);
   if (health.status !== 'ready' || !Number.isFinite(health.calories) || health.calories < 0 || health.calories > 100_000) return empty;
   // Today's disconnected/error fallback has no freshness timestamp. Do not turn
   // it into an automatic food credit. A dated saved past-day total remains useful.
-  if (health.saved && day >= localDay()) return empty;
+  if (health.saved && !isPastDay) return empty;
   return { ...settings, day, activeCalories: health.calories,
     extraCalories: calculateActivityCalorieAllowance(health.calories, settings),
     source: health.saved ? 'saved' : 'live', status: 'ready' };
