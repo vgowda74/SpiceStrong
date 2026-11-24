@@ -14,12 +14,19 @@ function numericInput(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export function ActivityAllowanceSettings({ compact = false }: { compact?: boolean }) {
+type ActivityAllowanceSettingsProps = {
+  compact?: boolean;
+  summary?: string;
+  renderTrigger?: (open: (() => void) | undefined) => React.ReactNode;
+};
+
+export function ActivityAllowanceSettings({ compact = false, summary, renderTrigger }: ActivityAllowanceSettingsProps) {
   const owner = useAuth().session?.user.id;
-  return owner ? <AllowanceSettingsContent key={owner} owner={owner} compact={compact} /> : null;
+  return owner ? <AllowanceSettingsContent key={owner} owner={owner} compact={compact} summary={summary} renderTrigger={renderTrigger} />
+    : <>{renderTrigger?.(undefined)}</>;
 }
 
-function AllowanceSettingsContent({ owner, compact }: { owner: string; compact: boolean }) {
+function AllowanceSettingsContent({ owner, compact, summary, renderTrigger }: ActivityAllowanceSettingsProps & { owner: string; compact: boolean }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const insets = useSafeAreaInsets();
@@ -101,7 +108,7 @@ function AllowanceSettingsContent({ owner, compact }: { owner: string; compact: 
     : 'Tap to set up';
   const textStyle = { fontFamily: Typography.fontFamily, color: palette.ink };
   return <>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Extra activity allowance settings" accessibilityHint="Adjust the optional activity baseline and credit percentage"
+    {renderTrigger ? renderTrigger(open) : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Extra activity allowance settings" accessibilityHint="Adjust the optional activity baseline and credit percentage"
       onPress={open} hitSlop={compact ? 5 : undefined} activeOpacity={0.8}
       style={compact ? styles.compactTrigger : [styles.fullTrigger, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <Ionicons name="settings-outline" size={compact ? 18 : 22} color={compact ? palette.muted : palette.accent} />
@@ -112,7 +119,7 @@ function AllowanceSettingsContent({ owner, compact }: { owner: string; compact: 
         </View>
         <Ionicons name="chevron-forward" size={18} color={palette.muted} />
       </>}
-    </TouchableOpacity>
+    </TouchableOpacity>}
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView style={[styles.backdrop, { paddingTop: Math.max(20, insets.top), paddingBottom: Math.max(20, insets.bottom) }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: palette.card, borderColor: palette.border }]}>
@@ -123,6 +130,7 @@ function AllowanceSettingsContent({ owner, compact }: { owner: string; compact: 
             </TouchableOpacity>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+            {!!summary && <Text style={[textStyle, styles.explanation, { color: palette.muted }]}>{summary}</Text>}
             {loading && <View style={styles.loadingRow}><ActivityIndicator color={palette.accent} /><Text style={[textStyle, { color: palette.muted }]}>Loading settings…</Text></View>}
             <View style={styles.enableRow}>
               <Text style={[textStyle, { flex: 1, fontSize: Typography.label, fontWeight: '600' }]}>Enable allowance</Text>
