@@ -2,14 +2,14 @@ import { deleteRecord, listRecords, saveRecords } from './accountData';
 import { selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 
-export const WORKOUT_VIDEO_CATEGORIES = ['Full body', 'Upper body', 'Lower body', 'Core', 'Abs', 'Warm-up', 'Cool-down', 'Meditation'] as const;
+export const WORKOUT_VIDEO_CATEGORIES = ['Full body', 'Upper body', 'Lower body', 'Core', 'Abs', 'Warm-up', 'Cool-down', 'Meditation', 'Yoga'] as const;
 export type WorkoutVideoCategory = typeof WORKOUT_VIDEO_CATEGORIES[number];
 export type LegacyWorkoutVideoCategory = 'Core / Abs';
 export const WORKOUT_VIDEO_COVERAGES = ['Full workout', 'Specific muscle group'] as const;
 export type WorkoutVideoCoverage = typeof WORKOUT_VIDEO_COVERAGES[number];
 
 export function isNonMuscleWorkoutVideoCategory(category: string): boolean {
-  return category === 'Warm-up' || category === 'Cool-down' || category === 'Meditation';
+  return category === 'Warm-up' || category === 'Cool-down' || category === 'Meditation' || category === 'Yoga';
 }
 
 export interface SavedWorkoutVideo {
