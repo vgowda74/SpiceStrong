@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
+import { NutritionInputPager, extraNutritionFrom, extraNutritionKeys, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,10 +21,20 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
     if (!draft.name.trim() || !draft.portion.trim() || keys.some(key => !draft[key].trim() || !Number.isFinite(Number(draft[key])) || Number(draft[key]) < 0)) {
       setError('Enter a food name, portion, and valid nutrition values.'); return;
     }
-    let micronutrients;
-    try { micronutrients = readExtraNutrition(extras); } catch (error) { setError((error as Error).message); return; }
+    let visibleExtras;
+    try { visibleExtras = readExtraNutrition(extras); } catch (error) { setError((error as Error).message); return; }
     const sameFood = draft.name.trim() === item.name && draft.portion.trim() === item.portion;
-    onSave({ ...item, imageDescription: sameFood ? item.imageDescription : undefined, micronutrients, name: draft.name.trim(), portion: draft.portion.trim(), assumption: '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
+    const sameMacros = keys.every(key => Number(draft[key]) === item[key]);
+    // A no-op save preserves database fields not exposed by this editor.
+    // Clearing an exposed field deliberately removes it. Changed food/amount
+    // or macros invalidate old extras, except values explicitly corrected here.
+    const micronutrients: NonNullable<VoiceMealItem['micronutrients']> = sameFood && sameMacros ? { ...item.micronutrients } : {};
+    for (const key of extraNutritionKeys) {
+      delete micronutrients[key];
+      const value = visibleExtras[key];
+      if (value !== undefined && ((sameFood && sameMacros) || value !== item.micronutrients?.[key])) micronutrients[key] = value;
+    }
+    onSave({ ...item, imageDescription: sameFood ? item.imageDescription : undefined, micronutrients, name: draft.name.trim(), portion: draft.portion.trim(), assumption: sameFood && sameMacros ? item.assumption : '', calories: Number(draft.calories), proteinG: Number(draft.proteinG), carbsG: Number(draft.carbsG), fatG: Number(draft.fatG) });
   };
   return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>

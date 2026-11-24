@@ -6,15 +6,24 @@ import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Scr
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { MICRO_FIELDS } from '@/src/utils/micronutrients';
 import { type MealSlot } from '@/services/mealPlanService';
-import { estimateVoiceMeal, saveVoiceMeal, voiceMealTotals, type VoiceMealItem } from '@/services/voiceMealService';
+import { estimateVoiceMeal, saveVoiceMeal, voiceMealNutritionLabel, voiceMealTotals, type VoiceMealItem } from '@/services/voiceMealService';
 
 const slots: { value: MealSlot; label: string }[] = [
   { value: 'breakfast', label: 'Breakfast' }, { value: 'lunch_dinner', label: 'Lunch / Dinner' },
   { value: 'snack_dessert', label: 'Snack / Dessert' }, { value: 'others', label: 'Other' },
 ];
 
-export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: boolean; date: string; onClose: () => void; onSaved: () => void }) {
+type VoiceMealModalProps = { visible: boolean; date: string; onClose: () => void; onSaved: () => void };
+
+export function VoiceMealModal(props: VoiceMealModalProps) {
+  const owner = useAuth().session?.user.id;
+  return <VoiceMealModalContent key={owner ?? 'signed-out'} {...props} owner={owner} />;
+}
+
+function VoiceMealModalContent({ visible, date, onClose, onSaved, owner }: VoiceMealModalProps & { owner?: string }) {
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -24,6 +33,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const [items, setItems] = useState<VoiceMealItem[]>([]);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [estimating, setEstimating] = useState(false);
+  const [estimateStage, setEstimateStage] = useState<'identifying' | 'database'>('identifying');
   const [saving, setSaving] = useState(false);
   const finishVoice = useRef<((estimate: boolean) => void) | null>(null);
   const [liveVoice, setLiveVoice] = useState(false);
@@ -32,6 +42,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
   const requestId = useRef(0);
   const lock = useRef(false);
   const saved = useRef(false);
+  const estimateController = useRef<AbortController | null>(null);
   const busy = estimating || saving;
   const totals = voiceMealTotals(items);
 
@@ -43,35 +54,60 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
     return () => {
       active.current = false;
       requestId.current += 1;
+      estimateController.current?.abort();
     };
   }, [visible]);
 
   const estimate = async (note: string) => {
     if (lock.current || !note.trim()) return;
-    lock.current = true; setEstimating(true); setError(''); setItems([]); setEditingItemId(null);
+    if (!owner) { setError('Sign in to estimate and save your meal.'); return; }
+    lock.current = true; setEstimating(true); setEstimateStage('identifying'); setError(''); setItems([]); setEditingItemId(null);
     const operation = ++requestId.current;
+    estimateController.current?.abort();
+    const controller = new AbortController();
+    estimateController.current = controller;
+    const isCurrent = () => active.current && operation === requestId.current && !controller.signal.aborted;
     try {
-      const result = await estimateVoiceMeal(note);
-      if (active.current && operation === requestId.current) setItems(result);
-    } catch (err) { if (active.current && operation === requestId.current) setError(err instanceof Error ? err.message : 'Could not estimate your meal. Please try again.'); }
-    finally { if (active.current && operation === requestId.current) { lock.current = false; setEstimating(false); } }
+      const result = await estimateVoiceMeal(note, { owner, signal: controller.signal, isCurrent,
+        onProgress: stage => { if (isCurrent()) setEstimateStage(stage); } });
+      if (isCurrent()) setItems(result);
+    } catch (err) { if (isCurrent()) setError(err instanceof Error ? err.message : 'Could not estimate your meal. Please try again.'); }
+    finally {
+      if (estimateController.current === controller) estimateController.current = null;
+      if (isCurrent()) { lock.current = false; setEstimating(false); }
+    }
   };
   const save = async () => {
     if (lock.current || saved.current || !items.length) return;
+    if (!owner) { setError('Sign in to save your meal.'); return; }
     if (items.some(item => !item.name.trim() || !item.portion.trim())) {
       setError('Enter a food name and portion for each item before saving.');
       return;
     }
     Keyboard.dismiss();
     lock.current = true; setSaving(true); setError('');
+    const operation = ++requestId.current;
+    const isCurrent = () => active.current && operation === requestId.current;
     try {
-      await saveVoiceMeal(date, slot, transcript, items);
+      await saveVoiceMeal(date, slot, transcript, items, { owner, isCurrent });
+      if (!isCurrent()) return;
       saved.current = true;
-      if (active.current) { onSaved(); onClose(); }
-    } catch (err) { if (active.current && !saved.current) setError(err instanceof Error ? err.message : 'Could not save this meal. Please try again.'); }
-    finally { lock.current = false; if (active.current) setSaving(false); }
+      onSaved(); onClose();
+    } catch (err) { if (isCurrent() && !saved.current) setError(err instanceof Error ? err.message : 'Could not save this meal. Please try again.'); }
+    finally { if (isCurrent()) { lock.current = false; setSaving(false); } }
   };
-  const close = () => { if (!saving) onClose(); };
+  const close = () => { if (!saving) { active.current = false; requestId.current++; estimateController.current?.abort(); onClose(); } };
+  const saveItemEdits = (updated: VoiceMealItem) => {
+    setItems(current => current.map<VoiceMealItem>(previous => {
+      if (previous.id !== updated.id) return previous;
+      const changed = previous.name !== updated.name || previous.portion !== updated.portion ||
+        (['calories', 'proteinG', 'carbsG', 'fatG'] as const).some(key => previous[key] !== updated[key]) ||
+        MICRO_FIELDS.some(({ key }) => previous.micronutrients?.[key] !== updated.micronutrients?.[key]);
+      return changed ? { ...updated, nutritionSource: 'manual', nutritionIngredients: undefined, nutritionMatches: undefined }
+        : { ...updated, nutritionSource: previous.nutritionSource, nutritionIngredients: previous.nutritionIngredients, assumption: previous.assumption };
+    }));
+    setEditingItemId(null);
+  };
   const button = { minHeight: 48, borderRadius: 14, padding: 14, alignItems: 'center' as const, justifyContent: 'center' as const };
   return <Modal visible={visible} animationType="slide" onRequestClose={close} presentationStyle="fullScreen">
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top + 12 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -90,6 +126,9 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
         <TouchableOpacity accessibilityRole="button" disabled={busy || (!liveVoice && !transcript.trim())} onPress={() => { if (finishVoice.current) finishVoice.current(true); else void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || (!liveVoice && !transcript.trim()) ? 0.5 : 1 }]}>
           {estimating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{items.length ? 'Re-estimate Meal' : 'Estimate Calories'}</Text>}
         </TouchableOpacity>
+        {estimating && <Text accessibilityLiveRegion="polite" style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.caption }}>
+          {estimateStage === 'database' ? 'Checking ingredient amounts with Edamam…' : 'Identifying your foods and portions…'}
+        </Text>}
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D', lineHeight: 22 }}>{error}</Text>}
         {items.length > 0 && <>
           <Text style={{ fontFamily: Typography.fontFamily, color: color.ink, fontSize: 21, fontWeight: '700' }}>Review Your Meal</Text>
@@ -105,6 +144,7 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`} disabled={saving} style={{ padding: 10 }} onPress={() => setItems(current => current.filter(value => value.id !== item.id))}><Ionicons name="trash-outline" size={21} color={color.secondary} /></TouchableOpacity>
             </View>
             {!!item.assumption && <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: 13, lineHeight: 19 }}>Assumed: {item.assumption}</Text>}
+            <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.caption, lineHeight: 18 }}>{voiceMealNutritionLabel(item)}</Text>
             <Text style={{ fontFamily: Typography.fontFamily, color: color.ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>~{item.calories} kcal</Text>
             <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.caption }}>P {item.proteinG}g · C {item.carbsG}g · F {item.fatG}g</Text>
           </View>)}
@@ -121,6 +161,6 @@ export function VoiceMealModal({ visible, date, onClose, onSaved }: { visible: b
       </ScrollView>
     </KeyboardAvoidingView>
     {items.filter(item => item.id === editingItemId).map(item => <VoiceMealItemEditor key={item.id} item={item}
-      onCancel={() => setEditingItemId(null)} onSave={updated => { setItems(current => current.map(value => value.id === updated.id ? updated : value)); setEditingItemId(null); }} />)}
+      onCancel={() => setEditingItemId(null)} onSave={saveItemEdits} />)}
   </Modal>;
 }
