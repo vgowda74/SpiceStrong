@@ -4,8 +4,12 @@ import { assertAccount, listRecords, readRecord, saveRecords } from './accountDa
 const RECORD_KIND = 'workout_video_hidden';
 type HiddenWorkoutVideo = { videoId: string; removedAt: string };
 
+export function isExploreWorkoutVideoId(videoId: string): boolean {
+  return /^library:[A-Za-z0-9_-]{1,112}$/.test(videoId) || CURATED_WORKOUTS.some(video => video.id === videoId);
+}
+
 function requireCatalogVideo(videoId: string) {
-  if (!CURATED_WORKOUTS.some(video => video.id === videoId)) {
+  if (!isExploreWorkoutVideoId(videoId)) {
     throw new Error('This workout video was not found.');
   }
 }
@@ -15,7 +19,7 @@ export async function getHiddenWorkoutVideoIds(owner: string): Promise<Set<strin
   await assertAccount(owner);
   const rows = await listRecords<Partial<HiddenWorkoutVideo>>(owner, RECORD_KIND);
   return new Set(rows.filter(row => row.value?.videoId === row.id
-    && CURATED_WORKOUTS.some(video => video.id === row.id)).map(row => row.id));
+    && isExploreWorkoutVideoId(row.id)).map(row => row.id));
 }
 
 export async function isWorkoutVideoHidden(owner: string, videoId: string): Promise<boolean> {

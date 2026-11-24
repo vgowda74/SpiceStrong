@@ -1,7 +1,7 @@
 import type { WorkoutCategory } from '@/src/data/workouts';
 import type { WorkoutSession } from '@/src/workouts/types';
 
-/** A recurring curated video, kept separate from editable strength plans. */
+/** A recurring Explore video, kept separate from editable strength plans. */
 export interface ScheduledWorkoutVideo {
   id: string;
   videoId: string;

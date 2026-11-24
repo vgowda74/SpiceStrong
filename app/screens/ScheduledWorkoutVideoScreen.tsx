@@ -11,7 +11,8 @@ import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateS
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking';
-import { CURATED_WORKOUTS, workoutUrl } from '@/src/data/curatedWorkouts';
+import { getExploreWorkoutVideo, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
+import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { Typography } from '@/src/theme/typography';
@@ -33,7 +34,14 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   const [appState, setAppState] = useState(AppState.currentState);
   const { width } = useWindowDimensions(); const { theme } = useAppTheme();
   const s = useThemedStyles(styles); const color = useAppThemeColor();
-  const video = CURATED_WORKOUTS.find(item => item.id === videoId && /^[A-Za-z0-9_-]{11}$/.test(item.id));
+  const [video, setVideo] = useState<ExploreWorkoutVideo | null>(null);
+  const [loadingVideo, setLoadingVideo] = useState(true);
+  const [videoAttempt, setVideoAttempt] = useState(0);
+  const [videoError, setVideoError] = useState('');
+  // Only validated YouTube IDs go into the embedded player. Imported social
+  // links use the existing provider-aware video viewer instead.
+  const youtubeId = video?.platform === 'YouTube'
+    ? /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\//.exec(video.thumbnailUrl ?? '')?.[1] : undefined;
   const [completion, setCompletion] = useState<WorkoutVideoCompletion | null>(null);
   const [checking, setChecking] = useState(true); const [saving, setSaving] = useState(false);
   const [error, setError] = useState(''); const [playerFailed, setPlayerFailed] = useState(false);
@@ -44,6 +52,15 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   const alive = useRef(true); const saveLock = useRef(false); const allowLeave = useRef(false);
   const completedToday = completion?.completedDate === today;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    let current = true;
+    setLoadingVideo(true); setVideoError(''); setVideo(null);
+    if (!owner || !videoId) { setLoadingVideo(false); return; }
+    void getExploreWorkoutVideo(owner, videoId).then(value => { if (current) { setChecking(true); setVideo(value); } })
+      .catch(() => { if (current) setVideoError('Could not load this workout video. Please try again.'); })
+      .finally(() => { if (current) setLoadingVideo(false); });
+    return () => { current = false; };
+  }, [owner, videoId, videoAttempt]);
   usePreventRemove(saving || tracking.busy, ({ data }) => {
     if (allowLeave.current) navigation.dispatch(data.action);
     else Alert.alert('Saving workout', 'Please wait until this workout action finishes.');
@@ -109,24 +126,26 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
         <Text style={s.doneText}>{saving ? 'Saving…' : 'Completed'}</Text>
       </TouchableOpacity>
     </View>
-    {!owner || !video ? <View style={s.message}>
+    {loadingVideo ? <View style={s.message}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading workout…</Text></View>
+      : videoError ? <View style={s.message}><Text accessibilityRole="alert" style={s.error}>{videoError}</Text><WorkoutButton title="Try again" onPress={() => setVideoAttempt(value => value + 1)} /></View>
+      : !owner || !video ? <View style={s.message}>
       <Text style={s.title}>{!owner ? 'Sign in to open your workout' : 'This video was not found'}</Text>
       <WorkoutButton title="Back to workouts" onPress={back} />
     </View> : <ScrollView contentContainerStyle={s.content}>
       <View style={s.details}>
         <Text style={s.title}>{video.title}</Text>
-        <Text style={s.muted}>{video.creator} · YouTube</Text>
+        <Text style={s.muted}>{video.libraryId ? video.platform : `${video.creator} · ${video.platform}`}</Text>
         <Text style={s.muted}>{completedToday ? 'Completed today. You can replay this session.' : 'Tap Completed after you finish to record today’s session.'}</Text>
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       </View>
-      {playerLoading && !playerFailed && <View style={s.loading}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading video…</Text></View>}
-      <View style={[s.player, { height: Math.max(220, width * 9 / 16) }]}>
+      {youtubeId && playerLoading && !playerFailed && <View style={s.loading}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading video…</Text></View>}
+      {youtubeId ? <View style={[s.player, { height: Math.max(220, width * 9 / 16) }]}>
         {playerFailed ? <View style={s.message}>
           <Text style={s.title}>Video couldn’t load</Text>
           <Text style={s.muted}>Try again, or use Open in YouTube below.</Text>
           <WorkoutButton title="Try again" onPress={() => { setPlayerFailed(false); setPlayerLoading(true); setPlayerRevision(value => value + 1); }} />
         </View> : <WebView key={`${video.id}:${playerRevision}`}
-          source={{ uri: `https://www.youtube.com/embed/${video.id}?playsinline=1&autoplay=0&rel=0`,
+          source={{ uri: `https://www.youtube.com/embed/${youtubeId}?playsinline=1&autoplay=0&rel=0`,
             // Identify the native app for YouTube's supported WebView embed.
             // https://developers.google.com/youtube/terms/required-minimum-functionality
             headers: { Referer: 'https://com.spicestrong.app' } }}
@@ -140,7 +159,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
           }}
           onShouldStartLoadWithRequest={request => request.url === 'about:blank' || /^https:\/\//i.test(request.url)}
           setSupportMultipleWindows={false} allowsInlineMediaPlayback allowsFullscreenVideo mediaPlaybackRequiresUserAction />}
-      </View>
+      </View> : <View style={s.details}><WorkoutVideoReference url={video.url} title={video.title} /></View>}
       <View style={s.details}>
         <View style={s.watchCard}>
           <View style={s.watchHeading}>
@@ -167,7 +186,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
         </View>
         {video.practiceNote && <Text style={s.muted}>{video.practiceNote}</Text>}
         {video.sourceUrl && <WorkoutButton title="Creator guidance" onPress={() => { void openExternal(video.sourceUrl!); }} />}
-        <WorkoutButton title="Open in YouTube" onPress={() => { void openExternal(workoutUrl(video.id)); }} />
+        <WorkoutButton title={`Open in ${video.platform}`} onPress={() => { void openExternal(video.url); }} />
       </View>
     </ScrollView>}
     <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />

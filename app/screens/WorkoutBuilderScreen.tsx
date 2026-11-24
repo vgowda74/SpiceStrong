@@ -11,7 +11,6 @@ import { HomeButton } from '@/components/HomeButton';
 import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
-import { WorkoutVideoLibraryPicker } from '@/components/workouts/WorkoutVideoLibraryPicker';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
@@ -400,8 +399,6 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       </View>
       <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact
         onSaveVideoUrl={value => { setUrl(value); setError(''); }} />
-      <WorkoutVideoLibraryPicker owner={owner} exercise={draft} disabled={applying}
-        onSelect={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
       {draft.stage === 'strength' && !voice && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
         activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
         <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>

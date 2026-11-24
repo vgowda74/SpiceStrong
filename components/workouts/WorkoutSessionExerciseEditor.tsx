@@ -5,7 +5,6 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
-import { WorkoutVideoLibraryPicker } from '@/components/workouts/WorkoutVideoLibraryPicker';
 import { WorkoutImageSearch } from '@/components/workouts/WorkoutImageSearch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
@@ -250,8 +249,6 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         <WorkoutVideoSuggestions exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }} onSaveVideoUrl={setVideoUrl} />
         <Text style={s.label}>Or paste a video link (optional)</Text>
         <TextInput accessibilityLabel="Video link" value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={input} />
-        <WorkoutVideoLibraryPicker owner={owner} exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }}
-          disabled={busy} onSelect={url => { setVideoUrl(url); setError(''); }} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />
       </ScrollView>}

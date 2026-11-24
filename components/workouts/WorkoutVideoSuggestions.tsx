@@ -9,6 +9,7 @@ import { Colors } from '@/src/theme';
 import { useAppTheme, useThemedStyles } from '@/src/theme/AppTheme';
 import { instagramEmbedUrl, isWorkoutBrowserUrl, selectedWorkoutVideoUrl, tiktokEmbedPlayerUrl, workoutSearchResultUrl } from '@/src/workouts/videoSelection';
 import type { WorkoutExercise } from '@/src/workouts/types';
+import { WorkoutDiscovery } from '@/app/screens/DiscoverWorkoutsScreen';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl: (url: string) => void }) {
   const s = useThemedStyles(styles);
@@ -21,6 +22,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
   const [browserPlatform, setBrowserPlatform] = useState('YouTube');
   const [browserError, setBrowserError] = useState(false);
   const [browserOpen, setBrowserOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [browserCanGoBack, setBrowserCanGoBack] = useState(false);
   const browserRef = useRef<WebView>(null);
   const searchPageUrl = useRef('');
@@ -124,7 +126,19 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
         <Text style={[s.platformLabel, { color: platformColor(platform) }]}>{opening === platform.name ? 'Opening…' : platform.name}</Text>
       </TouchableOpacity>)}
     </View>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Or choose from Explore Workouts"
+      accessibilityHint="Browse workout videos and attach one to this exercise" style={s.exploreButton}
+      onPress={() => setExploreOpen(true)}>
+      <Ionicons name="compass-outline" size={22} color={theme === 'classic' ? '#F3B28E' : '#1664D9'} />
+      <Text style={s.exploreLabel}>Or choose from Explore Workouts</Text>
+      <Ionicons name="chevron-forward" size={18} color={theme === 'classic' ? '#F3B28E' : '#1664D9'} />
+    </TouchableOpacity>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+    {exploreOpen && <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setExploreOpen(false)}>
+      <WorkoutDiscovery onClose={() => setExploreOpen(false)} onSelectVideo={url => {
+        onSaveVideoUrl(url); setExploreOpen(false);
+      }} />
+    </Modal>}
     <Modal visible={browserOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { videoLoadRequest.current += 1; setBrowserOpen(false); }}>
       <View style={[s.browser, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.browserHeader}>
@@ -184,6 +198,8 @@ const platforms = [
 ];
 
 const styles = StyleSheet.create({
+  exploreButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  exploreLabel: { flex: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, fontWeight: '700' },
   section: { alignSelf: 'stretch', gap: 8 },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.cardTitle, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

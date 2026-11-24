@@ -8,7 +8,7 @@ import { useThemedStyles } from '@/src/theme/AppTheme';
 import { localDay } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
-import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
+import { isExploreWorkoutVideoId } from '@/services/workoutExploreVisibilityService';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
@@ -80,7 +80,7 @@ export function WorkoutHistoryCalendar({ history, incomplete = [], videoCompleti
       <Text style={s.muted}>{item.creator}</Text>
       <Text style={s.label}>{item.category === 'meditation' ? 'Meditation completed' : 'Video session completed'}</Text>
       {item.healthMetrics && <WorkoutHeartRateSummary metrics={item.healthMetrics} />}
-      {CURATED_WORKOUTS.some(video => video.id === item.videoId) && <WorkoutButton title="Open video" disabled={busy}
+      {isExploreWorkoutVideoId(item.videoId) && <WorkoutButton title="Open video" disabled={busy}
         onPress={() => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId: item.videoId } } as Href)} />}
     </View>)}
     {!sessions.length && !videos.length && <Text style={s.muted}>No workout records on this day.</Text>}

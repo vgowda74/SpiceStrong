@@ -9,7 +9,6 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
 import { WorkoutVideoReference } from './WorkoutVideoReference';
-import { WorkoutVideoLibraryPicker } from './WorkoutVideoLibraryPicker';
 
 export type WarmupExerciseEditorProps = {
   owner?: string;
@@ -78,8 +77,6 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
           autoCapitalize="none" autoCorrect={false} placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={s.input}
           onChangeText={value => { setUrl(value); setDirty(true); setError(''); }} />
         <WorkoutVideoReference url={url.trim()} title={`${title} video`} compact />
-        {owner && stage !== 'cardio' && <WorkoutVideoLibraryPicker owner={owner} exercise={{ ...original, stage }} disabled={applying}
-          onSelect={value => { setUrl(value); setDirty(true); setError(''); }} />}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}

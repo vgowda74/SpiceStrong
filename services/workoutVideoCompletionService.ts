@@ -1,4 +1,4 @@
-import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
+import { getExploreWorkoutVideo } from './workoutDiscoveryService';
 import { WORKOUTS, type WorkoutCategory } from '@/src/data/workouts';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { assertAccount, listRecords, readRecord, saveRecords } from './accountData';
@@ -63,11 +63,11 @@ export async function getWorkoutVideoCompletions(owner: string): Promise<Workout
 
 async function saveCompletion(owner: string, videoId: string, now: Date, completedDate: string): Promise<WorkoutVideoCompletion> {
   await assertAccount(owner);
-  const id = `curated:${videoId}:${completedDate}`;
+  const id = `${videoId.startsWith('library:') ? videoId : `curated:${videoId}`}:${completedDate}`;
   const existing = parseCompletion(await readRecord<unknown>(owner, RECORD_KIND, id), id);
   if (existing?.videoId === videoId && existing.completedDate === completedDate) return existing;
 
-  const video = CURATED_WORKOUTS.find(item => item.id === videoId);
+  const video = await getExploreWorkoutVideo(owner, videoId);
   if (!video) throw new Error('Choose a workout video from Discover Workouts.');
   const entry: WorkoutVideoCompletion = {
     id, videoId: video.id, title: video.title, creator: video.creator, category: video.category,

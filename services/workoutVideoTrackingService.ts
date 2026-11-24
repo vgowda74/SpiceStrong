@@ -1,4 +1,4 @@
-import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
+import { getExploreWorkoutVideo } from './workoutDiscoveryService';
 import { WORKOUTS, type WorkoutCategory } from '@/src/data/workouts';
 import { localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
@@ -102,7 +102,7 @@ async function createVideoTracking(owner: string, videoId: string): Promise<Vide
     if (active.videoId === videoId) return active;
     throw new Error('End your current video tracking before starting another video.');
   }
-  const video = CURATED_WORKOUTS.find(item => item.id === videoId);
+  const video = await getExploreWorkoutVideo(owner, videoId);
   if (!video) throw new Error('Choose a workout video from Discover Workouts.');
   const session: VideoTrackingSession = {
     id: `video:${newId()}`, videoId, title: video.title, creator: video.creator, category: video.category,
