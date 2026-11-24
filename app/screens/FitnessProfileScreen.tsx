@@ -40,6 +40,7 @@ import {
 } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
+import { ActivityAllowanceSettings } from '../../components/ActivityAllowanceSettings';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -502,6 +503,7 @@ export default function FitnessProfileScreen() {
               <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
                 <Text style={styles.doneBtnText}>{hasSavedProfile ? 'Adjust Targets' : 'Edit & Adjust'}</Text>
               </TouchableOpacity>
+              <ActivityAllowanceSettings />
               {hasSavedProfile && <TouchableOpacity style={{ minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center' }} onPress={updateFitnessProfile}>
                 <Text style={{ fontFamily: Typography.fontFamily, color: performanceTheme ? '#1664D9' : '#E8A87C', fontSize: 15, fontWeight: '700' }}>Update Fitness Profile</Text>
               </TouchableOpacity>}

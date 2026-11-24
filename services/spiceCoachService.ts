@@ -7,6 +7,7 @@ import { getTrackerSupplementLog, getTrackerSupplements } from './trackerSupplem
 import { invokeAnthropicMessages } from './anthropicService';
 import type { MealPlanEntry } from './mealPlanService';
 import type { WorkoutSession } from '@/src/workouts/types';
+import { getDailyActivityAllowance, type DailyActivityAllowance } from './activityCalorieAllowanceService';
 
 export type SpiceCoachMessage = {
   id: string;
@@ -37,6 +38,9 @@ export type SpiceCoachSnapshot = {
   bodyMeasurements: Record<string, unknown>[];
   meals: Record<string, unknown>[];
   dailyNutrition: {
+    baseTargetCalories: number | null;
+    activityAllowanceCalories: number;
+    activityAllowanceStatus: DailyActivityAllowance['status'];
     targetCalories: number | null;
     targetProteinG: number | null;
     targetCarbsG: number | null;
@@ -127,15 +131,17 @@ function summarizeWorkout(session: WorkoutSession) {
 export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSnapshot> {
   await assertAccount(owner);
   const today = trackerDateKey(new Date());
-  const [profile, measurements, meals, workoutHistory, supplementList, supplementLog] = await Promise.all([
+  const [profile, measurements, meals, workoutHistory, supplementList, supplementLog, activityAllowance] = await Promise.all([
     getFitnessProfile(),
     getBodyStatsHistory(owner),
     getMealsForRange(dateOffset(-29), today, { includePhotos: false }),
     getWorkoutHistory(owner, { from: dateMonthsAgo(6), through: today }),
     getTrackerSupplements(owner),
     getTrackerSupplementLog(today, owner),
+    getDailyActivityAllowance(today, owner).catch(() => null),
   ]);
   await assertAccount(owner);
+  if (today !== trackerDateKey(new Date())) return getSpiceCoachSnapshot(owner);
 
   const latestMeasurements = [...measurements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
   const cleanMeals = meals.map(entry => ({
@@ -155,7 +161,10 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
     bodyFatPercent: profile.bodyFatPercent ?? null,
     updatedAt: profile.updatedAt,
   } : null;
-  const dailyTargets = profile ? calculateMacroTargets(profile) : null;
+  const baseDailyTargets = profile ? calculateMacroTargets(profile) : null;
+  const activityAllowanceCalories = baseDailyTargets && activityAllowance?.day === today && activityAllowance.enabled && activityAllowance.status === 'ready'
+    && Number.isFinite(activityAllowance.extraCalories) ? Math.max(0, activityAllowance.extraCalories) : 0;
+  const dailyTargets = baseDailyTargets ? { ...baseDailyTargets, calories: baseDailyTargets.calories + activityAllowanceCalories } : null;
   const dailyNutritionHistory = nutritionHistory(cleanMeals, today);
   const consumedToday = dailyNutritionHistory[dailyNutritionHistory.length - 1];
   const consumedTotals = consumedToday.loggedTotals;
@@ -179,6 +188,9 @@ export async function getSpiceCoachSnapshot(owner: string): Promise<SpiceCoachSn
     })),
     meals: cleanMeals,
     dailyNutrition: {
+      baseTargetCalories: baseDailyTargets?.calories ?? null,
+      activityAllowanceCalories,
+      activityAllowanceStatus: activityAllowance?.status ?? 'unavailable',
       targetCalories: dailyTargets?.calories ?? null,
       targetProteinG: dailyTargets?.proteinG ?? null,
       targetCarbsG: dailyTargets?.carbsG ?? null,
@@ -242,7 +254,9 @@ export async function replyFromSpiceCoach(
     output_config: { effort: 'low' as const },
     system: `You are SpiceStrong's personal fitness and nutrition coach. Answer questions about this person's own SpiceStrong records using only the data snapshot below. If a value is absent, say it is not recorded or unavailable; never fill in a guess. For today's remaining calories, protein, carbs or fat, use the corresponding dailyNutrition.remaining value, computed from the saved current targets and consumed meal logs. A null target means it is unavailable; suggest reviewing Fitness Profile. A null remaining value with a recorded target means some consumed meals lack that macro; explain that a complete remaining amount is unavailable. Negative remaining values mean the target has been exceeded by that amount. When suggesting food to fill remaining calories or protein, tailor suggestions to those remaining amounts and clearly label nutrition values as estimates unless they are logged facts.
 
-For daily or multi-day macro questions, use dailyNutritionHistory's precomputed loggedTotals and consumedMeals. These include consumed meals only and already account for logged portions; never multiply them by servings again. missingMacroMeals counts consumed meals with an unavailable value for that macro; their totals are partial. A day with consumedMeals of zero is an unlogged day, not evidence of zero food intake. State the date range, number of logged days and any missing values when summarizing a period. Base averages on logged days with that macro fully recorded, explain the denominator, and do not treat missing days as zero. Today's logs may still be incomplete. Compare historical fat/protein/carbs with the CURRENT dailyNutrition target and label it as current; historical target changes are not recorded. State the date when reporting a measurement or log. Distinguish logged facts from estimates and planned meals from consumed meals. Give a direct answer with concise, supportive explanations; keep it under 400 words unless the user asks for detail. You may discuss general fitness and nutrition habits, but do not diagnose conditions, prescribe or change medication, or present estimates as medical advice. Do not claim you can see data outside SpiceStrong. If a question requires older information than the snapshot contains, say the available history does not cover it yet.
+The current day's targetCalories already includes activityAllowanceCalories when the user has enabled an activity allowance and usable daily active-calorie data supports it. baseTargetCalories is the profile's calorie goal before that allowance. Never add the allowance again, and never change protein, carbohydrate or fat targets because of it. A disabled or unavailable allowance is not evidence that the person had zero activity. Do not infer additional calorie credits from individual workouts or from step counts.
+
+For daily or multi-day macro questions, use dailyNutritionHistory's precomputed loggedTotals and consumedMeals. These include consumed meals only and already account for logged portions; never multiply them by servings again. missingMacroMeals counts consumed meals with an unavailable value for that macro; their totals are partial. A day with consumedMeals of zero is an unlogged day, not evidence of zero food intake. State the date range, number of logged days and any missing values when summarizing a period. Base averages on logged days with that macro fully recorded, explain the denominator, and do not treat missing days as zero. Today's logs may still be incomplete. Compare historical fat/protein/carbs with the CURRENT dailyNutrition target and label it as current; historical target changes are not recorded. For historical calorie-goal comparisons use the current baseTargetCalories, labelled as the current profile goal, and never apply today's activity allowance to past days. State the date when reporting a measurement or log. Distinguish logged facts from estimates and planned meals from consumed meals. Give a direct answer with concise, supportive explanations; keep it under 400 words unless the user asks for detail. You may discuss general fitness and nutrition habits, but do not diagnose conditions, prescribe or change medication, or present estimates as medical advice. Do not claim you can see data outside SpiceStrong. If a question requires older information than the snapshot contains, say the available history does not cover it yet.
 
 Current personal data snapshot (JSON):
 ${JSON.stringify(snapshot)}`,

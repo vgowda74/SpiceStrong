@@ -3,10 +3,11 @@ import { AppState, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { getMealPlanForDate, isMealConsumed } from './mealPlanService';
 import { getSavedMacroTargets } from './fitnessProfileService';
+import { getDailyActivityAllowance } from './activityCalorieAllowanceService';
 import { getRecipeById, getCompletionStats } from '@/src/store/recipes';
 
 type Macros = { calories: number; proteinG: number; carbsG: number; fatG: number };
-type Snapshot = Macros & { day: string; updatedAt: number; expiresAt: number; calorieGoal: number; proteinGoal: number; carbsGoal: number; fatGoal: number };
+type Snapshot = Macros & { day: string; updatedAt: number; expiresAt: number; calorieGoal: number; proteinGoal: number; carbsGoal: number; fatGoal: number; baseCalorieGoal?: number; activityAllowanceCalories?: number };
 type NativeWidget = {
   publish(json: string): Promise<void>;
   start(json: string): Promise<string>;
@@ -28,9 +29,14 @@ export function widgetDay(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-async function readSnapshot(): Promise<Snapshot> {
+async function readSnapshot(owner: string): Promise<Snapshot> {
+  await assertAccount(owner);
   const day = widgetDay();
-  const [entries, targets] = await Promise.all([getMealPlanForDate(day), getSavedMacroTargets()]);
+  const [entries, targets, allowance] = await Promise.all([
+    getMealPlanForDate(day), getSavedMacroTargets(),
+    // A bonus-read failure must not hide the user's meals or base targets.
+    getDailyActivityAllowance(day, owner).catch(() => null),
+  ]);
   const values = await Promise.all(entries.filter(isMealConsumed).map(async entry => {
     const saved = entry.nutritionSnapshot;
     if (saved) {
@@ -52,21 +58,26 @@ async function readSnapshot(): Promise<Snapshot> {
     calories: sum.calories + clean(value?.calories), proteinG: sum.proteinG + clean(value?.proteinG),
     carbsG: sum.carbsG + clean(value?.carbsG), fatG: sum.fatG + clean(value?.fatG),
   }), { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 });
+  await assertAccount(owner);
   const now = new Date();
   // If midnight passed while reading, discard this result rather than label yesterday's meals as today.
-  if (day !== widgetDay(now)) return readSnapshot();
+  if (day !== widgetDay(now)) return readSnapshot(owner);
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const baseCalorieGoal = targets?.calories ?? 2000;
+  const activityAllowanceCalories = targets && allowance?.day === day && allowance.enabled && allowance.status === 'ready'
+    ? clean(allowance.extraCalories) : 0;
   return { ...totals, day, updatedAt: now.getTime() / 1000, expiresAt: midnight.getTime() / 1000,
-    calorieGoal: targets?.calories ?? 2000, proteinGoal: targets?.proteinG ?? 120,
+    calorieGoal: baseCalorieGoal + activityAllowanceCalories, baseCalorieGoal, activityAllowanceCalories,
+    proteinGoal: targets?.proteinG ?? 120,
     carbsGoal: targets?.carbsG ?? 150, fatGoal: targets?.fatG ?? 80 };
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-async function snapshotWithTimeout(): Promise<Snapshot> {
+async function snapshotWithTimeout(owner: string): Promise<Snapshot> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      readSnapshot(),
+      readSnapshot(owner),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Nutrition data refresh timed out')), 20000); }),
     ]);
   } finally { clearTimeout(timer); }
@@ -80,7 +91,7 @@ export async function refreshNutritionWidget(): Promise<void> {
   if (!native) return;
   await serialized(async () => {
     const owner = await accountId();
-    const json = JSON.stringify(await snapshotWithTimeout());
+    const json = JSON.stringify(await snapshotWithTimeout(owner));
     await assertAccount(owner);
     await native.publish(json);
     if (AppState.currentState === 'active' && await isNutritionActivityEnabled() && await native.status() === 'inactive') {
@@ -105,7 +116,7 @@ export async function startNutritionActivity(): Promise<string> {
   if (!native) return 'unavailable';
   return serialized(async () => {
     const owner = await accountId();
-    const json = JSON.stringify(await snapshotWithTimeout());
+    const json = JSON.stringify(await snapshotWithTimeout(owner));
     await assertAccount(owner);
     await native.publish(json);
     return native.start(json);

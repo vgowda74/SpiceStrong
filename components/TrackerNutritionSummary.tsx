@@ -8,6 +8,8 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { TrackerWaterLog } from './TrackerWaterLog';
 import { TrackerBurnedCalories } from './TrackerBurnedCalories';
 import { TrackerSupplementLog } from './TrackerSupplementLog';
+import { ActivityAllowanceSettings } from './ActivityAllowanceSettings';
+import { useActivityCalorieAllowance } from '@/hooks/useActivityCalorieAllowance';
 
 interface NutritionTotals {
   calories: number;
@@ -52,7 +54,7 @@ function NutritionRing({ consumed, target, size, color, track, icon }: {
   );
 }
 
-export function TrackerNutritionSummary({ date, totals, targets, micronutrients }: { date: string; totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients> }) {
+export function TrackerNutritionSummary({ date, totals, targets, micronutrients, hasSavedTargets = true }: { date: string; totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients>; hasSavedTargets?: boolean }) {
   const pager = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -60,11 +62,16 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
   const [macroMode, setMacroMode] = useState<'left' | 'consumed'>('left');
   const { theme } = useAppTheme();
   const light = theme === 'performance';
+  const allowance = useActivityCalorieAllowance(date);
   const palette = light
     ? { card: '#FFFFFF', ink: '#19191D', secondary: '#74747C', track: '#F0F0F2', border: '#ECECF0' }
     : { card: '#1D1814', ink: '#F8F1E8', secondary: '#D8C8B8', track: '#352C25', border: '#44352B' };
   const calories = safeAmount(totals.calories);
-  const calorieGoal = safeAmount(targets.calories);
+  const baseCalorieGoal = safeAmount(targets.calories);
+  const activityExtra = hasSavedTargets && baseCalorieGoal > 0 && allowance?.status === 'ready' ? allowance.extraCalories : 0;
+  const calorieGoal = baseCalorieGoal + activityExtra;
+  const adjusted = activityExtra > 0;
+  const adjustmentColor = light ? '#1664D9' : '#E8A87C';
   const displayValue = (consumed: number, target: number) => macroMode === 'left' ? Math.abs(target - consumed) : consumed;
   const displayLabel = (consumed: number, target: number) => macroMode === 'left' ? (consumed > target ? 'over' : 'left') : 'consumed';
   const cardStyle = { backgroundColor: palette.card, borderColor: palette.border };
@@ -86,10 +93,11 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
         {mode === 'burned' ? (
           <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
         ) : (
-          <View style={styles.calorieGroup} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
+          <View style={styles.calorieGroup} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.${adjusted ? ` Adjusted with ${activityExtra} estimated activity calories above the base goal of ${Math.round(baseCalorieGoal)}.` : ''}`}>
             <View style={styles.calorieCopy}>
               <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
               <Text style={[styles.calorieLabel, { color: palette.ink }]} numberOfLines={mode === 'left' ? 1 : undefined} adjustsFontSizeToFit={mode === 'left'} minimumFontScale={0.8}>{mode === 'left' ? 'Cal' : 'Calories'} {displayLabel(calories, calorieGoal)}</Text>
+              {adjusted && <Text style={[styles.adjustmentLabel, { color: adjustmentColor }]}>(Adjusted)</Text>}
               <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()}`}</Text>
             </View>
             <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
@@ -101,6 +109,15 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
         {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: palette.border }]} />}
         <TrackerWaterLog key={date + '-water'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} waterColor={light ? '#287CB9' : '#86BBED'} />
+      </View>
+      <View style={styles.allowanceRow}>
+        <Text style={[styles.allowanceCopy, { color: adjusted ? adjustmentColor : palette.secondary }]}>
+          {adjusted ? `Base ${Math.round(baseCalorieGoal).toLocaleString()} + ${activityExtra.toLocaleString()} estimated activity cal`
+            : allowance?.enabled && !hasSavedTargets ? 'Set a base calorie goal to use an activity allowance.'
+            : allowance?.enabled && allowance.status === 'unavailable' ? 'Activity allowance unavailable · base goal shown'
+            : 'Extra activity allowance'}
+        </Text>
+        <ActivityAllowanceSettings compact />
       </View>
       <View style={styles.macros}>
         {MACROS.map(macro => {
@@ -154,6 +171,9 @@ const styles = StyleSheet.create({
   calorieNumber: { fontFamily: Typography.fontFamily, fontSize: 31, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   calorieLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body - 1, fontWeight: '500', marginTop: 3 },
   goalCaption: { fontFamily: Typography.fontFamily, fontSize: Typography.caption - 1, marginTop: 6, fontVariant: ['tabular-nums'] },
+  adjustmentLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption - 1, fontWeight: '700', marginTop: 2 },
+  allowanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  allowanceCopy: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 17 },
   macros: { flexDirection: 'row', gap: 10 },
   macroCard: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', gap: 4 },
   macroNumber: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'] },

@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppT
 import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { healthCaloriesEnabled, healthProvider, readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
+import { ACTIVITY_ALLOWANCE_CHANGED, getDailyActivityAllowance, type DailyActivityAllowance } from '@/services/activityCalorieAllowanceService';
 import { dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
 import { dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
@@ -59,6 +60,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [hasStepsValue, setHasSteps] = useState(false);
   const [sleepValue, setSleep] = useState('Connect sleep');
   const [healthConnections, setHealthConnections] = useState({ calories: false, steps: false, sleep: false });
+  const [allowanceValue, setAllowance] = useState<DailyActivityAllowance | null>(null);
+  const allowanceGeneration = useRef(0);
   const displayedDay = useRef<string | null>(null);
   const allHealthConnectionsEnabled = healthConnections.calories && healthConnections.steps && healthConnections.sleep;
   const openHealthApp = () => {
@@ -75,53 +78,78 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   };
   useFocusEffect(useCallback(() => {
     let alive = true; let lastDate = '';
+    let loadGeneration = 0, healthGeneration = 0;
+    let latestHealth: Promise<HealthCalories> | null = null;
+    const refreshAllowance = (health: Promise<HealthCalories>) => {
+      const generation = ++allowanceGeneration.current;
+      setAllowance(null);
+      void health.then(result => alive && generation === allowanceGeneration.current ? getDailyActivityAllowance(selectedDay, owner, result) : null).then(async result => {
+        if (!result) return;
+        await assertAccount(owner);
+        if (alive && generation === allowanceGeneration.current && displayedDay.current === selectedDay && result.day === selectedDay) setAllowance(result);
+      }).catch(() => {
+        if (alive && generation === allowanceGeneration.current) setAllowance(null);
+      });
+    };
+    const refreshHealth = () => {
+      const generation = ++healthGeneration;
+      latestHealth = readHealthCalories(selectedDay);
+      void latestHealth.then(async result => {
+        await assertAccount(owner);
+        if (alive && generation === healthGeneration) { setBurnedCalories(caloriesBurnedSummary(result)); setHasBurnedCalories(result.status === 'ready'); }
+      }).catch(() => {
+        if (alive && generation === healthGeneration) { setBurnedCalories('Unavailable'); setHasBurnedCalories(false); }
+      });
+      refreshAllowance(latestHealth);
+    };
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
+      const generation = ++loadGeneration;
+      const current = () => alive && generation === loadGeneration && displayedDay.current === today;
       // Keep the current day's cards visible while refreshing after navigation.
       // A different date must start empty, so yesterday's values never look current.
       if (displayedDay.current !== today) {
         displayedDay.current = today;
         setNutrition('Loading meals…'); setWorkout('Loading workouts…'); setTarget(null); setWorkoutNames([]); setTotals(null);
         setBurnedCalories('Loading…'); setHasBurnedCalories(false); setSteps('Loading…'); setHasSteps(false); setSleep('Loading…');
+        setAllowance(null);
       }
       void Promise.all([healthCaloriesEnabled(), dailyStepsEnabled(), dailySleepEnabled()]).then(async ([calories, stepsEnabled, sleepEnabled]) => {
         await assertAccount(owner);
-        if (alive) setHealthConnections({ calories, steps: stepsEnabled, sleep: sleepEnabled });
+        if (current()) setHealthConnections({ calories, steps: stepsEnabled, sleep: sleepEnabled });
       }).catch(() => {
-        if (alive) setHealthConnections({ calories: false, steps: false, sleep: false });
+        if (current()) setHealthConnections({ calories: false, steps: false, sleep: false });
       });
-      void readHealthCalories(today).then(result => {
-        if (alive) { setBurnedCalories(caloriesBurnedSummary(result)); setHasBurnedCalories(result.status === 'ready'); }
-      });
+      refreshHealth();
       void readDailySteps(today).then(result => {
-        if (alive) {
+        if (current()) {
           setSteps(result.status === 'ready' ? result.count.toLocaleString() : result.status === 'disconnected' ? 'Connect' : result.status === 'no_data' ? 'No data' : result.status === 'unavailable' ? 'Unavailable' : 'Try again');
           setHasSteps(result.status === 'ready');
         }
       });
       void readDailySleep(today).then(result => {
-        if (alive) setSleep(sleepSummary(result));
+        if (current()) setSleep(sleepSummary(result));
       });
       void getFitnessProfile().then(async profile => {
         await assertAccount(owner);
-        if (alive) setTarget(profile ? calculateMacroTargets(profile) : null);
+        if (current()) setTarget(profile ? calculateMacroTargets(profile) : null);
       }).catch(() => {});
       void getMealPlanForDate(today, { includePhotos: false }).then(async meals => {
         const consumed = meals.filter(isMealConsumed);
         const loadCard = createMealCardLoader({ includeImages: false, snapshotMacrosOnly: true });
         const cards = await Promise.all(consumed.map(loadCard));
         await assertAccount(owner);
-        if (alive) {
+        if (current()) {
           setTotals(cards.reduce((sum, meal) => ({ calories: sum.calories + meal.calories, proteinG: sum.proteinG + meal.proteinG, carbsG: sum.carbsG + meal.carbsG, fatG: sum.fatG + meal.fatG }), { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }));
           setNutrition(`${consumed.length} meals logged`);
         }
-      }).catch(() => { if (alive) { setTotals(null); setNutrition('Meals unavailable. Open Cal Tracker to retry.'); } });
+      }).catch(() => { if (current()) { setTotals(null); setNutrition('Meals unavailable. Open Cal Tracker to retry.'); } });
       void Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), getWorkoutHistory(owner)]).then(async ([plans, videos, history]) => {
         await assertAccount(owner);
         const completedThatDay = history.filter(session => session.status === 'completed'
           && localDay(session.finishedAt ?? session.startedAt) === today);
         if (today < trackerDateKey(new Date())) {
-          if (alive) {
+          if (current()) {
             setWorkout(completedThatDay.length === 0 ? 'No workouts completed' : `${completedThatDay.length} workout${completedThatDay.length === 1 ? '' : 's'} completed`);
             setWorkoutNames(completedThatDay.map(session => ({
               id: session.id,
@@ -137,18 +165,24 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         const completed = new Set(history.filter(session => session.status === 'completed'
           && localDay(session.finishedAt ?? session.startedAt) === today && scheduledPlanIds.has(session.plan.id))
           .map(session => session.plan.id)).size;
-        if (alive) {
+        if (current()) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
         }
-      }).catch(() => { if (alive) { setWorkoutNames([]); setWorkout('Workouts unavailable. Open Workout Planner to retry.'); } });
+      }).catch(() => { if (current()) { setWorkoutNames([]); setWorkout('Workouts unavailable. Open Workout Planner to retry.'); } });
     };
     load();
+    const allowanceListener = DeviceEventEmitter.addListener(ACTIVITY_ALLOWANCE_CHANGED, (changedOwner: string) => {
+      if (!alive || changedOwner !== owner) return;
+      if (latestHealth) refreshAllowance(latestHealth);
+      else refreshHealth();
+    });
     const timer = setInterval(() => {
       const current = trackerDateKey(new Date());
       if (current !== lastDate) { if (selectedDay === lastDate) setSelectedDay(current); else load(); }
+      else if (selectedDay === current) refreshHealth();
     }, 60000);
-    return () => { alive = false; clearInterval(timer); };
+    return () => { alive = false; loadGeneration += 1; healthGeneration += 1; allowanceGeneration.current += 1; allowanceListener.remove(); clearInterval(timer); };
   }, [owner, selectedDay]));
   // Gate the first render of a newly selected date, before its focus effect runs.
   const showingSelectedDay = displayedDay.current === selectedDay;
@@ -161,6 +195,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const steps = showingSelectedDay ? stepsValue : 'Loading…';
   const hasSteps = showingSelectedDay && hasStepsValue;
   const sleep = showingSelectedDay ? sleepValue : 'Loading…';
+  const activityExtra = showingSelectedDay && allowanceValue?.day === selectedDay && allowanceValue.enabled && allowanceValue.status === 'ready'
+    && Number.isFinite(allowanceValue.extraCalories) ? Math.max(0, allowanceValue.extraCalories) : 0;
+  const goals = showingSelectedDay && target ? { ...target, calories: target.calories + activityExtra } : null;
+  const adjusted = !!goals && activityExtra > 0;
+  const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
     <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
@@ -179,11 +218,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           </View>
         </TouchableOpacity>;
       }} />
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open today's calorie and macro summary" onPress={() => router.push('/screens/MealPlanScreen')}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
       activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
-          const value = totals?.[macro.key]; const goal = target?.[macro.key];
+          const value = totals?.[macro.key]; const goal = goals?.[macro.key];
           const progress = value !== undefined && goal && goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
           const difference = value !== undefined && goal !== undefined ? goal - value : null;
           return <View key={macro.key} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
@@ -195,9 +234,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
             </View>
             <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.label }]}>{difference !== null ? Math.round(Math.abs(difference)) : value !== undefined ? Math.round(value) : '—'}{value !== undefined && macro.key !== 'calories' ? 'g' : ''}</Text>
             <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10, textAlign: 'center', lineHeight: 13 }]}>{macro.label} {difference !== null ? difference < 0 ? 'over' : 'left' : 'logged'}</Text>
+            {macro.key === 'calories' && adjusted && <Text style={{ fontFamily: Typography.fontFamily, color: '#E85D26', fontSize: 9, fontWeight: '700' }}>(Adjusted)</Text>}
           </View>;
         })}
       </View>
+      {adjusted && target && <Text style={[s.muted, { fontSize: 10, lineHeight: 14, textAlign: 'center', marginTop: 8 }]}>{Math.round(target.calories)} base + {Math.round(activityExtra)} activity kcal</Text>}
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
