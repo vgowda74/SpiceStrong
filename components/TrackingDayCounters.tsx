@@ -45,15 +45,17 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
   return <View style={s.container}>
     <View style={s.row}>
       {([
-        { key: 'calories', count: calories, label: 'Cal tracked', icon: 'flame', description: 'days with meals marked consumed' },
-        { key: 'workouts', count: workouts, label: 'Workouts', icon: 'barbell', description: 'days with completed workouts' },
-      ] as const).map(item => <View key={item.key} style={s.badge} accessible
+        { key: 'calories', count: calories, label: 'Cal tracked', icon: 'nutrition', description: 'days with meals marked consumed',
+          background: '#B3481D', border: '#D87239', shield: '#FFE0B3', iconColor: '#267442' },
+        { key: 'workouts', count: workouts, label: 'Workouts', icon: 'barbell', description: 'days with completed workouts',
+          background: '#1D5FC2', border: '#4F87E3', shield: '#DDEEFF', iconColor: '#164A9C' },
+      ] as const).map(item => <View key={item.key} style={[s.badge, { backgroundColor: item.background, borderColor: item.border }]} accessible
         accessibilityLabel={`${item.label}. ${item.count.status === 'ready'
           ? `${item.count.value} ${item.description}, all time. Each date counts once.`
           : item.count.status === 'loading' ? 'Loading total days.' : 'Total days unavailable.'}`}>
         <View style={s.emblem}>
-          <Ionicons name="shield" size={28} color="#ECECEF" />
-          <Ionicons name={item.icon} size={16} color="#2D2D30" style={s.emblemIcon} />
+          <Ionicons name="shield" size={28} color={item.shield} />
+          <Ionicons name={item.icon} size={16} color={item.iconColor} style={s.emblemIcon} />
         </View>
         <Text style={s.value}>
           {item.count.status === 'ready' ? item.count.value?.toLocaleString() : item.count.status === 'loading' ? '…' : '—'}
@@ -68,7 +70,7 @@ const styles = StyleSheet.create({
   container: { marginLeft: 'auto', maxWidth: '100%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
   badge: { flexDirection: 'row', minHeight: 42, maxWidth: '100%', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 5,
-    borderRadius: 10, borderWidth: 1, borderColor: '#454549', backgroundColor: '#2D2D30' },
+    borderRadius: 10, borderWidth: 1 },
   emblem: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { position: 'absolute', left: 6, top: 6 },
   value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
