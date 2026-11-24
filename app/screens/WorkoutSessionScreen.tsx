@@ -717,7 +717,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [session, restRemaining]);
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
     {activeExercise ? <>
-      <Text numberOfLines={1} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>
+        {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
+      </Text>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
       <View style={{ alignSelf: 'center', position: 'relative' }}>
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
@@ -732,7 +734,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
       <View style={{ flex: 1 }} />
-      <View style={{ alignItems: 'flex-end' }}><Ionicons name="arrow-forward" size={22} color={color(Colors.primary)} /></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
         accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
           if (activeExercise.stage === 'strength') completeSet(activeExercise);
@@ -769,26 +770,33 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {watchInstalled && <Text style={[s.muted, { textAlign: 'center' }]}>{watchNeedsManualOpen
         ? 'Open SpiceStrong on your Watch · keep this workout screen open'
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <WorkoutButton title="Leave session" primary disabled={busy} onPress={() => router.back()} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {activeExercise?.stage === 'strength' && <Text style={[s.label, { fontSize: 14 }]}>{`Set ${(session?.setIndex ?? 0) + 1} of ${activeExercise.sets.length}`}</Text>}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app" disabled={!owner || busy}
-            onPress={() => { if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
-              Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
-            }); }}
-            style={[s.button, { minHeight: 44, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 4 }, (!owner || busy) && s.disabled]}>
-            <Ionicons name="musical-notes" size={16} color={color(Colors.primary)} />
-            <Text style={[s.label, { fontSize: 12 }]}>Music</Text>
-          </TouchableOpacity>
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+        <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel={session ? `Workout summary, ${completedCount} of ${session.plan.exercises.length} completed` : 'Workout summary'}
+          accessibilityHint="View completed exercises and choose an unfinished exercise"
+          accessibilityState={{ disabled: busy || !session }} disabled={busy || !session}
+          onPress={() => setShowExerciseList(true)}
+          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5 }, (busy || !session) && s.disabled]}>
+          <View accessible={false} style={{ gap: 4 }}>
+            {[0, 1, 2].map(line => <View key={line} style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: color(Colors.primary) }} />)}
+          </View>
+          <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Workout summary</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app"
+          accessibilityState={{ disabled: !owner || busy }} disabled={!owner || busy}
+          onPress={() => { if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
+            Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
+          }); }}
+          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5 }, (!owner || busy) && s.disabled]}>
+          <Ionicons accessible={false} name="musical-notes" size={22} color={color(Colors.primary)} />
+          <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave session"
+          accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => router.back()}
+          style={[s.button, s.primary, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
+          <Text style={[s.primaryText, { fontSize: 14, textAlign: 'center' }]}>Leave session</Text>
+        </TouchableOpacity>
       </View>
-      {session && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Workout list, ${completedCount} of ${session.plan.exercises.length} completed`}
-        disabled={busy} onPress={() => setShowExerciseList(true)} style={[s.button, { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, busy && s.disabled]}>
-        <Text style={s.label}>Workout list</Text>
-        <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} completed</Text>
-        <Ionicons name="list" size={18} color={color(Colors.primary)} />
-      </TouchableOpacity>}
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
@@ -886,7 +894,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       onClose={closeSetVoice} onDismiss={setVoiceDismissed} />}
     {session && <Modal visible={showExerciseList} animationType="slide" onRequestClose={() => setShowExerciseList(false)}>
       <View style={[s.screen, { paddingTop: insets.top }]}>
-        <View style={s.header}><WorkoutButton title="Back to workout" primary onPress={() => setShowExerciseList(false)} /><Text style={s.title}>Workout list</Text></View>
+        <View style={s.header}><WorkoutButton title="Back to workout" primary onPress={() => setShowExerciseList(false)} /><Text style={s.title}>Workout summary</Text></View>
         <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
           <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed. Choose any unfinished exercise to continue.</Text>
           {session.plan.exercises.filter(exercise => !isComplete(exercise)).map(exercise => {
