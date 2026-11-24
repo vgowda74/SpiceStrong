@@ -89,7 +89,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients 
           <View style={styles.calorieGroup} accessible accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.`}>
             <View style={styles.calorieCopy}>
               <Text style={[styles.calorieNumber, { color: palette.ink }]} adjustsFontSizeToFit numberOfLines={1} minimumFontScale={0.7}>{Math.round(displayValue(calories, calorieGoal)).toLocaleString()}</Text>
-              <Text style={[styles.calorieLabel, { color: palette.ink }]}>Calories {displayLabel(calories, calorieGoal)}</Text>
+              <Text style={[styles.calorieLabel, { color: palette.ink }]} numberOfLines={mode === 'left' ? 1 : undefined} adjustsFontSizeToFit={mode === 'left'} minimumFontScale={0.8}>{mode === 'left' ? 'Cal' : 'Calories'} {displayLabel(calories, calorieGoal)}</Text>
               <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()}`}</Text>
             </View>
             <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
