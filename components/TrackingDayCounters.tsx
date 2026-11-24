@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { getCalorieTrackingDays, getWorkoutTrackingDays } from '@/services/trackingDayService';
 import { trackerDateKey } from '@/services/mealPlanService';
-import { Colors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
 
@@ -44,7 +43,6 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
   }, [owner, through]));
 
   return <View style={s.container}>
-    <Text style={s.caption}>Total days</Text>
     <View style={s.row}>
       {([
         { key: 'calories', count: calories, label: 'Cal tracked', icon: 'flame', description: 'days with meals marked consumed' },
@@ -67,8 +65,7 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { marginLeft: 'auto', maxWidth: '100%', gap: 3 },
-  caption: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 10, textAlign: 'right' },
+  container: { marginLeft: 'auto', maxWidth: '100%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
   badge: { flexDirection: 'row', minHeight: 42, maxWidth: '100%', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 5,
     borderRadius: 10, borderWidth: 1, borderColor: '#454549', backgroundColor: '#2D2D30' },
