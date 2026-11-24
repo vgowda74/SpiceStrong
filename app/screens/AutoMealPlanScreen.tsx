@@ -304,25 +304,6 @@ export default function AutoMealPlanScreen() {
               </View>
             </View>
 
-            {/* Quick presets */}
-            <Text style={styles.presetLabel}>QUICK PRESETS</Text>
-            <View style={styles.presetRow}>
-              {[
-                { label: 'Fat Loss', cal: '1600', prot: '140', carb: '120', f: '55' },
-                { label: 'Maintenance', cal: '2000', prot: '150', carb: '200', f: '65' },
-                { label: 'Muscle Gain', cal: '2500', prot: '180', carb: '280', f: '75' },
-              ].map((p) => (
-                <TouchableOpacity
-                  key={p.label}
-                  style={[styles.presetBtn, calories === p.cal && protein === p.prot && styles.presetBtnActive]}
-                  onPress={() => { setCalories(p.cal); setProtein(p.prot); setCarbs(p.carb); setFat(p.f); }}
-                  activeOpacity={0.75}
-                >
-                  <Text style={[styles.presetBtnText, calories === p.cal && protein === p.prot && styles.presetBtnTextActive]}>{p.label}</Text>
-                  <Text style={styles.presetBtnSub}>{p.cal} cal · {p.prot}g P</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
@@ -632,29 +613,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignSelf: 'flex-end',
   },
-
-  presetLabel: { fontFamily: Typography.fontFamily,
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.35)',
-    letterSpacing: 1.5,
-    marginTop: 16,
-    marginBottom: 10,
-  },
-  presetRow: { flexDirection: 'row', gap: 8 },
-  presetBtn: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-  },
-  presetBtnActive: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.12)' },
-  presetBtnText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.60)' },
-  presetBtnTextActive: { color: ORANGE },
-  presetBtnSub: { fontFamily: Typography.fontFamily, fontSize: 10, color: 'rgba(255,255,255,0.30)', marginTop: 2 },
 
   // Step 2: Slots
   slotCard: {
