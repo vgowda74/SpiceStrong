@@ -64,11 +64,17 @@ function ActivitySummary({ history }: { history: WorkoutSession[] }) {
   </View>;
 }
 
-export function WorkoutActivitySummary({ history, range, progress, loading = false, additionalCompletedWorkouts = 0 }: {
+export function WorkoutActivitySummary({ history, range, progress, calories, loading = false, additionalCompletedWorkouts = 0 }: {
   history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean; additionalCompletedWorkouts?: number;
+  calories: { totalKcal: number | null; recordedWorkouts: number; totalWorkouts: number };
 }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const metrics = useMemo(() => activityMetrics(completedInRange(history, range), additionalCompletedWorkouts), [history, range, additionalCompletedWorkouts]);
+  // The achievement card above already shows completed workouts. Use this slot
+  // for recorded workout calories, preserving hours and lifting volume.
+  const metrics = useMemo(() => [
+    { value: calories.totalKcal === null ? '—' : Math.round(calories.totalKcal).toLocaleString(), label: 'Calories burned (kcal)' },
+    ...activityMetrics(completedInRange(history, range), additionalCompletedWorkouts).slice(1),
+  ], [history, range, additionalCompletedWorkouts, calories.totalKcal]);
   const fraction = !loading && progress !== null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
   const percent = fraction === null ? null : Math.round(fraction * 100);
   const size = 52, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
@@ -95,6 +101,13 @@ export function WorkoutActivitySummary({ history, range, progress, loading = fal
         <Text style={[s.muted, { fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>Completion</Text>
       </View>
     </View>
+    {!loading && <Text style={[s.muted, { fontSize: 11, lineHeight: 15 }]}>
+      {calories.totalWorkouts === 0 ? 'No completed workouts in this period.'
+        : calories.recordedWorkouts === 0 ? 'No calorie data recorded for these workouts.'
+        : calories.recordedWorkouts < calories.totalWorkouts
+          ? `Calorie data available for ${calories.recordedWorkouts} of ${calories.totalWorkouts} completed workouts.`
+          : 'Active calories recorded during completed workouts.'}
+    </Text>}
   </View>;
 }
 

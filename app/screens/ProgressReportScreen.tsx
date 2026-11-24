@@ -47,6 +47,7 @@ import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
 import { BodyProgressSummary } from '@/components/BodyProgressSummary';
 import { ProgressAchievementCard } from '@/components/ProgressAchievementCard';
 import { getWorkoutVideoCompletions, type WorkoutVideoCompletion } from '@/services/workoutVideoCompletionService';
+import { watchWorkoutHealthMetrics } from '@/services/workoutHealthMetrics';
 import { WorkoutActivitySummary, WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
 import type { WorkoutSession } from '@/src/workouts/types';
 
@@ -203,11 +204,23 @@ function trainingCompletion(history: WorkoutSession[], videos: WorkoutVideoCompl
   });
   const firstDay = period === 'All' ? '' : formatDate(new Date(cutoff));
   const today = formatDate(now);
-  const videoCount = videos.filter(video => video.completedDate >= firstDay && video.completedDate <= today
-    && Date.parse(video.completedAt) <= now.getTime()).length;
-  const completed = attempts.filter(session => session.status === 'completed').length + videoCount;
+  const completedVideos = videos.filter(video => video.completedDate >= firstDay && video.completedDate <= today
+    && Date.parse(video.completedAt) <= now.getTime());
+  const completedSessions = attempts.filter(session => session.status === 'completed');
+  const videoCount = completedVideos.length;
+  const completed = completedSessions.length + videoCount;
   const total = attempts.length + videoCount;
-  return { progress: total ? completed / total : null, completed, total, videoCount };
+  // Video health is mirrored onto its explicit completion. Do not add the raw
+  // tracking run again, or mix in all-day active energy from Cal Tracker.
+  const recordedCalories = [...completedSessions, ...completedVideos]
+    .map(workout => watchWorkoutHealthMetrics(workout.healthMetrics)?.activeCalories)
+    .filter((calories): calories is number => calories !== undefined);
+  const calories = {
+    totalKcal: recordedCalories.length ? recordedCalories.reduce((sum, value) => sum + value, 0) : null,
+    recordedWorkouts: recordedCalories.length,
+    totalWorkouts: completed,
+  };
+  return { progress: total ? completed / total : null, completed, total, videoCount, calories };
 }
 
 function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntry[], period: Period): { progress: number | null; caption: string; detail: string } {
@@ -973,7 +986,8 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       <View style={styles.overallSummaryHeader}>
         {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
           : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
-            progress={trainingProgress.progress} loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} />
+            progress={trainingProgress.progress} calories={trainingProgress.calories}
+            loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} />
             : <BodyProgressSummary history={bodyHistory} profile={profile} range={period}
               progress={bodyProgress.progress} loading={reportLoading} />}
       </View>
