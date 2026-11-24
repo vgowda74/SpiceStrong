@@ -12,7 +12,7 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutDiscovery } from '@/app/screens/DiscoverWorkoutsScreen';
 
 export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise: WorkoutExercise; onSaveVideoUrl: (url: string) => void }) {
-  const s = useThemedStyles(styles);
+  const s = useThemedStyles(styles, ['exploreButton', 'exploreLabel']);
   const { theme } = useAppTheme();
   const platformColor = (platform: typeof platforms[number]) => platform.name === 'TikTok' && theme === 'classic' ? '#F8F1E8' : platform.color;
   const [opening, setOpening] = useState(''); const [error, setError] = useState('');
@@ -128,10 +128,10 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
     </View>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Or choose from Explore Workouts"
       accessibilityHint="Browse workout videos and attach one to this exercise" style={s.exploreButton}
-      onPress={() => setExploreOpen(true)}>
-      <Ionicons name="compass-outline" size={22} color={theme === 'classic' ? '#F3B28E' : '#1664D9'} />
+      activeOpacity={0.8} onPress={() => setExploreOpen(true)}>
+      <Ionicons accessible={false} name="compass-outline" size={22} color="#FFFFFF" />
       <Text style={s.exploreLabel}>Or choose from Explore Workouts</Text>
-      <Ionicons name="chevron-forward" size={18} color={theme === 'classic' ? '#F3B28E' : '#1664D9'} />
+      <Ionicons accessible={false} name="chevron-forward" size={18} color="#FFFFFF" />
     </TouchableOpacity>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {exploreOpen && <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setExploreOpen(false)}>
@@ -198,8 +198,8 @@ const platforms = [
 ];
 
 const styles = StyleSheet.create({
-  exploreButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
-  exploreLabel: { flex: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, fontWeight: '700' },
+  exploreButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.primary },
+  exploreLabel: { flex: 1, fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   section: { alignSelf: 'stretch', gap: 8 },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.cardTitle, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
