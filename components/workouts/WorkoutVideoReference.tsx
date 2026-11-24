@@ -18,14 +18,15 @@ export type WorkoutVideoReferenceProps = {
   disabled?: boolean;
   unframed?: boolean;
   onSaveVideoUrl?: (url: string) => void;
+  onOpenInline?: () => void;
 };
 
 const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Ionicons>['name']> = {
   youtube: 'logo-youtube', vimeo: 'logo-vimeo', instagram: 'logo-instagram', tiktok: 'logo-tiktok', video: 'videocam-outline',
 };
 
-/** A thumbnail/link only; never auto-plays, embeds provider HTML, or alters the URL. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, onSaveVideoUrl }: WorkoutVideoReferenceProps) {
+/** A user-initiated reference that opens the full viewer or a caller's inline player. */
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, onSaveVideoUrl, onOpenInline }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -57,6 +58,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   const opening = !!preview && openingUrl === preview.url;
   const open = () => {
     if (!preview || disabled || opening) return;
+    if (onOpenInline) { onOpenInline(); return; }
     const target = preview.url;
     setOpeningUrl(target);
     setViewerError(false);
@@ -77,8 +79,8 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   const label = title?.trim() || 'Open video reference';
   return <View style={s.container}>
     <TouchableOpacity
-      accessibilityRole="link"
-      accessibilityLabel={`${label}. Opens inside SpiceStrong. Use the back arrow to return to your workout.`}
+      accessibilityRole={onOpenInline ? 'button' : 'link'}
+      accessibilityLabel={onOpenInline ? `${label}. Play video in the exercise image area.` : `${label}. Opens inside SpiceStrong. Use the back arrow to return to your workout.`}
       accessibilityState={{ disabled: disabled || opening, busy: opening }}
       disabled={disabled || opening}
       onPress={() => void open()}

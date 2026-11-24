@@ -1,3 +1,5 @@
+import { instagramEmbedUrl, tiktokEmbedPlayerUrl } from '@/src/workouts/videoSelection';
+
 /**
  * Small external-video previews; never scrape a page or forward arbitrary URLs.
  * Provider references checked 2026-11-16:
@@ -49,6 +51,25 @@ function youtubeId(url: URL): string | null {
     else id = /^\/(?:shorts|embed|live)\/([\w-]{11})\/?$/.exec(url.pathname)?.[1] ?? null;
   }
   return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
+/** Only known provider players belong in the exercise area; other links keep the full viewer. */
+export function workoutVideoEmbedUrl(raw: string): string | null {
+  const url = publicHttpsUrl(raw);
+  if (!url) return null;
+  const id = youtubeId(url);
+  if (id) return `https://www.youtube.com/embed/${id}?playsinline=1&autoplay=0&rel=0`;
+  const vimeoId = publicVimeoId(url.href);
+  if (vimeoId) return `https://player.vimeo.com/video/${vimeoId}?autoplay=0&playsinline=1`;
+  if (['facebook.com', 'www.facebook.com', 'm.facebook.com'].includes(url.hostname)) {
+    const directVideo = /^\/(?:[^/]+\/)?videos\/\d+\/?$/.test(url.pathname)
+      || /^\/reel\/\d+\/?$/.test(url.pathname)
+      || /^\/(?:watch\/?|video\.php)$/.test(url.pathname) && /^\d+$/.test(url.searchParams.get('v') ?? '');
+    // Short/share links still use the full viewer until they resolve to a post.
+    // The official plugin decides whether the post is public and embeddable.
+    if (directVideo) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url.href)}&show_text=false&autoplay=false`;
+  }
+  return instagramEmbedUrl(url.href) ?? tiktokEmbedPlayerUrl(url.href);
 }
 
 /** Synchronous validated fallback, also used while an optional preview loads. */

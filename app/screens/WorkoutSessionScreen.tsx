@@ -12,6 +12,7 @@ import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutSetWheelPicker } from '@/components/workouts/WorkoutSetWheelPicker';
 import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
+import { WorkoutInlineVideo } from '@/components/workouts/WorkoutInlineVideo';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
@@ -22,6 +23,7 @@ import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setR
 import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { getFitnessProfile } from '@/services/fitnessProfileService';
+import { workoutVideoEmbedUrl } from '@/services/workoutVideoPreview';
 import { interpretWorkoutNote } from '@/services/workoutVoiceService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { publishWatchWorkoutExerciseImage } from '@/services/watchWorkoutImageService';
@@ -109,6 +111,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
+  const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
@@ -608,6 +611,17 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   };
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
+  const activeVideoUrl = activeExercise?.video?.url;
+  const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
+  const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
+  const canShowInlineVideo = focused && appState === 'active' && session?.status === 'active' && !finishedSession
+    && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
+  const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
+  useEffect(() => {
+    // Do not resume hidden audio after rest, a modal, leaving the screen, or a
+    // different exercise/set. The user explicitly starts each reference again.
+    if (!canShowInlineVideo || inlineVideoKey !== activeVideoKey) setInlineVideoKey(null);
+  }, [canShowInlineVideo, activeVideoKey, inlineVideoKey]);
   useEffect(() => {
     if (!setEntry || setEntrySaving.current) return;
     const exercise = session?.plan.exercises[session.exerciseIndex];
@@ -627,15 +641,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [focused, session?.status, activeExercise?.id, activeExercise?.imageUri, activeExercise?.name,
     activeExercise?.muscle, activeExercise?.equipment, activeExercise?.libraryId]);
   const displayedHeartRate = liveHeartRate && Date.now() - liveHeartRate.capturedAt <= 30_000 ? liveHeartRate.bpm : null;
-  const renderHeartRate = (overImage = false) => session?.status === 'active' && (watchInstalled || displayedHeartRate !== null) ? <View
+  const renderHeartRate = (overImage = false, compact = false) => session?.status === 'active' && (watchInstalled || displayedHeartRate !== null) ? <View
     pointerEvents="none" accessible accessibilityLabel={displayedHeartRate !== null ? `Heart rate ${displayedHeartRate} beats per minute` : 'Heart rate unavailable'}
     style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, alignSelf: 'center',
       backgroundColor: 'rgba(0,0,0,0.82)', borderColor: 'rgba(255,255,255,0.32)', borderWidth: 1,
       borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, minHeight: 64 },
+      compact && { minHeight: 48, paddingHorizontal: 10, paddingVertical: 5, gap: 6 },
       overImage && { position: 'absolute', top: 12, right: 12 }]}>
-    <Ionicons accessible={false} name="heart" size={36} color="#FF4D5A" />
+    <Ionicons accessible={false} name="heart" size={compact ? 24 : 36} color="#FF4D5A" />
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-      style={{ color: '#FFFFFF', fontSize: 40, lineHeight: 46, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{displayedHeartRate ?? '—'}</Text>
+      style={{ color: '#FFFFFF', fontSize: compact ? 28 : 40, lineHeight: compact ? 34 : 46, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{displayedHeartRate ?? '—'}</Text>
   </View> : null;
   const setAlreadyComplete = !!(session && activeExercise && activeSet && session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id));
   const progressionOpportunity = !!activeExercise && hasProgressionOpportunity(activeExercise, history);
@@ -721,15 +736,27 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
-      <View style={{ alignSelf: 'center', position: 'relative' }}>
+      {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
+        <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
+          height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
+          {renderHeartRate(false, true)}
+          <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Text numberOfLines={2} style={[s.muted, { fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
+            <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={52} />
+          </View>
+        </View>
+      </View> : <View style={{ alignSelf: 'center', position: 'relative' }}>
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
         {renderHeartRate(true)}
-      </View>
+      </View>}
       {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
-      {activeExercise.video && <WorkoutVideoReference url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy} />}
+      {activeExercise.video && !(showInlineVideo && key === 'exercise-current') && <WorkoutVideoReference
+        url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy || key !== 'exercise-current'}
+        onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
       <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
