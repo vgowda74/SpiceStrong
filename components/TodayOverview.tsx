@@ -23,6 +23,7 @@ import { getScheduledWorkoutVideos } from '@/services/workoutCalendarService';
 import { assertAccount } from '@/services/accountData';
 import { localDay } from '@/src/workouts/domain';
 import { workoutStyles } from './workouts/WorkoutUi';
+import { TrackingDayCounters } from './TrackingDayCounters';
 
 export function TodayOverview() {
   const owner = useAuth().session?.user.id;
@@ -201,7 +202,10 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const adjusted = !!goals && activityExtra > 0;
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
   return <View style={s.card}>
-    <Text accessibilityRole="header" style={s.heading}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+      <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
+      <TrackingDayCounters owner={owner} />
+    </View>
     <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
       data={dateRange} extraData={selectedDay} keyExtractor={date => trackerDateKey(date)}
       initialScrollIndex={Math.max(0, todayIndex)} initialNumToRender={10} maxToRenderPerBatch={12} windowSize={5}
