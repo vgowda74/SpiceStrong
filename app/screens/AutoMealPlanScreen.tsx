@@ -1,33 +1,32 @@
 import { Typography } from '@/src/theme/typography';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
  * AutoMealPlanScreen.tsx — SpiceStrong
  * Wizard for auto-generating a 7-day meal plan.
  *
- * Step 1: Daily calorie & protein targets
+ * Step 1: Meal preferences and saved Fitness Profile targets
  * Step 2: Select which meal slots to fill
  * Step 3: Generating (progress screen)
  * Step 4: Done → navigate to Meal Plan
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
-  Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { generateAutoMealPlan, type AutoPlanPreferences } from '../../services/autoMealPlanService';
-import { getSavedMacroTargets } from '../../services/fitnessProfileService';
+import { getSavedMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
+import { assertAccount } from '@/services/accountData';
+import { useAuth } from '@/src/auth/AuthProvider';
 import { type MealSlot } from '../../services/mealPlanService';
 import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
 import { trackEvent } from '../../services/analyticsService';
@@ -71,6 +70,13 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 ];
 
 export default function AutoMealPlanScreen() {
+  const owner = useAuth().session?.user.id;
+  return <AutoMealPlanContent key={owner ?? 'signed-out'} owner={owner} />;
+}
+
+function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
@@ -78,25 +84,33 @@ export default function AutoMealPlanScreen() {
 
   const [step, setStep] = useState<Step>('targets');
 
-  // Step 1: Targets (pre-filled from Fitness Profile if available)
-  const [calories, setCalories] = useState('2000');
-  const [protein, setProtein] = useState('150');
-  const [carbs, setCarbs] = useState('200');
-  const [fat, setFat] = useState('65');
+  // Targets are read-only here. Fitness Profile is the source for all four values.
+  const [savedTargets, setSavedTargets] = useState<MacroTargets | null>(null);
+  const [targetsStatus, setTargetsStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [targetsRetry, setTargetsRetry] = useState(0);
+  const targetsReady = targetsStatus === 'ready' && savedTargets !== null;
   const [servingCount, setServingCount] = useState(2);
 
-  // Load fitness profile targets on mount
-  useEffect(() => {
-    (async () => {
+  // Refresh after returning from Fitness Profile; ignore late reads after leaving.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setSavedTargets(null);
+    setTargetsStatus('loading');
+    void (async () => {
+      await assertAccount(owner);
       const targets = await getSavedMacroTargets();
-      if (targets) {
-        setCalories(String(targets.calories));
-        setProtein(String(targets.proteinG));
-        setCarbs(String(targets.carbsG));
-        setFat(String(targets.fatG));
+      await assertAccount(owner);
+      if (!active) return;
+      if (targets && (!Number.isFinite(targets.calories) || targets.calories <= 0
+        || ![targets.proteinG, targets.carbsG, targets.fatG].every(value => Number.isFinite(value) && value >= 0))) {
+        setTargetsStatus('missing');
+        return;
       }
-    })();
-  }, []);
+      setSavedTargets(targets);
+      setTargetsStatus(targets ? 'ready' : 'missing');
+    })().catch(() => { if (active) setTargetsStatus('error'); });
+    return () => { active = false; };
+  }, [owner, targetsRetry]));
 
   // Step 2: Slots + options
   const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set([0, 1, 2])); // breakfast, lunch, dinner default
@@ -123,13 +137,22 @@ export default function AutoMealPlanScreen() {
   const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
 
   const startGeneration = async () => {
-    Keyboard.dismiss();
+    if (!savedTargets || targetsStatus !== 'ready') {
+      setStep('targets');
+      return;
+    }
+    const targets = savedTargets;
     // Freemium limit check
-    const limitResult = await checkLimit('meal_plan');
+    let limitResult: LimitCheck;
+    try {
+      await assertAccount(owner);
+      limitResult = await checkLimit('meal_plan');
+      await assertAccount(owner);
+    } catch {
+      Alert.alert('Could not start meal plan', 'Check your connection and try again.');
+      return;
+    }
     if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
-
-    const cal = Math.max(1000, Math.min(5000, Number(calories) || 2000));
-    const prot = Math.max(50, Math.min(400, Number(protein) || 150));
 
     // Build slot list (can have duplicates for lunch + dinner both mapping to lunch_dinner)
     const slots: MealSlot[] = [];
@@ -154,10 +177,10 @@ export default function AutoMealPlanScreen() {
     const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     const prefs: AutoPlanPreferences = {
-      dailyCalories: cal,
-      dailyProteinG: prot,
-      dailyCarbsG: Math.max(0, Number(carbs) || 200),
-      dailyFatG: Math.max(0, Number(fat) || 65),
+      dailyCalories: targets.calories,
+      dailyProteinG: targets.proteinG,
+      dailyCarbsG: targets.carbsG,
+      dailyFatG: targets.fatG,
       slots,
       startDate,
       samePlanEveryDay,
@@ -203,16 +226,42 @@ export default function AutoMealPlanScreen() {
         <HomeButton />
       </View>
 
-      {/* Step 1: Targets */}
+      {/* Step 1: Preferences and saved targets */}
       {step === 'targets' && (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flex: 1 }}>
           <ScrollView
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
             showsVerticalScrollIndicator={false}
-            keyboardDismissMode="on-drag"
           >
-            <Text style={styles.stepTitle}>Set your daily targets</Text>
-            <Text style={styles.stepHint}>Per person — we'll adjust ingredients accordingly</Text>
+            <View style={styles.targetsIntro}>
+              <Text style={styles.targetsIntroText}>
+                {targetsReady ? 'Meal plan based on your daily targets:'
+                  : targetsStatus === 'loading' ? 'Loading your saved daily targets…'
+                  : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
+                  : 'Could not load your saved targets. Please try again.'}
+              </Text>
+              {targetsReady && savedTargets && <View style={styles.targetsSummary}>
+                <Text style={[styles.targetCalories, { color: light ? '#19191D' : '#F8F1E8' }]}
+                  accessibilityLabel={`${savedTargets.calories.toLocaleString()} calories daily target`}>
+                  {savedTargets.calories.toLocaleString()} kcal
+                </Text>
+                <View style={styles.targetMacros}>
+                  {[
+                    { label: 'P', name: 'Protein', value: savedTargets.proteinG, color: light ? '#A93250' : '#FF9AAF', background: light ? '#FCECF0' : '#45232D' },
+                    { label: 'C', name: 'Carbs', value: savedTargets.carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
+                    { label: 'F', name: 'Fat', value: savedTargets.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
+                  ].map(macro => <Text key={macro.label}
+                    accessibilityLabel={`${macro.name}: ${macro.value.toLocaleString()} grams daily target`}
+                    style={[styles.targetMacroBadge, { color: macro.color, backgroundColor: macro.background }]}>
+                    {macro.value.toLocaleString()}g {macro.label}
+                  </Text>)}
+                </View>
+              </View>}
+              {(targetsStatus === 'missing' || targetsStatus === 'error') && <TouchableOpacity accessibilityRole="button" style={styles.profileAction}
+                onPress={() => targetsStatus === 'error' ? setTargetsRetry(value => value + 1) : router.push('/screens/FitnessProfileScreen')}>
+                <Text style={styles.profileActionText}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
+              </TouchableOpacity>}
+            </View>
 
             {/* Servings */}
             <View style={styles.servingsCard}>
@@ -269,49 +318,16 @@ export default function AutoMealPlanScreen() {
               </View>
             </View>
 
-            <View style={styles.targetCard}>
-              <Text style={styles.targetLabel}>Daily Calories</Text>
-              <View style={styles.targetInputRow}>
-                <TextInput
-                  style={styles.targetInput}
-                  value={calories}
-                  onChangeText={setCalories}
-                  keyboardType="numeric"
-                  returnKeyType="done"
-                  placeholder="2000"
-                  placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
-                />
-                <Text style={styles.targetUnit}>kcal</Text>
-              </View>
-            </View>
-
-            {/* Macro row: Protein, Carbs, Fat side by side */}
-            <View style={styles.macroInputRow}>
-              <View style={styles.macroInputCard}>
-                <Text style={[styles.macroInputLabel, { color: themeColor(ORANGE) }]}>Protein</Text>
-                <TextInput style={styles.macroInput} value={protein} onChangeText={setProtein} keyboardType="numeric" returnKeyType="done" placeholder="150" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
-                <Text style={styles.macroInputUnit}>g</Text>
-              </View>
-              <View style={styles.macroInputCard}>
-                <Text style={styles.macroInputLabel}>Carbs</Text>
-                <TextInput style={styles.macroInput} value={carbs} onChangeText={setCarbs} keyboardType="numeric" returnKeyType="done" placeholder="200" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
-                <Text style={styles.macroInputUnit}>g</Text>
-              </View>
-              <View style={styles.macroInputCard}>
-                <Text style={styles.macroInputLabel}>Fat</Text>
-                <TextInput style={styles.macroInput} value={fat} onChangeText={setFat} keyboardType="numeric" returnKeyType="done" placeholder="65" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} />
-                <Text style={styles.macroInputUnit}>g</Text>
-              </View>
-            </View>
-
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-            <TouchableOpacity style={styles.nextBtn} onPress={() => { Keyboard.dismiss(); setStep('slots'); }} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.nextBtn, !targetsReady && styles.disabled]} disabled={!targetsReady}
+              accessibilityRole="button" accessibilityState={{ disabled: !targetsReady }}
+              onPress={() => { if (targetsReady) setStep('slots'); }} activeOpacity={0.8}>
               <Text style={styles.nextBtnText}>Next: Choose Meals</Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       )}
 
       {/* Step 2: Slot selection */}
@@ -400,7 +416,8 @@ export default function AutoMealPlanScreen() {
               <TouchableOpacity style={styles.backBtn} onPress={() => setStep('targets')} activeOpacity={0.75}>
                 <Text style={styles.backBtnText}>← Back</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.generateBtn} onPress={startGeneration} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.generateBtn, !targetsReady && styles.disabled]} disabled={!targetsReady}
+                accessibilityRole="button" accessibilityState={{ disabled: !targetsReady }} onPress={startGeneration} activeOpacity={0.8}>
                 <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
                   <Text style={styles.generateBtnText}>Generate Plan</Text>
                 </LinearGradient>
@@ -478,15 +495,13 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 },
   stepHint: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginBottom: 24 },
 
-  // Step 1: Targets
-  targetCard: {
-    backgroundColor: SURFACE,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 16,
-    marginBottom: 14,
-  },
+  // Step 1: Saved targets in the introduction, without separate target cards.
+  targetsIntro: { marginBottom: 16 },
+  targetsIntroText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', lineHeight: 26, color: '#FFFFFF' },
+  targetsSummary: { marginTop: 10, gap: 8 },
+  targetCalories: { fontFamily: Typography.fontFamily, fontSize: 32, fontWeight: '700', lineHeight: 40 },
+  targetMacros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  targetMacroBadge: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', lineHeight: 22, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7, overflow: 'hidden' },
   targetLabel: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
@@ -494,34 +509,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 10,
   },
-  targetInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  targetInput: { fontFamily: Typography.fontFamily,
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: '#FFFFFF',
-    fontSize: Typography.pageTitle,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  targetUnit: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: 'rgba(255,255,255,0.40)', width: 50 },
+  profileAction: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
+  profileActionText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: '#FFFFFF', textDecorationLine: 'underline' },
+  disabled: { opacity: 0.45 },
 
   // Servings selector
-  profileBanner: {
-    backgroundColor: 'rgba(34,197,94,0.10)',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.25)',
-  },
-  profileBannerText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: '#22C55E', textAlign: 'center' },
-
   servingsCard: {
     backgroundColor: SURFACE,
     borderRadius: 16,
@@ -543,39 +535,6 @@ const styles = StyleSheet.create({
   servingsPillActive: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.15)' },
   servingsPillText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: 'rgba(255,255,255,0.40)' },
   servingsPillTextActive: { color: ORANGE },
-
-  // Macro input row (Protein, Carbs, Fat)
-  macroInputRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  macroInputCard: {
-    flex: 1,
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 12,
-    alignItems: 'center',
-    gap: 6,
-  },
-  macroInputLabel: { fontFamily: Typography.fontFamily,
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.55)',
-    letterSpacing: 0.5,
-  },
-  macroInput: { fontFamily: Typography.fontFamily,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    color: '#FFFFFF',
-    fontSize: Typography.sectionTitle,
-    fontWeight: '700',
-    textAlign: 'center',
-    width: '100%',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-  },
-  macroInputUnit: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.35)' },
 
   // Options (same plan, pantry only)
   optionSection: { marginTop: 16, gap: 8 },
