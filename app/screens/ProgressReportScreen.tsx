@@ -45,6 +45,8 @@ import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
 import { BodyProgressSummary } from '@/components/BodyProgressSummary';
+import { ProgressAchievementCard } from '@/components/ProgressAchievementCard';
+import { getWorkoutVideoCompletions, type WorkoutVideoCompletion } from '@/services/workoutVideoCompletionService';
 import { WorkoutActivitySummary, WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
 import type { WorkoutSession } from '@/src/workouts/types';
 
@@ -190,17 +192,22 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
   </View>;
 }
 
-function trainingCompletion(history: WorkoutSession[], period: Period) {
+function trainingCompletion(history: WorkoutSession[], videos: WorkoutVideoCompletion[], period: Period) {
   const now = new Date();
-  // Match WorkoutProgressCharts' finish-date range, including its rolling cutoff.
-  const cutoff = period === 'All' ? 0 : shiftDate(now, -PERIOD_DAYS[period] + 1).getTime();
+  // Include the whole first calendar day, as the nutrition report does.
+  const cutoff = period === 'All' ? 0 : shiftDate(now, -PERIOD_DAYS[period] + 1).setHours(0, 0, 0, 0);
   const attempts = history.filter(session => {
     if (session.status !== 'completed' && session.status !== 'incomplete') return false;
     const finished = new Date(session.finishedAt ?? session.startedAt).getTime();
     return Number.isFinite(finished) && finished >= cutoff && finished <= now.getTime();
   });
-  const completed = attempts.filter(session => session.status === 'completed').length;
-  return { progress: attempts.length ? completed / attempts.length : null, completed, total: attempts.length };
+  const firstDay = period === 'All' ? '' : formatDate(new Date(cutoff));
+  const today = formatDate(now);
+  const videoCount = videos.filter(video => video.completedDate >= firstDay && video.completedDate <= today
+    && Date.parse(video.completedAt) <= now.getTime()).length;
+  const completed = attempts.filter(session => session.status === 'completed').length + videoCount;
+  const total = attempts.length + videoCount;
+  return { progress: total ? completed / total : null, completed, total, videoCount };
 }
 
 function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntry[], period: Period): { progress: number | null; caption: string; detail: string } {
@@ -607,8 +614,9 @@ export default function ProgressReportScreen() {
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>([]);
   const [workoutAttempts, setWorkoutAttempts] = useState<WorkoutSession[]>([]);
+  const [workoutVideoCompletions, setWorkoutVideoCompletions] = useState<WorkoutVideoCompletion[]>([]);
   const [sharingReport, setSharingReport] = useState(false);
-  const trainingProgress = useMemo(() => trainingCompletion(workoutAttempts, period), [workoutAttempts, period]);
+  const trainingProgress = useMemo(() => trainingCompletion(workoutAttempts, workoutVideoCompletions, period), [workoutAttempts, workoutVideoCompletions, period]);
   const bodyProgress = useMemo(() => bodyGoalProgress(profile, bodyHistory, period), [profile, bodyHistory, period]);
 
   const loadData = useCallback(async () => {
@@ -621,6 +629,7 @@ export default function ProgressReportScreen() {
     setProfile(null);
     setWorkoutHistory([]);
     setWorkoutAttempts([]);
+    setWorkoutVideoCompletions([]);
     setBodyHistory([]);
     setAiSummary('');
     setPhotos([]);
@@ -649,11 +658,12 @@ export default function ProgressReportScreen() {
       ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
       : [];
 
-    const [prof, rows, workoutRecords, history] = await Promise.all([
+    const [prof, rows, workoutRecords, history, videoCompletions] = await Promise.all([
       getFitnessProfile(),
       getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
       listRecords<WorkoutSession>(owner, 'workout_session'),
       getBodyStatsHistory(owner),
+      getWorkoutVideoCompletions(owner),
     ]);
     if (!current()) return;
     const byDay = new Map<string, MealPlanEntry[]>();
@@ -689,6 +699,7 @@ export default function ProgressReportScreen() {
     const workoutRows = workoutRecords.map(record => record.value).filter(session => session && (session.status === 'completed' || session.status === 'incomplete'));
     setWorkoutHistory(workoutRows.filter(session => session.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
     setWorkoutAttempts(workoutRows);
+    setWorkoutVideoCompletions(videoCompletions);
 
     setBodyHistory(history);
     setLoadedContext(context);
@@ -954,12 +965,16 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         </TouchableOpacity>)}
       </View>
 
+      {activeSection !== 'body' && <ProgressAchievementCard section={activeSection} period={period}
+        count={currentStats === null ? null : activeSection === 'nutrition' ? currentStats.daysTracked : trainingProgress.completed}
+        totalDays={currentStats?.totalDays} loading={reportLoading} />}
+
       {/* One fixed summary slot for every tab/range. AI content only changes the
           scrolling details below this header, never the summary's position. */}
       <View style={styles.overallSummaryHeader}>
         {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
           : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
-            progress={trainingProgress.progress} loading={reportLoading} />
+            progress={trainingProgress.progress} loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} />
             : <BodyProgressSummary history={bodyHistory} profile={profile} range={period}
               progress={bodyProgress.progress} loading={reportLoading} />}
       </View>

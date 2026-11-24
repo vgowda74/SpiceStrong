@@ -23,15 +23,19 @@ const periodStart = (period: Period) => {
   if (period === 'All') return 0;
   const date = new Date();
   date.setDate(date.getDate() - (period === '7D' ? 6 : period === '30D' ? 29 : period === '6M' ? 182 : 364));
-  return date.getTime();
+  return date.setHours(0, 0, 0, 0);
 };
 
 function completedInRange(history: WorkoutSession[], period: Period) {
   const cutoff = periodStart(period);
-  return history.filter(session => session.status === 'completed' && new Date(session.finishedAt ?? session.startedAt).getTime() >= cutoff);
+  const now = Date.now();
+  return history.filter(session => {
+    const finished = new Date(session.finishedAt ?? session.startedAt).getTime();
+    return session.status === 'completed' && Number.isFinite(finished) && finished >= cutoff && finished <= now;
+  });
 }
 
-function activityMetrics(history: WorkoutSession[]) {
+function activityMetrics(history: WorkoutSession[], additionalCompletedWorkouts = 0) {
   const completed = history.filter(session => session.status === 'completed');
   const minutes = completed.reduce((sum, session) => sum + (session.finishedAt
     ? Math.max(0, new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000 : 0), 0);
@@ -40,8 +44,9 @@ function activityMetrics(history: WorkoutSession[]) {
     return total + result.weight * (result.unit === 'kg' ? 2.20462262 : 1) * result.reps;
   }, 0), 0);
   return [
-    { value: String(completed.length), label: 'Workouts' },
-    { value: `${(minutes / 60).toFixed(1)}`, label: 'Hours trained' },
+    { value: String(completed.length + additionalCompletedWorkouts), label: 'Workouts' },
+    // Video completions do not always have a recorded duration; never invent hours.
+    { value: `${(minutes / 60).toFixed(1)}`, label: additionalCompletedWorkouts ? 'Timed hours' : 'Hours trained' },
     { value: loadLb >= 1000 ? `${(loadLb / 1000).toFixed(1)}K` : Math.round(loadLb).toLocaleString(), label: 'Load volume (lb·reps)' },
   ];
 }
@@ -59,11 +64,11 @@ function ActivitySummary({ history }: { history: WorkoutSession[] }) {
   </View>;
 }
 
-export function WorkoutActivitySummary({ history, range, progress, loading = false }: {
-  history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean;
+export function WorkoutActivitySummary({ history, range, progress, loading = false, additionalCompletedWorkouts = 0 }: {
+  history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean; additionalCompletedWorkouts?: number;
 }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const metrics = useMemo(() => activityMetrics(completedInRange(history, range)), [history, range]);
+  const metrics = useMemo(() => activityMetrics(completedInRange(history, range), additionalCompletedWorkouts), [history, range, additionalCompletedWorkouts]);
   const fraction = !loading && progress !== null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
   const percent = fraction === null ? null : Math.round(fraction * 100);
   const size = 52, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
