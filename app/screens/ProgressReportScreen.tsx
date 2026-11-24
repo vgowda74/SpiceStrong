@@ -245,12 +245,11 @@ function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntr
 function NutritionProgressSummary({ stats, period, loading }: { stats: PeriodStats | null; period: Period; loading: boolean }) {
   const styles = useThemedStyles(baseStyles); const themeColor = useAppThemeColor();
   const { width } = useWindowDimensions();
-  const ringSize = Math.max(48, Math.min(72, (width - 88) / 4));
+  const ringSize = Math.max(48, Math.min(72, (width - 88) / 3));
   const ready = !loading && stats !== null;
   const adherence = ready && stats.daysTracked > 0 ? Math.round(stats.proteinGoalHits / stats.daysTracked * 100) : 0;
   const rating = ready ? stats.avgRating : null;
   const items = [
-    { label: 'Days\nTracked', value: ready ? `${stats.daysTracked}/${stats.totalDays}` : '—' },
     { label: 'Protein\nGoal Hit', value: ready ? `${stats.proteinGoalHits}/${stats.daysTracked}` : '—' },
     { label: 'Adherence', value: ready ? `${adherence}%` : '—' },
   ];
