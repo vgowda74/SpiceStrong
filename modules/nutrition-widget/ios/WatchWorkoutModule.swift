@@ -50,6 +50,7 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
   private var capabilityWatchDirectory: String?
   private var capabilityRequestId = UUID().uuidString
   private var videoTrackingSupported = false
+  private var runningSupported = false
 
   func status() -> [String: Bool] {
     guard WCSession.isSupported() else {
@@ -60,9 +61,10 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     _ = publishLatestSnapshot()
     lock.lock()
     let supportsVideo = videoTrackingSupported
+    let supportsRunning = runningSupported
     lock.unlock()
     return ["supported": true, "paired": session.isPaired, "installed": session.isWatchAppInstalled,
-            "reachable": session.isReachable, "videoTrackingSupported": supportsVideo]
+            "reachable": session.isReachable, "videoTrackingSupported": supportsVideo, "runningSupported": supportsRunning]
   }
 
   private func refreshWatchIdentity(_ session: WCSession, forceReset: Bool = false) {
@@ -77,8 +79,9 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
       capabilityWatchDirectory = directory
       capabilityRequestId = UUID().uuidString
       videoTrackingSupported = false
+      runningSupported = false
     }
-    if directory == nil || !session.isWatchAppInstalled { videoTrackingSupported = false }
+    if directory == nil || !session.isWatchAppInstalled { videoTrackingSupported = false; runningSupported = false }
   }
 
   func activate() {
@@ -103,6 +106,12 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
           let safeSnapshot = Self.propertyListSafe(snapshot) as? [String: Any] else { return false }
     refreshWatchIdentity(WCSession.default)
     lock.lock()
+    if safeSnapshot["mode"] as? String == "running" && !runningSupported {
+      // Let an already negotiated run stop even while capabilities reconnect.
+      guard safeSnapshot["status"] as? String != "active",
+            latestSnapshot?["mode"] as? String == "running",
+            safeSnapshot["sessionId"] as? String == latestSnapshot?["sessionId"] as? String else { lock.unlock(); return false }
+    }
     if safeSnapshot["mode"] as? String == "video" && !videoTrackingSupported {
       // A previously negotiated session may still need its terminal snapshot;
       // never authorize a new video session for an unknown/older Watch.
@@ -134,10 +143,13 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
       let snapshot = latestSnapshot
       let requestId = capabilityRequestId
       let supportsVideo = videoTrackingSupported
+      let supportsRunning = runningSupported
       lock.unlock()
       guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return false }
       var context: [String: Any] = ["watchCapabilityRequest": requestId]
-      if let snapshot, snapshot["mode"] as? String != "video" || supportsVideo || snapshot["status"] as? String == "ended" {
+      if let snapshot,
+         (snapshot["mode"] as? String != "running" || supportsRunning || snapshot["status"] as? String != "active"),
+         (snapshot["mode"] as? String != "video" || supportsVideo || snapshot["status"] as? String == "ended") {
         context["workoutSnapshot"] = snapshot
       }
       do {
@@ -157,8 +169,10 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     guard session.isPaired, session.isWatchAppInstalled, capabilityWatchDirectory != nil,
           capabilities["requestId"] as? String == capabilityRequestId else { lock.unlock(); return true }
     let supported = capabilities["videoTracking"] as? Bool == true
-    let changed = supported != videoTrackingSupported
+    let running = capabilities["running"] as? Bool == true
+    let changed = supported != videoTrackingSupported || running != runningSupported
     videoTrackingSupported = supported
+    runningSupported = running
     lock.unlock()
     if changed { _ = publishLatestSnapshot() }
     return true
@@ -200,19 +214,22 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     lock.lock()
     let snapshot = latestSnapshot
     let supportsVideo = videoTrackingSupported
+    let supportsRunning = runningSupported
     lock.unlock()
     guard let snapshot, snapshot["status"] as? String == "active" else { return false }
     if snapshot["mode"] as? String == "video" && !supportsVideo { return false }
+    if snapshot["mode"] as? String == "running" && !supportsRunning { return false }
     _ = publishLatestSnapshot()
     let configuration = HKWorkoutConfiguration()
-    if snapshot["mode"] as? String == "video" {
+    if snapshot["mode"] as? String == "running" { configuration.activityType = .running }
+    else if snapshot["mode"] as? String == "video" {
       switch snapshot["activityType"] as? String {
       case "yoga": configuration.activityType = .yoga
       case "mindAndBody": configuration.activityType = .mindAndBody
       default: configuration.activityType = .other
       }
     } else { configuration.activityType = .traditionalStrengthTraining }
-    configuration.locationType = .indoor
+    configuration.locationType = snapshot["mode"] as? String == "running" ? .unknown : .indoor
     return await withCheckedContinuation { continuation in
       healthStore.startWatchApp(with: configuration) { success, _ in
         continuation.resume(returning: success)

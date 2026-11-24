@@ -1,7 +1,7 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -12,7 +12,9 @@ import { MUSCLE_FOCUS_OPTIONS, type MuscleFocusId } from '@/src/workouts/muscleF
 import { HOME_WORKOUT_EQUIPMENT, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getSavedWorkoutEquipment } from '@/services/workoutSetupPreferences';
-import { saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { createRunningPlan, RUNNING_PRESETS } from '@/src/workouts/running';
+import type { WorkoutPlan } from '@/src/workouts/types';
 import { WorkoutEquipmentSelector } from '@/components/workouts/WorkoutEquipmentSelector';
 import { WorkoutPreferenceSelector } from '@/components/workouts/WorkoutPreferenceSelector';
 
@@ -44,12 +46,17 @@ const WEEKLY_SPLITS: Record<number, { title: string; area: 'full' | 'upper' | 'l
 
 export default function WeeklyWorkoutPlanScreen() {
   const owner = useAuth().session?.user.id;
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = { bg: light ? '#FFFFFF' : '#0F0F0F', text: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#C5B5A5', card: light ? '#F0F4FA' : '#231D18', border: light ? '#D7E0EC' : '#49382D', accent: light ? '#1664D9' : '#A94724' };
   const [daysPerWeek, setDaysPerWeek] = useState(3);
+  const [workoutType, setWorkoutType] = useState<'strength' | 'running' | null>(null);
+  const [editing, setEditing] = useState<WorkoutPlan | null>(null);
+  const [runSettings, setRunSettings] = useState<NonNullable<WorkoutPlan['running']>>({ level: 'beginner', runSeconds: 60, walkSeconds: 90, autoProgress: true, revision: 0, changedAt: new Date().toISOString() });
+  const [planReady, setPlanReady] = useState(!id);
   const [weekdays, setWeekdays] = useState<number[]>([1, 3, 5]);
   const [minutes, setMinutes] = useState(25);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
@@ -60,6 +67,19 @@ export default function WeeklyWorkoutPlanScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [selector, setSelector] = useState<'equipment' | 'cardio' | 'restrictions' | null>(null);
+
+  useEffect(() => {
+    if (!owner || !id) return;
+    let current = true;
+    void getWorkoutPlan(owner, id).then(plan => {
+      if (!current) return;
+      if (!plan || plan.workoutType !== 'running') throw new Error('This running plan is unavailable.');
+      setEditing(plan); setWorkoutType('running'); setWeekdays(plan.weekdays);
+      setDaysPerWeek(plan.weekdays.length); setMinutes(plan.targetMinutes ?? 25); setPlanReady(true);
+      if (plan.running) setRunSettings(plan.running);
+    }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load your plan.'); });
+    return () => { current = false; };
+  }, [owner, id]);
 
   useEffect(() => {
     if (!owner) { setEquipmentReady(true); return; }
@@ -85,9 +105,16 @@ export default function WeeklyWorkoutPlanScreen() {
     <Ionicons name="chevron-forward" size={18} color={c.text} />
   </TouchableOpacity>;
   const generate = async () => {
-    if (!owner || saving || weekdays.length !== daysPerWeek || !equipment.length) return;
+    if (!owner || saving || !planReady || !workoutType || weekdays.length !== daysPerWeek || (workoutType === 'strength' && !equipment.length)) return;
     setSaving(true); setError('');
     try {
+      if (workoutType === 'running') {
+        const plan = createRunningPlan(weekdays, minutes);
+        await saveWorkoutPlan(owner, { ...plan, running: { ...runSettings, revision: (editing?.running?.revision ?? -1) + 1,
+          changedAt: new Date().toISOString(), progressionNote: undefined }, ...(editing ? { id: editing.id, oneTimeDate: editing.oneTimeDate } : {}) });
+        router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(weekdays[0]), selection: String(Date.now()) } });
+        return;
+      }
       const split = WEEKLY_SPLITS[daysPerWeek];
       const assignments = weekdays.map((weekday, index) => {
         const focus = split[index % split.length];
@@ -107,26 +134,43 @@ export default function WeeklyWorkoutPlanScreen() {
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
     <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>Create My Workout Plan</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
-      <Text style={[s.intro, { color: c.muted }]}>Tell us your schedule and what equipment you have. SpiceStrong will assign a balanced workout split for you.</Text>
+      <Text style={[s.section, { color: c.text }]}>What would you like to plan?</Text>
+      <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline' }, { value: 'running', label: 'Running', icon: 'walk-outline' }] as const).map(option =>
+        <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: !!id || saving }} disabled={!!id || saving}
+          onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : 25); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }]}>
+          <Ionicons name={option.icon} size={28} color={workoutType === option.value ? '#FFF' : c.text} />
+          <Text style={[s.chipText, { color: workoutType === option.value ? '#FFF' : c.text }]}>{option.label}</Text>
+        </TouchableOpacity>)}</View>
+      {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
+      {workoutType && planReady && <>
+      <Text style={[s.intro, { color: c.muted }]}>{workoutType === 'running' ? 'Choose your schedule and experience. We’ll set your run and recovery intervals and guide each session.' : 'Tell us your schedule and what equipment you have. SpiceStrong will assign a balanced workout split for you.'}</Text>
       <Text style={[s.section, { color: c.text }]}>How many days each week?</Text>
       <View style={s.row}>{[3, 4, 5, 6].map(count => <TouchableOpacity key={count} accessibilityRole="radio" accessibilityState={{ checked: daysPerWeek === count }} onPress={() => chooseDays(count)} style={[...chip(daysPerWeek === count), { flex: 1 }]}><Text style={[s.chipText, { color: daysPerWeek === count ? '#FFF' : c.text }]}>{count} days</Text></TouchableOpacity>)}</View>
       <Text style={[s.section, { color: c.text }]}>Choose your training days ({weekdays.length}/{daysPerWeek})</Text>
       <View style={s.row}>{DAYS.map((day, index) => { const selected = weekdays.includes(index); return <TouchableOpacity key={day} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleWeekday(index)} style={[...chip(selected), { flex: 1, paddingHorizontal: 3 }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{day}</Text></TouchableOpacity>; })}</View>
       <Text style={[s.section, { color: c.text }]}>Session length</Text>
-      <View style={s.rowWrap}>{WORKOUT_DURATIONS.map(value => <TouchableOpacity key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={[...chip(minutes === value), { minWidth: '30%' }]}><Text style={[s.chipText, { color: minutes === value ? '#FFF' : c.text }]}>{value} min</Text></TouchableOpacity>)}</View>
-      <Text style={[s.section, { color: c.text }]}>Experience</Text>
+      <View style={s.rowWrap}>{(workoutType === 'running' ? [10, 15, 20, 25, 30, 35, 45, 60] : WORKOUT_DURATIONS).map(value => <TouchableOpacity key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={[...chip(minutes === value), { minWidth: '30%' }]}><Text style={[s.chipText, { color: minutes === value ? '#FFF' : c.text }]}>{value} min</Text></TouchableOpacity>)}</View>
+      {workoutType === 'running' && <>
+        <Text style={[s.section, { color: c.text }]}>Experience</Text>
+        <View style={s.rowWrap}>{RUNNING_PRESETS.map(preset => <TouchableOpacity key={preset.level} accessibilityRole="radio" accessibilityState={{ checked: runSettings.level === preset.level }}
+          onPress={() => setRunSettings(current => ({ ...current, level: preset.level, runSeconds: preset.runSeconds, walkSeconds: preset.walkSeconds }))} style={chip(runSettings.level === preset.level)}>
+          <Text style={[s.chipText, { color: runSettings.level === preset.level ? '#FFF' : c.text }]}>{preset.label}</Text>
+        </TouchableOpacity>)}</View>
+        <Text style={[s.note, { color: c.muted }]}>{RUNNING_PRESETS.find(item => item.level === runSettings.level)?.detail ?? 'Personal running intervals'}. Your feedback helps us gradually adjust future sessions. Beginners: aim for three nonconsecutive running days.</Text>
+      </>}
+      {workoutType === 'strength' && <><Text style={[s.section, { color: c.text }]}>Experience</Text>
       <View style={s.row}>{([{ value: 'basic', label: 'Beginner' }, { value: 'moderate', label: 'Intermediate' }, { value: 'high', label: 'Advanced' }] as const).map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: intensity === option.value }} onPress={() => setIntensity(option.value)} style={[...chip(intensity === option.value), { flex: 1, paddingHorizontal: 4 }]}><Text style={[s.chipText, { color: intensity === option.value ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>)}</View>
       <Text style={[s.section, { color: c.text }]}>More preferences</Text>
       {equipmentReady ? <View style={[s.preferences, { borderTopColor: c.border }]}>
         {preferenceRow('Available equipment', `${equipment.length} selected`, () => setSelector('equipment'))}
         {preferenceRow('Movements to avoid', restrictions.length ? `${restrictions.length} selected` : 'None', () => setSelector('restrictions'))}
         {preferenceRow('Cardio finisher', cardio.length ? `${cardio.length} selected` : 'None', () => setSelector('cardio'))}
-      </View> : <ActivityIndicator color={c.accent} />}
-      <Text style={[s.note, { color: c.muted }]}>We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.</Text>
-      {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
-      <TouchableOpacity accessibilityRole="button" disabled={!owner || saving || !equipmentReady || weekdays.length !== daysPerWeek || !equipment.length} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: !owner || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
-        {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="sparkles" size={20} color="#FFF" /><Text style={s.submitText}>Create and schedule my plan</Text></>}
+      </View> : <ActivityIndicator color={c.accent} />}</>}
+      <Text style={[s.note, { color: c.muted }]}>{workoutType === 'running' ? 'Your plan repeats on the selected days. Voice cues guide run and recovery intervals until your session ends.' : 'We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.'}</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={!owner || saving || (workoutType === 'strength' && (!equipmentReady || !equipment.length)) || weekdays.length !== daysPerWeek} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: !owner || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
+        {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="calendar-outline" size={20} color="#FFF" /><Text style={s.submitText}>{editing ? 'Save running schedule' : workoutType === 'running' ? 'Create My Running Plan' : 'Create and schedule my plan'}</Text></>}
       </TouchableOpacity>
+      </>}
     </ScrollView>
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {

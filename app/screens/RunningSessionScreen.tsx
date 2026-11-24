@@ -1,0 +1,288 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as Speech from 'expo-speech';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { Colors } from '@/src/theme';
+import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { Typography } from '@/src/theme/typography';
+import { Choice, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
+import { RunningSummary } from '@/components/workouts/RunningSummary';
+import type { RunningEvent, RunningFeedback, WorkoutSession } from '@/src/workouts/types';
+import { newId } from '@/src/workouts/domain';
+import { advanceRunningSession, mergeRunningEvents, runningClock, runningControl, runningTimeline } from '@/src/workouts/running';
+import { getWorkoutHistory } from '@/services/workoutPlannerService';
+import { getFitnessProfile } from '@/services/fitnessProfileService';
+import { cacheRunningSession, readRunningSession, saveRunningEvents } from '@/services/runningWorkoutService';
+import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
+import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, watchWorkoutAvailable } from '@/services/watchWorkoutService';
+
+function speakGuidance(message: string) {
+  void Speech.stop().then(() => Speech.speak(message, { language: 'en-US', useApplicationAudioSession: false })).catch(() => {});
+}
+
+export default function RunningSessionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const owner = useAuth().session?.user.id;
+  return <RunningSession key={`${owner}:${id}`} owner={owner} id={id} />;
+}
+
+function RunningSession({ owner, id }: { owner?: string; id?: string }) {
+  useKeepAwake();
+  const router = useRouter(); const insets = useSafeAreaInsets(); const color = useAppThemeColor();
+  const s = useThemedStyles(workoutStyles);
+  const [session, setSession] = useState<WorkoutSession | null>(null);
+  const current = useRef<WorkoutSession | null>(null);
+  const focused = useRef(false); const syncing = useRef(false); const changing = useRef(false);
+  const pendingSync = useRef(false); const writesInFlight = useRef(0);
+  const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now()); const [busy, setBusy] = useState(false);
+  const [previous, setPrevious] = useState<WorkoutSession | null>(null);
+  const [age, setAge] = useState<number | null>(null);
+  const [heart, setHeart] = useState<{ bpm: number; at: number } | null>(null);
+  const [watchLeads, setWatchLeads] = useState(false); const watchLeadsRef = useRef(false);
+  const [watchMessage, setWatchMessage] = useState('');
+  const [effort, setEffort] = useState<RunningFeedback['effort'] | ''>('');
+  const [pain, setPain] = useState<'yes' | 'no' | ''>('');
+  const [extraRecovery, setExtraRecovery] = useState<'yes' | 'no' | ''>('');
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
+  const watchChecked = useRef(false);
+  const cue = useRef(''); const ageRef = useRef<number | null>(null);
+  const adopt = useCallback((value: WorkoutSession) => {
+    const old = current.current;
+    const events = mergeRunningEvents(value.startedAt, value.runningEvents ?? [], old?.id === value.id ? old.runningEvents ?? [] : []);
+    const finish = events.find(event => event.phase === 'finish');
+    const merged: WorkoutSession = { ...value, runningEvents: events, ...(finish ? { status: 'completed', finishedAt: new Date(finish.at).toISOString() } : {}) };
+    current.current = merged;
+    if (focused.current) setSession(merged);
+    return merged;
+  }, []);
+  const publish = useCallback(async (value: WorkoutSession) => publishWatchWorkoutSnapshot({
+    mode: 'running', sessionId: value.id, status: value.status, startedAt: Date.parse(value.startedAt),
+    planName: value.plan.name, runningEvents: value.runningEvents ?? [], age: ageRef.current,
+    runSeconds: value.plan.running?.runSeconds ?? 60, walkSeconds: value.plan.running?.walkSeconds ?? 90,
+    targetMinutes: value.plan.targetMinutes ?? 30,
+    controller: watchLeadsRef.current ? 'watch' : 'phone',
+  }), []);
+  const save = useCallback(async (events: RunningEvent[]) => {
+    if (!owner || !id || !current.current) return;
+    const next = adopt({ ...current.current, runningEvents: mergeRunningEvents(current.current.startedAt, current.current.runningEvents ?? [], events) });
+    pendingSync.current = true;
+    writesInFlight.current += 1;
+    try {
+      // Save the controls locally before the network request; retries keep the same IDs.
+      await cacheRunningSession(owner, next);
+      if (focused.current) await publish(next);
+      const saved = await saveRunningEvents(owner, id, next.runningEvents ?? []);
+      if (!saved) throw new Error('This run is no longer available.');
+      const merged = adopt(saved);
+      await cacheRunningSession(owner, merged);
+      pendingSync.current = JSON.stringify(merged.runningEvents) !== JSON.stringify(saved.runningEvents);
+      if (focused.current) setError('');
+    } catch (failure) { if (focused.current) setError(`${failure instanceof Error ? failure.message : 'Could not sync your run.'} Your timer changes will retry.`); }
+    finally { writesInFlight.current -= 1; }
+  }, [owner, id, adopt, publish]);
+
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    let cancelled = false;
+    if (!owner || !id) { setError('Sign in and choose a running session.'); setLoading(false); return () => { focused.current = false; }; }
+    const load = async () => {
+      try {
+        await drainCompletedWatchWorkoutHealthSummaries(owner);
+        const saved = await readRunningSession(owner, id);
+        if (cancelled) return;
+        if (!saved) throw new Error('This running session was not found.');
+        adopt(saved);
+        // A read can fall back to the offline journal. Reconcile it once,
+        // then retry only unsaved controls instead of writing every 15 seconds.
+        pendingSync.current = true;
+        void getWorkoutHistory(owner).then(history => {
+          if (!cancelled) setPrevious(history.find(item => item.id !== id && item.plan.workoutType === 'running') ?? null);
+        }).catch(() => {});
+        void getFitnessProfile().then(profile => { if (!cancelled) { ageRef.current = profile?.age ?? null; setAge(profile?.age ?? null); } }).catch(() => {});
+      } catch (failure) { if (!cancelled) setError(failure instanceof Error ? failure.message : 'Could not open your run.'); }
+      finally { if (!cancelled) setLoading(false); }
+    };
+    void load();
+    const poll = async () => {
+      if (syncing.current || cancelled || AppState.currentState !== 'active') return;
+      syncing.current = true;
+      try {
+        for (const command of await pendingWatchWorkoutCommands()) {
+          if (command.sessionId !== id) continue;
+          if (command.type === 'runningUpdate' && command.watchControls === true) {
+            if (!watchLeadsRef.current) void Speech.stop();
+            watchLeadsRef.current = true; if (!cancelled) setWatchLeads(true);
+          }
+          if (command.type === 'heartRate') {
+            if (!cancelled && Number.isFinite(command.heartRate) && command.heartRate! >= 20 && command.heartRate! <= 300
+              && Number.isFinite(command.capturedAt) && Math.abs(Date.now() - command.capturedAt!) <= 30_000) {
+              setHeart({ bpm: command.heartRate!, at: command.capturedAt! });
+            }
+            await acknowledgeWatchWorkoutCommand(command.id);
+          }
+        }
+        const updated = await drainCompletedWatchWorkoutHealthSummaries(owner);
+        for (const value of updated) if (value.id === id && !cancelled) {
+          const next = adopt(value); await cacheRunningSession(owner, next); await publish(next);
+        }
+      } catch { /* The native queue retains unacknowledged Watch actions. */ }
+      finally { syncing.current = false; }
+    };
+    const timer = setInterval(() => { void poll(); }, 1500);
+    const retry = setInterval(() => {
+      if (AppState.currentState === 'active' && pendingSync.current && current.current && !writesInFlight.current && !syncing.current && !changing.current) void save([]);
+    }, 15_000);
+    return () => { cancelled = true; focused.current = false; clearInterval(timer); clearInterval(retry); void Speech.stop(); };
+  }, [owner, id, adopt, publish, save]));
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const time = Date.now(); setNow(time);
+      const value = current.current;
+      if (!focused.current || AppState.currentState !== 'active' || !value || value.status !== 'active' || watchLeadsRef.current || changing.current) return;
+      const generated = advanceRunningSession(value, time);
+      if (generated.length) {
+        const phase = generated[generated.length - 1].phase;
+        speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+        void save(generated); return;
+      }
+      const control = runningControl(value);
+      const left = Math.ceil((control.deadline - time) / 1000);
+      const key = `${control.since}:${control.target}:${left}`;
+      if ([10, 3, 2, 1].includes(left) && cue.current !== key) {
+        cue.current = key; speakGuidance(left === 10 ? 'Ten seconds left.' : String(left));
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [save]);
+  useEffect(() => { if (session && focused.current) void publish(session); }, [session, age, publish]);
+
+  const startWatch = async () => {
+    if (!current.current || busy) return;
+    setBusy(true);
+    try {
+      const available = await watchWorkoutAvailable();
+      if (!focused.current || current.current?.status !== 'active') return;
+      if (!available.runningSupported) { setWatchMessage('Open the updated SpiceStrong app on your paired Watch, then try again.'); return; }
+      watchLeadsRef.current = true; setWatchLeads(true);
+      await Speech.stop();
+      await publish(current.current);
+      if (await requestWatchWorkoutStart()) {
+        if (focused.current) setWatchMessage('Check that the timer and workout sensors have started on your Watch before locking your phone.');
+      } else {
+        watchLeadsRef.current = false; setWatchLeads(false);
+        if (current.current) await publish(current.current);
+        if (focused.current) setWatchMessage('Open SpiceStrong on your Watch to connect. Phone guidance is still active.');
+      }
+    } catch {
+      watchLeadsRef.current = false;
+      if (focused.current) { setWatchLeads(false); setWatchMessage('Watch connection failed. Keep this screen open for phone guidance.'); }
+      if (current.current && focused.current) await publish(current.current);
+    } finally { if (focused.current) setBusy(false); }
+  };
+  useEffect(() => {
+    if (!session || session.status !== 'active' || watchChecked.current) return;
+    watchChecked.current = true;
+    let alive = true;
+    void watchWorkoutAvailable().then(async availability => {
+      if (!alive || !focused.current) return;
+      if (availability.runningSupported) await startWatch();
+      else if (Date.now() - Date.parse(session.startedAt) < 15_000) speakGuidance('Start running.');
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [session?.id]);
+  const change = async (phase: RunningEvent['phase'], extend = false) => {
+    if (!current.current || current.current.status !== 'active' || changing.current) return;
+    changing.current = true;
+    try {
+      const control = runningControl(current.current);
+      // Applying the journal is synchronous. Network latency must not prevent
+      // another control or the next timed transition from taking effect.
+      void save([{ id: newId(), at: Date.now(), phase, ...(extend ? { targetSeconds: Math.min(3600, control.target + 60) } : {}) }]);
+      if (!watchLeadsRef.current && !extend) speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+    } finally { changing.current = false; }
+  };
+  const feedback = async () => {
+    if (!owner || !id || !effort || !pain || !extraRecovery || busy) return;
+    setBusy(true);
+    try {
+      const saved = await saveRunningEvents(owner, id, current.current?.runningEvents ?? [], undefined,
+        { effort, pain: pain === 'yes', extraRecovery: extraRecovery === 'yes', savedAt: new Date().toISOString() });
+      if (!saved) throw new Error('Could not find this run.');
+      adopt(saved); await cacheRunningSession(owner, saved); setError('');
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not save feedback.'); }
+    finally { setBusy(false); }
+  };
+  const control = session ? runningControl(session) : null;
+  const timeline = session ? runningTimeline(session, now) : null;
+  const prior = previous ? runningTimeline(previous) : null;
+  const bpm = heart && now - heart.at <= 30_000 ? Math.round(heart.bpm) : null;
+  return <View style={[s.screen, { paddingTop: insets.top }]}>
+    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Running</Text></View>
+    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      {loading && <ActivityIndicator color={color(Colors.primary)} />}
+      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      {session && control && timeline && <>
+        {session.status === 'active' ? <>
+          <View style={styles.hero}>
+            <Image source={require('@/assets/images/workouts/running-session.png')} contentFit="cover" style={StyleSheet.absoluteFillObject} />
+            <View style={styles.heart}><Ionicons name="heart" size={22} color="#FF7188" /><Text style={styles.heartText}>{bpm ?? '—'} BPM</Text></View>
+            <View style={styles.phase}><Text style={styles.phaseText}>{control.phase === 'walk' ? 'Walk / Recover' : 'Run'}</Text></View>
+          </View>
+          <Text style={s.timer}>{runningClock(Math.max(0, Math.ceil((control.deadline - now) / 1000)))}</Text>
+          <Text style={s.muted}>Interval elapsed {runningClock(timeline.intervalSeconds)} · Total {runningClock(timeline.totalSeconds)} / {session.plan.targetMinutes} min</Text>
+          <Text style={s.text}>Targets: run {runningClock(session.plan.running?.runSeconds ?? 60)} · recover {runningClock(session.plan.running?.walkSeconds ?? 90)}</Text>
+          {!!session.plan.running?.progressionNote && <Text style={s.muted}>{session.plan.running.progressionNote}</Text>}
+          <View style={s.actions}>
+            <WorkoutButton primary title={control.phase === 'run' ? 'Walk / Recover now' : 'Run now'} onPress={() => void change(control.phase === 'run' ? 'walk' : 'run')} />
+            {control.phase === 'run' && <WorkoutButton title="Run one more minute" onPress={() => void change('run', true)} />}
+            <WorkoutButton title="Finish" onPress={() => void change('finish')} />
+          </View>
+          <Text style={s.muted}>An extra minute extends this run interval within your planned session. Finish is always available.</Text>
+          {prior && <View style={s.card}><Text style={s.label}>Previous session · {new Date(previous!.startedAt).toLocaleDateString()}</Text>
+            <Text style={s.text}>Run intervals: {prior.intervals.filter(item => item.phase === 'run').map(item => runningClock(item.seconds)).join(', ')}</Text>
+            <Text style={s.text}>Recovery intervals: {prior.intervals.filter(item => item.phase === 'walk').map(item => runningClock(item.seconds)).join(', ') || 'None'}</Text>
+          </View>}
+          {Platform.OS === 'ios' && <WorkoutButton title={watchLeads ? 'Reconnect Apple Watch' : 'Use Apple Watch'} disabled={busy} onPress={() => void startWatch()} />}
+          <Text style={s.muted}>{watchMessage || 'Keep this screen open for phone voice guidance, with Silent Mode off. Use your Watch for guidance while the phone is locked.'}</Text>
+          {!age && <Text style={s.muted}>Add your age to My Profile to calculate heart-rate zones.</Text>}
+        </> : <>
+          <Text style={s.heading}>Run completed</Text>
+          {!session.runningFeedback && <WorkoutButton title="Add run feedback" onPress={() => setFeedbackDismissed(false)} />}
+          <Modal visible={!session.runningFeedback && !feedbackDismissed} transparent animationType="slide" onRequestClose={() => setFeedbackDismissed(true)}>
+          <View style={styles.modalBackdrop}><ScrollView style={styles.modalScroll} contentContainerStyle={[s.card, { paddingBottom: insets.bottom + 20 }]}>
+            <Text style={s.heading}>How did it feel?</Text>
+            <Choice<RunningFeedback['effort'] | ''> value={effort} onChange={setEffort} options={[{ value: 'easy', label: 'Easy' }, { value: 'manageable', label: 'Manageable' }, { value: 'hard', label: 'Hard' }]} />
+            <Text style={s.label}>Any pain during or after your run?</Text>
+            <Choice<'yes' | 'no' | ''> value={pain} onChange={setPain} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />
+            <Text style={s.label}>Did you need extra recovery?</Text>
+            <Choice<'yes' | 'no' | ''> value={extraRecovery} onChange={setExtraRecovery} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />
+            {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+            <WorkoutButton title="Save feedback" primary disabled={busy || !effort || !pain || !extraRecovery} onPress={() => void feedback()} />
+            <WorkoutButton title="Later" disabled={busy} onPress={() => setFeedbackDismissed(true)} />
+            <Text style={s.muted}>You can leave feedback later from workout history. Progression waits for complete feedback.</Text>
+          </ScrollView></View></Modal>
+          {session.runningFeedback && <Text style={s.muted}>Feedback saved. {session.runningFeedback.pain || session.runningFeedback.effort === 'hard' || session.runningFeedback.extraRecovery ? 'No automatic increase based on this session.' : 'Future targets also depend on your recent sessions and feedback.'}</Text>}
+          <RunningSummary session={session} />
+          <WorkoutButton title="Back to my schedule" onPress={() => router.dismissTo('/screens/WorkoutPlannerScreen')} />
+        </>}
+      </>}
+    </ScrollView>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  hero: { height: 300, borderRadius: 18, overflow: 'hidden', backgroundColor: Colors.surface },
+  heart: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', gap: 8, padding: 12, borderRadius: 14, backgroundColor: '#111111DD' },
+  heartText: { color: '#FFF', fontSize: 24, fontWeight: '800', fontFamily: Typography.fontFamily },
+  phase: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, backgroundColor: '#111111BB' },
+  phaseText: { color: '#FFF', fontSize: 26, fontWeight: '800', fontFamily: Typography.fontFamily },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0009', padding: 12 },
+  modalScroll: { maxHeight: '85%', flexGrow: 0 },
+});

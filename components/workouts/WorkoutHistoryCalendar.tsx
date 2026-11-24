@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { localDay } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
@@ -65,7 +66,7 @@ export function WorkoutHistoryCalendar({ history, incomplete = [], videoCompleti
         </View>
         <Text style={s.muted}>{item.status === 'incomplete' ? 'Incomplete · not resumable' : 'Completed'}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${item.plan.name} exercise thumbnails`}>
-          {item.plan.exercises.length ? item.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
+          {item.plan.workoutType === 'running' ? <Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 48, height: 48, borderRadius: 8 }} contentFit="cover" /> : item.plan.exercises.length ? item.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={48} decorative />)
             : <WorkoutMuscleImage muscle={item.plan.targetMuscles?.[0] ?? 'Full body'} size={48} decorative />}
         </ScrollView>
         <WorkoutButton title="View session" onPress={() => router.push({ pathname: '/screens/WorkoutHistoryScreen', params: { id: item.id } } as Href)} />

@@ -1,10 +1,12 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import type { RunningEvent } from '@/src/workouts/types';
 
 export type WatchWorkoutAvailability = {
   supported: boolean; paired: boolean; installed: boolean; reachable: boolean;
   /** True only after this phone and its currently paired Watch negotiate video mode. */
   videoTrackingSupported?: boolean;
+  runningSupported?: boolean;
 };
 type WatchWorkoutNative = {
   status(): Promise<WatchWorkoutAvailability>;
@@ -14,7 +16,9 @@ type WatchWorkoutNative = {
   acknowledgeCommand(id: string): Promise<void>;
 };
 export type WatchWorkoutCommand = {
-  id: string; sessionId: string; type: 'logSet' | 'completeSet' | 'completeActivity' | 'skipRest' | 'adjustRest' | 'finish' | 'voiceNote' | 'confirmVoiceDraft' | 'discardVoiceDraft' | 'healthSummary' | 'heartRate';
+  id: string; sessionId: string; type: 'runningUpdate' | 'logSet' | 'completeSet' | 'completeActivity' | 'skipRest' | 'adjustRest' | 'finish' | 'voiceNote' | 'confirmVoiceDraft' | 'discardVoiceDraft' | 'healthSummary' | 'heartRate';
+  runningEvents?: RunningEvent[];
+  watchControls?: boolean;
   exerciseId?: string; setId?: string; reps?: number; weight?: number; seconds?: number;
   unit?: 'lb' | 'kg'; basis?: 'per_hand' | 'total' | 'bodyweight' | 'unspecified'; transcript?: string;
   activeCalories?: number; averageHeartRate?: number; maxHeartRate?: number;
@@ -54,9 +58,9 @@ export async function publishWatchWorkoutSnapshot(snapshot: Record<string, unkno
   const publish = async () => {
     if (revision !== snapshotRevision) return;
     const previousSession = latestSnapshotSession;
-    const startsVideo = snapshot.mode === 'video' && snapshot.status === 'active';
+    const needsCapability = (snapshot.mode === 'video' || snapshot.mode === 'running') && snapshot.status === 'active';
     try {
-      if (startsVideo && (await native.status()).videoTrackingSupported !== true) {
+      if (needsCapability && (await native.status())[snapshot.mode === 'running' ? 'runningSupported' : 'videoTrackingSupported'] !== true) {
         if (revision === snapshotRevision) requestedSnapshotSession = latestSnapshotSession;
         return;
       }
@@ -64,11 +68,11 @@ export async function publishWatchWorkoutSnapshot(snapshot: Record<string, unkno
       if (snapshot.status === 'active' && sessionId) latestSnapshotSession = sessionId;
       const accepted = await native.publishSnapshot(JSON.stringify(snapshot));
       acceptedSnapshot = accepted;
-      if (startsVideo && !accepted && revision === snapshotRevision) {
+      if (needsCapability && !accepted && revision === snapshotRevision) {
         latestSnapshotSession = previousSession; requestedSnapshotSession = previousSession;
       }
     } catch {
-      if (startsVideo && revision === snapshotRevision) {
+      if (needsCapability && revision === snapshotRevision) {
         latestSnapshotSession = previousSession; requestedSnapshotSession = previousSession;
       }
       // The phone workout remains usable without a Watch.

@@ -3,6 +3,7 @@ import { createSession, isWorkoutExerciseComplete, localDay, validatePlan } from
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { supabase } from './supabase';
+import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
@@ -30,14 +31,25 @@ export async function discardActiveWorkout(owner: string, sessionId: string) {
   await assertAccount(owner);
   const active = await getActiveWorkout(owner);
   if (!active || active.id !== sessionId) throw new Error('This workout is no longer in progress. Refresh your workouts and try again.');
+  if (active.plan.workoutType === 'running') {
+    await publishWatchWorkoutSnapshot({ mode: 'running', sessionId, status: 'cancelled', startedAt: Date.parse(active.startedAt),
+      runSeconds: active.plan.running?.runSeconds ?? 60, walkSeconds: active.plan.running?.walkSeconds ?? 90,
+      targetMinutes: active.plan.targetMinutes ?? 30,
+      runningEvents: [...(active.runningEvents ?? []), { id: `${sessionId}:discard`, at: Date.now(), phase: 'finish' }] });
+  }
   await deleteRecord(owner, 'workout_active', 'current');
   await deleteRecord(owner, 'workout_session', sessionId);
   await assertAccount(owner);
 }
 export async function getActiveWorkout(owner: string) {
-  const active = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
+  let active = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
+  if (active?.plan.workoutType === 'running') {
+    // The session is authoritative if the app stopped between saving it and
+    // refreshing its active pointer, or another device updated the pointer late.
+    active = await readRecord<WorkoutSession>(owner, 'workout_session', active.id);
+  }
   if (active?.status !== 'active') return null;
-  if (localDay(active.startedAt) !== localDay(new Date().toISOString())) {
+  if (active.plan.workoutType !== 'running' && localDay(active.startedAt) !== localDay(new Date().toISOString())) {
     await markWorkoutIncomplete(owner, active);
     return null;
   }
@@ -74,7 +86,7 @@ export async function getWorkoutPlannerHistory(owner: string): Promise<{
 }
 export async function getWorkoutSession(owner: string, id: string) {
   const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
-  if (!session || session.status !== 'active' || localDay(session.startedAt) === localDay(new Date().toISOString())) return session;
+  if (!session || session.status !== 'active' || session.plan.workoutType === 'running' || localDay(session.startedAt) === localDay(new Date().toISOString())) return session;
   return markWorkoutIncomplete(owner, session);
 }
 export async function removeCompletedWorkoutSession(owner: string, id: string) {

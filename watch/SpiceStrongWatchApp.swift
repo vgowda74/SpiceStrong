@@ -2,6 +2,7 @@ import SwiftUI
 import WatchConnectivity
 import HealthKit
 import WatchKit
+import AVFoundation
 
 @main
 struct SpiceStrongWatchApp: App {
@@ -23,7 +24,7 @@ final class WatchWorkoutAppDelegate: NSObject, WKApplicationDelegate {
 }
 
 @MainActor
-final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
+final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AVSpeechSynthesizerDelegate {
   @Published var snapshot: [String: Any] = [:]
   @Published var status = "Open a workout on your iPhone"
   @Published var pendingActionId: String?
@@ -42,24 +43,143 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   private var pendingCommand: [String: Any]?
   private var pendingSince: Date?
   @Published private var stoppedVideoSessions: [String: Double] = [:]
+  @Published private var runningJournals: [String: [[String: Any]]] = [:]
+  private var runningTimer: Timer?
+  private let runningSpeech = AVSpeechSynthesizer()
+  private var runningCue = ""
+  private var announcedRunningId: String?
 
   override init() {
     super.init()
+    runningSpeech.delegate = self
     imagePaths = UserDefaults.standard.dictionary(forKey: "workoutExerciseImages") as? [String: String] ?? [:]
     stoppedVideoSessions = UserDefaults.standard.dictionary(forKey: "stoppedVideoWorkoutSessions") as? [String: Double] ?? [:]
+    runningJournals = UserDefaults.standard.dictionary(forKey: "runningWorkoutJournals") as? [String: [[String: Any]]] ?? [:]
+    if let saved = UserDefaults.standard.dictionary(forKey: "runningWorkoutSnapshot") { snapshot = saved }
     guard WCSession.isSupported() else { status = "Watch connection unavailable"; return }
     WCSession.default.delegate = self
     WCSession.default.activate()
+    runningTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+      Task { @MainActor in self?.tickRunning() }
+    }
   }
 
   var active: Bool { snapshot["status"] as? String == "active" }
   var videoMode: Bool { snapshot["mode"] as? String == "video" }
+  var runningMode: Bool { snapshot["mode"] as? String == "running" }
+  var runningEvents: [[String: Any]] { runningJournals[snapshot["sessionId"] as? String ?? ""] ?? [] }
+  var runningPhase: String { runningControl.phase }
+  private var runningControl: (phase: String, since: Double, target: Double, deadline: Double, end: Double) {
+    let start = snapshot["startedAt"] as? Double ?? Date().timeIntervalSince1970 * 1000
+    let run = snapshot["runSeconds"] as? Double ?? 60
+    let walk = snapshot["walkSeconds"] as? Double ?? 90
+    var phase = "run"; var since = start; var target = run
+    for event in runningEvents {
+      let next = event["phase"] as? String ?? "run"
+      if next != phase { phase = next; since = event["at"] as? Double ?? since; target = phase == "walk" ? walk : run }
+      if let override = event["targetSeconds"] as? Double, override.isFinite, override >= 15, override <= 3600 { target = override }
+    }
+    let end = start + (snapshot["targetMinutes"] as? Double ?? 30) * 60_000
+    return (phase, since, target, min(end, since + target * 1000), end)
+  }
+  var runningEnded: Bool { !active || runningPhase == "finish" }
+  func runningElapsed(at date: Date, total: Bool = false) -> Int {
+    let start = snapshot["startedAt"] as? Double ?? date.timeIntervalSince1970 * 1000
+    let since = total ? start : runningControl.since
+    let end = runningPhase == "finish" ? (runningEvents.last?["at"] as? Double ?? start) : date.timeIntervalSince1970 * 1000
+    return Int(max(0, min(604_800, (end - since) / 1000)))
+  }
+  func runningRemaining(at date: Date) -> Int {
+    Int(max(0, ceil((runningControl.deadline - date.timeIntervalSince1970 * 1000) / 1000)))
+  }
+  private func speakRunning(_ message: String) {
+    WKInterfaceDevice.current().play(.notification)
+    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+    try? AVAudioSession.sharedInstance().setActive(true)
+    runningSpeech.stopSpeaking(at: .immediate)
+    let utterance = AVSpeechUtterance(string: message)
+    utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+    runningSpeech.speak(utterance)
+  }
+  nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    Task { @MainActor in
+      if !runningSpeech.isSpeaking { try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation]) }
+    }
+  }
+  private func tickRunning() {
+    guard runningMode, !runningEnded, snapshot["controller"] as? String == "watch", let id = snapshot["sessionId"] as? String,
+          let start = snapshot["startedAt"] as? Double else { return }
+    let now = Date().timeIntervalSince1970 * 1000
+    var latestPhase: String?
+    for _ in 0..<500 {
+      let control = runningControl
+      if control.phase == "finish" || control.deadline > now { break }
+      let next = control.deadline >= control.end ? "finish" : control.phase == "run" ? "walk" : "run"
+      mergeRunning([["id": "\(id):\(Int64(control.deadline)):\(next)", "at": control.deadline, "phase": next]], sessionId: id, start: start)
+      latestPhase = next
+    }
+    if let phase = latestPhase {
+      send("runningUpdate", fields: ["runningEvents": runningEvents])
+      speakRunning(phase == "finish" ? "Session complete. Time to cool down." : phase == "run" ? "Start running." : "Walk and recover.")
+      if phase == "finish" { finishHealthWorkout() }
+      return
+    }
+    let left = runningRemaining(at: Date())
+    let key = "\(runningControl.since):\(runningControl.target):\(left)"
+    if [10, 3, 2, 1].contains(left), key != runningCue {
+      runningCue = key; speakRunning(left == 10 ? "Ten seconds left." : String(left))
+    }
+  }
+  func extendRunning() {
+    guard runningMode, !runningEnded, runningPhase == "run", let id = snapshot["sessionId"] as? String,
+          let start = snapshot["startedAt"] as? Double else { return }
+    snapshot["controller"] = "watch"
+    UserDefaults.standard.set(snapshot, forKey: "runningWorkoutSnapshot")
+    mergeRunning([["id": UUID().uuidString, "at": floor(Date().timeIntervalSince1970 * 1000), "phase": "run",
+      "targetSeconds": min(3600, runningControl.target + 60)]], sessionId: id, start: start)
+    send("runningUpdate", fields: ["runningEvents": runningEvents])
+  }
+  private func mergeRunning(_ incoming: [[String: Any]], sessionId: String, start: Double) {
+    var byId: [String: [String: Any]] = [:]
+    for event in (runningJournals[sessionId] ?? []) + incoming {
+      guard let id = event["id"] as? String, let at = event["at"] as? Double, at.isFinite,
+            at >= start, at <= Date().timeIntervalSince1970 * 1000 + 60_000,
+            ["run", "walk", "finish"].contains(event["phase"] as? String ?? "") else { continue }
+      if byId[id] == nil { byId[id] = event }
+    }
+    let sorted = byId.values.sorted { left, right in
+      let a = left["at"] as? Double ?? 0; let b = right["at"] as? Double ?? 0
+      return a == b ? (left["id"] as? String ?? "") < (right["id"] as? String ?? "") : a < b
+    }
+    var result: [[String: Any]] = []
+    for event in sorted {
+      result.append(event)
+      if event["phase"] as? String == "finish" { break }
+    }
+    runningJournals[sessionId] = result
+    if runningJournals.count > 32,
+       let oldest = runningJournals.filter({ $0.key != sessionId }).min(by: {
+         ($0.value.last?["at"] as? Double ?? 0) < ($1.value.last?["at"] as? Double ?? 0)
+       })?.key { runningJournals.removeValue(forKey: oldest) }
+    UserDefaults.standard.set(runningJournals, forKey: "runningWorkoutJournals")
+  }
+  func changeRunningPhase(_ phase: String) {
+    guard runningMode, !runningEnded, let id = snapshot["sessionId"] as? String,
+          let start = snapshot["startedAt"] as? Double, ["run", "walk", "finish"].contains(phase) else { return }
+    snapshot["controller"] = "watch"
+    UserDefaults.standard.set(snapshot, forKey: "runningWorkoutSnapshot")
+    mergeRunning([["id": UUID().uuidString, "at": floor(Date().timeIntervalSince1970 * 1000), "phase": phase]], sessionId: id, start: start)
+    send("runningUpdate", fields: ["runningEvents": runningEvents])
+    speakRunning(phase == "finish" ? "Session complete. Time to cool down." : phase == "run" ? "Start running." : "Walk and recover.")
+    if phase == "finish" { finishHealthWorkout() }
+  }
   var videoTitle: String { snapshot["videoTitle"] as? String ?? "Video workout" }
   var videoTrackingEnded: Bool {
     !active || stoppedVideoSessions[snapshot["sessionId"] as? String ?? ""] != nil
   }
-  private var shouldRecord: Bool { active && (!videoMode || !videoTrackingEnded) }
+  private var shouldRecord: Bool { active && (!videoMode || !videoTrackingEnded) && (!runningMode || !runningEnded) }
   private var activityType: HKWorkoutActivityType {
+    if runningMode { return .running }
     guard videoMode else { return .traditionalStrengthTraining }
     switch snapshot["activityType"] as? String {
     case "yoga": return .yoga
@@ -123,7 +243,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
   }
   private func receiveContext(_ context: [String: Any]) {
     if let requestId = context["watchCapabilityRequest"] as? String {
-      let capabilities: [String: Any] = ["watchCapabilities": ["videoTracking": true, "requestId": requestId]]
+      let capabilities: [String: Any] = ["watchCapabilities": ["videoTracking": true, "running": true, "requestId": requestId]]
       let connection = WCSession.default
       if connection.activationState == .activated {
         try? connection.updateApplicationContext(capabilities)
@@ -133,17 +253,40 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     if let next = context["workoutSnapshot"] as? [String: Any] { apply(next) }
   }
   private func apply(_ next: [String: Any]) {
+    if next["mode"] as? String == "running" {
+      guard let start = next["startedAt"] as? Double, start.isFinite,
+            let minutes = next["targetMinutes"] as? Double, minutes > 0, minutes <= 60,
+            let run = next["runSeconds"] as? Double, run >= 15, run <= 1800,
+            let walk = next["walkSeconds"] as? Double, walk >= 15, walk <= 600 else { return }
+    }
     if next["mode"] as? String == "video" {
       guard let id = next["sessionId"] as? String, id.hasPrefix("video:"),
             let startedAt = next["startedAt"] as? Double, startedAt.isFinite,
             ["active", "ended"].contains(next["status"] as? String ?? "") else { return }
     }
     let oldSession = snapshot["sessionId"] as? String
+    let oldController = snapshot["controller"] as? String
+    let oldRunningPhase = runningMode ? runningPhase : nil
     let wasActive = active
     let wasVideo = videoMode
     let oldSet = setId
     let oldExercise = exerciseId
     snapshot = next
+    if runningMode, let id = next["sessionId"] as? String, let start = next["startedAt"] as? Double {
+      mergeRunning(next["runningEvents"] as? [[String: Any]] ?? [], sessionId: id, start: start)
+      UserDefaults.standard.set(next, forKey: "runningWorkoutSnapshot")
+      if recorderSessionId == id, let age = next["age"] as? Int { recorderAge = age }
+      if next["controller"] as? String == "watch", oldController != "watch" || oldSession != id || oldRunningPhase != runningPhase {
+        if !runningEnded { speakRunning(runningPhase == "run" ? "Start running." : "Walk and recover.") }
+        else if runningPhase == "finish", oldRunningPhase != "finish" { speakRunning("Session complete. Time to cool down.") }
+      } else if oldController == "watch", next["controller"] as? String == "phone" {
+        runningSpeech.stopSpeaking(at: .immediate)
+      }
+      if announcedRunningId != id {
+        announcedRunningId = id
+        send("runningUpdate", fields: ["runningEvents": runningEvents])
+      }
+    } else { UserDefaults.standard.removeObject(forKey: "runningWorkoutSnapshot") }
     if wasVideo, wasActive, let oldSession, oldSession != next["sessionId"] as? String { stopVideoSession(oldSession) }
     if videoMode, !active, let sessionId = next["sessionId"] as? String { stopVideoSession(sessionId) }
     if videoMode, !active, pendingCommand?["type"] as? String == "finish",
@@ -171,7 +314,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       || !active || awaitingLog || canFinish || restRemaining(at: Date()) > 0 {
       setEntry = nil
     }
-    if shouldRecord, oldSession != next["sessionId"] as? String {
+    if shouldRecord, oldSession != next["sessionId"] as? String || (runningMode && recorder == nil) {
       Task { await startHealthWorkout(age: next["age"] as? Int) }
     }
     if next["status"] as? String != "active" {
@@ -179,6 +322,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       if wasActive && (recorder != nil || videoMode) { finishHealthWorkout(finishPhoneWorkout: false) }
     }
     else { status = videoMode && videoTrackingEnded ? "Tracking ended" : "Connected to iPhone" }
+    if runningMode && runningEnded && recorder != nil { finishHealthWorkout(finishPhoneWorkout: false) }
   }
 
   @discardableResult
@@ -187,6 +331,8 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     command["id"] = UUID().uuidString
     command["type"] = type
     command["sessionId"] = sessionId ?? snapshot["sessionId"] as? String ?? ""
+    if let id = command["sessionId"] as? String, let events = runningJournals[id] { command["runningEvents"] = events }
+    if type == "runningUpdate" { command["watchControls"] = snapshot["controller"] as? String == "watch" }
     if type == "finish" || type == "healthSummary",
        let id = command["sessionId"] as? String, id.hasPrefix("video:"), let endedAt = stoppedVideoSessions[id] {
       command["endedAt"] = endedAt
@@ -284,6 +430,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
     guard shouldRecord, !sessionId.isEmpty else { return }
     let nextActivityType = activityType
     let nextVideoMode = videoMode
+    let nextRunningMode = runningMode
     startingHealthWorkout = true
     defer {
       startingHealthWorkout = false
@@ -324,7 +471,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       try await recorder.start(activityType: nextActivityType)
       guard shouldRecord, snapshot["sessionId"] as? String == sessionId else {
         let summary = await recorder.finish(age: age)
-        if nextVideoMode { send("healthSummary", fields: summary ?? [:], sessionId: sessionId) }
+        if nextVideoMode || nextRunningMode { send("healthSummary", fields: summary ?? [:], sessionId: sessionId) }
         return
       }
       self.recorder = recorder
@@ -346,15 +493,19 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate {
       status = "Tracking ended"
     }
     guard let recorder else {
-      if finishPhoneWorkout { performAction("finish") }
+      if runningJournals[finishingSessionId] != nil { send("healthSummary", sessionId: finishingSessionId) }
+      else if finishPhoneWorkout { performAction("finish") }
       else if finishingVideo { send("healthSummary", sessionId: finishingSessionId) }
       return
     }
     finishingWorkout = true
     let finishingAge = recorderAge
     Task {
-      let summary = await recorder.finish(age: finishingAge)
-      if finishPhoneWorkout && snapshot["sessionId"] as? String == finishingSessionId {
+      let end = runningJournals[finishingSessionId]?.first(where: { $0["phase"] as? String == "finish" })?["at"] as? Double
+      let summary = await recorder.finish(age: finishingAge, end: end.map { Date(timeIntervalSince1970: $0 / 1000) })
+      if runningJournals[finishingSessionId] != nil {
+        send("healthSummary", fields: summary ?? [:], sessionId: finishingSessionId)
+      } else if finishPhoneWorkout && snapshot["sessionId"] as? String == finishingSessionId {
         performAction("finish", fields: summary ?? [:])
       } else { send("healthSummary", fields: summary ?? [:], sessionId: finishingSessionId) }
       if self.recorder === recorder {
@@ -434,7 +585,31 @@ struct WatchWorkoutView: View {
         let showsExerciseArtwork = model.setEntry == nil && !model.canFinish && !model.awaitingLog
           && !model.exerciseId.isEmpty && model.restRemaining(at: context.date) == 0
         VStack(spacing: compact ? 2 : 3) {
-          if model.videoMode {
+          if model.runningMode {
+            heartRateBadge(at: context.date, prominent: true, compact: compact)
+            Text(model.runningEnded ? "Run finished" : model.runningPhase == "walk" ? "Walk / Recover" : "Running")
+              .font(.system(size: compact ? 14 : 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(clock(model.runningEnded ? model.runningElapsed(at: context.date, total: true) : model.runningRemaining(at: context.date)))
+              .font(.system(size: compact ? 28 : 36, weight: .bold, design: .rounded)).monospacedDigit()
+            if !model.runningEnded {
+              Text("Total \(clock(model.runningElapsed(at: context.date, total: true)))")
+                .font(.system(size: 11)).foregroundStyle(.secondary)
+              Button { model.changeRunningPhase(model.runningPhase == "run" ? "walk" : "run") } label: {
+                actionLabel(model.runningPhase == "run" ? "Walk / Recover" : "Run again", height: buttonHeight, compact: compact)
+              }.buttonStyle(.plain)
+              HStack {
+                if model.runningPhase == "run" {
+                  Button { model.extendRunning() } label: { Text("+1 min").font(.system(size: 13)).frame(minHeight: 32) }.buttonStyle(.plain)
+                }
+                Spacer(minLength: 4)
+                Button { model.changeRunningPhase("finish") } label: {
+                  Text("Finish").font(.system(size: 14, weight: .semibold)).frame(minHeight: 32)
+                }.buttonStyle(.plain).foregroundStyle(.red)
+              }
+            } else {
+              Text("Feedback and summary on iPhone").font(.system(size: 12)).multilineTextAlignment(.center)
+            }
+          } else if model.videoMode {
             videoTrackingView(at: context.date, compact: compact, tight: tight, buttonHeight: buttonHeight)
           } else if model.active {
             if !showsExerciseArtwork && model.setEntry == nil {
@@ -875,7 +1050,7 @@ final class WatchHealthRecorder: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
     }
     let configuration = HKWorkoutConfiguration()
     configuration.activityType = activityType
-    configuration.locationType = .indoor
+    configuration.locationType = activityType == .running ? .unknown : .indoor
     let workout = try HKWorkoutSession(healthStore: store, configuration: configuration)
     let liveBuilder = workout.associatedWorkoutBuilder()
     liveBuilder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
@@ -894,9 +1069,9 @@ final class WatchHealthRecorder: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
     }
   }
 
-  func finish(age: Int?) async -> [String: Any]? {
+  func finish(age: Int?, end: Date? = nil) async -> [String: Any]? {
     guard let session, let builder else { return nil }
-    let endedAt = Date()
+    let endedAt = max(builder.startDate ?? Date(), min(end ?? Date(), Date()))
     session.end()
     do {
       try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

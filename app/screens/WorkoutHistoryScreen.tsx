@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
@@ -10,6 +10,7 @@ import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
+import { RunningSummary } from '@/components/workouts/RunningSummary';
 import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutSession } from '@/services/workoutPlannerService';
@@ -83,7 +84,9 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && totals && <>
         <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
-        <View style={s.card}>
+        {session.plan.workoutType === 'running' ? <><RunningSummary session={session} />
+          {!session.runningFeedback && session.status === 'completed' && <WorkoutButton title="Add run feedback" onPress={() => router.push({ pathname: '/screens/RunningSessionScreen', params: { id: session.id } } as Href)} />}
+        </> : <View style={s.card}>
           <Text style={s.heading}>Workout summary</Text>
           {!!targetedMuscles.length && <View style={[s.bodyMapRow, { width: '100%', flexWrap: 'nowrap', gap: 10 }]}>
             {(['front', 'back'] as const).map(view => <View key={view} style={[s.bodyMapFigure, { flex: 1, backgroundColor: darkTheme ? '#222D3B' : '#EEF3F8', borderColor: darkTheme ? '#405064' : '#CCD7E4', borderWidth: 1, borderRadius: 16, paddingVertical: 10 }]}>
@@ -104,7 +107,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={s.muted}>Load per minute is logged load × reps per elapsed minute, including rest. Load volume includes weighted sets with recorded reps; per-hand loads are counted as entered.</Text>
           {session.healthMetrics && (session.healthMetrics.averageHeartRate !== undefined || session.healthMetrics.maxHeartRate !== undefined)
             && <WorkoutHeartRateSummary metrics={session.healthMetrics} />}
-        </View>
+        </View>}
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);

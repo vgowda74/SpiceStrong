@@ -59,9 +59,9 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
   if ((options.requireName !== false && !plan.name.trim()) || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
-  if (plan.targetMinutes !== undefined && !WORKOUT_DURATIONS.some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a workout time of 10, 15, 25, 35, 45 or 60 minutes.');
+  if (plan.targetMinutes !== undefined && ![...WORKOUT_DURATIONS, ...(plan.workoutType === 'running' ? [20, 30] : [])].some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a supported workout session length.');
   if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
-  if (plan.workoutType !== undefined && plan.workoutType !== 'strength') throw new Error('Choose Strength Training for this workout.');
+  if (plan.workoutType !== undefined && !['strength', 'running'].includes(plan.workoutType)) throw new Error('Choose Strength Training or Running.');
   if (plan.oneTimeDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(plan.oneTimeDate)) throw new Error('Choose a valid date for this one-time workout.');
   if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
     || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
@@ -69,7 +69,13 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
     || plan.cardioPreferences.some(id => !CARDIO_TRAINING_OPTIONS.some(option => option.id === id)))) throw new Error('Choose recognized cardio preferences.');
   if (plan.healthRestrictions !== undefined && (!Array.isArray(plan.healthRestrictions) || plan.healthRestrictions.length > HEALTH_RESTRICTION_OPTIONS.length
     || plan.healthRestrictions.some(id => !HEALTH_RESTRICTION_OPTIONS.some(option => option.id === id)))) throw new Error('Review the selected movement restrictions.');
-  if (!plan.exercises.length && !(plan.customTemplate === true && plan.targetMuscles?.length)) throw new Error('Add at least one exercise.');
+  if (!plan.exercises.length && plan.workoutType !== 'running' && !(plan.customTemplate === true && plan.targetMuscles?.length)) throw new Error('Add at least one exercise.');
+  if (plan.workoutType === 'running' && (!plan.targetMinutes || plan.exercises.length)) throw new Error('Choose a session length for your running plan.');
+  if (plan.running && (plan.workoutType !== 'running' || !['beginner', 'intermediate', 'advanced', 'custom'].includes(plan.running.level)
+    || !Number.isInteger(plan.running.runSeconds) || plan.running.runSeconds < 15 || plan.running.runSeconds > 1800
+    || !Number.isInteger(plan.running.walkSeconds) || plan.running.walkSeconds < 15 || plan.running.walkSeconds > 600
+    || typeof plan.running.autoProgress !== 'boolean' || !Number.isInteger(plan.running.revision)
+    || !Number.isFinite(Date.parse(plan.running.changedAt)))) throw new Error('Review the run and recovery targets.');
   if (plan.exercises.length > 100) throw new Error('Use up to 100 exercises per workout.');
   if (!AREAS.some(area => area.id === plan.area) || plan.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new Error('Choose valid workout days and a body focus.');
   if (plan.targetMuscles !== undefined) {
@@ -119,11 +125,13 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
     exercises: STAGES.flatMap(stage => normalizedExercises.filter(exercise => exercise.stage === stage.id)), updatedAt: new Date().toISOString() };
 }
 export function createSession(plan: WorkoutPlan): WorkoutSession {
-  if (!plan.exercises.length && plan.customTemplate !== true) throw new Error('Add at least one exercise before starting this workout.');
+  if (!plan.exercises.length && plan.workoutType !== 'running' && plan.customTemplate !== true) throw new Error('Add at least one exercise before starting this workout.');
   // A planned load is optional so people can start without guessing. The
   // actual load is still required when logging each weighted strength set.
   const snapshot = JSON.parse(JSON.stringify(validatePlan(plan, { requireWeights: false }))) as WorkoutPlan;
-  return { id: newId(), version: 1, plan: snapshot, startedAt: new Date().toISOString(), finishedAt: null, status: 'active',
+  const startedAt = new Date().toISOString();
+  return { id: newId(), version: 1, plan: snapshot, startedAt, finishedAt: null, status: 'active',
+    ...(plan.workoutType === 'running' ? { runningEvents: [{ id: newId(), at: Date.parse(startedAt), phase: 'run' as const }] } : {}),
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
 }
 export function isWorkoutExerciseComplete(session: WorkoutSession, exercise: WorkoutExercise): boolean {

@@ -2,6 +2,7 @@ import type { WorkoutSession } from '@/src/workouts/types';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { assertAccount, readRecord } from './accountData';
 import { saveCompletedWorkoutHealthMetrics } from './workoutPlannerService';
+import { saveRunningEvents } from './runningWorkoutService';
 import { watchWorkoutHealthMetrics } from './workoutHealthMetrics';
 import { mirrorVideoTrackingCompletionHealth } from './workoutVideoCompletionService';
 import { saveVideoTrackingHealthSummary, type VideoTrackingSession } from './workoutVideoTrackingService';
@@ -19,6 +20,13 @@ const deferredUntil = new Map<string, number>();
 
 async function saveSummary(owner: string, command: WatchWorkoutCommand): Promise<WatchHealthSummaryResult> {
   const metrics = watchWorkoutHealthMetrics(command);
+  if (Array.isArray(command.runningEvents)) {
+    const session = await saveRunningEvents(owner, command.sessionId, command.runningEvents, metrics ?? undefined);
+    if (!session) return { handled: false, session: null };
+    await assertAccount(owner);
+    await acknowledgeWatchWorkoutCommand(command.id);
+    return { handled: true, session };
+  }
   // Video runs have no strength plan or set data. Route even empty finish
   // messages here before the structured handler; ending sensors is not Completed.
   if (command.sessionId.startsWith('video:')) {
@@ -53,7 +61,7 @@ async function saveSummary(owner: string, command: WatchWorkoutCommand): Promise
 
 /** Route late sensor summaries by their recorded session, independent of the open workout. */
 export async function syncCompletedWatchWorkoutHealthSummary(owner: string, command: WatchWorkoutCommand): Promise<WatchHealthSummaryResult> {
-  if (command.type !== 'healthSummary' && command.type !== 'finish') return { handled: false, session: null };
+  if (command.type !== 'healthSummary' && command.type !== 'finish' && command.type !== 'runningUpdate') return { handled: false, session: null };
   await assertAccount(owner);
   const key = `${owner}:${command.id}`;
   if ((deferredUntil.get(key) ?? 0) > Date.now()) return { handled: false, session: null };
@@ -85,7 +93,7 @@ export async function drainCompletedWatchWorkoutHealthSummaries(owner: string, o
   await assertAccount(owner);
   const updated: WorkoutSession[] = [];
   for (const command of await pendingWatchWorkoutCommands()) {
-    if (command.type !== 'healthSummary' && command.type !== 'finish') continue;
+    if (command.type !== 'healthSummary' && command.type !== 'finish' && command.type !== 'runningUpdate') continue;
     try {
       const result = await syncCompletedWatchWorkoutHealthSummary(owner, command);
       if (result.session) updated.push(result.session);

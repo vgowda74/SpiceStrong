@@ -17,10 +17,12 @@ export interface WorkoutExercise {
   warmupExerciseIds?: WarmupExerciseId[];
 }
 export interface WorkoutPlan {
+  running?: { level: 'beginner' | 'intermediate' | 'advanced' | 'custom'; runSeconds: number; walkSeconds: number;
+    autoProgress: boolean; revision: number; changedAt: string; progressionNote?: string };
   customTemplate?: boolean;
   id: string; version: 1; name: string; area: WorkoutArea;
   location?: WorkoutLocation; targetMinutes?: number;
-  intensity?: WorkoutIntensity; availableEquipment?: string[]; workoutType?: 'strength';
+  intensity?: WorkoutIntensity; availableEquipment?: string[]; workoutType?: 'strength' | 'running';
   targetMuscles?: MuscleFocusId[];
   cardioPreferences?: CardioPreferenceId[]; healthRestrictions?: HealthRestrictionId[];
   hasUnknownHealthRestrictions?: true;
@@ -30,7 +32,11 @@ export interface LoggedSet extends SetValues {
   exerciseId: string; setId: string; completedAt: string; source: 'manual' | 'voice';
 }
 export interface WorkoutNote { exerciseId: string; transcript: string; recordedAt: string }
+export interface RunningEvent { id: string; at: number; phase: 'run' | 'walk' | 'finish'; targetSeconds?: number }
+export interface RunningFeedback { effort: 'easy' | 'manageable' | 'hard'; pain: boolean; extraRecovery: boolean; savedAt: string }
 export interface WorkoutSession {
+  runningEvents?: RunningEvent[];
+  runningFeedback?: RunningFeedback;
   id: string; version: 1; plan: WorkoutPlan; startedAt: string;
   finishedAt: string | null; status: 'active' | 'completed' | 'incomplete';
   completedExercises?: { exerciseId: string; completedAt: string }[];

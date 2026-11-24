@@ -20,10 +20,11 @@ import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduled
 import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutSession, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
+import { prepareRunningPlan } from '@/services/runningWorkoutService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
@@ -123,6 +124,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       } })
         .then(updated => {
           if (!focused || !visible.current) return;
+          const latestUpdates = new Map(updated.map(item => [item.id, item]));
+          setActive(previous => latestUpdates.get(previous?.id ?? '')?.status === 'completed' ? null
+            : latestUpdates.get(previous?.id ?? '') ?? previous);
           const accepted = updated.filter(session => session.status === 'completed' && !deletedSessions.current.has(session.id));
           for (const session of accepted) watchHistoryUpdates.current.set(session.id, { revision: ++watchRevision.current, session });
           if (accepted.length && hasLoaded.current) setHistory(previous => mergeCompletedHistory(previous, accepted, deletedSessions.current));
@@ -161,11 +165,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     try {
       if (!checkInAlreadyVerified && !await requireWeeklyCheckIn()) return;
       if (!visible.current) return;
+      const savedSession = await getWorkoutSession(owner, id);
+      if (!savedSession || !visible.current) return;
       await chooseWorkoutMusic(owner, { beforeOpen: () => {
         if (!visible.current) return false;
         // Prepare the workout before switching apps so it is ready on return.
         setBusy(false);
-        router.push({ pathname: '/screens/WorkoutSessionScreen', params: { id } } as Href);
+        router.push({ pathname: savedSession.plan.workoutType === 'running' ? '/screens/RunningSessionScreen' : '/screens/WorkoutSessionScreen', params: { id } } as Href);
         return true;
       } });
     } catch (failure) {
@@ -213,7 +219,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       return;
     }
     if (!await requireWeeklyCheckIn()) return;
-    const started = await startWorkout(owner, plan); if (visible.current) { setActive(started); await openSession(started.id, true); }
+    let startingPlan = plan;
+    if (plan.workoutType === 'running') {
+      startingPlan = await prepareRunningPlan(owner, plan.id);
+      if (!visible.current) return;
+      setPlans(previous => previous.map(item => item.id === startingPlan.id ? startingPlan : item));
+    }
+    const started = await startWorkout(owner, startingPlan); if (visible.current) { setActive(started); await openSession(started.id, true); }
   });
   const orphan = active && !plans.some(plan => plan.id === active.plan.id) ? active : null;
   const todayKey = localDay(new Date().toISOString());
@@ -242,13 +254,13 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
     </TouchableOpacity>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${plan.name} exercise thumbnails`}>
-      {plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
+      {plan.workoutType === 'running' ? <View style={s.row}><Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 64, height: 64, borderRadius: 10 }} contentFit="cover" /><Text style={s.muted}>Guided run and recovery</Text></View> : plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
     <View style={s.actions}>{(canStart
       ? <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />
       : isFutureDay ? <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} /> : null)}
-      <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
+      <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: plan.workoutType === 'running' ? '/screens/WeeklyWorkoutPlanScreen' : '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
         await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
