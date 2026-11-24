@@ -54,7 +54,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [workoutValue, setWorkout] = useState<string>('Loading workouts…');
   const [target, setTarget] = useState<MacroTargets | null>(null);
   const [totalsValue, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
-  const [workoutNamesValue, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; thumbnail?: string }[]>([]);
+  const [workoutNamesValue, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; running?: boolean; thumbnail?: string | null }[]>([]);
   const [burnedCaloriesValue, setBurnedCalories] = useState('Loading…');
   const [hasBurnedCaloriesValue, setHasBurnedCalories] = useState(false);
   const [stepsValue, setSteps] = useState('Loading…');
@@ -155,6 +155,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
             setWorkoutNames(completedThatDay.map(session => ({
               id: session.id,
               name: session.plan.name,
+              running: session.plan.workoutType === 'running',
               exercises: session.plan.exercises.filter(exercise => exercise.stage === 'strength'),
             })));
           }
@@ -168,7 +169,15 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           .map(session => session.plan.id)).size;
         if (current()) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
-          setWorkoutNames([...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({ id: plan.id, name: plan.name, exercises: plan.exercises.filter(exercise => exercise.stage === 'strength') })), ...videos.filter(video => video.weekdays.includes(day)).map(video => ({ id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl }))]);
+          setWorkoutNames([
+            ...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({
+              id: plan.id, name: plan.name, running: plan.workoutType === 'running',
+              exercises: plan.exercises.filter(exercise => exercise.stage === 'strength'),
+            })),
+            ...videos.filter(video => video.weekdays.includes(day)).map(video => ({
+              id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl,
+            })),
+          ]);
         }
       }).catch(() => { if (current()) { setWorkoutNames([]); setWorkout('Workouts unavailable. Open Workout Planner to retry.'); } });
     };
@@ -252,7 +261,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
           <View style={{ flexDirection: 'row', gap: 3 }}>
-            {item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
+            {item.running ? <Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" accessible={false} />
+              : item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
               : item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" /> : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />}
           </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
         </View>)}

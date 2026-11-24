@@ -25,9 +25,39 @@ import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProf
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 import { prepareRunningPlan } from '@/services/runningWorkoutService';
+import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
+
+function ScheduledWorkoutThumbnail({ url, title, disabled }: { url: string; title: string; disabled: boolean }) {
+  const color = useAppThemeColor();
+  const thumbnailUrl = describeWorkoutVideoReference(url)?.thumbnailUrl;
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  return <View style={{ width: 112, height: 76, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }}>
+    {thumbnailUrl && !failed ? <Image
+      key={`${thumbnailUrl}:${attempt}`}
+      source={{ uri: thumbnailUrl }}
+      style={{ width: 112, height: 76 }}
+      contentFit="cover"
+      cachePolicy={attempt === 0 ? 'memory-disk' : 'none'}
+      accessible={false}
+      onError={() => { if (attempt === 0) setAttempt(1); else setFailed(true); }}
+    /> : <Ionicons accessible={false} name="play-circle-outline" size={28} color={color(Colors.primary)} />}
+    {thumbnailUrl && failed ? <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Retry thumbnail for ${title}`}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={event => { event.stopPropagation(); setAttempt(value => value + 1); setFailed(false); }}
+      style={{ position: 'absolute', top: 0, left: 0, width: 112, height: 76, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: color(Colors.surfaceLight) }}
+    >
+      <Ionicons accessible={false} name="refresh-outline" size={24} color={color(Colors.primary)} />
+      <Text style={{ fontFamily: Typography.fontFamily, fontSize: 12, color: color(Colors.textSecondary) }}>Retry image</Text>
+    </TouchableOpacity> : <View style={{ position: 'absolute', bottom: 5, right: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.65)', padding: 4 }}><Ionicons accessible={false} name="play" size={15} color="#FFFFFF" /></View>}
+  </View>;
+}
 
 function mergeCompletedHistory(history: WorkoutSession[], updates: WorkoutSession[], deleted: Set<string>): WorkoutSession[] {
   const merged = new Map(history.filter(session => session.status === 'completed' && !deleted.has(session.id)).map(session => [session.id, session]));
@@ -276,12 +306,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Start ${video.title}`} disabled={busy || editingVideo === video.id}
       onPress={() => openVideo(video.videoId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 112, height: 76, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }}>
-        <Ionicons accessible={false} name="play-circle-outline" size={28} color={color(Colors.primary)} />
-        <Image source={{ uri: `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg` }} contentFit="cover" cachePolicy="memory-disk"
-          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} accessible={false} />
-        <View style={{ position: 'absolute', bottom: 5, right: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.65)', padding: 4 }}><Ionicons accessible={false} name="play" size={15} color="#FFFFFF" /></View>
-      </View>
+      <ScheduledWorkoutThumbnail key={video.url} url={video.url} title={video.title} disabled={busy || editingVideo === video.id} />
       <Text style={[s.heading, { flex: 1, fontSize: 16 }]}>{video.title}</Text>
     </TouchableOpacity>
     <Text style={s.muted}>{[video.creator, video.minutes ? `~${video.minutes} min` : ''].filter(Boolean).join(' · ')}</Text>
