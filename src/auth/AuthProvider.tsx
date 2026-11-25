@@ -37,7 +37,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void Promise.all([
       supabase.auth.getSession().then(({ data }) => { if (active && !sessionChanged) setSession(data.session); }).catch(() => { if (active && !sessionChanged) setSession(null); }),
       AsyncStorage.multiGet([INTRO_KEY, TERMS_KEY]).then(values => {
-        if (active) { setIntroSeen(values[0][1] === '1'); setTermsAccepted(values[1][1] === TERMS_VERSION); }
+        if (active) {
+          // Replay the tour once per development reload, without clearing saved data.
+          // finishIntro still completes it in memory so navigation cannot loop.
+          setIntroSeen(!__DEV__ && values[0][1] === '1');
+          setTermsAccepted(values[1][1] === TERMS_VERSION);
+        }
       }).catch(() => {}),
     ]).finally(() => { if (active) setReady(true); });
     return () => { active = false; subscription.unsubscribe(); };

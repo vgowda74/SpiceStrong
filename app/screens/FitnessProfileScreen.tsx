@@ -6,7 +6,7 @@ import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppT
  * Step-by-step flow: Goal → Gender → Age → Height → Weight → Target Weight → Body Appearance → Activity Level → Results
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -21,7 +21,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   calculateMacroTargets,
   saveFitnessProfile,
@@ -41,7 +41,6 @@ import {
 } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
-import { ActivityAllowanceSettings } from '../../components/ActivityAllowanceSettings';
 import { BodyAppearancePicker } from '../../components/BodyAppearancePicker';
 
 const ORANGE = '#8F3A1F';
@@ -57,7 +56,13 @@ export default function FitnessProfileScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
+  const { replayOnboarding } = useLocalSearchParams<{ replayOnboarding?: string }>();
+  const isOnboardingReplay = __DEV__ && replayOnboarding === 'true';
   const insets = useSafeAreaInsets();
+  const exitProfile = useCallback(() => {
+    if (isOnboardingReplay || !router.canGoBack()) router.replace('/screens/HomeHubScreen');
+    else router.back();
+  }, [isOnboardingReplay, router]);
 
   const [step, setStep] = useState<Step>('goal');
 
@@ -124,20 +129,22 @@ export default function FitnessProfileScreen() {
   const saveTargets = async () => {
     if (!draftProfile || savingTargets) return;
     setSavingTargets(true);
-    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); router.back(); }
+    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); exitProfile(); }
     catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
     finally { setSavingTargets(false); }
   };
 
   // Load existing profile
   useEffect(() => {
+    let active = true;
     (async () => {
       const existing = await getFitnessProfile();
+      if (!active) return;
       if (existing) {
-        setHasSavedProfile(true);
+        setHasSavedProfile(!isOnboardingReplay);
         setDraftProfile(existing);
         setMacros(calculateMacroTargets(existing));
-        setStep('results');
+        setStep(isOnboardingReplay ? 'goal' : 'results');
         setGoal(existing.goal);
         setGender(existing.gender);
         setAge(String(existing.age));
@@ -157,8 +164,11 @@ export default function FitnessProfileScreen() {
         if (existing.hipCm) setHip(String(useImperial ? Math.round((existing.hipCm / 2.54) * 10) / 10 : existing.hipCm));
         setActivityLevel(existing.activityLevel);
       }
-    })().catch(() => Alert.alert('Could not load your fitness profile', 'Check your connection and reopen Fitness Goals.', [{ text: 'Close', onPress: () => router.back() }]));
-  }, []);
+    })().catch(() => {
+      if (active) Alert.alert('Could not load your fitness profile', 'Check your connection and reopen Fitness Goals.', [{ text: 'Close', onPress: exitProfile }]);
+    });
+    return () => { active = false; };
+  }, [isOnboardingReplay, exitProfile]);
 
 
   const goNext = () => {
@@ -174,7 +184,7 @@ export default function FitnessProfileScreen() {
 
   const goBack = () => {
     if (hasSavedProfile) {
-      router.back();
+      exitProfile();
       return;
     }
     const idx = STEPS.indexOf(step);
@@ -182,7 +192,7 @@ export default function FitnessProfileScreen() {
       Keyboard.dismiss();
       setStep(STEPS[idx - 1]);
     } else {
-      router.back();
+      exitProfile();
     }
   };
 
@@ -496,7 +506,7 @@ export default function FitnessProfileScreen() {
               <TouchableOpacity
                 style={styles.doneBtn}
                 disabled={savingTargets}
-                onPress={() => { if (hasSavedProfile) router.back(); else void saveTargets(); }}
+                onPress={() => { if (hasSavedProfile) exitProfile(); else void saveTargets(); }}
                 activeOpacity={0.8}
               >
                 <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
@@ -505,7 +515,6 @@ export default function FitnessProfileScreen() {
               <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
                 <Text style={styles.doneBtnText}>{hasSavedProfile ? 'Adjust Targets' : 'Edit & Adjust'}</Text>
               </TouchableOpacity>
-              <ActivityAllowanceSettings />
               {hasSavedProfile && <TouchableOpacity style={{ minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center' }} onPress={updateFitnessProfile}>
                 <Text style={{ fontFamily: Typography.fontFamily, color: performanceTheme ? '#1664D9' : '#E8A87C', fontSize: 15, fontWeight: '700' }}>Update Fitness Profile</Text>
               </TouchableOpacity>}

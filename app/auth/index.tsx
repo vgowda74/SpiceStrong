@@ -6,5 +6,6 @@ export default function AuthEntry() {
   if (!ready) return null;
   if (!introSeen) return <Redirect href="/auth/welcome" />;
   if (!termsAccepted) return <Redirect href="/auth/terms" />;
+  if (__DEV__ && session) return <Redirect href={{ pathname: '/screens/FitnessProfileScreen', params: { replayOnboarding: 'true' } }} />;
   return <Redirect href={session ? '/screens/HomeHubScreen' : '/auth/sign-in'} />;
 }

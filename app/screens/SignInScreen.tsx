@@ -22,7 +22,7 @@ export default function SignInScreen() {
   };
   if (!ready) return <ActivityIndicator color={accent} />;
   if (!introSeen || !termsAccepted) return <Redirect href="/auth" />;
-  if (session) return <Redirect href="/screens/HomeHubScreen" />;
+  if (session) return <Redirect href={__DEV__ ? '/auth' : '/screens/HomeHubScreen'} />;
   return <ScrollView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24, flexGrow: 1, gap: 20 }}>
     <BrandLockup fontSize={30} />
     <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>Welcome to SpiceStrong</Text>
