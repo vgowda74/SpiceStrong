@@ -1,4 +1,4 @@
-import { accountId, assertAccount } from './accountData';
+import { accountId, assertAccount, saveRecords } from './accountData';
 /**
  * autoMealPlanService.ts — SpiceStrong
  * Auto-generates a 7-day meal plan using library-first matching.
@@ -10,10 +10,12 @@ import { accountId, assertAccount } from './accountData';
  * 4. Full recipe is generated lazily when user taps the card
  */
 
-import { fetchRecipesByProtein, saveAIRecipe } from './recipeService';
+import { fetchRecipesByProtein } from './recipeService';
 import { applyDietaryFilter, getDietaryRestrictions } from './dietaryService';
 import { getPantryIngredientNames } from './pantryService';
-import { addToMealPlan, getMealPlanForDate, removeFromMealPlan, type MealSlot } from './mealPlanService';
+import { addToMealPlan, getMealsForRange, type MealPlanEntry, type MealSlot } from './mealPlanService';
+import { assertMealPlanStartDate, getMealPlanDates } from '@/src/utils/mealPlanDates';
+import { supabase } from './supabase';
 import { getCompletionStats, type SavedRecipe } from '../src/store/recipes';
 import { BUILTIN_RECIPES } from '../src/data/builtInRecipes';
 import { generateAllRecipeImages, saveRecipeImages } from './imageGenerationService';
@@ -43,6 +45,11 @@ export interface AutoPlanResult {
   fromLibrary: number;
   aiGenerated: number;
   errors: string[];
+}
+
+export interface AutoPlanGenerationOptions {
+  /** Exact existing entry IDs covered by the user's replacement confirmation. */
+  replacementConfirmedIds?: string[];
 }
 
 // ═══════════════════════════════════════
@@ -241,7 +248,7 @@ function createPlaceholderRecipe(
     steps: [],
     chefTip: '',
     createdAt: Date.now(),
-    mealType: slot,
+    mealType: slot === 'lunch' || slot === 'dinner' ? 'lunch_dinner' : slot === 'others' ? 'snack_dessert' : slot,
     status: 'building',
     source: 'ai',
     cuisine: prefs.cuisineStyle ?? undefined,
@@ -296,14 +303,56 @@ function getPlaceholderIngredients(
 // MAIN: GENERATE AUTO MEAL PLAN
 // ═══════════════════════════════════════
 
+async function removeDatedMeal(owner: string, entry: Pick<MealPlanEntry, 'id' | 'date'>) {
+  await assertAccount(owner);
+  assertMealPlanStartDate(entry.date);
+  // An approved ID moved to another day must not be removed from its new date.
+  const { error } = await supabase.from('account_records').delete()
+    .eq('user_id', owner).eq('kind', 'meal').eq('id', entry.id).eq('day', entry.date);
+  if (error) throw new Error(error.message);
+}
+
 export async function generateAutoMealPlan(
   prefs: AutoPlanPreferences,
   onProgress?: (msg: string) => void,
+  options: AutoPlanGenerationOptions = {},
 ): Promise<AutoPlanResult> {
   const result: AutoPlanResult = { totalFilled: 0, fromLibrary: 0, aiGenerated: 0, errors: [] };
+  const created: { id: string; date: string; placeholder: boolean }[] = [];
+  let owner: string | undefined;
+  let replacementStarted = false;
+  let uncertainAddition = false;
+
+  const refreshWidget = () => {
+    void import('./nutritionWidgetService').then(m => m.scheduleNutritionWidgetRefresh()).catch(() => {});
+  };
 
   try {
-    const owner = await accountId();
+    assertMealPlanStartDate(prefs.startDate);
+    if (!prefs.slots.length) throw new Error('Choose at least one meal slot. Your existing plan has not been changed.');
+    const dates = getMealPlanDates(prefs.startDate);
+    const targetDates = new Set(dates);
+    const approvedIds = new Set(options.replacementConfirmedIds ?? []);
+    owner = await accountId();
+    const planningOwner = owner;
+    const checkDateAndAccount = async () => {
+      await assertAccount(planningOwner);
+      // Long recipe/image work must not turn yesterday into a replacement target.
+      assertMealPlanStartDate(prefs.startDate);
+    };
+    const readApprovedEntries = async () => {
+      await checkDateAndAccount();
+      const latest = await getMealsForRange(dates[0], dates[6], { includePhotos: false });
+      await checkDateAndAccount();
+      const entries = latest.filter(entry => targetDates.has(entry.date));
+      const newIds = new Set(created.map(entry => entry.id));
+      if (entries.some(entry => !approvedIds.has(entry.id) && !newIds.has(entry.id))) {
+        throw new Error('Meals in these dates have changed. Review the selected week and confirm replacement again.');
+      }
+      return entries.filter(entry => !newIds.has(entry.id));
+    };
+    // Refuse a replacement before recipe/image preparation unless it was approved.
+    await readApprovedEntries();
     onProgress?.('Loading your recipes...');
     const [allRecipes, dietary, pantryNames] = await Promise.all([
       getAllRecipes(),
@@ -311,6 +360,7 @@ export async function generateAutoMealPlan(
       getPantryIngredientNames(),
     ]);
     const dietPreference = await getDietPreference();
+    await checkDateAndAccount();
 
     // Apply dietary filter
     const eligible = applyDietaryFilter(allRecipes, dietary)
@@ -375,121 +425,135 @@ export async function generateAutoMealPlan(
       }
     }
 
-    // Day 1 picks — reused for all 7 days when samePlanEveryDay is true
-    let day1Picks: { slot: MealSlot; recipeId: string; recipeName: string; proteinName: string; proteinEmoji: string; mealType?: string; isPlaceholder: boolean }[] = [];
+    type PreparedPick = { slot: MealSlot; recipe: SavedRecipe; isPlaceholder: boolean };
+    const prepared: { date: string; picks: PreparedPick[] }[] = [];
+    let day1Picks: PreparedPick[] = [];
 
-    // Generate for 7 days
-    for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
-      const d = new Date(prefs.startDate);
-      d.setDate(d.getDate() + dayOffset);
-      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
-
-      onProgress?.(`Planning ${dayName}...`);
-
-      // Clear existing entries for this day
-      await assertAccount(owner);
-      const existing = await getMealPlanForDate(dateStr);
-      for (const entry of existing) {
-        await assertAccount(owner);
-        await removeFromMealPlan(entry.id, entry.date);
-      }
-
-      // If same plan every day and we already have day 1 picks, replicate
-      if (prefs.samePlanEveryDay && dayOffset > 0 && day1Picks.length > 0) {
-        for (const pick of day1Picks) {
-          await assertAccount(owner);
-          const addResult = await addToMealPlan(dateStr, pick.slot, {
-            id: pick.recipeId,
-            name: pick.recipeName,
-            proteinName: pick.proteinName,
-            proteinEmoji: pick.proteinEmoji,
-            mealType: pick.mealType,
-            servingCount: prefs.servingCount,
-          });
-          if (addResult.success) {
-            result.totalFilled++;
-            if (pick.isPlaceholder) result.aiGenerated++;
-            else result.fromLibrary++;
-          }
-        }
+    // Choose the entire week before any existing meal can be removed.
+    for (const [dayOffset, date] of dates.entries()) {
+      onProgress?.(`Preparing day ${dayOffset + 1} of 7...`);
+      if (prefs.samePlanEveryDay && dayOffset > 0) {
+        prepared.push({ date, picks: day1Picks });
         continue;
       }
-
-      // Track used recipe IDs this week to avoid repeats (only when different each day)
-      const usedThisWeek = new Set<string>();
-
-      for (const { slot, targetCal, targetProtein, targetCarbs, targetFat } of slotTargets) {
-        let bestMatch = findBestMatch({ slot, targetCal, targetProtein, targetCarbs, targetFat }, usedThisWeek);
-        if (prefs.mealPrepOnly && (!bestMatch || bestMatch.score <= 0.4)) {
-          bestMatch = findBestMatch({ slot, targetCal, targetProtein, targetCarbs, targetFat }, new Set());
-        }
-
-        if (bestMatch && bestMatch.score > 0.4) {
-          const r = bestMatch.recipe;
-          await assertAccount(owner);
-          const addResult = await addToMealPlan(dateStr, slot, {
-            id: r.id,
-            name: r.name,
-            proteinName: r.proteinName,
-            proteinEmoji: r.proteinEmoji,
-            mealType: r.mealType,
-            servingCount: prefs.servingCount,
-          });
-          if (addResult.success) {
-            result.fromLibrary++;
-            result.totalFilled++;
-            usedThisWeek.add(r.id);
-            if (dayOffset === 0) day1Picks.push({ slot, recipeId: r.id, recipeName: r.name, proteinName: r.proteinName, proteinEmoji: r.proteinEmoji, mealType: r.mealType, isPlaceholder: false });
-          }
+      const usedToday = new Set<string>();
+      const picks: PreparedPick[] = [];
+      for (const target of slotTargets) {
+        let match = findBestMatch(target, usedToday);
+        if (prefs.mealPrepOnly && (!match || match.score <= 0.4)) match = findBestMatch(target, new Set());
+        if (match && match.score > 0.4) {
+          picks.push({ slot: target.slot, recipe: match.recipe, isPlaceholder: false });
+          usedToday.add(match.recipe.id);
         } else {
-          // Never substitute an ordinary AI placeholder in strict meal-prep mode.
-          if (prefs.mealPrepOnly) continue;
-          // Create placeholder — hero image only, full recipe generated on tap
-          const placeholder = createPlaceholderRecipe(slot, targetCal, targetProtein, targetCarbs, targetFat, dietPreference, prefs);
-
-          // Save placeholder first so the tracker can resolve the recipe even if image generation is slow.
-          await assertAccount(owner);
-          await saveAIRecipe(placeholder);
-
-          try {
-            // Generate hero image only
-            onProgress?.(`Creating image for ${dayName} ${slot === 'breakfast' ? 'breakfast' : slot === 'snack_dessert' ? 'snack' : 'meal'}...`);
-            const images = await generateAllRecipeImages({
-              id: placeholder.id,
-              name: placeholder.name,
-              ingredients: placeholder.ingredients,
-              steps: [], // No steps yet — hero only
-            });
-            await assertAccount(owner);
-            await saveRecipeImages(placeholder.id, { dishImage: images.dishImage, ingredientImages: {}, stepImages: {} });
-          } catch (imgErr) {
-            console.warn('[SpiceStrong] Auto plan image generation failed:', imgErr);
-          }
-
-          await assertAccount(owner);
-          const addResult = await addToMealPlan(dateStr, slot, {
-            id: placeholder.id,
-            name: placeholder.name,
-            proteinName: placeholder.proteinName,
-            proteinEmoji: placeholder.proteinEmoji,
-            mealType: placeholder.mealType,
-            servingCount: prefs.servingCount,
-          });
-          if (addResult.success) {
-            result.aiGenerated++;
-            result.totalFilled++;
-            if (dayOffset === 0) day1Picks.push({ slot, recipeId: placeholder.id, recipeName: placeholder.name, proteinName: placeholder.proteinName, proteinEmoji: placeholder.proteinEmoji, mealType: placeholder.mealType, isPlaceholder: true });
-          }
+          if (prefs.mealPrepOnly) throw new Error('Could not prepare every meal-prep slot. Your existing plan has not been changed.');
+          picks.push({ slot: target.slot, isPlaceholder: true,
+            recipe: createPlaceholderRecipe(target.slot, target.targetCal, target.targetProtein, target.targetCarbs, target.targetFat, dietPreference, prefs) });
         }
+      }
+      if (picks.length !== slotTargets.length) throw new Error('Could not prepare a complete week. Your existing plan has not been changed.');
+      if (dayOffset === 0) day1Picks = picks;
+      prepared.push({ date, picks });
+    }
+
+    // Resolve each unique placeholder first. A recipe/image failure cannot erase
+    // a day that was already planned. Image failure still allows a recipe card.
+    const placeholders = new Map<string, SavedRecipe>();
+    for (const day of prepared) for (const pick of day.picks) {
+      if (pick.isPlaceholder) placeholders.set(pick.recipe.id, pick.recipe);
+    }
+    for (const placeholder of placeholders.values()) {
+      await checkDateAndAccount();
+      await saveRecords(planningOwner, [{ kind: 'recipe', id: placeholder.id, value: placeholder }]);
+      await checkDateAndAccount();
+      try {
+        onProgress?.(`Creating image for ${placeholder.name}...`);
+        const images = await generateAllRecipeImages({ id: placeholder.id, name: placeholder.name,
+          ingredients: placeholder.ingredients, steps: [] });
+        await checkDateAndAccount();
+        await saveRecipeImages(placeholder.id, { dishImage: images.dishImage, ingredientImages: {}, stepImages: {} }, planningOwner);
+      } catch (imageError) {
+        console.warn('[SpiceStrong] Auto plan image generation failed:', imageError);
+      }
+      await checkDateAndAccount();
+    }
+
+    // Check the actual current entries again after preparation, not just the
+    // snapshot shown by the confirmation dialog.
+    await readApprovedEntries();
+    for (const [index, day] of prepared.entries()) {
+      onProgress?.(`Saving day ${index + 1} of 7...`);
+      for (const pick of day.picks) {
+        await checkDateAndAccount();
+        const recipe = pick.recipe;
+        const added = await addToMealPlan(day.date, pick.slot, { id: recipe.id, name: recipe.name,
+          proteinName: recipe.proteinName, proteinEmoji: recipe.proteinEmoji,
+          mealType: recipe.mealType, servingCount: prefs.servingCount }, { owner: planningOwner, sourceRecipe: recipe });
+        if (!added.success || !added.entryId) {
+          uncertainAddition = true;
+          throw new Error(added.error || 'Could not save every meal in the new week.');
+        }
+        created.push({ id: added.entryId, date: day.date, placeholder: pick.isPlaceholder });
       }
     }
 
+    // Keep the original entries until the replacement week has been fully added.
+    // Only IDs in the explicit confirmation can be deleted, and never past days.
+    for (const date of dates) {
+      const latest = await readApprovedEntries();
+      const entries: MealPlanEntry[] = latest.filter(entry => entry.date === date);
+      for (const entry of entries) {
+        await checkDateAndAccount();
+        assertMealPlanStartDate(entry.date);
+        // A transport failure can hide a successful delete. Once any delete is
+        // attempted, keep the complete replacement rather than risking an empty day.
+        replacementStarted = true;
+        await removeDatedMeal(planningOwner, entry);
+      }
+    }
+    result.totalFilled = created.length;
+    result.aiGenerated = created.filter(entry => entry.placeholder).length;
+    result.fromLibrary = result.totalFilled - result.aiGenerated;
+    refreshWidget();
     onProgress?.('Meal plan ready!');
     console.log(`[SpiceStrong] Auto plan complete: ${result.totalFilled} filled (${result.fromLibrary} library, ${result.aiGenerated} AI)`);
   } catch (err: any) {
     console.error('[SpiceStrong] Auto plan failed:', err);
     result.errors.push(err?.message ?? 'Unknown error');
+    if (created.length && !replacementStarted) {
+      // Before replacement starts, try to remove only this attempt's additions.
+      // A failed request is not a transaction: cleanup can also fail offline.
+      let remaining = created.length;
+      try {
+        await assertAccount(owner);
+        const current = await getMealsForRange(created[0].date, created[created.length - 1].date, { includePhotos: false });
+        for (const addition of created) {
+          const entry = current.find(value => value.id === addition.id);
+          if (!entry) { remaining--; continue; }
+          if (entry.consumptionStatus === 'consumed') continue;
+          try {
+            await assertAccount(owner);
+            assertMealPlanStartDate(entry.date);
+            await removeDatedMeal(owner!, entry);
+            remaining--;
+          } catch { /* Keep an unconfirmed, consumed, past, or unreachable entry. */ }
+        }
+      } catch { /* The original plan is retained when cleanup is unavailable. */ }
+      result.errors.push(remaining || uncertainAddition
+        ? 'Your original meals were kept. Some new meals could not be removed after the interrupted save; review the selected dates before trying again.'
+        : 'Your original meals were kept, and the incomplete new week was removed.');
+      refreshWidget();
+    } else if (replacementStarted) {
+      // All new meals were added before the first old entry was removed. Retain
+      // that complete week if a later delete fails; never erase it as rollback.
+      result.totalFilled = created.length;
+      result.aiGenerated = created.filter(entry => entry.placeholder).length;
+      result.fromLibrary = result.totalFilled - result.aiGenerated;
+      result.errors.push('The new week was saved, but replacing the previous meals stopped partway through. Some old meals may still appear; review the selected dates before trying again.');
+      refreshWidget();
+    } else if (uncertainAddition) {
+      result.errors.push('Your original meals were kept. The save response was incomplete, so check the selected dates for an added meal before trying again.');
+      refreshWidget();
+    }
   }
 
   return result;

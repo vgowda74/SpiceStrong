@@ -13,6 +13,7 @@ import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppT
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  AppState,
   Platform,
   ScrollView,
   StyleSheet,
@@ -31,7 +32,8 @@ import type { DietaryRestrictions } from '../../services/dietaryService';
 import type { DietPreference } from '../../src/utils/dietPreference';
 import { assertAccount } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { type MealSlot } from '../../services/mealPlanService';
+import { getMealsForRange, type MealSlot } from '../../services/mealPlanService';
+import { assertMealPlanStartDate, getMealPlanDates, mealPlanDateKey, parseMealPlanDate } from '@/src/utils/mealPlanDates';
 import { checkLimit, recordUsage, type LimitCheck } from '../../services/subscriptionService';
 import { trackEvent } from '../../services/analyticsService';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
@@ -75,6 +77,20 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 const ONBOARDING_DIETARY_TAGS = ['High protein', 'Low fat', 'Low carb', 'Keto', 'Low calorie'];
 const ONBOARDING_ALLERGEN_TAGS = ['Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free'];
 
+function movePlanDate(key: string, days: number): string {
+  const date = parseMealPlanDate(key);
+  if (!date) throw new Error('Choose a valid meal-plan start date.');
+  date.setDate(date.getDate() + days);
+  return mealPlanDateKey(date);
+}
+
+function planDateLabel(key: string, weekday = false): string {
+  const date = parseMealPlanDate(key);
+  if (!date) return key;
+  return date.toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric',
+    ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}) });
+}
+
 export default function AutoMealPlanScreen() {
   const owner = useAuth().session?.user.id;
   const { onboarding } = useLocalSearchParams<{ onboarding?: string }>();
@@ -98,8 +114,31 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   };
   const draftRef = useRef<OnboardingDraft | null>(null);
   const previewBusy = useRef(false);
+  const generationBusy = useRef(false);
+  const confirmReplacement = useRef<((confirmed: boolean) => void) | null>(null);
+  const [checkingPlan, setCheckingPlan] = useState(false);
+  const [calendarToday, setCalendarToday] = useState(() => mealPlanDateKey(new Date()));
+  const [selectedStartDate, setSelectedStartDate] = useState(() => movePlanDate(mealPlanDateKey(new Date()), 1));
+  const [visibleWeekStart, setVisibleWeekStart] = useState(() => mealPlanDateKey(new Date()));
+  const [generatedRange, setGeneratedRange] = useState<string[]>([]);
   const operation = useRef(0);
-  useEffect(() => () => { operation.current += 1; }, []);
+  useEffect(() => () => { operation.current += 1; confirmReplacement.current?.(false); }, []);
+  useEffect(() => {
+    if (isOnboarding) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refreshDay = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      const today = mealPlanDateKey(now);
+      setCalendarToday(today);
+      setVisibleWeekStart(current => current < today ? today : current);
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(refreshDay, Math.max(1000, midnight.getTime() - now.getTime() + 100));
+    };
+    refreshDay();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') refreshDay(); });
+    return () => { clearTimeout(timer); listener.remove(); };
+  }, [isOnboarding]);
   const [dietPreference, setDietPreference] = useState<DietPreference>('nonveg');
   const [dietaryRestrictions, setDietaryRestrictions] = useState<DietaryRestrictions>({ dietaryTags: [], allergenTags: [] });
   const [hasDraftPantry, setHasDraftPantry] = useState(false);
@@ -232,93 +271,103 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const startGeneration = async () => {
     // Onboarding previews never use account gates, paid generation, or schedules.
     if (isOnboarding) { await startPreview(); return; }
+    if (generationBusy.current) return;
     if (!savedTargets || targetsStatus !== 'ready') {
       setStep('targets');
       return;
     }
+    generationBusy.current = true;
+    setCheckingPlan(true);
+    const current = ++operation.current;
     const targets = savedTargets;
-    // Freemium limit check
-    let limitResult: LimitCheck;
+    const startDate = selectedStartDate;
+    let generationStarted = false;
     try {
+      assertMealPlanStartDate(startDate);
+      const dates = getMealPlanDates(startDate);
       await assertAccount(owner);
-      limitResult = await checkLimit('meal_plan');
+      const limitResult = await checkLimit('meal_plan');
       await assertAccount(owner);
-    } catch {
-      Alert.alert('Could not start meal plan', 'Check your connection and try again.');
-      return;
-    }
-    if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
+      if (current !== operation.current) return;
+      if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
 
-    // Build slot list (can have duplicates for lunch + dinner both mapping to lunch_dinner)
-    const slots: MealSlot[] = [];
-    selectedSlots.forEach((idx) => {
-      slots.push(SLOT_OPTIONS[idx].slot);
-    });
-
-    if (slots.length === 0) {
-      Alert.alert('No meals selected', 'Please select at least one meal slot.');
-      return;
-    }
-
-    setStep('generating');
-    setGenProgress('Getting ready...');
-    trackEvent('auto_meal_plan_generated', {
-      screen: 'AutoMealPlanScreen',
-      metadata: { slots: slots.length, servingCount, pantryOnly, mealPrepOnly, cuisineStyle, cookTimeOption },
-    });
-
-
-    const today = new Date();
-    const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-    const prefs: AutoPlanPreferences = {
-      dailyCalories: targets.calories,
-      dailyProteinG: targets.proteinG,
-      dailyCarbsG: targets.carbsG,
-      dailyFatG: targets.fatG,
-      slots,
-      startDate,
-      samePlanEveryDay,
-      pantryOnly,
-      mealPrepOnly,
-      servingCount,
-      cuisineStyle: cuisineStyle === 'Any' ? null : cuisineStyle,
-      cookTimeOption: cookTimeOption === 'any' ? null : cookTimeOption,
-    };
-
-    const result = await generateAutoMealPlan(prefs, setGenProgress);
-
-    if (mealPrepOnly && result.totalFilled === 0) {
-      Alert.alert('No meal prep plan created', result.errors[0] || 'No matching meal-prep recipes were found. Try different meal slots or preferences.');
-      setStep('slots');
-      return;
-    }
-
-    if (result.errors.length > 0) {
-      Alert.alert('Plan Generated with Issues', result.errors[0]);
-    }
-
-    setGenResult(result);
-    setStep('done');
-    maybeShowRatingPrompt(router, {
-      eventName: 'auto_meal_plan_generated',
-      eventOptions: { screen: 'AutoMealPlanScreen', metadata: { slots: slots.length } },
-    }).catch(() => {});
-    if (result.totalFilled > 0) {
+      const slots: MealSlot[] = [...selectedSlots].sort((a, b) => a - b).map(index => SLOT_OPTIONS[index].slot);
+      if (slots.length === 0) {
+        Alert.alert('No meals selected', 'Please select at least one meal slot.');
+        return;
+      }
+      const existing = await getMealsForRange(dates[0], dates[6], { includePhotos: false });
+      await assertAccount(owner);
+      if (current !== operation.current) return;
+      if (existing.length) {
+        const confirmed = await new Promise<boolean>(resolve => {
+          const finish = (value: boolean) => {
+            if (confirmReplacement.current !== finish) return;
+            confirmReplacement.current = null;
+            resolve(value);
+          };
+          confirmReplacement.current = finish;
+          Alert.alert('Replace saved meals?',
+            `${existing.length} saved meal ${existing.length === 1 ? 'entry already exists' : 'entries already exist'} from ${planDateLabel(dates[0])} to ${planDateLabel(dates[6])}. Replacing this range removes its planned and logged meals${startDate === mealPlanDateKey(new Date()) ? ', including today’s entries' : ''}. Meals outside these dates stay unchanged.`,
+            [{ text: 'Cancel', style: 'cancel', onPress: () => finish(false) },
+              { text: 'Replace meals', style: 'destructive', onPress: () => finish(true) }],
+            { cancelable: true, onDismiss: () => finish(false) });
+        });
+        if (!confirmed || current !== operation.current) return;
+      }
+      // A warning may stay open across midnight. Revalidate the chosen day.
+      assertMealPlanStartDate(startDate);
+      await assertAccount(owner);
+      if (current !== operation.current) return;
+      const prefs: AutoPlanPreferences = {
+        dailyCalories: targets.calories, dailyProteinG: targets.proteinG,
+        dailyCarbsG: targets.carbsG, dailyFatG: targets.fatG,
+        slots, startDate, samePlanEveryDay, pantryOnly, mealPrepOnly, servingCount,
+        cuisineStyle: cuisineStyle === 'Any' ? null : cuisineStyle,
+        cookTimeOption: cookTimeOption === 'any' ? null : cookTimeOption,
+      };
+      generationStarted = true;
+      setStep('generating'); setGenProgress('Getting ready...');
+      trackEvent('auto_meal_plan_generated', { screen: 'AutoMealPlanScreen',
+        metadata: { slots: slots.length, startDate, servingCount, pantryOnly, mealPrepOnly, cuisineStyle, cookTimeOption } });
+      const result = await generateAutoMealPlan(prefs,
+        message => { if (current === operation.current) setGenProgress(message); },
+        { replacementConfirmedIds: existing.map(entry => entry.id) });
+      if (current !== operation.current) return;
+      if (result.totalFilled === 0) {
+        Alert.alert('No meal plan created', result.errors.join('\n\n') || 'Try different meal slots or preferences. Your existing meals have not been replaced.');
+        setStep('slots'); return;
+      }
+      if (result.errors.length) Alert.alert('Plan Generated with Issues', result.errors.join('\n\n'));
+      setGeneratedRange(dates); setGenResult(result); setStep('done');
+      maybeShowRatingPrompt(router, { eventName: 'auto_meal_plan_generated',
+        eventOptions: { screen: 'AutoMealPlanScreen', metadata: { slots: slots.length } } }).catch(() => {});
       try { await recordUsage('meal_plan'); }
-      catch (error) { Alert.alert('Could not record plan usage', error instanceof Error ? error.message : 'Please try again.'); }
+      catch (error) { if (current === operation.current) Alert.alert('Could not record plan usage', error instanceof Error ? error.message : 'Please try again.'); }
+    } catch (error) {
+      if (current === operation.current) {
+        Alert.alert('Could not start meal plan', error instanceof Error ? error.message : 'Check your connection and try again.');
+        if (generationStarted) setStep('slots');
+      }
+    } finally {
+      generationBusy.current = false;
+      if (current === operation.current) setCheckingPlan(false);
     }
   };
+
+  const visibleDates = getMealPlanDates(visibleWeekStart);
+  const selectedDates = getMealPlanDates(selectedStartDate);
+  const selectedDateIsPast = selectedStartDate < calendarToday;
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBackBtn} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity style={styles.headerBackBtn} disabled={checkingPlan} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
-        {isOnboarding ? <View style={{ width: 46 }} /> : <HomeButton />}
+        {isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
       </View>
 
       {/* Step 1: Preferences and saved targets */}
@@ -357,6 +406,46 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 <Text style={styles.profileActionText}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
               </TouchableOpacity>}
             </View>
+
+            {!isOnboarding && <View style={styles.preferenceCard}>
+              <Text style={styles.stepTitle}>When should your meal plan start?</Text>
+              <View style={styles.calendarNavigation}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Earlier dates"
+                  accessibilityState={{ disabled: checkingPlan || visibleWeekStart <= calendarToday }} disabled={checkingPlan || visibleWeekStart <= calendarToday}
+                  onPress={() => setVisibleWeekStart(current => {
+                    const previous = movePlanDate(current, -7);
+                    return previous < calendarToday ? calendarToday : previous;
+                  })} style={[styles.calendarNavigationButton, visibleWeekStart <= calendarToday && styles.disabled]}>
+                  <Text style={[styles.calendarNavigationText, { color: light ? '#1664D9' : '#E8A87C' }]}>‹ Earlier</Text>
+                </TouchableOpacity>
+                <Text style={[styles.calendarWeekLabel, { color: light ? '#46566B' : '#D8C8B8' }]}>{planDateLabel(visibleDates[0])} – {planDateLabel(visibleDates[6])}</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next seven dates" disabled={checkingPlan}
+                  onPress={() => setVisibleWeekStart(current => movePlanDate(current, 7))} style={styles.calendarNavigationButton}>
+                  <Text style={[styles.calendarNavigationText, { color: light ? '#1664D9' : '#E8A87C' }]}>Later ›</Text>
+                </TouchableOpacity>
+              </View>
+              <View accessibilityRole="radiogroup" accessibilityLabel="Meal plan start date" style={styles.calendarDates}>
+                {visibleDates.map(key => {
+                  const date = parseMealPlanDate(key)!;
+                  const selected = key === selectedStartDate;
+                  const past = key < calendarToday;
+                  const disabled = checkingPlan || past;
+                  return <TouchableOpacity key={key} accessibilityRole="radio" accessibilityState={{ selected, checked: selected, disabled }} disabled={disabled}
+                    accessibilityLabel={`${planDateLabel(key, true)}${key === calendarToday ? ', today' : key === movePlanDate(calendarToday, 1) ? ', tomorrow' : ''}`}
+                    onPress={() => setSelectedStartDate(key)}
+                    style={[styles.calendarDate, { backgroundColor: selected ? themeColor(ORANGE) : light ? '#FFFFFF' : '#231D18', borderColor: selected ? themeColor(ORANGE) : light ? '#D7E0EC' : '#584335', opacity: past ? 0.35 : 1 }]}>
+                    <Text style={[styles.calendarWeekday, { color: selected ? '#FFFFFF' : light ? '#172334' : '#F8F1E8' }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+                    <Text style={[styles.calendarDay, { color: selected ? '#FFFFFF' : light ? '#46566B' : '#D8C8B8' }]}>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+                  </TouchableOpacity>;
+                })}
+              </View>
+              <Text accessibilityLiveRegion="polite" style={[styles.calendarRange, { color: light ? '#172334' : '#F8F1E8' }]}>{planDateLabel(selectedDates[0], true)} – {planDateLabel(selectedDates[6], true)}</Text>
+              <Text style={[styles.calendarHint, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#46566B' : '#D8C8B8' }]}>
+                {selectedDateIsPast ? 'That start date has passed. Choose today or a future date.'
+                  : selectedStartDate === calendarToday ? 'Today selected. Replacing existing planned or logged meals requires your confirmation.'
+                  : 'Your plan runs for seven days from the selected date.'}
+              </Text>
+            </View>}
 
             {isOnboarding && <View style={styles.preferenceCard}>
               <Text style={styles.preferenceTitle}>Food preferences</Text>
@@ -441,9 +530,9 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-            <TouchableOpacity style={[styles.nextBtn, !targetsReady && styles.disabled]} disabled={!targetsReady}
-              accessibilityRole="button" accessibilityState={{ disabled: !targetsReady }}
-              onPress={() => { if (targetsReady) setStep('slots'); }} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.nextBtn, (!targetsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || (!isOnboarding && selectedDateIsPast)}
+              accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || (!isOnboarding && selectedDateIsPast) }}
+              onPress={() => { if (targetsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
               <Text style={styles.nextBtnText}>Next: Choose Meals</Text>
             </TouchableOpacity>
             {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
@@ -462,6 +551,9 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           >
             <Text style={styles.stepTitle}>What meals do you want?</Text>
             <Text style={styles.stepHint}>Select your daily meal slots and planning preferences</Text>
+            {!isOnboarding && <Text style={[styles.calendarRange, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#172334' : '#F8F1E8', marginTop: 0, marginBottom: 16 }]}>
+              {selectedDateIsPast ? 'Your start date has passed. Tap Back to choose a new date.' : `${planDateLabel(selectedDates[0], true)} – ${planDateLabel(selectedDates[6], true)}`}
+            </Text>}
 
             {SLOT_OPTIONS.map((opt, idx) => {
               const selected = selectedSlots.has(idx);
@@ -493,7 +585,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               >
                 <View style={styles.optionTextBlock}>
                   <Text style={styles.optionLabel}>Same plan every day</Text>
-                  <Text style={styles.optionDesc}>Repeat the same meals Mon–Sun for easy meal prep</Text>
+                  <Text style={styles.optionDesc}>Repeat the same meals on each day of your seven-day plan</Text>
                 </View>
                 <View style={[styles.optionToggle, samePlanEveryDay && styles.optionToggleOn]}>
                   <View style={[styles.optionToggleDot, samePlanEveryDay && styles.optionToggleDotOn]} />
@@ -539,13 +631,13 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
             <View style={styles.footerRow}>
-              <TouchableOpacity style={styles.backBtn} onPress={() => setStep('targets')} activeOpacity={0.75}>
+              <TouchableOpacity style={styles.backBtn} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75}>
                 <Text style={styles.backBtnText}>← Back</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.generateBtn, !targetsReady && styles.disabled]} disabled={!targetsReady}
-                accessibilityRole="button" accessibilityState={{ disabled: !targetsReady }} onPress={startGeneration} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.generateBtn, (!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
+                accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
                 <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
-                  <Text style={styles.generateBtnText}>{isOnboarding ? 'Build preview' : 'Generate Plan'}</Text>
+                  <Text style={styles.generateBtnText}>{isOnboarding ? 'Build preview' : checkingPlan ? 'Checking saved meals…' : 'Generate Plan'}</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -570,6 +662,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
         <View style={styles.genWrap}>
           <Text style={styles.doneEmoji}>✅</Text>
           <Text style={styles.doneTitle}>{isOnboarding ? 'Your preview is ready' : 'Meal Plan Ready!'}</Text>
+          {!isOnboarding && generatedRange.length === 7 && <Text style={styles.doneStatSub}>{planDateLabel(generatedRange[0])} – {planDateLabel(generatedRange[6])}</Text>}
           <View style={styles.doneStats}>
             <Text style={styles.doneStat}>{genResult.totalFilled} {isOnboarding ? 'meals in your preview' : 'meals planned'}</Text>
             <Text style={styles.doneStatSub}>
@@ -580,7 +673,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             style={styles.viewPlanBtn}
             onPress={() => {
               if (isOnboarding) router.replace('/auth/meal-preview');
-              else router.replace('/screens/MealPlanScreen');
+              else router.replace({ pathname: '/screens/MealPlanScreen', params: { date: generatedRange[0] ?? selectedStartDate } });
             }}
             activeOpacity={0.8}
           >
@@ -627,6 +720,16 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 24 },
   stepTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 },
   stepHint: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginBottom: 24 },
+  calendarNavigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginBottom: 8 },
+  calendarNavigationButton: { minWidth: 44, minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
+  calendarNavigationText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700' },
+  calendarWeekLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.caption, textAlign: 'center' },
+  calendarDates: { flexDirection: 'row', gap: 4 },
+  calendarDate: { flex: 1, minWidth: 0, minHeight: 68, borderRadius: 10, borderWidth: 1, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  calendarWeekday: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', textAlign: 'center' },
+  calendarDay: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  calendarRange: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24, fontWeight: '700', marginTop: 14 },
+  calendarHint: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20, marginTop: 6 },
 
   // Step 1: Saved targets in the introduction, without separate target cards.
   targetsIntro: { marginBottom: 16 },

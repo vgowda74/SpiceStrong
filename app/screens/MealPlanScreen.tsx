@@ -41,7 +41,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { parseMealPlanDate } from '@/src/utils/mealPlanDates';
 import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
@@ -369,11 +370,16 @@ export default function MealPlanScreen() {
     cmAnalyzeBtnText: { ...themedStyles.cmAnalyzeBtnText, color: '#FFFFFF' },
   } : themedStyles;
   const router = useRouter();
+  const { date: requestedDate } = useLocalSearchParams<{ date?: string }>();
   const screenFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const today = trackerDateKey(new Date());
-  const [currentDate, setCurrentDate] = useState(today);
+  const [currentDate, setCurrentDate] = useState(() =>
+    typeof requestedDate === 'string' && parseMealPlanDate(requestedDate) ? requestedDate : today);
+  useEffect(() => {
+    if (typeof requestedDate === 'string' && parseMealPlanDate(requestedDate)) setCurrentDate(requestedDate);
+  }, [requestedDate]);
   const [mealTab, setMealTab] = useState<TrackerMealTab>('all');
   const [enriched, setEnriched] = useState<EnrichedEntry[]>([]);
   const [loading, setLoading] = useState(true);
