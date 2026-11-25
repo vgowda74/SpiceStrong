@@ -13,7 +13,7 @@ import {
   Modal,
   Platform,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { HomeButton } from '../../components/HomeButton';
 import { accountPreferences, assertAccount } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -25,7 +25,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Image } from 'expo-image';
 import { PROTEINS } from '../../src/theme';
-import { filterProteinsForPreference, getDietPreference, hasNonVegText, isNonVegProteinId, type DietPreference } from '../../src/utils/dietPreference';
+import { filterProteinsForPreference, filterRecipesForPreference, getDietPreference, hasNonVegText, isNonVegProteinId, type DietPreference } from '../../src/utils/dietPreference';
 
 import { SPICEBUILDER_SYSTEM_PROMPT } from '../../src/prompts/spiceBuilderPrompt';
 import { COOKING_SEQUENCE_STANDARD } from '../../src/prompts/recipeImagePrompts';
@@ -543,6 +543,9 @@ async function saveRecipeFromAI(recipe: Record<string, unknown>, existingId: str
     },
   };
 
+  if (!filterRecipesForPreference([fullRecipe], await getDietPreference()).length) {
+    throw new Error('This recipe does not match your current Dietary Choices. Choose a vegetarian recipe.');
+  }
   await upsertRecipe(fullRecipe);
   return fullRecipe;
 }
@@ -693,8 +696,11 @@ export default function AIRecipeBuilderScreen() {
   const [paywallCheck, setPaywallCheck] = useState<LimitCheck | null>(null);
   const allowedProteins = filterProteinsForPreference(PROTEINS, dietPreference);
 
-  useEffect(() => {
-    getDietPreference().then((preference) => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setDietPreferenceState('veg');
+    void getDietPreference().then((preference) => {
+      if (!active) return;
       setDietPreferenceState(preference);
       if (preference === 'veg' && isNonVegProteinId(selectedProtein)) {
         const fallback = PROTEINS.find((p) => p.id === 'paneer') ?? PROTEINS.find((p) => p.category === 'VEG');
@@ -705,12 +711,13 @@ export default function AIRecipeBuilderScreen() {
         }
       }
     });
-  }, [selectedProtein]);
+    return () => { active = false; };
+  }, [selectedProtein, owner]));
 
-  const isVegProtein = VEG_PROTEIN_IDS.includes(paramProteinId ?? '');
-  const isDrinkProtein = DRINK_PROTEIN_IDS.includes(paramProteinId ?? '');
-  const meatTypeOptions = MEAT_TYPE_MAP[paramProteinId ?? ''] ?? [];
-  const showMeatType = !isVegProtein && meatTypeOptions.length > 0;
+  const isVegProtein = VEG_PROTEIN_IDS.includes(selectedProtein);
+  const isDrinkProtein = DRINK_PROTEIN_IDS.includes(selectedProtein);
+  const meatTypeOptions = MEAT_TYPE_MAP[selectedProtein] ?? [];
+  const showMeatType = dietPreference !== 'veg' && !isVegProtein && meatTypeOptions.length > 0;
 
   // Drink proteins (milk/whey) have different state
   const [selectedDrinkType, setSelectedDrinkType] = useState<string>('smoothie');
@@ -993,7 +1000,7 @@ CRITICAL RULES:
         setImporting(false);
         return;
       }
-      if (dietPreference === 'veg' && hasNonVegText(JSON.stringify(parsed))) {
+      if ((await getDietPreference()) === 'veg' && hasNonVegText(JSON.stringify(parsed))) {
         Alert.alert('Vegetarian Mode', 'This recipe appears to include non-vegetarian ingredients. Vegetarian mode only supports vegetarian recipes.');
         setImporting(false);
         return;
@@ -1143,6 +1150,10 @@ Return ONLY the JSON, no explanation.`,
   };
 
   const handleGenerate = async () => {
+    if ((await getDietPreference()) === 'veg' && isNonVegProteinId(paramProteinId ?? 'chicken')) {
+      Alert.alert('Vegetarian Mode', 'Choose a vegetarian protein before creating a recipe.');
+      return;
+    }
     // Freemium limit check
     const limitResult = await checkLimit('ai_recipe');
     if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); return; }
@@ -1195,6 +1206,10 @@ Return ONLY the JSON, no explanation.`,
     try {
       // Save placeholder to AsyncStorage + Supabase (via recipeService)
       await assertAccount(owner);
+      if (!filterRecipesForPreference([placeholder], await getDietPreference()).length) {
+        Alert.alert('Vegetarian Mode', 'Choose a vegetarian protein before creating a recipe.');
+        return;
+      }
       await saveAIRecipe(placeholder);
     } catch (e) {
       console.error(e);
@@ -1229,6 +1244,9 @@ Return ONLY the JSON, no explanation.`,
       const mergedDietary = Array.from(new Set([...globalDietaryLabels, ...userDietaryLabels]));
 
       setGenStep('Gathering ingredients...');
+      if ((await getDietPreference()) === 'veg' && isNonVegProteinId(proteinId)) {
+        throw new Error('Choose a vegetarian protein before creating a recipe.');
+      }
       const result = await callClaudeAPI(
         proteinId,
         proteinName,
@@ -1475,6 +1493,9 @@ Return ONLY the JSON, no explanation.`,
                 try {
                   importedRecipe.source = 'ai';
                   await assertAccount(owner);
+                  if (!filterRecipesForPreference([importedRecipe], await getDietPreference()).length) {
+                    throw new Error('This recipe no longer matches your Dietary Choices.');
+                  }
                   await saveAIRecipe(importedRecipe);
                   try { await classifyAndEnrichRecipe(importedRecipe); } catch { /* non-fatal */ }
                   if (importImageUri) {

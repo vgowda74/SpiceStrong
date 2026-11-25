@@ -13,7 +13,7 @@ import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, TextInput,
   Alert, Platform, ActivityIndicator, KeyboardAvoidingView,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,7 +28,7 @@ import { generateAllRecipeImages, saveRecipeImages, loadRecipeImages } from '../
 import { submitRecipeForReview, reviewRecipe } from '../../services/recipeReviewService';
 import { INGREDIENT_MAP, CATEGORY_EMOJI } from '../../src/data/ingredientMapping';
 import { PROTEINS } from '../../src/theme';
-import { filterProteinsForPreference, getDietPreference, isNonVegProteinId, type DietPreference } from '../../src/utils/dietPreference';
+import { filterProteinsForPreference, filterRecipesForPreference, getDietPreference, isNonVegProteinId, type DietPreference } from '../../src/utils/dietPreference';
 import VoiceInput from '../../components/VoiceInput';
 import { HomeButton } from '../../components/HomeButton';
 
@@ -158,8 +158,11 @@ export default function AddRecipeScreen() {
   const allowedProteins = filterProteinsForPreference(PROTEINS, dietPreference);
 
   // ── Load existing recipe when editing ──
-  useEffect(() => {
-    getDietPreference().then((preference) => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setDietPreferenceState('veg');
+    void getDietPreference().then((preference) => {
+      if (!active) return;
       setDietPreferenceState(preference);
       if (preference === 'veg' && isNonVegProteinId(proteinId)) {
         const fallback = PROTEINS.find((p) => p.id === 'paneer') ?? PROTEINS.find((p) => p.category === 'VEG');
@@ -170,7 +173,8 @@ export default function AddRecipeScreen() {
         }
       }
     });
-  }, []);
+    return () => { active = false; };
+  }, [proteinId]));
 
   useEffect(() => {
     if (!params.editRecipeId) return;
@@ -403,11 +407,18 @@ export default function AddRecipeScreen() {
         manualNutritionPerServing: manualNutrition,
       };
 
+      if (!filterRecipesForPreference([recipe], await getDietPreference()).length) {
+        Alert.alert('Vegetarian Mode', 'This recipe includes non-vegetarian ingredients. Update the recipe or your Dietary Choices before saving.');
+        return;
+      }
       // Nutrition is independent of image generation and community approval.
       recipe = await calculateManualRecipeNutrition(recipe);
       const nutritionNotice = recipe.nutritionCalculation?.status === 'unavailable' ? '\n\nNutrition is not available yet. Open the recipe and tap Calculate Nutrition to retry.' : '\n\nCalories and macros have been calculated per serving.';
       const savePersonalRecipe = async () => {
         await assertAccount(owner);
+        if (!filterRecipesForPreference([recipe], await getDietPreference()).length) {
+          throw new Error('This recipe no longer matches your Dietary Choices.');
+        }
         const photos = Object.fromEntries(recipe.steps.flatMap((step, i) => step.photoUri ? [[String(i), step.photoUri]] : []));
         if (heroImageUri || Object.keys(photos).length) {
           await saveRecipeImages(recipeId, { dishImage: heroImageUri, ingredientImages: {}, stepImages: photos });
