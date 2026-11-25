@@ -3,10 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { offerDeviceImport } from '@/services/importDeviceData';
 import type { Session } from '@supabase/supabase-js';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/services/supabase';
 
 const INTRO_KEY = 'spicestrong_feature_intro_seen';
+const ONBOARDING_KEY = 'spicestrong_onboarding_completed_v1';
 const TERMS_KEY = 'spicestrong_terms_accepted_version';
 const TERMS_VERSION = '2026-11-17-workout-video-terms';
 interface AuthState {
@@ -14,6 +15,10 @@ interface AuthState {
   session: Session | null;
   introSeen: boolean;
   termsAccepted: boolean;
+  onboardingStarted: boolean;
+  onboardingComplete: boolean;
+  startOnboarding: () => void;
+  finishOnboarding: () => Promise<void>;
   finishIntro: () => Promise<void>;
   acceptTerms: () => Promise<void>;
 }
@@ -23,8 +28,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [introSeen, setIntroSeen] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [onboardingStarted, setOnboardingStarted] = useState(false);
+  const [onboardingComplete, setOnboardingComplete] = useState(false);
   useEffect(() => {
-    let active = true; let sessionChanged = false;
+    let active = true; let sessionChanged = false; let savedOnboardingComplete = false;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => {
       sessionChanged = true;
       if (_event === 'SIGNED_OUT' || (_event === 'INITIAL_SESSION' && !value)) {
@@ -32,19 +39,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void clearBodyPhotos().catch(() => {});
         void import('@/services/nutritionWidgetService').then(m => m.clearNutritionWidget()).catch(() => {});
       }
+      if (_event === 'SIGNED_OUT') {
+        setOnboardingStarted(false);
+      }
       if (active) setSession(value);
     });
     void Promise.all([
       supabase.auth.getSession().then(({ data }) => { if (active && !sessionChanged) setSession(data.session); }).catch(() => { if (active && !sessionChanged) setSession(null); }),
-      AsyncStorage.multiGet([INTRO_KEY, TERMS_KEY]).then(values => {
+      AsyncStorage.multiGet([INTRO_KEY, TERMS_KEY, ONBOARDING_KEY]).then(values => {
         if (active) {
           // Replay the tour once per development reload, without clearing saved data.
           // finishIntro still completes it in memory so navigation cannot loop.
           setIntroSeen(!__DEV__ && values[0][1] === '1');
           setTermsAccepted(values[1][1] === TERMS_VERSION);
+          savedOnboardingComplete = values[2][1] === '1';
+          setOnboardingComplete(!__DEV__ && values[2][1] === '1');
         }
       }).catch(() => {}),
-    ]).finally(() => { if (active) setReady(true); });
+    ]).then(async () => {
+      if (__DEV__ || savedOnboardingComplete) return;
+      const { getOnboardingDraft } = await import('@/services/onboardingDraftService');
+      const draft = await getOnboardingDraft().catch(() => null);
+      if (active && draft?.profile && draft.workoutPlans?.length) setOnboardingStarted(true);
+    }).catch(() => {}).finally(() => { if (active) setReady(true); });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
   const userId = session?.user.id;
@@ -66,7 +83,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
   const finishIntro = async () => { await AsyncStorage.setItem(INTRO_KEY, '1'); setIntroSeen(true); };
   const acceptTerms = async () => { await AsyncStorage.setItem(TERMS_KEY, TERMS_VERSION); setTermsAccepted(true); };
-  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, finishIntro, acceptTerms }}>{children}</AuthContext.Provider>;
+  const startOnboarding = useCallback(() => setOnboardingStarted(true), []);
+  const finishOnboarding = useCallback(async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    setOnboardingComplete(true);
+  }, []);
+  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, onboardingStarted, onboardingComplete, startOnboarding, finishOnboarding, finishIntro, acceptTerms }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const value = useContext(AuthContext);

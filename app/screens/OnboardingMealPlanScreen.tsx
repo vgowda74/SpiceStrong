@@ -6,8 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
-import { assertAccount } from '@/services/accountData';
-import { getSavedMacroTargets, type MacroTargets } from '@/services/fitnessProfileService';
+import { calculateMacroTargets, type MacroTargets } from '@/services/fitnessProfileService';
+import { getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
 
 export default function OnboardingMealPlanScreen() {
   const owner = useAuth().session?.user.id;
@@ -28,6 +28,7 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     border: light ? '#D7E0EC' : '#584335',
   };
   const [targets, setTargets] = useState<MacroTargets | null>(null);
+  const [draftId, setDraftId] = useState<string>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   useFocusEffect(useCallback(() => {
@@ -35,10 +36,11 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     setStatus('loading');
     setTargets(null);
     void (async () => {
-      await assertAccount(owner);
-      const saved = await getSavedMacroTargets();
-      await assertAccount(owner);
+      const draft = await getOnboardingDraft();
+      if (draft?.ownerId && draft.ownerId !== owner) throw new Error('Please restart onboarding for this account.');
+      const saved = draft?.profile ? calculateMacroTargets(draft.profile) : null;
       if (!active) return;
+      setDraftId(draft?.id);
       const valid = saved && Number.isFinite(saved.calories) && saved.calories > 0
         && [saved.proteinG, saved.carbsG, saved.fatG].every(value => Number.isFinite(value) && value >= 0);
       setTargets(valid ? saved : null);
@@ -47,8 +49,14 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     return () => { active = false; };
   }, [owner, retry]));
 
-  const continueToWorkouts = () => router.replace({ pathname: '/screens/WeeklyWorkoutPlanScreen', params: { onboarding: 'true' } });
-  const reviewTargets = () => router.push('/screens/FitnessProfileScreen');
+  const continueToWorkouts = async () => {
+    try {
+      if (!draftId) throw new Error('Your preview is unavailable.');
+      await updateOnboardingDraft({ mealPlan: undefined }, draftId);
+      router.replace('/auth/workout-plan');
+    } catch { setStatus('error'); }
+  };
+  const reviewTargets = () => router.push('/auth/fitness-profile');
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={reviewTargets} style={s.back}>
@@ -74,11 +82,11 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
           </>}
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: status !== 'ready' }} disabled={status !== 'ready'}
-        onPress={() => router.push({ pathname: '/screens/AutoMealPlanScreen', params: { onboarding: 'true' } })}
+        onPress={() => router.push('/auth/meal-plan')}
         style={[s.button, { backgroundColor: c.accent, opacity: status === 'ready' ? 1 : 0.5 }]}>
         <Text style={[s.buttonText, { color: '#FFFFFF' }]}>Plan my week</Text>
       </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" onPress={continueToWorkouts} style={[s.button, { borderColor: c.border, borderWidth: 1 }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => void continueToWorkouts()} style={[s.button, { borderColor: c.border, borderWidth: 1 }]}>
         <Text style={[s.buttonText, { color: c.text }]}>I'll log meals as I go</Text>
       </TouchableOpacity>
       <Text style={[s.note, { color: c.muted }]}>You can plan meals later. Next, let's build your workout plan.</Text>

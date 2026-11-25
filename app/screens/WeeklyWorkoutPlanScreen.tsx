@@ -1,18 +1,20 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
+import { validatePlan } from '@/src/workouts/domain';
 import { MUSCLE_FOCUS_OPTIONS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { DEFAULT_WORKOUT_DURATION, HOME_WORKOUT_EQUIPMENT, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getSavedWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
 import { createRunningPlan, RUNNING_PRESETS } from '@/src/workouts/running';
 import type { WorkoutPlan } from '@/src/workouts/types';
 import { WorkoutEquipmentSelector } from '@/components/workouts/WorkoutEquipmentSelector';
@@ -39,10 +41,12 @@ const WEEKLY_SPLITS: Record<number, { title: string; area: 'full' | 'upper' | 'l
 export default function WeeklyWorkoutPlanScreen() {
   const owner = useAuth().session?.user.id;
   const { id, onboarding } = useLocalSearchParams<{ id?: string; onboarding?: string }>();
-  const isOnboarding = onboarding === 'true' && !id;
+  const pathname = usePathname();
+  const isOnboarding = pathname === '/auth/workout-plan' || (onboarding === 'true' && !id);
+  const hasPlanId = !!id && !isOnboarding;
   const router = useRouter();
   const goBack = () => {
-    if (isOnboarding) router.replace('/screens/OnboardingMealPlanScreen');
+    if (isOnboarding) router.replace('/auth/meal-choice');
     else router.back();
   };
   const insets = useSafeAreaInsets();
@@ -53,7 +57,7 @@ export default function WeeklyWorkoutPlanScreen() {
   const [workoutType, setWorkoutType] = useState<'strength' | 'running' | null>(null);
   const [editing, setEditing] = useState<WorkoutPlan | null>(null);
   const [runSettings, setRunSettings] = useState<NonNullable<WorkoutPlan['running']>>({ level: 'beginner', runSeconds: 60, walkSeconds: 90, autoProgress: true, revision: 0, changedAt: new Date().toISOString() });
-  const [planReady, setPlanReady] = useState(!id);
+  const [planReady, setPlanReady] = useState(!id && !isOnboarding);
   const [weekdays, setWeekdays] = useState<number[]>([1, 3, 5]);
   const [minutes, setMinutes] = useState(DEFAULT_WORKOUT_DURATION);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
@@ -66,7 +70,7 @@ export default function WeeklyWorkoutPlanScreen() {
   const [selector, setSelector] = useState<'equipment' | 'cardio' | 'restrictions' | null>(null);
 
   useEffect(() => {
-    if (!owner || !id) return;
+    if (isOnboarding || !owner || !id) return;
     let current = true;
     void getWorkoutPlan(owner, id).then(plan => {
       if (!current) return;
@@ -76,16 +80,42 @@ export default function WeeklyWorkoutPlanScreen() {
       if (plan.running) setRunSettings(plan.running);
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load your plan.'); });
     return () => { current = false; };
-  }, [owner, id]);
+  }, [owner, id, isOnboarding]);
 
   useEffect(() => {
-    if (!owner) { setEquipmentReady(true); return; }
+    if (!isOnboarding) return;
+    let active = true;
+    setPlanReady(false);
+    void getOnboardingDraft().then(draft => {
+      if (!active) return;
+      const plans = draft?.workoutPlans;
+      const first = plans?.[0];
+      if (!first) return;
+      const days = [...new Set(plans!.flatMap(plan => plan.weekdays))].sort((a, b) => a - b);
+      const type = first.workoutType === 'running' ? 'running' : 'strength';
+      if ((type === 'strength' ? [3, 4, 5] : [3, 4, 5, 6]).includes(days.length)) {
+        setDaysPerWeek(days.length); setWeekdays(days);
+      }
+      setWorkoutType(type);
+      setMinutes(first.targetMinutes ?? DEFAULT_WORKOUT_DURATION);
+      if (first.running) setRunSettings(first.running);
+      if (first.intensity) setIntensity(first.intensity);
+      if (first.availableEquipment?.length) setEquipment(first.availableEquipment);
+      setCardio(first.cardioPreferences ?? []);
+      setRestrictions(first.healthRestrictions ?? []);
+    }).catch(() => { if (active) setError('Could not load your workout preview. You can choose your preferences again.'); })
+      .finally(() => { if (active) setPlanReady(true); });
+    return () => { active = false; };
+  }, [isOnboarding]);
+
+  useEffect(() => {
+    if (isOnboarding || !owner) { setEquipmentReady(true); return; }
     let active = true;
     void getSavedWorkoutEquipment(owner).then(saved => {
       if (active && saved?.length) setEquipment(saved);
     }).catch(() => {}).finally(() => { if (active) setEquipmentReady(true); });
     return () => { active = false; };
-  }, [owner]);
+  }, [owner, isOnboarding]);
 
   const chooseDays = (count: number) => {
     setDaysPerWeek(count);
@@ -102,13 +132,26 @@ export default function WeeklyWorkoutPlanScreen() {
     <Ionicons name="chevron-forward" size={18} color={c.text} />
   </TouchableOpacity>;
   const generate = async () => {
-    if (!owner || saving || !planReady || !workoutType || weekdays.length !== daysPerWeek || (workoutType === 'strength' && !equipment.length)) return;
+    if ((!isOnboarding && !owner) || saving || !planReady || !workoutType || weekdays.length !== daysPerWeek || (workoutType === 'strength' && !equipment.length)) return;
     setSaving(true); setError('');
     try {
+      let previewId: string | undefined;
+      if (isOnboarding) {
+        const draft = await getOnboardingDraft();
+        if (!draft?.profile) throw new Error('Complete your fitness goals before creating your workout preview.');
+        previewId = draft.id;
+      }
       if (workoutType === 'running') {
         const plan = createRunningPlan(weekdays, minutes);
-        await saveWorkoutPlan(owner, { ...plan, running: { ...runSettings, revision: (editing?.running?.revision ?? -1) + 1,
-          changedAt: new Date().toISOString(), progressionNote: undefined }, ...(editing ? { id: editing.id, oneTimeDate: editing.oneTimeDate } : {}) });
+        const runningPlan: WorkoutPlan = { ...plan, running: { ...runSettings, revision: (editing?.running?.revision ?? -1) + 1,
+          changedAt: new Date().toISOString(), progressionNote: undefined }, ...(editing ? { id: editing.id, oneTimeDate: editing.oneTimeDate } : {}) };
+        if (isOnboarding) {
+          await updateOnboardingDraft({ workoutPlans: [validatePlan(runningPlan, { requireWeights: false })] }, previewId);
+          router.replace('/auth/workout-preview');
+          return;
+        }
+        if (!owner) return;
+        await saveWorkoutPlan(owner, runningPlan);
         router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(weekdays[0]), selection: String(Date.now()) } });
         return;
       }
@@ -121,6 +164,12 @@ export default function WeeklyWorkoutPlanScreen() {
           cardioPreferences: cardio, healthRestrictions: restrictions });
         return { ...recommendation.plan, name: `${focus.title} · ${minutes} min`, weekdays: [weekday], updatedAt: new Date().toISOString() };
       });
+      if (isOnboarding) {
+        await updateOnboardingDraft({ workoutPlans: assignments.map(plan => validatePlan(plan, { requireWeights: false })) }, previewId);
+        router.replace('/auth/workout-preview');
+        return;
+      }
+      if (!owner) return;
       for (const plan of assignments) await saveWorkoutPlan(owner, plan);
       router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(weekdays[0]), selection: String(Date.now()) } });
     } catch (failure) {
@@ -130,15 +179,16 @@ export default function WeeklyWorkoutPlanScreen() {
 
   const chip = (selected: boolean) => [s.chip, { backgroundColor: selected ? c.accent : c.card, borderColor: selected ? c.accent : c.border }];
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>Create My Workout Plan</Text><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 28, lineHeight: 35 }]}>Let's build your workout plan</Text>
-        <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. We'll build a plan around your answers.</Text>
+        <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
       </>}
+      {!planReady && <ActivityIndicator accessibilityLabel="Loading workout preferences" color={c.accent} />}
       <Text style={[s.section, { color: c.text }]}>What would you like to plan?</Text>
       <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline' }, { value: 'running', label: 'Running', icon: 'walk-outline' }] as const).map(option =>
-        <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: !!id || saving }} disabled={!!id || saving}
+        <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady}
           onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }]}>
           <Ionicons name={option.icon} size={28} color={workoutType === option.value ? '#FFF' : c.text} />
           <Text style={[s.chipText, { color: workoutType === option.value ? '#FFF' : c.text }]}>{option.label}</Text>
@@ -168,9 +218,9 @@ export default function WeeklyWorkoutPlanScreen() {
         {preferenceRow('Movements to avoid', restrictions.length ? `${restrictions.length} selected` : 'None', () => setSelector('restrictions'))}
         {preferenceRow('Cardio finisher', cardio.length ? `${cardio.length} selected` : 'None', () => setSelector('cardio'))}
       </View> : <ActivityIndicator color={c.accent} />}</>}
-      <Text style={[s.note, { color: c.muted }]}>{workoutType === 'running' ? 'Your plan repeats on the selected days. Voice cues guide run and recovery intervals until your session ends.' : 'We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.'}</Text>
-      <TouchableOpacity accessibilityRole="button" disabled={!owner || saving || (workoutType === 'strength' && (!equipmentReady || !equipment.length)) || weekdays.length !== daysPerWeek} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: !owner || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
-        {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="calendar-outline" size={20} color="#FFF" /><Text style={s.submitText}>{editing ? 'Save running schedule' : workoutType === 'running' ? 'Create My Running Plan' : 'Create and schedule my plan'}</Text></>}
+      <Text style={[s.note, { color: c.muted }]}>{isOnboarding ? 'This creates a preview only. Nothing is scheduled and no workout starts.' : workoutType === 'running' ? 'Your plan repeats on the selected days. Voice cues guide run and recovery intervals until your session ends.' : 'We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.'}</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={(!isOnboarding && !owner) || saving || (workoutType === 'strength' && (!equipmentReady || !equipment.length)) || weekdays.length !== daysPerWeek} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: (!isOnboarding && !owner) || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
+        {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={isOnboarding ? 'eye-outline' : 'calendar-outline'} size={20} color="#FFF" /><Text style={s.submitText}>{isOnboarding ? 'Preview my workout plan' : editing ? 'Save running schedule' : workoutType === 'running' ? 'Create My Running Plan' : 'Create and schedule my plan'}</Text></>}
       </TouchableOpacity>
       </>}
     </ScrollView>

@@ -21,7 +21,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { beginOnboardingDraft, getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
 import {
   calculateMacroTargets,
   saveFitnessProfile,
@@ -56,15 +58,18 @@ export default function FitnessProfileScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
+  const owner = useAuth().session?.user.id ?? null;
+  const path = usePathname();
   const { replayOnboarding } = useLocalSearchParams<{ replayOnboarding?: string }>();
-  const isOnboardingReplay = __DEV__ && replayOnboarding === 'true';
+  const isOnboardingReplay = path === '/auth/fitness-profile' || (__DEV__ && replayOnboarding === 'true');
   const insets = useSafeAreaInsets();
   const exitProfile = useCallback(() => {
-    if (isOnboardingReplay || !router.canGoBack()) router.replace('/screens/HomeHubScreen');
+    if (isOnboardingReplay) router.replace({ pathname: '/auth/welcome', params: { preview: 'true' } });
+    else if (!router.canGoBack()) router.replace('/screens/HomeHubScreen');
     else router.back();
   }, [isOnboardingReplay, router]);
   const continueFromProfile = () => {
-    if (isOnboardingReplay) router.replace('/screens/OnboardingMealPlanScreen');
+    if (isOnboardingReplay) router.replace('/auth/meal-choice');
     else exitProfile();
   };
 
@@ -93,6 +98,7 @@ export default function FitnessProfileScreen() {
   // Results
   const [macros, setMacros] = useState<MacroTargets | null>(null);
   const [draftProfile, setDraftProfile] = useState<FitnessProfile | null>(null);
+  const [onboardingDraftId, setOnboardingDraftId] = useState<string>();
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [editingTargets, setEditingTargets] = useState(false);
   const [targetDraft, setTargetDraft] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '' });
@@ -116,10 +122,12 @@ export default function FitnessProfileScreen() {
       return;
     }
     if (!draftProfile || savingTargets) return;
+    if (isOnboardingReplay && !onboardingDraftId) return;
     const updatedProfile = { ...draftProfile, customMacroTargets: custom, updatedAt: Date.now() };
     setSavingTargets(true);
     try {
-      await saveFitnessProfile(updatedProfile);
+      if (isOnboardingReplay) await updateOnboardingDraft({ profile: updatedProfile }, onboardingDraftId);
+      else await saveFitnessProfile(updatedProfile);
       setMacros(current => current ? { ...current, ...custom } : current);
       setDraftProfile(updatedProfile);
       setHasSavedProfile(true);
@@ -132,8 +140,13 @@ export default function FitnessProfileScreen() {
   };
   const saveTargets = async () => {
     if (!draftProfile || savingTargets) return;
+    if (isOnboardingReplay && !onboardingDraftId) return;
     setSavingTargets(true);
-    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); continueFromProfile(); }
+    try {
+      if (isOnboardingReplay) await updateOnboardingDraft({ profile: draftProfile }, onboardingDraftId);
+      else await saveFitnessProfile(draftProfile);
+      setHasSavedProfile(true); continueFromProfile();
+    }
     catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
     finally { setSavingTargets(false); }
   };
@@ -142,7 +155,14 @@ export default function FitnessProfileScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const existing = await getFitnessProfile();
+      let existing: FitnessProfile | null;
+      if (isOnboardingReplay) {
+        let draft = await getOnboardingDraft();
+        if (!draft || (draft.ownerId !== null && draft.ownerId !== owner)) draft = await beginOnboardingDraft(owner);
+        if (!active) return;
+        setOnboardingDraftId(draft.id);
+        existing = draft.profile ?? null;
+      } else existing = await getFitnessProfile();
       if (!active) return;
       if (existing) {
         setHasSavedProfile(!isOnboardingReplay);
@@ -172,7 +192,7 @@ export default function FitnessProfileScreen() {
       if (active) Alert.alert('Could not load your fitness profile', 'Check your connection and reopen Fitness Goals.', [{ text: 'Close', onPress: exitProfile }]);
     });
     return () => { active = false; };
-  }, [isOnboardingReplay, exitProfile]);
+  }, [isOnboardingReplay, exitProfile, owner]);
 
 
   const goNext = () => {
@@ -259,7 +279,7 @@ export default function FitnessProfileScreen() {
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Fitness Profile</Text>
-        <HomeButton />
+        {!isOnboardingReplay && <HomeButton />}
       </View>
 
       <Modal visible={editingTargets} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditingTargets(false)}>
@@ -513,7 +533,7 @@ export default function FitnessProfileScreen() {
                 onPress={() => { if (hasSavedProfile) continueFromProfile(); else void saveTargets(); }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : isOnboardingReplay ? hasSavedProfile ? 'Continue' : 'Save & Continue' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
+                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : isOnboardingReplay ? 'Continue' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
@@ -523,7 +543,7 @@ export default function FitnessProfileScreen() {
                 <Text style={{ fontFamily: Typography.fontFamily, color: performanceTheme ? '#1664D9' : '#E8A87C', fontSize: 15, fontWeight: '700' }}>Update Fitness Profile</Text>
               </TouchableOpacity>}
               <Text style={styles.resultsNote}>
-                {isOnboardingReplay ? 'Next, choose whether to plan your meals for the week, then build your workout plan.'
+                {isOnboardingReplay ? 'Next, preview your meals and workouts. Sign in afterward to save your plans.'
                   : 'Your saved targets apply to Cal Tracker and auto-fill your Auto Meal Plan.'}
               </Text>
             </>

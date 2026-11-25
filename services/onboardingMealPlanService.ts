@@ -1,0 +1,188 @@
+import { BUILTIN_RECIPES } from '@/src/data/builtInRecipes';
+import { getCompletionStats, type SavedRecipe } from '@/src/store/recipes';
+import { filterRecipesForPreference, type DietPreference } from '@/src/utils/dietPreference';
+import type { AutoPlanPreferences } from './autoMealPlanService';
+import { applyDietaryFilter, type DietaryRestrictions } from './dietaryService';
+import type { MealSlot } from './mealPlanService';
+import { getOnboardingDraft, type OnboardingMealPlan } from './onboardingDraftService';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
+
+export interface OnboardingMealPlanResult {
+  mealPlan: OnboardingMealPlan | null;
+  totalFilled: number;
+  fromLibrary: number;
+  aiGenerated: 0;
+  errors: string[];
+}
+
+const SPLIT: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.3, lunch_dinner: 0.3, snack_dessert: 0.15, others: 0.15 };
+const TIME_RANGES = { under15: [0, 14], '15to30': [15, 30], '30to60': [31, 60], '60plus': [61, Infinity] } as const;
+const normalize = (value: string | undefined) => (value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const object = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const text = (value: unknown) => typeof value === 'string' ? value : '';
+const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+const publicKnownMicros = new WeakMap<SavedRecipe, Set<string>>();
+const microValues = (value: unknown) => Object.fromEntries(['fiberG', 'sugarG', 'sodiumMg']
+  .flatMap(key => number(object(value)[key]) !== undefined ? [[key, number(object(value)[key])!]] : []));
+
+function macros(value: unknown) {
+  const item = object(value);
+  const values = { calories: number(item.calories), proteinG: number(item.proteinG), carbsG: number(item.carbsG), fatG: number(item.fatG) };
+  if (!values.calories || values.proteinG === undefined || values.carbsG === undefined || values.fatG === undefined) return null;
+  return { calories: values.calories, proteinG: values.proteinG, carbsG: values.carbsG, fatG: values.fatG };
+}
+
+function publicRecipe(value: unknown): SavedRecipe | null {
+  const row = object(value);
+  if (!text(row.id) || !text(row.name) || row.status === 'building') return null;
+  const rawIngredients = object(row.ingredients);
+  const ingredientList = (value: unknown) => Array.isArray(value) ? value.map(object)
+    .filter(item => text(item.name)).map(item => ({ name: text(item.name), quantity: text(item.quantity) })) : [];
+  const ingredients = { '2-3 servings': ingredientList(rawIngredients['2-3 servings']), '4-6 servings': ingredientList(rawIngredients['4-6 servings']) };
+  const steps = Array.isArray(row.steps) ? row.steps.map(object).filter(item => text(item.description))
+    .map(item => ({ title: text(item.title), description: text(item.description) })) : [];
+  if (!ingredients['2-3 servings'].length || !steps.length) return null;
+  const n = object(row.nutrition);
+  const nutrition = macros(n);
+  const aiRaw = object(row.ai_nutrition);
+  const aiMacros = macros(aiRaw);
+  const ai = aiMacros && ['fiberG', 'sugarG', 'sodiumMg'].every(key => number(aiRaw[key]) !== undefined)
+    ? { ...aiMacros, fiberG: number(aiRaw.fiberG)!, sugarG: number(aiRaw.sugarG)!, sodiumMg: number(aiRaw.sodiumMg)! } : null;
+  const manual = macros(rawIngredients._manualNutritionPerServing);
+  const pipeline = macros({ calories: row.calories, proteinG: row.protein_g, carbsG: row.carbs_g, fatG: row.fat_g });
+  const prep = object(rawIngredients._mealPrep);
+  const prepNutrition = macros(prep.nutritionEstimate);
+  if (!nutrition && !ai && !manual && !pipeline && !prepNutrition) return null;
+  const basis = object(rawIngredients._servingBasis);
+  const images = Array.isArray(row.recipe_images) ? row.recipe_images.map(object) : [];
+  const hero = images.find(image => image.image_type === 'hero' && /^https:\/\//i.test(text(image.storage_url)));
+  const mealType = row.meal_type === 'breakfast' || row.meal_type === 'lunch_dinner' || row.meal_type === 'snack_dessert' ? row.meal_type : undefined;
+  const recipe: SavedRecipe & { nutrition?: Record<string, number> } = {
+    id: text(row.id), name: text(row.name), proteinId: text(row.protein_id), proteinName: text(row.protein_name), proteinEmoji: text(row.protein_emoji),
+    description: text(row.description), chefTip: text(row.chef_tip), ingredients, steps, mealType,
+    createdAt: Number.isFinite(Date.parse(text(row.created_at))) ? Date.parse(text(row.created_at)) : 0,
+    source: 'curated', status: 'ready', cuisine: text(row.cuisine), cuisineType: text(row.cuisine_type),
+    timeMinutes: number(row.time_minutes), cookTimeBucket: text(row.cook_time_bucket), sourceImageUrl: hero ? text(hero.storage_url) : undefined,
+  };
+  if (nutrition) recipe.nutrition = { ...nutrition, ...Object.fromEntries(['fiberG', 'sugarG', 'sodiumMg'].flatMap(key => number(n[key]) !== undefined ? [[key, number(n[key])!]] : [])) };
+  if (ai) recipe.aiNutrition = ai;
+  if (manual) recipe.manualNutritionPerServing = { ...manual, ...microValues(rawIngredients._manualNutritionPerServing) };
+  if (pipeline) { recipe.pipelineCalories = pipeline.calories; recipe.pipelineProteinG = pipeline.proteinG; recipe.pipelineCarbsG = pipeline.carbsG; recipe.pipelineFatG = pipeline.fatG; }
+  if (number(basis.ingredients) && number(basis.nutrition)) recipe.servingBasis = { ingredients: number(basis.ingredients)!, nutrition: number(basis.nutrition)! };
+  if (prep.portions === 5 && prepNutrition) recipe.mealPrep = { portions: 5, coldServing: prep.coldServing === true, storage: text(prep.storage), reheating: text(prep.reheating), nutritionEstimate: { ...prepNutrition, ...microValues(prep.nutritionEstimate) } };
+  if (object(rawIngredients._nutritionCalculation).status === 'unavailable') return null;
+  const nutrientSource = manual ? rawIngredients._manualNutritionPerServing
+    : recipe.mealPrep && !pipeline ? prep.nutritionEstimate : nutrition ? n : row.ai_nutrition;
+  publicKnownMicros.set(recipe, new Set(Object.keys(microValues(nutrientSource))));
+  return recipe;
+}
+
+// Public curated rows only. The anonymous request never reads account recipes,
+// creates recipe placeholders, generates images, or writes a meal schedule.
+async function publicLibrary(): Promise<SavedRecipe[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const query = 'select=*,recipe_images(image_type,storage_url)&source=eq.curated&is_active=eq.true&order=id.asc&limit=400';
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/recipes?${query}`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const rows: unknown = await response.json();
+    return Array.isArray(rows) ? rows.map(publicRecipe).filter((recipe): recipe is SavedRecipe => recipe !== null) : [];
+  } catch { return []; }
+  finally { clearTimeout(timeout); }
+}
+
+function matchesSlot(recipe: SavedRecipe, slot: MealSlot) {
+  const type = slot === 'lunch' || slot === 'dinner' ? 'lunch_dinner' : slot === 'others' ? 'snack_dessert' : slot;
+  return recipe.mealType === type;
+}
+
+function matchesDietaryGoals(recipe: SavedRecipe, restrictions: DietaryRestrictions) {
+  const n = getCompletionStats(recipe);
+  const source = recipe.manualNutritionPerServing ?? (recipe as SavedRecipe & { nutrition?: Record<string, number> }).nutrition ?? recipe.aiNutrition;
+  const known = (key: 'sodiumMg' | 'sugarG' | 'fiberG') => publicKnownMicros.has(recipe)
+    ? publicKnownMicros.get(recipe)!.has(key) : number(source?.[key]) !== undefined;
+  const checks: Record<string, () => boolean> = {
+    'High protein': () => n.proteinG >= 25, 'Low fat': () => n.fatG < 12,
+    'Low carb': () => n.carbsG < 25, Keto: () => n.carbsG < 20,
+    'Low calorie': () => n.calories < 450,
+    'Low sodium': () => known('sodiumMg') && n.sodiumMg < 600,
+    'Low sugar': () => known('sugarG') && n.sugarG < 6,
+    'High fiber': () => known('fiberG') && n.fiberG >= 4,
+  };
+  return restrictions.dietaryTags.every(tag => checks[tag]?.() ?? true);
+}
+
+function matchesPreferences(recipe: SavedRecipe, prefs: AutoPlanPreferences, pantryNames: string[]) {
+  if (prefs.mealPrepOnly && !recipe.mealPrep) return false;
+  if (prefs.cuisineStyle) {
+    const selected = normalize(prefs.cuisineStyle);
+    const cuisines = [normalize(recipe.cuisine), normalize(recipe.cuisineType)];
+    if (!cuisines.some(cuisine => selected === 'indian' ? cuisine.endsWith('indian') : cuisine === selected)) return false;
+  }
+  if (prefs.cookTimeOption) {
+    const [min, max] = TIME_RANGES[prefs.cookTimeOption];
+    if (typeof recipe.timeMinutes !== 'number' || recipe.timeMinutes < min || recipe.timeMinutes > max) return false;
+  }
+  if (prefs.pantryOnly) {
+    const ingredients = recipe.ingredients['2-3 servings'];
+    const matched = ingredients.filter(ingredient => pantryNames.some(name => normalize(ingredient.name).includes(normalize(name)) || normalize(name).includes(normalize(ingredient.name))));
+    if (!ingredients.length || matched.length / ingredients.length < 0.5) return false;
+  }
+  const stats = getCompletionStats(recipe);
+  return stats.calories > 0 && [stats.calories, stats.proteinG, stats.carbsG, stats.fatG].every(value => Number.isFinite(value) && value >= 0);
+}
+
+function score(recipe: SavedRecipe, slot: MealSlot, prefs: AutoPlanPreferences) {
+  const n = getCompletionStats(recipe);
+  const split = SPLIT[slot];
+  const proximity = (actual: number, target: number) => Math.max(0, 1 - Math.abs(actual - target) / Math.max(target, 1));
+  return proximity(n.calories, prefs.dailyCalories * split) * 0.22
+    + proximity(n.proteinG, prefs.dailyProteinG * split) * 0.31
+    + proximity(n.carbsG, prefs.dailyCarbsG * split) * 0.13
+    + proximity(n.fatG, prefs.dailyFatG * split) * 0.09;
+}
+
+/** Build a local seven-day preview from actual recipes. No account or paid AI work. */
+export async function generateOnboardingMealPlan(prefs: AutoPlanPreferences, onProgress?: (message: string) => void): Promise<OnboardingMealPlanResult> {
+  const empty = (message: string): OnboardingMealPlanResult => ({ mealPlan: null, totalFilled: 0, fromLibrary: 0, aiGenerated: 0, errors: [message] });
+  if (!prefs.slots.length) return empty('Choose at least one meal to preview.');
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(prefs.startDate);
+  const start = date ? new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]), 12) : null;
+  if (!start || !date || !Number.isFinite(start.getTime()) || start.getFullYear() !== Number(date[1]) || start.getMonth() !== Number(date[2]) - 1 || start.getDate() !== Number(date[3])) return empty('Choose a valid start date.');
+  onProgress?.('Finding recipes for your preview…');
+  const draft = await getOnboardingDraft();
+  if (!draft?.profile) return empty('Complete your daily targets before previewing meals.');
+  const preference: DietPreference = draft.dietPreference ?? 'nonveg';
+  const restrictions: DietaryRestrictions = draft.dietaryRestrictions ?? { dietaryTags: [], allergenTags: [] };
+  const pantryNames = (draft.pantryNames ?? []).filter(name => name.trim());
+  if (prefs.pantryOnly && !pantryNames.length) return empty('Add pantry ingredients before using the pantry-only filter, or turn that filter off.');
+  const recipes = new Map(BUILTIN_RECIPES.map(recipe => [recipe.id, recipe as SavedRecipe]));
+  for (const recipe of await publicLibrary()) if (!recipes.has(recipe.id)) recipes.set(recipe.id, recipe);
+  const eligible = applyDietaryFilter(filterRecipesForPreference([...recipes.values()], preference), { dietaryTags: [], allergenTags: restrictions.allergenTags })
+    .filter(recipe => matchesPreferences(recipe, prefs, pantryNames) && matchesDietaryGoals(recipe, restrictions));
+  const pools = prefs.slots.map(slot => eligible.filter(recipe => matchesSlot(recipe, slot)).sort((a, b) => score(b, slot, prefs) - score(a, slot, prefs)));
+  const labels: Record<MealSlot, string> = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', lunch_dinner: 'lunch / dinner', snack_dessert: 'snack / dessert', others: 'other meals' };
+  const missing = prefs.slots.filter((_slot, index) => !pools[index].length);
+  if (missing.length) return empty(`No recipes match ${[...new Set(missing.map(slot => labels[slot]))].join(', ')} with these food preferences. Change your meal choices or filters and try again.`);
+  const plan: OnboardingMealPlan = { startDate: prefs.startDate, days: [] };
+  for (let offset = 0; offset < 7; offset++) {
+    const day = new Date(start); day.setDate(start.getDate() + offset);
+    const dayKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    onProgress?.(`Matching meals for ${day.toLocaleDateString(undefined, { weekday: 'long' })}…`);
+    const used = new Set<string>();
+    const meals = prefs.slots.map((slot, index) => {
+      const pool = pools[index];
+      const available = pool.filter(recipe => !used.has(recipe.id));
+      const choices = available.length ? available : pool;
+      const recipe = choices[prefs.samePlanEveryDay ? 0 : offset % Math.min(choices.length, 7)];
+      used.add(recipe.id);
+      return { slot, recipe, servingCount: prefs.servingCount };
+    });
+    plan.days.push({ date: dayKey, meals });
+  }
+  const totalFilled = plan.days.reduce((count, day) => count + day.meals.length, 0);
+  return { mealPlan: plan, totalFilled, fromLibrary: totalFilled, aiGenerated: 0, errors: [] };
+}
