@@ -38,8 +38,13 @@ const WEEKLY_SPLITS: Record<number, { title: string; area: 'full' | 'upper' | 'l
 
 export default function WeeklyWorkoutPlanScreen() {
   const owner = useAuth().session?.user.id;
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, onboarding } = useLocalSearchParams<{ id?: string; onboarding?: string }>();
+  const isOnboarding = onboarding === 'true' && !id;
   const router = useRouter();
+  const goBack = () => {
+    if (isOnboarding) router.replace('/screens/OnboardingMealPlanScreen');
+    else router.back();
+  };
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -125,8 +130,12 @@ export default function WeeklyWorkoutPlanScreen() {
 
   const chip = (selected: boolean) => [s.chip, { backgroundColor: selected ? c.accent : c.card, borderColor: selected ? c.accent : c.border }];
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>Create My Workout Plan</Text><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>Create My Workout Plan</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      {isOnboarding && <>
+        <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 28, lineHeight: 35 }]}>Let's build your workout plan</Text>
+        <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. We'll build a plan around your answers.</Text>
+      </>}
       <Text style={[s.section, { color: c.text }]}>What would you like to plan?</Text>
       <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline' }, { value: 'running', label: 'Running', icon: 'walk-outline' }] as const).map(option =>
         <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: !!id || saving }} disabled={!!id || saving}

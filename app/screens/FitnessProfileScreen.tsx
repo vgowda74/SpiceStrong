@@ -63,6 +63,10 @@ export default function FitnessProfileScreen() {
     if (isOnboardingReplay || !router.canGoBack()) router.replace('/screens/HomeHubScreen');
     else router.back();
   }, [isOnboardingReplay, router]);
+  const continueFromProfile = () => {
+    if (isOnboardingReplay) router.replace('/screens/OnboardingMealPlanScreen');
+    else exitProfile();
+  };
 
   const [step, setStep] = useState<Step>('goal');
 
@@ -129,7 +133,7 @@ export default function FitnessProfileScreen() {
   const saveTargets = async () => {
     if (!draftProfile || savingTargets) return;
     setSavingTargets(true);
-    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); exitProfile(); }
+    try { await saveFitnessProfile(draftProfile); setHasSavedProfile(true); continueFromProfile(); }
     catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
     finally { setSavingTargets(false); }
   };
@@ -506,10 +510,10 @@ export default function FitnessProfileScreen() {
               <TouchableOpacity
                 style={styles.doneBtn}
                 disabled={savingTargets}
-                onPress={() => { if (hasSavedProfile) exitProfile(); else void saveTargets(); }}
+                onPress={() => { if (hasSavedProfile) continueFromProfile(); else void saveTargets(); }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
+                <Text style={styles.doneBtnText}>{savingTargets ? 'Saving…' : isOnboardingReplay ? hasSavedProfile ? 'Continue' : 'Save & Continue' : hasSavedProfile ? 'Done' : 'Save & Done'}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={[styles.doneBtn, { marginTop: 12 }]} onPress={openTargetEditor}>
@@ -519,7 +523,8 @@ export default function FitnessProfileScreen() {
                 <Text style={{ fontFamily: Typography.fontFamily, color: performanceTheme ? '#1664D9' : '#E8A87C', fontSize: 15, fontWeight: '700' }}>Update Fitness Profile</Text>
               </TouchableOpacity>}
               <Text style={styles.resultsNote}>
-                Your saved targets apply to Cal Tracker and auto-fill your Auto Meal Plan.
+                {isOnboardingReplay ? 'Next, choose whether to plan your meals for the week, then build your workout plan.'
+                  : 'Your saved targets apply to Cal Tracker and auto-fill your Auto Meal Plan.'}
               </Text>
             </>
           )}

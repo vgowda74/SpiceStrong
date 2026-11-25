@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { generateAutoMealPlan, type AutoPlanPreferences } from '../../services/autoMealPlanService';
 import { getSavedMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
 import { assertAccount } from '@/services/accountData';
@@ -71,10 +71,12 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 
 export default function AutoMealPlanScreen() {
   const owner = useAuth().session?.user.id;
-  return <AutoMealPlanContent key={owner ?? 'signed-out'} owner={owner} />;
+  const { onboarding } = useLocalSearchParams<{ onboarding?: string }>();
+  const isOnboarding = onboarding === 'true';
+  return <AutoMealPlanContent key={`${owner ?? 'signed-out'}:${isOnboarding ? 'onboarding' : 'normal'}`} owner={owner} isOnboarding={isOnboarding} />;
 }
 
-function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
+function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefined; isOnboarding: boolean }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
@@ -83,6 +85,11 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
   const insets = useSafeAreaInsets();
 
   const [step, setStep] = useState<Step>('targets');
+  const continueToWorkouts = () => router.replace({ pathname: '/screens/WeeklyWorkoutPlanScreen', params: { onboarding: 'true' } });
+  const goBack = () => {
+    if (isOnboarding && step !== 'generating') router.replace('/screens/OnboardingMealPlanScreen');
+    else router.back();
+  };
 
   // Targets are read-only here. Fitness Profile is the source for all four values.
   const [savedTargets, setSavedTargets] = useState<MacroTargets | null>(null);
@@ -193,6 +200,13 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
 
     const result = await generateAutoMealPlan(prefs, setGenProgress);
 
+    if (isOnboarding && result.totalFilled === 0) {
+      setGenResult(null);
+      setStep('slots');
+      Alert.alert('No meal plan created', result.errors[0] || 'Try different meal slots or preferences, or choose Plan meals later to continue to your workout plan.');
+      return;
+    }
+
     if (mealPrepOnly && result.totalFilled === 0) {
       Alert.alert('No meal prep plan created', result.errors[0] || 'No matching meal-prep recipes were found. Try different meal slots or preferences.');
       setStep('slots');
@@ -219,7 +233,7 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBackBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity style={styles.headerBackBtn} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Auto Meal Plan</Text>
@@ -230,12 +244,12 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
       {step === 'targets' && (
         <View style={{ flex: 1 }}>
           <ScrollView
-            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
+            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.targetsIntro}>
               <Text style={styles.targetsIntroText}>
-                {targetsReady ? 'Meal plan based on your daily targets:'
+                {targetsReady ? isOnboarding ? 'Plan the next 7 days around the daily targets you just saved:' : 'Meal plan based on your daily targets:'
                   : targetsStatus === 'loading' ? 'Loading your saved daily targets…'
                   : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
                   : 'Could not load your saved targets. Please try again.'}
@@ -326,6 +340,9 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
               onPress={() => { if (targetsReady) setStep('slots'); }} activeOpacity={0.8}>
               <Text style={styles.nextBtnText}>Next: Choose Meals</Text>
             </TouchableOpacity>
+            {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
+              <Text style={styles.onboardingSecondaryText}>Plan meals later</Text>
+            </TouchableOpacity>}
           </View>
         </View>
       )}
@@ -334,7 +351,7 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
       {step === 'slots' && (
         <>
           <ScrollView
-            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
+            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.stepTitle}>What meals do you want?</Text>
@@ -423,6 +440,9 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
                 </LinearGradient>
               </TouchableOpacity>
             </View>
+            {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
+              <Text style={styles.onboardingSecondaryText}>Plan meals later</Text>
+            </TouchableOpacity>}
           </View>
         </>
       )}
@@ -450,12 +470,16 @@ function AutoMealPlanContent({ owner }: { owner: string | undefined }) {
           <TouchableOpacity
             style={styles.viewPlanBtn}
             onPress={() => {
-              router.replace('/screens/MealPlanScreen');
+              if (isOnboarding) continueToWorkouts();
+              else router.replace('/screens/MealPlanScreen');
             }}
             activeOpacity={0.8}
           >
-            <Text style={styles.viewPlanBtnText}>View Meal Plan</Text>
+            <Text style={styles.viewPlanBtnText}>{isOnboarding ? 'Build my workout plan' : 'View Meal Plan'}</Text>
           </TouchableOpacity>
+          {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={() => router.push('/screens/MealPlanScreen')} activeOpacity={0.75}>
+            <Text style={styles.onboardingSecondaryText}>View meal plan</Text>
+          </TouchableOpacity>}
         </View>
       )}
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); /* TODO: IAP */ }} />
@@ -670,6 +694,8 @@ const styles = StyleSheet.create({
     }),
   },
   nextBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
+  onboardingSecondaryBtn: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  onboardingSecondaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '600', textAlign: 'center', textDecorationLine: 'underline' },
   backBtn: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.10)',
