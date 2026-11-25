@@ -1,4 +1,4 @@
-import { accountPreferences } from '@/services/accountData';
+import { accountId, accountPreferences, assertAccount } from '@/services/accountData';
 import { clearRecipeNavigationCache } from '@/services/recipeNavigationCache';
 import { PROTEINS, type ProteinCategory } from '../theme';
 import type { SavedRecipe } from '../store/recipes';
@@ -6,6 +6,17 @@ import type { SavedRecipe } from '../store/recipes';
 export type DietPreference = 'veg' | 'nonveg';
 
 export const DIET_PREFERENCE_KEY = 'spicestrong_diet_preference';
+const DIETARY_RESTRICTIONS_KEY = 'spicestrong_dietary_restrictions';
+
+/** A saved lifestyle restriction always takes precedence over the broader food choice. */
+export function resolveDietPreference(
+  preference: DietPreference | null | undefined,
+  restrictions?: { dietaryTags?: string[]; allergenTags?: string[] } | null,
+): DietPreference | null {
+  const tags = [...(restrictions?.dietaryTags ?? []), ...(restrictions?.allergenTags ?? [])];
+  if (tags.some(tag => ['vegetarian', 'vegan'].includes(tag.trim().toLowerCase()))) return 'veg';
+  return preference === 'veg' || preference === 'nonveg' ? preference : null;
+}
 
 export const NON_VEG_PROTEIN_IDS = [
   'chicken',
@@ -49,7 +60,30 @@ const NON_VEG_KEYWORDS = [
   'beef',
   'steak',
   'meat',
+  'meatball',
+  'meatloaf',
+  'crabmeat',
   'egg',
+  'gelatin',
+  'gelatine',
+  'anchovy',
+  'anchovies',
+  'sardine',
+  'clam',
+  'mussel',
+  'oyster',
+  'scallop',
+  'squid',
+  'octopus',
+  'lard',
+  'tallow',
+  'veal',
+  'venison',
+  'ham',
+  'sausage',
+  'pepperoni',
+  'salami',
+  'chorizo',
 ];
 
 /**
@@ -75,7 +109,14 @@ const VEG_OVERRIDE_TERMS = [
   'goat cheese', 'goat milk', 'goat curd', 'goat yogurt', 'goat butter',
   "lamb's lettuce", 'lambs lettuce', "lamb's quarter", 'lambs quarter',
   'fishless', 'fish-free', 'fish free',
+  'oyster mushroom', 'oyster mushrooms', 'lobster mushroom', 'lobster mushrooms', 'chicken of the woods',
 ];
+const escapeDietText = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const meatWords = NON_VEG_KEYWORDS.map(escapeDietText).join('|');
+const NON_VEG_PATTERN = new RegExp(`\\b(?:${meatWords})(?:s)?\\b`);
+const VEG_PHRASE_PATTERN = new RegExp(`\\b(?:${VEG_OVERRIDE_TERMS
+  .filter(term => !['vegan', 'vegetarian', 'veggie'].includes(term)).map(escapeDietText).join('|')})\\b`, 'g');
+const PLANT_MEAT_PATTERN = new RegExp(`\\b(?:vegan|vegetarian|veggie|mock|plant[- ]based)\\s+(?:${meatWords})(?:s)?\\b`, 'g');
 
 /**
  * Whether a SINGLE ingredient/product name looks non-vegetarian.
@@ -83,11 +124,7 @@ const VEG_OVERRIDE_TERMS = [
  * Errs toward catching non-veg items, but protects known veg false-positives above.
  */
 export function isNonVegIngredientName(name?: string | null): boolean {
-  if (!name) return false;
-  const lower = name.toLowerCase().trim();
-  if (!lower) return false;
-  if (VEG_OVERRIDE_TERMS.some((term) => lower.includes(term))) return false;
-  return NON_VEG_KEYWORDS.some((keyword) => lower.includes(keyword));
+  return name ? hasNonVegText(name) : false;
 }
 
 /** Normalize a raw diet string (e.g. from the label scanner AI) into a DietType. */
@@ -129,8 +166,9 @@ export function filterProteinsForPreference<T extends { category: ProteinCategor
 }
 
 export function hasNonVegText(text: string): boolean {
-  const lower = text.toLowerCase();
-  return NON_VEG_KEYWORDS.some((keyword) => lower.includes(keyword));
+  // Remove only the plant/dairy phrase itself, not unrelated meat elsewhere.
+  const lower = text.toLowerCase().replace(PLANT_MEAT_PATTERN, ' ').replace(VEG_PHRASE_PATTERN, ' ');
+  return NON_VEG_PATTERN.test(lower);
 }
 
 export function isNonVegRecipe(recipe: Pick<SavedRecipe, 'proteinId' | 'name' | 'proteinName' | 'ingredients'>): boolean {
@@ -140,9 +178,9 @@ export function isNonVegRecipe(recipe: Pick<SavedRecipe, 'proteinId' | 'name' | 
   const ingredientNames = [
     ...(recipe.ingredients?.['2-3 servings'] ?? []),
     ...(recipe.ingredients?.['4-6 servings'] ?? []),
-  ].map((ingredient) => ingredient.name).join(' ');
+  ];
 
-  return hasNonVegText(ingredientNames);
+  return ingredientNames.some(ingredient => hasNonVegText(ingredient.name));
 }
 
 export function filterRecipesForPreference<T extends SavedRecipe>(
@@ -155,10 +193,20 @@ export function filterRecipesForPreference<T extends SavedRecipe>(
 
 export async function getDietPreference(): Promise<DietPreference | null> {
   try {
-    const value = await accountPreferences.getItem(DIET_PREFERENCE_KEY);
-    return value === 'veg' || value === 'nonveg' ? value : null;
+    const owner = await accountId();
+    const [value, rawRestrictions] = await Promise.all([
+      accountPreferences.getItem(DIET_PREFERENCE_KEY),
+      accountPreferences.getItem(DIETARY_RESTRICTIONS_KEY),
+    ]);
+    await assertAccount(owner);
+    const raw: unknown = rawRestrictions ? JSON.parse(rawRestrictions) : null;
+    const data = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    const tags = (list: unknown) => Array.isArray(list) ? list.filter((tag): tag is string => typeof tag === 'string') : [];
+    return resolveDietPreference(value === 'veg' || value === 'nonveg' ? value : null,
+      { dietaryTags: tags(data.dietaryTags), allergenTags: tags(data.allergenTags) });
   } catch {
-    return null;
+    // A failed settings read must not unlock meat choices for a vegetarian user.
+    return 'veg';
   }
 }
 

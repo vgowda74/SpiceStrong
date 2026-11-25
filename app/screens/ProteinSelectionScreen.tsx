@@ -139,11 +139,12 @@ export default function ProteinSelectionScreen() {
     return () => clearTimeout(timer);
   }, [router]));
   const [activeFilter, setActiveFilter] = useState<Filter>('All');
-  const [dietPreference, setDietPreferenceState] = useState<DietPreference | null>(null);
+  const [dietPreference, setDietPreferenceState] = useState<DietPreference | null>('veg');
 
   useFocusEffect(
     useCallback(() => {
       let focused = true;
+      setDietPreferenceState('veg');
       void getDietPreference().then(value => { if (focused) setDietPreferenceState(value); });
       if (owner) {
         void getRecipeBrowseBlocklist(owner).catch(() => {});

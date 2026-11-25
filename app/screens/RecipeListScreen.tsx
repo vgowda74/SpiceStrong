@@ -2,7 +2,7 @@ import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { HomeButton } from '@/components/HomeButton';
-import { getRecipeNavigationGeneration, rememberRecipeForNavigation } from '@/services/recipeNavigationCache';
+import { getRecipeNavigationGeneration, rememberRecipeForNavigation, subscribeRecipeNavigation } from '@/services/recipeNavigationCache';
 import { ServingSelector } from '@/components/ServingSelector';
 import { isPremium } from '@/services/subscriptionService';
 import { needsRecipeNutrition, nutritionIngredientKey, repairManualRecipeNutrition } from '@/services/manualRecipeNutritionService';
@@ -51,7 +51,7 @@ import { getRecipeRatings, type RecipeRatings } from '../../services/ratingsServ
 import { saveRecipe as saveLocalRecipe } from '../../src/store/recipes';
 import { Premium } from '../../src/theme/premium';
 import { isAdmin } from '../../services/adminService';
-import { getDietPreference, isNonVegProteinId } from '../../src/utils/dietPreference';
+import { filterRecipesForPreference, getDietPreference, isNonVegProteinId } from '../../src/utils/dietPreference';
 
 const screenWidth = Dimensions.get('window').width;
 // imageCacheService no longer needed — expo-image handles caching
@@ -161,6 +161,8 @@ export default function RecipeListScreen() {
 
   const [recipeState, setRecipeState] = useState(() => ({ recipes: [] as SavedRecipe[], generation: getRecipeNavigationGeneration() }));
   const { recipes, generation: recipesGeneration } = recipeState;
+  const recipesGenerationRef = useRef(recipesGeneration);
+  recipesGenerationRef.current = recipesGeneration;
   const setRecipes = useCallback((update: SavedRecipe[] | ((current: SavedRecipe[]) => SavedRecipe[])) => {
     setRecipeState(current => ({ ...current, recipes: typeof update === 'function' ? update(current.recipes) : update }));
   }, []);
@@ -268,6 +270,10 @@ export default function RecipeListScreen() {
     setMpSaveError('');
     setMealPlanOpen(false);
     try {
+      const preference = await getDietPreference();
+      if (!filterRecipesForPreference([mealPlanRecipe], preference).length) {
+        throw new Error('This recipe does not match your current Dietary Choices. Choose a vegetarian recipe.');
+      }
       const result = await addToMealPlan(mpSelectedDate, mpSelectedSlot, {
         id: mealPlanRecipe.id, name: mealPlanRecipe.name, proteinName: mealPlanRecipe.proteinName,
         proteinEmoji: mealPlanRecipe.proteinEmoji, mealType: mealPlanRecipe.mealType, loggedServings: mpServings,
@@ -323,6 +329,13 @@ export default function RecipeListScreen() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
+  useEffect(() => subscribeRecipeNavigation(() => {
+    replaceLoadedRecipes([], getRecipeNavigationGeneration());
+    setHasLoaded(false);
+    setMealPlanOpen(false);
+    setMealPlanRecipe(null);
+  }), [replaceLoadedRecipes]);
+
   // Community ratings cache (persists across re-renders, fetched once per recipeId)
   const communityRatingsCache = useRef<Record<string, RecipeRatings>>({});
   const communityRequests = useRef(new Set<string>());
@@ -350,6 +363,14 @@ export default function RecipeListScreen() {
       nutritionLocalIds.current = null;
       nutritionRepairAttempts.current.clear();
       const loadGeneration = getRecipeNavigationGeneration();
+      // A diet change invalidates previously selectable cards and modal drafts.
+      // Keep ordinary same-preference refreshes fast without showing stale meat.
+      if (recipesGenerationRef.current !== loadGeneration) {
+        replaceLoadedRecipes([], loadGeneration);
+        setHasLoaded(false);
+        setMealPlanOpen(false);
+        setMealPlanRecipe(null);
+      }
       const isCurrent = () => !cancelled && cycle === loadCycle.current
         && currentOwner.current === owner && loadGeneration === getRecipeNavigationGeneration();
       // These account details enrich cards/filters, but never gate recipe display.

@@ -1,4 +1,5 @@
 import { accountPreferences } from './accountData';
+import { clearRecipeNavigationCache } from './recipeNavigationCache';
 
 const LOCAL_KEY = 'spicestrong_dietary_restrictions';
 
@@ -22,6 +23,7 @@ export async function getDietaryRestrictions(): Promise<DietaryRestrictions> {
 
 export async function saveDietaryRestrictions(restrictions: DietaryRestrictions): Promise<void> {
   await accountPreferences.setItem(LOCAL_KEY, JSON.stringify(restrictions));
+  clearRecipeNavigationCache();
 }
 
 /**

@@ -1,0 +1,9 @@
+Generated with the built-in image generation tool.
+
+Use case: photorealistic-natural.
+Asset type: SpiceStrong mobile app Eat Out Smart promotional card photograph.
+Primary request: An unmistakable restaurant dining-out scene featuring a delicious beautifully plated vegetarian meal, replacing an unappetizing raw tofu ingredient photo.
+Scene: warm contemporary restaurant interior softly out of focus, a polished dining table set with a cloth napkin, fork and knife, clear water glass, and softly glowing ambient lights. Hero subject is a chef-plated vibrant cooked plant-based dish: golden roasted cauliflower, seasoned chickpeas, grilled vegetables and a small bed of grains, green herb sauce, fresh garnish on an elegant ceramic dinner plate. All food is vegan so the same image is also suitable for vegetarian diners. Food should look fully cooked, inviting and restaurant-quality.
+Composition: landscape photograph approximately 3:2, diner's three-quarter angle looking slightly down at the plated meal; the complete main dish clearly visible near the center, restaurant place setting and blurred tables recognizable around it. Keep the food distinct and appetizing when cropped into a small app card.
+Lighting: realistic warm restaurant light, natural textures, premium editorial food photography.
+Constraints: no meat, fish, seafood, eggs or dairy; no raw tofu block, no uncooked ingredient piles; no text, logos, watermark or UI. No people required.

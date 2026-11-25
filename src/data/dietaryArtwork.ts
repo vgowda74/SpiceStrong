@@ -7,6 +7,7 @@ const TOFU = require('@/assets/images/Protein/Tofu.jpg');
 const BEANS = require('@/assets/images/Protein/Beans.jpg');
 const SOY = require('@/assets/images/Protein/Soy.jpg');
 const VEGETARIAN_MEAL_PREP = require('@/assets/images/home-hub/optimized/vegetarian-meal-prep.jpg');
+const VEGETARIAN_RESTAURANT = require('@/assets/images/home-hub/optimized/eat-out-vegetarian-restaurant.jpg');
 
 // Promotional artwork only: never replace a real recipe or logged meal's photo.
 // Paneer and the overnight-oat jars contain dairy, so vegan artwork stays separate.
@@ -15,7 +16,7 @@ const FEATURE_IMAGES: Record<Exclude<ArtworkDiet, 'mixed'>, Record<string, Image
     recipes: PANEER,
     'discover-recipes': PANEER,
     'my-recipes': PANEER,
-    'eat-out': TOFU,
+    'eat-out': VEGETARIAN_RESTAURANT,
     tracker: BEANS,
     planner: VEGETARIAN_MEAL_PREP,
   },
@@ -23,7 +24,7 @@ const FEATURE_IMAGES: Record<Exclude<ArtworkDiet, 'mixed'>, Record<string, Image
     recipes: TOFU,
     'discover-recipes': TOFU,
     'my-recipes': TOFU,
-    'eat-out': BEANS,
+    'eat-out': VEGETARIAN_RESTAURANT,
     tracker: SOY,
     planner: BEANS,
   },
