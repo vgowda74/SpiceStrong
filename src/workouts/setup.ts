@@ -7,7 +7,10 @@ export const WORKOUT_LOCATIONS = [
 
 export type WorkoutLocation = typeof WORKOUT_LOCATIONS[number]['value'];
 
-export const WORKOUT_DURATIONS = [10, 15, 25, 35, 45, 60] as const;
+export const WORKOUT_DURATIONS = [15, 30, 45, 60] as const;
+export const DEFAULT_WORKOUT_DURATION = 30;
+// Retain older plan lengths for saved workouts and existing setup links.
+export const SUPPORTED_WORKOUT_DURATIONS = [...WORKOUT_DURATIONS, 10, 25, 35] as const;
 
 export const WORKOUT_INTENSITIES = [
   { value: 'basic', label: 'Basic' },
@@ -39,7 +42,7 @@ export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity
   const availableEquipment = HOME_WORKOUT_EQUIPMENT.filter(value => equipment.includes(value));
   return {
     location: selectedLocation,
-    targetMinutes: WORKOUT_DURATIONS.find(duration => duration === selectedMinutes) ?? 25,
+    targetMinutes: SUPPORTED_WORKOUT_DURATIONS.find(duration => duration === selectedMinutes) ?? DEFAULT_WORKOUT_DURATION,
     intensity: WORKOUT_INTENSITIES.find(option => option.value === intensity)?.value ?? 'basic',
     availableEquipment: availableEquipment.length ? availableEquipment : ['Bodyweight'],
     ...parseWorkoutPreferences(cardioCSV, restrictionsCSV),

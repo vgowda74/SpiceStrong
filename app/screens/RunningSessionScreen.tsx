@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +15,6 @@ import { RunningSummary } from '@/components/workouts/RunningSummary';
 import type { RunningEvent, RunningFeedback, WorkoutSession } from '@/src/workouts/types';
 import { newId } from '@/src/workouts/domain';
 import { advanceRunningSession, mergeRunningEvents, runningClock, runningControl, runningTimeline } from '@/src/workouts/running';
-import { getWorkoutHistory } from '@/services/workoutPlannerService';
 import { getFitnessProfile } from '@/services/fitnessProfileService';
 import { cacheRunningSession, readRunningSession, saveRunningEvents } from '@/services/runningWorkoutService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
@@ -23,6 +22,17 @@ import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWat
 
 function speakGuidance(message: string) {
   void Speech.stop().then(() => Speech.speak(message, { language: 'en-US', useApplicationAudioSession: false })).catch(() => {});
+}
+
+function adjustedIntervalTarget(control: ReturnType<typeof runningControl>, delta: -60 | 60, now: number): number | null {
+  if (control.phase === 'finish' || control.deadline <= now) return null;
+  // Never shorten an interval into the past. Switch phases with the main
+  // button instead when less than a minute remains.
+  if (delta < 0 && control.deadline - now <= 60_000) return null;
+  const deadline = control.deadline + delta * 1000;
+  const target = (deadline - control.since) / 1000;
+  if (target < 15 || target > 3600 || deadline > control.end || deadline <= now) return null;
+  return target;
 }
 
 export default function RunningSessionScreen() {
@@ -34,6 +44,7 @@ export default function RunningSessionScreen() {
 function RunningSession({ owner, id }: { owner?: string; id?: string }) {
   useKeepAwake();
   const router = useRouter(); const insets = useSafeAreaInsets(); const color = useAppThemeColor();
+  const { height: screenHeight } = useWindowDimensions();
   const s = useThemedStyles(workoutStyles);
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const current = useRef<WorkoutSession | null>(null);
@@ -41,7 +52,6 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
   const pendingSync = useRef(false); const writesInFlight = useRef(0);
   const [loading, setLoading] = useState(true); const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now()); const [busy, setBusy] = useState(false);
-  const [previous, setPrevious] = useState<WorkoutSession | null>(null);
   const [age, setAge] = useState<number | null>(null);
   const [heart, setHeart] = useState<{ bpm: number; at: number } | null>(null);
   const [watchLeads, setWatchLeads] = useState(false); const watchLeadsRef = useRef(false);
@@ -101,9 +111,6 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
         // A read can fall back to the offline journal. Reconcile it once,
         // then retry only unsaved controls instead of writing every 15 seconds.
         pendingSync.current = true;
-        void getWorkoutHistory(owner).then(history => {
-          if (!cancelled) setPrevious(history.find(item => item.id !== id && item.plan.workoutType === 'running') ?? null);
-        }).catch(() => {});
         void getFitnessProfile().then(profile => { if (!cancelled) { ageRef.current = profile?.age ?? null; setAge(profile?.age ?? null); } }).catch(() => {});
       } catch (failure) { if (!cancelled) setError(failure instanceof Error ? failure.message : 'Could not open your run.'); }
       finally { if (!cancelled) setLoading(false); }
@@ -197,15 +204,27 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
     }).catch(() => {});
     return () => { alive = false; };
   }, [session?.id]);
-  const change = async (phase: RunningEvent['phase'], extend = false) => {
+  const change = async (phase: RunningEvent['phase']) => {
     if (!current.current || current.current.status !== 'active' || changing.current) return;
     changing.current = true;
     try {
-      const control = runningControl(current.current);
       // Applying the journal is synchronous. Network latency must not prevent
       // another control or the next timed transition from taking effect.
-      void save([{ id: newId(), at: Date.now(), phase, ...(extend ? { targetSeconds: Math.min(3600, control.target + 60) } : {}) }]);
-      if (!watchLeadsRef.current && !extend) speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+      void save([{ id: newId(), at: Date.now(), phase }]);
+      if (!watchLeadsRef.current) speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+    } finally { changing.current = false; }
+  };
+  const adjustInterval = (delta: -60 | 60) => {
+    if (!current.current || current.current.status !== 'active' || changing.current || busy) return;
+    const control = runningControl(current.current);
+    const at = Date.now();
+    const targetSeconds = adjustedIntervalTarget(control, delta, at);
+    if (targetSeconds === null) return;
+    changing.current = true;
+    try {
+      // A same-phase event changes this interval's deadline without restarting
+      // its elapsed time or altering the plan and future interval targets.
+      void save([{ id: newId(), at, phase: control.phase, targetSeconds }]);
     } finally { changing.current = false; }
   };
   const feedback = async () => {
@@ -221,37 +240,69 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
   };
   const control = session ? runningControl(session) : null;
   const timeline = session ? runningTimeline(session, now) : null;
-  const prior = previous ? runningTimeline(previous) : null;
   const bpm = heart && now - heart.at <= 30_000 ? Math.round(heart.bpm) : null;
+  const active = session?.status === 'active';
+  const canShorten = !!control && !busy && adjustedIntervalTarget(control, -60, now) !== null;
+  const canExtend = !!control && !busy && adjustedIntervalTarget(control, 60, now) !== null;
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Running</Text></View>
-    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+    {active && timeline ? <View style={[s.header, { paddingHorizontal: 12, paddingVertical: 8, gap: 8 }]}>
+      <View style={[s.button, styles.headerItem]}><Text style={[s.label, styles.headerLabel]}>Running</Text></View>
+      <View accessible accessibilityLabel={`Elapsed time ${runningClock(timeline.totalSeconds)}`}
+        style={[s.button, styles.headerItem]}>
+        <Text style={[s.label, styles.elapsed]}>{runningClock(timeline.totalSeconds)}</Text>
+        <Text style={[s.muted, styles.headerLabel]}>Elapsed</Text>
+      </View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Finish running session"
+        onPress={() => void change('finish')} style={[s.button, s.primary, styles.headerItem]}>
+        <Text style={[s.primaryText, styles.headerLabel, { color: '#FFFFFF' }]}>Finish</Text>
+      </TouchableOpacity>
+    </View> : <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Running</Text></View>}
+    <ScrollView showsVerticalScrollIndicator={false}
+      contentContainerStyle={[s.content, { flexGrow: 1, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + 12 }]}>
       {loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && control && timeline && <>
         {session.status === 'active' ? <>
-          <View style={styles.hero}>
+          <Text style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{control.phase === 'walk' ? 'Walk / Recover' : 'Running'}</Text>
+          <View style={[styles.hero, { height: Math.min(screenHeight * 0.4, 380) }]}>
             <Image source={require('@/assets/images/workouts/running-session.png')} contentFit="cover" style={StyleSheet.absoluteFillObject} />
-            <View style={styles.heart}><Ionicons name="heart" size={22} color="#FF7188" /><Text style={styles.heartText}>{bpm ?? '—'} BPM</Text></View>
-            <View style={styles.phase}><Text style={styles.phaseText}>{control.phase === 'walk' ? 'Walk / Recover' : 'Run'}</Text></View>
+            <View pointerEvents="none" accessible accessibilityLabel={bpm === null ? 'Heart rate unavailable' : `Heart rate ${bpm} beats per minute`} style={styles.heart}>
+              <Ionicons accessible={false} name="heart" size={36} color="#FF4D5A" />
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.heartText}>{bpm ?? '—'}</Text>
+            </View>
           </View>
-          <Text style={s.timer}>{runningClock(Math.max(0, Math.ceil((control.deadline - now) / 1000)))}</Text>
-          <Text style={s.muted}>Interval elapsed {runningClock(timeline.intervalSeconds)} · Total {runningClock(timeline.totalSeconds)} / {session.plan.targetMinutes} min</Text>
-          <Text style={s.text}>Targets: run {runningClock(session.plan.running?.runSeconds ?? 60)} · recover {runningClock(session.plan.running?.walkSeconds ?? 90)}</Text>
+          <Text style={[s.label, { fontSize: 16, textAlign: 'center' }]}>Target · {session.plan.targetMinutes} min session</Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>Run {runningClock(session.plan.running?.runSeconds ?? 60)} · Recover {runningClock(session.plan.running?.walkSeconds ?? 90)}</Text>
+          <View style={styles.timerRow}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Shorten current interval by one minute"
+              accessibilityState={{ disabled: !canShorten }} disabled={!canShorten} onPress={() => adjustInterval(-60)}
+              style={[s.button, styles.timerButton, !canShorten && s.disabled]}>
+              <Text style={s.label}>−1 min</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}
+                style={[s.timer, { fontSize: 48 }]}>{runningClock(Math.max(0, Math.ceil((control.deadline - now) / 1000)))}</Text>
+              <Text style={[s.muted, { textAlign: 'center' }]}>{control.phase === 'walk' ? 'Recovery left' : 'Run time left'}</Text>
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Extend current interval by one minute"
+              accessibilityState={{ disabled: !canExtend }} disabled={!canExtend} onPress={() => adjustInterval(60)}
+              style={[s.button, styles.timerButton, !canExtend && s.disabled]}>
+              <Text style={s.label}>+1 min</Text>
+            </TouchableOpacity>
+          </View>
           {!!session.plan.running?.progressionNote && <Text style={s.muted}>{session.plan.running.progressionNote}</Text>}
-          <View style={s.actions}>
-            <WorkoutButton primary title={control.phase === 'run' ? 'Walk / Recover now' : 'Run now'} onPress={() => void change(control.phase === 'run' ? 'walk' : 'run')} />
-            {control.phase === 'run' && <WorkoutButton title="Run one more minute" onPress={() => void change('run', true)} />}
-            <WorkoutButton title="Finish" onPress={() => void change('finish')} />
-          </View>
-          <Text style={s.muted}>An extra minute extends this run interval within your planned session. Finish is always available.</Text>
-          {prior && <View style={s.card}><Text style={s.label}>Previous session · {new Date(previous!.startedAt).toLocaleDateString()}</Text>
-            <Text style={s.text}>Run intervals: {prior.intervals.filter(item => item.phase === 'run').map(item => runningClock(item.seconds)).join(', ')}</Text>
-            <Text style={s.text}>Recovery intervals: {prior.intervals.filter(item => item.phase === 'walk').map(item => runningClock(item.seconds)).join(', ') || 'None'}</Text>
-          </View>}
-          {Platform.OS === 'ios' && <WorkoutButton title={watchLeads ? 'Reconnect Apple Watch' : 'Use Apple Watch'} disabled={busy} onPress={() => void startWatch()} />}
-          <Text style={s.muted}>{watchMessage || 'Keep this screen open for phone voice guidance, with Silent Mode off. Use your Watch for guidance while the phone is locked.'}</Text>
+          {!watchLeads && <>
+            {Platform.OS === 'ios' && <WorkoutButton title="Use Apple Watch" disabled={busy} onPress={() => void startWatch()} />}
+            <Text style={s.muted}>{watchMessage || 'Keep this screen open for phone voice guidance, with Silent Mode off. Use your Watch for guidance while the phone is locked.'}</Text>
+          </>}
           {!age && <Text style={s.muted}>Add your age to My Profile to calculate heart-rate zones.</Text>}
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={control.phase === 'run' ? 'Start walking and recovery now' : 'Start running now'}
+            onPress={() => void change(control.phase === 'run' ? 'walk' : 'run')}
+            style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10 }]}>
+            <Text style={[s.primaryText, { color: '#FFFFFF' }]}>{control.phase === 'run' ? 'Walk / Recover' : 'Run'}</Text>
+            <Ionicons accessible={false} name="arrow-forward" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
         </> : <>
           <Text style={s.heading}>Run completed</Text>
           {!session.runningFeedback && <WorkoutButton title="Add run feedback" onPress={() => setFeedbackDismissed(false)} />}
@@ -278,11 +329,16 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 300, borderRadius: 18, overflow: 'hidden', backgroundColor: Colors.surface },
-  heart: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', gap: 8, padding: 12, borderRadius: 14, backgroundColor: '#111111DD' },
-  heartText: { color: '#FFF', fontSize: 24, fontWeight: '800', fontFamily: Typography.fontFamily },
-  phase: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, backgroundColor: '#111111BB' },
-  phaseText: { color: '#FFF', fontSize: 26, fontWeight: '800', fontFamily: Typography.fontFamily },
+  headerItem: { flex: 1, minWidth: 0, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 3 },
+  headerLabel: { fontSize: 13, textAlign: 'center' },
+  elapsed: { fontSize: 18, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  hero: { borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.surface },
+  heart: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 9,
+    paddingHorizontal: 14, paddingVertical: 9, minHeight: 64, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.82)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)' },
+  heartText: { color: '#FFF', fontSize: 40, lineHeight: 46, fontWeight: '800', fontVariant: ['tabular-nums'], fontFamily: Typography.fontFamily },
+  timerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  timerButton: { minWidth: 72, minHeight: 48, paddingHorizontal: 8 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0009', padding: 12 },
   modalScroll: { maxHeight: '85%', flexGrow: 0 },
 });

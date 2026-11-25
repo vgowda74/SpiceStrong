@@ -49,6 +49,7 @@ import { ProgressAchievementCard } from '@/components/ProgressAchievementCard';
 import { getWorkoutVideoCompletions, type WorkoutVideoCompletion } from '@/services/workoutVideoCompletionService';
 import { watchWorkoutHealthMetrics } from '@/services/workoutHealthMetrics';
 import { WorkoutActivitySummary, WorkoutProgressCharts, type WorkoutProgressRange } from '@/components/workouts/WorkoutProgressCharts';
+import { meditationMinutes, meditationSummary } from '@/src/workouts/meditation';
 import type { WorkoutSession } from '@/src/workouts/types';
 
 const ORANGE = '#8F3A1F';
@@ -210,6 +211,22 @@ function trainingCompletion(history: WorkoutSession[], videos: WorkoutVideoCompl
   const videoCount = completedVideos.length;
   const completed = completedSessions.length + videoCount;
   const total = attempts.length + videoCount;
+  const meditation = meditationSummary(completedVideos);
+  const categories = [
+    { count: completedSessions.filter(session => session.plan.workoutType !== 'running').length
+        + completedVideos.filter(video => video.category === 'strength').length, singular: 'strength workout', plural: 'strength workouts' },
+    { count: completedSessions.filter(session => session.plan.workoutType === 'running').length
+        + completedVideos.filter(video => video.category === 'running').length, singular: 'run', plural: 'runs' },
+    { count: completedVideos.filter(video => video.category === 'yoga').length, singular: 'yoga session', plural: 'yoga sessions' },
+    { count: meditation.completed, singular: 'meditation session', plural: 'meditation sessions', meditation: true },
+    { count: completedVideos.filter(video => !['strength', 'running', 'yoga', 'meditation'].includes(video.category)).length,
+      singular: 'other workout', plural: 'other workouts' },
+  ];
+  const details = categories.filter(category => category.count > 0).map(category => {
+    const description = `${category.count.toLocaleString()} ${category.count === 1 ? category.singular : category.plural} completed`;
+    if (!category.meditation) return description;
+    return `${description} · ${meditation.recorded ? `${meditationMinutes(meditation.seconds)} min${meditation.recorded < meditation.completed ? ' recorded' : ''}` : 'time not recorded'}`;
+  });
   // Video health is mirrored onto its explicit completion. Do not add the raw
   // tracking run again, or mix in all-day active energy from Cal Tracker.
   const recordedCalories = [...completedSessions, ...completedVideos]
@@ -220,7 +237,8 @@ function trainingCompletion(history: WorkoutSession[], videos: WorkoutVideoCompl
     recordedWorkouts: recordedCalories.length,
     totalWorkouts: completed,
   };
-  return { progress: total ? completed / total : null, completed, total, videoCount, calories };
+  return { progress: total ? completed / total : null, completed, total, videoCount, calories, details,
+    meditationSeconds: meditation.seconds };
 }
 
 function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntry[], period: Period): { progress: number | null; caption: string; detail: string } {
@@ -979,7 +997,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
       {activeSection !== 'body' && <ProgressAchievementCard section={activeSection} period={period}
         count={currentStats === null ? null : activeSection === 'nutrition' ? currentStats.daysTracked : trainingProgress.completed}
-        totalDays={currentStats?.totalDays} loading={reportLoading} />}
+        totalDays={currentStats?.totalDays} loading={reportLoading} trainingDetails={trainingProgress.details} />}
 
       {/* One fixed summary slot for every tab/range. AI content only changes the
           scrolling details below this header, never the summary's position. */}
@@ -987,7 +1005,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
           : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
             progress={trainingProgress.progress} calories={trainingProgress.calories}
-            loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} />
+            loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} additionalTimedSeconds={trainingProgress.meditationSeconds} />
             : <BodyProgressSummary history={bodyHistory} profile={profile} range={period}
               progress={bodyProgress.progress} loading={reportLoading} />}
       </View>

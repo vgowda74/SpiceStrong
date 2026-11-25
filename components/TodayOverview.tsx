@@ -22,6 +22,7 @@ import { getWorkoutHistory, getWorkoutPlans } from '@/services/workoutPlannerSer
 import { getScheduledWorkoutVideos } from '@/services/workoutCalendarService';
 import { assertAccount } from '@/services/accountData';
 import { localDay } from '@/src/workouts/domain';
+import { isWorkoutScheduledOn } from '@/src/workouts/calendar';
 import { workoutStyles } from './workouts/WorkoutUi';
 import { TrackingDayCounters } from './TrackingDayCounters';
 
@@ -162,15 +163,16 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           return;
         }
         const day = new Date(`${today}T12:00:00`).getDay();
-        const scheduled = plans.filter(plan => plan.weekdays.includes(day)).length + videos.filter(video => video.weekdays.includes(day)).length;
-        const scheduledPlanIds = new Set(plans.filter(plan => plan.weekdays.includes(day)).map(plan => plan.id));
+        const dayPlans = plans.filter(plan => isWorkoutScheduledOn(plan, today));
+        const scheduled = dayPlans.length + videos.filter(video => video.weekdays.includes(day)).length;
+        const scheduledPlanIds = new Set(dayPlans.map(plan => plan.id));
         const completed = new Set(history.filter(session => session.status === 'completed'
           && localDay(session.finishedAt ?? session.startedAt) === today && scheduledPlanIds.has(session.plan.id))
           .map(session => session.plan.id)).size;
         if (current()) {
           setWorkout(`${completed} out of ${scheduled} planned workouts completed`);
           setWorkoutNames([
-            ...plans.filter(plan => plan.weekdays.includes(day)).map(plan => ({
+            ...dayPlans.map(plan => ({
               id: plan.id, name: plan.name, running: plan.workoutType === 'running',
               exercises: plan.exercises.filter(exercise => exercise.stage === 'strength'),
             })),

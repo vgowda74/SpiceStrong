@@ -17,6 +17,8 @@ export type WorkoutVideoReferenceProps = {
   compact?: boolean;
   disabled?: boolean;
   unframed?: boolean;
+  autoOpen?: boolean;
+  completionAction?: { onPress: () => void; disabled: boolean; saving: boolean; completed: boolean; error?: string };
   onSaveVideoUrl?: (url: string) => void;
   onOpenInline?: () => void;
 };
@@ -26,7 +28,7 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 };
 
 /** A user-initiated reference that opens the full viewer or a caller's inline player. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, onSaveVideoUrl, onOpenInline }: WorkoutVideoReferenceProps) {
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, autoOpen = false, completionAction, onSaveVideoUrl, onOpenInline }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -54,6 +56,19 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   // Key state by URL so an old exercise's thumbnail/error cannot flash during a
   // route or input change, including before the previous effect cleans up.
   const preview = resolved?.key === fallback?.url ? resolved?.preview ?? fallback : fallback;
+  const viewerSource = useMemo(() => ({ uri: preview
+    ? instagramEmbedUrl(preview.url) ?? tiktokEmbedPlayerUrl(preview.url) ?? preview.url : '' }), [preview?.url]);
+  const autoOpenedUrl = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoOpen || disabled || !preview || autoOpenedUrl.current === preview.url) return;
+    autoOpenedUrl.current = preview.url;
+    setOpeningUrl(preview.url);
+    setViewerError(false); setViewerLoading(true); setViewerOpen(true);
+  }, [autoOpen, disabled, preview?.url]);
+  useEffect(() => {
+    if (!viewerOpen || !disabled && openingUrl === preview?.url) return;
+    setViewerOpen(false); setViewerLoading(false); setOpeningUrl(null);
+  }, [disabled, preview?.url, openingUrl, viewerOpen]);
   const thumbnailUrl = preview?.thumbnailUrl;
   const opening = !!preview && openingUrl === preview.url;
   const open = () => {
@@ -66,6 +81,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     setViewerOpen(true);
   };
   const closeViewer = () => {
+    if (completionAction?.saving) return;
     setViewerOpen(false);
     setViewerLoading(false);
     setOpeningUrl(null);
@@ -104,15 +120,24 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     <Modal visible={viewerOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={closeViewer}>
       <View style={[s.viewer, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.viewerHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout" onPress={closeViewer} style={s.backButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout"
+            disabled={completionAction?.saving} onPress={closeViewer} style={[s.backButton, completionAction?.saving && s.disabled]}>
             <Ionicons name="arrow-back" size={27} color={color(Colors.text)} />
           </TouchableOpacity>
           <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          {completionAction && <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel={completionAction.completed ? 'Already completed today' : 'Mark this session completed'}
+            accessibilityState={{ disabled: completionAction.disabled, busy: completionAction.saving }}
+            disabled={completionAction.disabled} onPress={completionAction.onPress}
+            style={[s.viewerSaveButton, completionAction.disabled && s.disabled]}>
+            <Text style={s.viewerSaveText}>{completionAction.saving ? 'Saving…' : 'Completed'}</Text>
+          </TouchableOpacity>}
           {onSaveVideoUrl && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save ${label} to this exercise`} onPress={saveVideo} style={s.viewerSaveButton}>
             <Ionicons name="bookmark" size={16} color="#FFFFFF" />
             <Text style={s.viewerSaveText}>Save Video</Text>
           </TouchableOpacity>}
         </View>
+        {!!completionAction?.error && <Text accessibilityRole="alert" style={[s.viewerErrorText, { padding: 12 }]}>{completionAction.error}</Text>}
         {viewerError ? <View style={s.viewerMessage}>
           <Text style={s.viewerErrorTitle}>Video page couldn’t load</Text>
           <Text style={s.viewerErrorText}>Close this page to return to your workout, or try opening the link again.</Text>
@@ -121,9 +146,9 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
           </TouchableOpacity>
         </View> : <View style={s.webContent}>
           {viewerLoading && <View pointerEvents="none" style={s.loadingOverlay}><ActivityIndicator size="large" color={color(Colors.primary)} /></View>}
-          <WebView
+          {viewerOpen && <WebView
             key={preview.url}
-            source={{ uri: instagramEmbedUrl(preview.url) ?? tiktokEmbedPlayerUrl(preview.url) ?? preview.url }}
+            source={viewerSource}
             style={s.webView}
             onLoadStart={() => { setViewerLoading(true); setViewerError(false); }}
             onLoadEnd={() => setViewerLoading(false)}
@@ -132,8 +157,9 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
             onShouldStartLoadWithRequest={request => /^https?:\/\//i.test(request.url)}
             setSupportMultipleWindows={false}
             allowsInlineMediaPlayback
+            allowsFullscreenVideo
             mediaPlaybackRequiresUserAction
-          />
+          />}
         </View>}
       </View>
     </Modal>

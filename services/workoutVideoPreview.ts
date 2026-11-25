@@ -58,7 +58,9 @@ export function workoutVideoEmbedUrl(raw: string): string | null {
   const url = publicHttpsUrl(raw);
   if (!url) return null;
   const id = youtubeId(url);
-  if (id) return `https://www.youtube.com/embed/${id}?playsinline=1&autoplay=0&rel=0`;
+  // Use the original YouTube page in the branded viewer. Inline playback can
+  // present verification that the app cannot dismiss for the user.
+  if (id) return null;
   const vimeoId = publicVimeoId(url.href);
   if (vimeoId) return `https://player.vimeo.com/video/${vimeoId}?autoplay=0&playsinline=1`;
   if (['facebook.com', 'www.facebook.com', 'm.facebook.com'].includes(url.hostname)) {

@@ -8,7 +8,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { getSavedWorkoutEquipment, saveWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFocusStep';
@@ -30,7 +30,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const colors = light
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', selected: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', selected: '#A94724' };
-  const [minutes, setMinutes] = useState(25);
+  const [minutes, setMinutes] = useState(DEFAULT_WORKOUT_DURATION);
   const [createBlank, setCreateBlank] = useState(false);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
@@ -140,7 +140,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Target Time</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Target workout duration" style={s.timeGrid}>
-          {[WORKOUT_DURATIONS.slice(0, 3), WORKOUT_DURATIONS.slice(3, 6)].map((row, index) => <View key={index} style={s.row}>
+          {[WORKOUT_DURATIONS.slice(0, 2), WORKOUT_DURATIONS.slice(2, 4)].map((row, index) => <View key={index} style={s.row}>
             {row.map(value => <TouchableOpacity key={value} accessibilityRole="radio"
               accessibilityLabel={`${value} minutes`} accessibilityState={{ checked: minutes === value }}
               onPress={() => setMinutes(value)} activeOpacity={0.8}

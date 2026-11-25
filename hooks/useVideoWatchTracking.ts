@@ -17,7 +17,7 @@ function snapshot(run: VideoTrackingSession, age?: number) {
 
 /** Sensor tracking is independent of the player's explicit Completed action. */
 export function useVideoWatchTracking(owner: string | undefined, videoId: string | undefined,
-  completion: WorkoutVideoCompletion | null, onCompletion: (value: WorkoutVideoCompletion) => void) {
+  completion: WorkoutVideoCompletion | null, onCompletion: (value: WorkoutVideoCompletion) => void, enabled = true) {
   const focused = useIsFocused();
   const [run, setRun] = useState<VideoTrackingSession | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,18 +68,24 @@ export function useVideoWatchTracking(owner: string | undefined, videoId: string
     if (!focused || !owner || !videoId) return;
     let current = true; const revision = epoch.current;
     void getActiveVideoTracking(owner).then(async active => {
-      const saved = active?.videoId === videoId ? active : linkedRun ? await getVideoTrackingSession(owner, linkedRun) : null;
+      const saved = active?.videoId === videoId ? active : enabled && linkedRun ? await getVideoTrackingSession(owner, linkedRun) : null;
       if (!current || !alive.current || revision !== epoch.current) {
         // Leaving before the initial lookup resolves must still retire a run
         // discovered after the route's ordinary cleanup already happened.
         if (active?.videoId === videoId && (!focus.current || !alive.current)) void endRun(active).catch(() => {});
         return;
       }
+      if (!enabled) {
+        // A meditation opened from an older build may still have a sensor run.
+        // Retire it without starting tracking or attaching health to the timer.
+        if (active?.videoId === videoId) await endRun(active);
+        return;
+      }
       if (saved && (active?.id === saved.id || !currentRun.current || currentRun.current.id === saved.id)) accept(saved);
       if (active && active.videoId !== videoId) setNotice('End the other video’s Watch tracking before starting this one.');
     }).catch(() => { /* Video playback never waits for Watch records. */ });
     return () => { current = false; };
-  }, [focused, owner, videoId, linkedRun, accept, endRun]);
+  }, [focused, owner, videoId, linkedRun, enabled, accept, endRun]);
 
   useEffect(() => {
     if (!focused) return;
@@ -91,7 +97,7 @@ export function useVideoWatchTracking(owner: string | undefined, videoId: string
   }, [focused, endRun]);
 
   useEffect(() => {
-    if (!focused || !owner) return;
+    if (!enabled || !focused || !owner) return;
     let current = true; let polling = false;
     const poll = async () => {
       if (polling || !current || !focus.current) return;
@@ -134,21 +140,27 @@ export function useVideoWatchTracking(owner: string | undefined, videoId: string
     };
     void poll(); const timer = setInterval(() => { setNow(Date.now()); void poll(); }, 1800);
     return () => { current = false; clearInterval(timer); };
-  }, [focused, owner, videoId, accept]);
+  }, [enabled, focused, owner, videoId, accept]);
 
   const start = async () => {
-    if (!owner || !videoId || lock.current || !focus.current) return;
+    if (!enabled || !owner || !videoId || lock.current || !focus.current) return;
     lock.current = true; const revision = ++epoch.current; setBusy(true); setNotice('');
     const valid = () => alive.current && focus.current && revision === epoch.current;
     let started: VideoTrackingSession | null = null;
     try {
       const available = await watchWorkoutAvailable();
       if (!valid()) return;
-      if (!available.supported || !available.paired || !available.installed) {
-        setNotice('Install SpiceStrong on your paired Apple Watch to track this video.'); return;
+      if (!available.supported) {
+        setNotice('Watch tracking isn’t available in this phone build. You can continue the video without tracking.'); return;
+      }
+      if (!available.paired) {
+        setNotice('No paired Apple Watch was detected. You can continue the video without tracking.'); return;
+      }
+      if (!available.installed) {
+        setNotice('SpiceStrong wasn’t detected on your paired Watch. If it’s already installed, open it on the Watch and try again.'); return;
       }
       if (available.videoTrackingSupported !== true) {
-        setNotice('Video tracking needs the upcoming iPhone and Watch update. With that update installed, open the Watch app and try again.'); return;
+        setNotice('Video tracking support hasn’t been confirmed. Open the updated SpiceStrong app on your Watch, then try again.'); return;
       }
       const profile = await getFitnessProfile().catch(() => null);
       if (!valid()) return;

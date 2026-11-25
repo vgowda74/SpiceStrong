@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandLockup } from '@/components/BrandName';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
-import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking';
 import { getExploreWorkoutVideo, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
@@ -19,6 +17,7 @@ import { Typography } from '@/src/theme/typography';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { localDay } from '@/src/workouts/domain';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
+import { meditationMinutes } from '@/src/workouts/meditation';
 import { completeWorkoutVideo, getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 
 export default function ScheduledWorkoutVideoScreen() {
@@ -32,25 +31,34 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const [appState, setAppState] = useState(AppState.currentState);
-  const { width } = useWindowDimensions(); const { theme } = useAppTheme();
+  const { theme } = useAppTheme();
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const [video, setVideo] = useState<ExploreWorkoutVideo | null>(null);
   const [loadingVideo, setLoadingVideo] = useState(true);
   const [videoAttempt, setVideoAttempt] = useState(0);
   const [videoError, setVideoError] = useState('');
-  // Only validated YouTube IDs go into the embedded player. Imported social
-  // links use the existing provider-aware video viewer instead.
-  const youtubeId = video?.platform === 'YouTube'
-    ? /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\//.exec(video.thumbnailUrl ?? '')?.[1] : undefined;
   const [completion, setCompletion] = useState<WorkoutVideoCompletion | null>(null);
   const [checking, setChecking] = useState(true); const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(''); const [playerFailed, setPlayerFailed] = useState(false);
-  const [playerLoading, setPlayerLoading] = useState(true); const [playerRevision, setPlayerRevision] = useState(0);
+  const [error, setError] = useState('');
   const [today, setToday] = useState(() => localDay(new Date().toISOString()));
-  const [watchSetupOpen, setWatchSetupOpen] = useState(false);
-  const tracking = useVideoWatchTracking(owner, video?.id, completion, setCompletion);
+  const isMeditation = video?.category === 'meditation';
+  const tracking = useVideoWatchTracking(owner, video?.id, completion, setCompletion, !!video && !isMeditation);
+  // This is session elapsed time, independent of player events or Watch data.
+  // A route remount (including changing account/video) starts a fresh session.
+  const [openedAt] = useState(Date.now);
+  const [timerNow, setTimerNow] = useState(openedAt);
+  const finishedAt = useRef<number | null>(null);
   const alive = useRef(true); const saveLock = useRef(false); const allowLeave = useRef(false);
   const completedToday = completion?.completedDate === today;
+  const elapsedSeconds = Math.max(0, Math.floor(((finishedAt.current ?? timerNow) - openedAt) / 1000));
+  useEffect(() => {
+    if (!isMeditation || completedToday || !focused || appState !== 'active') return;
+    // Read the clock on resume, rather than counting timer callbacks. Screen
+    // lock, video pauses and opening the original video do not pause the session.
+    const tick = () => setTimerNow(Date.now());
+    tick(); const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [isMeditation, completedToday, focused, appState]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     let current = true;
@@ -93,12 +101,16 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
   };
   const markCompleted = async () => {
     if (!owner || !video || saveLock.current || tracking.busy || completedToday) return;
+    // Preserve the first tap time on save failure: retries must not add minutes.
+    if (isMeditation && finishedAt.current === null) finishedAt.current = Math.max(openedAt, Date.now());
     saveLock.current = true; setSaving(true); setError('');
     try {
       // Playback and opening the page never write a completion. This explicit
       // action records the actual local day, independently of calendar browsing.
-      const run = await tracking.stop();
-      const saved = await completeWorkoutVideo(owner, video.id, run ? { trackingSessionId: run.id } : {});
+      const run = isMeditation ? null : await tracking.stop();
+      const saved = await completeWorkoutVideo(owner, video.id, isMeditation
+        ? { meditationTiming: { startedAt: new Date(openedAt).toISOString(), completedAt: new Date(finishedAt.current!).toISOString() } }
+        : run ? { trackingSessionId: run.id } : {});
       if (!alive.current) return;
       setCompletion(saved);
       setToday(saved.completedDate);
@@ -113,8 +125,9 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     }
   };
   return <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-    {owner && video && focused && appState === 'active' && tracking.run?.status === 'active'
-      && tracking.run.videoId === video.id && <SessionKeepAwake scope="workout-video" />}
+    {owner && video && focused && appState === 'active'
+      && (isMeditation ? !completedToday && finishedAt.current === null : tracking.run?.status === 'active' && tracking.run.videoId === video.id)
+      && <SessionKeepAwake scope="workout-video" />}
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back}
         style={[s.back, (saving || tracking.busy) && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
@@ -138,30 +151,23 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
         <Text style={s.muted}>{completedToday ? 'Completed today. You can replay this session.' : 'Tap Completed after you finish to record today’s session.'}</Text>
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       </View>
-      {youtubeId && playerLoading && !playerFailed && <View style={s.loading}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading video…</Text></View>}
-      {youtubeId ? <View style={[s.player, { height: Math.max(220, width * 9 / 16) }]}>
-        {playerFailed ? <View style={s.message}>
-          <Text style={s.title}>Video couldn’t load</Text>
-          <Text style={s.muted}>Try again, or use Open in YouTube below.</Text>
-          <WorkoutButton title="Try again" onPress={() => { setPlayerFailed(false); setPlayerLoading(true); setPlayerRevision(value => value + 1); }} />
-        </View> : <WebView key={`${video.id}:${playerRevision}`}
-          source={{ uri: `https://www.youtube.com/embed/${youtubeId}?playsinline=1&autoplay=0&rel=0`,
-            // Identify the native app for YouTube's supported WebView embed.
-            // https://developers.google.com/youtube/terms/required-minimum-functionality
-            headers: { Referer: 'https://com.spicestrong.app' } }}
-          style={s.webView} originWhitelist={['https://*']}
-          onLoadStart={() => setPlayerLoading(true)} onLoadEnd={() => setPlayerLoading(false)}
-          onError={() => { setPlayerLoading(false); setPlayerFailed(true); }}
-          onHttpError={event => {
-            if (event.nativeEvent.statusCode >= 400 && event.nativeEvent.url.startsWith('https://www.youtube.com/embed/')) {
-              setPlayerLoading(false); setPlayerFailed(true);
-            }
-          }}
-          onShouldStartLoadWithRequest={request => request.url === 'about:blank' || /^https:\/\//i.test(request.url)}
-          setSupportMultipleWindows={false} allowsInlineMediaPlayback allowsFullscreenVideo mediaPlaybackRequiresUserAction />}
-      </View> : <View style={s.details}><WorkoutVideoReference url={video.url} title={video.title} /></View>}
+      <View style={s.details}><WorkoutVideoReference url={video.url} title={video.title}
+        autoOpen={video.platform === 'YouTube'} disabled={!focused}
+        completionAction={{ onPress: () => { void markCompleted(); }, disabled: checking || saving || tracking.busy || completedToday,
+          saving: saving || tracking.busy, completed: completedToday, error }} /></View>
       <View style={s.details}>
-        <View style={s.watchCard}>
+        {isMeditation ? <View style={s.watchCard}>
+          <View style={s.watchHeading}>
+            <Ionicons name={completedToday ? 'checkmark-circle-outline' : 'time-outline'} size={24} color={color(Colors.primary)} />
+            <Text style={[s.title, { flex: 1 }]}>{completedToday ? 'Meditation completed' : 'Meditation time'}</Text>
+            <Text style={s.elapsed}>{completedToday
+              ? completion?.durationSeconds === undefined ? '—' : `${meditationMinutes(completion.durationSeconds)} min`
+              : `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, '0')}`}</Text>
+          </View>
+          <Text style={s.muted}>{completedToday
+            ? completion?.durationSeconds === undefined ? 'Time wasn’t recorded for this earlier session.' : 'Saved to your workout history.'
+            : saving ? 'Saving your meditation time…' : finishedAt.current !== null ? 'Timer stopped. Tap Completed to retry saving.' : 'From opening this session until you tap Completed.'}</Text>
+        </View> : <View style={s.watchCard}>
           <View style={s.watchHeading}>
             <Ionicons name="watch-outline" size={24} color={color(Colors.primary)} />
             <Text style={[s.title, { flex: 1 }]}>Apple Watch</Text>
@@ -174,8 +180,6 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
           <Text style={s.muted}>{tracking.run?.status === 'active'
             ? 'Track this session on your Watch while the video plays on your phone.'
             : 'Record heart rate and calories for this video with your paired Watch.'}</Text>
-          {Platform.OS === 'ios' && <WorkoutButton title="Set up Apple Watch" disabled={saving || tracking.busy}
-            onPress={() => setWatchSetupOpen(true)} />}
           <WorkoutButton title={tracking.busy ? 'Please wait…' : tracking.run?.status === 'active' ? 'End tracking' : 'Start Watch tracking'}
             disabled={saving || tracking.busy} onPress={() => {
               if (tracking.run?.status === 'active') void tracking.stop().catch(() => {});
@@ -183,13 +187,11 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
             }} />
           {!!tracking.notice && <Text accessibilityLiveRegion="polite" style={s.muted}>{tracking.notice}</Text>}
           {tracking.run?.healthMetrics && <WorkoutHeartRateSummary metrics={tracking.run.healthMetrics} />}
-        </View>
+        </View>}
         {video.practiceNote && <Text style={s.muted}>{video.practiceNote}</Text>}
         {video.sourceUrl && <WorkoutButton title="Creator guidance" onPress={() => { void openExternal(video.sourceUrl!); }} />}
-        <WorkoutButton title={`Open in ${video.platform}`} onPress={() => { void openExternal(video.url); }} />
       </View>
     </ScrollView>}
-    <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />
   </View>;
 }
 
@@ -206,8 +208,6 @@ const styles = StyleSheet.create({
   details: { padding: 14, gap: 10 }, title: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', color: Colors.text },
   muted: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
   error: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.primaryLight },
-  loading: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  player: { width: '100%', minHeight: 200, backgroundColor: Colors.surface }, webView: { flex: 1 },
   watchCard: { borderRadius: 16, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 14, gap: 10 },
   watchHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   elapsed: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },

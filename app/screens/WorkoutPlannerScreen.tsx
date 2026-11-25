@@ -15,12 +15,12 @@ import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
-import { type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
+import { isWorkoutScheduledOn, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getWorkoutSession, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutSession, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutOccurrence, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
@@ -217,6 +217,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       id: newId(),
       weekdays: [],
       oneTimeDate: todayKey,
+      excludedDates: [],
       updatedAt: new Date().toISOString(),
       exercises: plan.exercises.map(exercise => ({
         ...exercise,
@@ -263,9 +264,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const isToday = day === new Date().getDay();
   const dayOffset = (day - new Date().getDay() + 7) % 7;
   const isFutureDay = dayOffset > 0;
-  const dayPlans = plans.filter(plan => plan.oneTimeDate
-    ? plan.oneTimeDate === todayKey && isToday
-    : plan.weekdays.includes(day));
+  const selectedDate = new Date(`${todayKey}T12:00:00`);
+  selectedDate.setDate(selectedDate.getDate() + dayOffset);
+  const selectedDateKey = localDay(selectedDate.toISOString());
+  const dayPlans = plans.filter(plan => isWorkoutScheduledOn(plan, selectedDateKey));
   const completedTodayIds = new Set(isToday ? history.filter(item => item.status === 'completed'
     && localDay(item.finishedAt ?? item.startedAt) === todayKey).map(item => item.plan.id) : []);
   const completedTodayPlans = dayPlans.filter(plan => completedTodayIds.has(plan.id));
@@ -275,6 +277,27 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const hasCheckIn = bodyChecks.some(entry => entry.weekOf === thisWeek);
   const showCheckIn = day === 0 || (isToday && !hasCheckIn);
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
+  const requestDeletePlan = (plan: WorkoutPlan) => {
+    const deleteSeries = () => void perform(async () => {
+      if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); }
+    });
+    if (plan.workoutType === 'running' || plan.oneTimeDate) {
+      Alert.alert('Delete this workout plan?', active?.plan.id === plan.id
+        ? `Remove “${plan.name}” and discard its unfinished session? Logged progress in that session will be deleted.`
+        : `Remove “${plan.name}” from all scheduled days? Your logged history will be kept.`,
+      [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: deleteSeries }]);
+      return;
+    }
+    const dateLabel = isToday ? 'today' : selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    Alert.alert('Delete scheduled workout?',
+      `Remove “${plan.name}” only for ${dateLabel}, or delete its entire recurring series? Completed history stays saved.`
+        + (active?.plan.id === plan.id ? ' Deleting a date with an unfinished session, or the entire series, also discards that session’s logged progress.' : ''),
+      [{ text: 'Cancel', style: 'cancel' },
+        { text: isToday ? 'Today’s workout only' : 'This date only', style: 'destructive', onPress: () => void perform(async () => {
+          if (owner) { await removeWorkoutOccurrence(owner, plan.id, selectedDateKey); await load(); }
+        }) },
+        { text: 'Entire series', style: 'destructive', onPress: deleteSeries }]);
+  };
   const card = (plan: WorkoutPlan, manage = false, completedToday = false) => {
     const canStart = isToday || active?.plan.id === plan.id;
     const actionLabel = active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout';
@@ -293,13 +316,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: plan.workoutType === 'running' ? '/screens/WeeklyWorkoutPlanScreen' : '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
         if (!owner) return;
-        await saveWorkoutPlan(owner, { ...plan, id: newId(), name: `${plan.name.slice(0, 110)} (copy)` }); await load();
+        await saveWorkoutPlan(owner, { ...plan, id: newId(), excludedDates: [], name: `${plan.name.slice(0, 110)} (copy)` }); await load();
       })} />}
-      {trash(plan.name, () => Alert.alert('Delete this workout plan?', active?.plan.id === plan.id
-        ? `Remove “${plan.name}” from all scheduled days and discard its unfinished session? Logged progress in that session will be deleted.`
-        : `Remove “${plan.name}” from all scheduled days? Your logged history will be kept.`, [
-        { text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); } }) },
-      ]))}
+      {trash(plan.name, () => requestDeletePlan(plan))}
     </View></View>;
   };
   const openVideo = (videoId: string) => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId } } as Href);

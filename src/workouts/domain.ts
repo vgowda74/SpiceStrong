@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
-import { WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
+import { SUPPORTED_WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
 import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
+import { isWorkoutDate } from './calendar';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -59,10 +60,13 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.hasUnknownHealthRestrictions) throw new Error('Some movement restrictions were not recognized. Return to workout setup and review them before saving.');
   if ((options.requireName !== false && !plan.name.trim()) || plan.name.length > 120) throw new Error('Give your workout a name (up to 120 characters).');
   if (plan.location !== undefined && !WORKOUT_LOCATIONS.some(option => option.value === plan.location)) throw new Error('Choose Gym or Home for your workout location.');
-  if (plan.targetMinutes !== undefined && ![...WORKOUT_DURATIONS, ...(plan.workoutType === 'running' ? [20, 30] : [])].some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a supported workout session length.');
+  if (plan.targetMinutes !== undefined && ![...SUPPORTED_WORKOUT_DURATIONS, ...(plan.workoutType === 'running' ? [20] : [])].some(minutes => minutes === plan.targetMinutes)) throw new Error('Choose a supported workout session length.');
   if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
   if (plan.workoutType !== undefined && !['strength', 'running'].includes(plan.workoutType)) throw new Error('Choose Strength Training or Running.');
   if (plan.oneTimeDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(plan.oneTimeDate)) throw new Error('Choose a valid date for this one-time workout.');
+  if (plan.excludedDates !== undefined && (!Array.isArray(plan.excludedDates) || plan.excludedDates.some(date => !isWorkoutDate(date)))) {
+    throw new Error('A removed workout date is invalid. Reopen your plan and try again.');
+  }
   if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
     || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
   if (plan.cardioPreferences !== undefined && (!Array.isArray(plan.cardioPreferences) || plan.cardioPreferences.length > CARDIO_TRAINING_OPTIONS.length

@@ -26,7 +26,7 @@ export interface WorkoutPlan {
   targetMuscles?: MuscleFocusId[];
   cardioPreferences?: CardioPreferenceId[]; healthRestrictions?: HealthRestrictionId[];
   hasUnknownHealthRestrictions?: true;
-  weekdays: number[]; oneTimeDate?: string; exercises: WorkoutExercise[]; updatedAt: string;
+  weekdays: number[]; oneTimeDate?: string; excludedDates?: string[]; exercises: WorkoutExercise[]; updatedAt: string;
 }
 export interface LoggedSet extends SetValues {
   exerciseId: string; setId: string; completedAt: string; source: 'manual' | 'voice';
@@ -35,6 +35,8 @@ export interface WorkoutNote { exerciseId: string; transcript: string; recordedA
 export interface RunningEvent { id: string; at: number; phase: 'run' | 'walk' | 'finish'; targetSeconds?: number }
 export interface RunningFeedback { effort: 'easy' | 'manageable' | 'hard'; pain: boolean; extraRecovery: boolean; savedAt: string }
 export interface WorkoutSession {
+  /** The user chose to finish for today before completing every planned exercise. */
+  endedEarly?: true;
   runningEvents?: RunningEvent[];
   runningFeedback?: RunningFeedback;
   id: string; version: 1; plan: WorkoutPlan; startedAt: string;

@@ -20,7 +20,7 @@ import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, 
 import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
-import { finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, finishWorkout, getActiveWorkout, getWorkoutHistory, getWorkoutPlan, getWorkoutSession, persistWorkout } from '@/services/workoutPlannerService';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { getFitnessProfile } from '@/services/fitnessProfileService';
 import { workoutVideoEmbedUrl } from '@/services/workoutVideoPreview';
@@ -222,7 +222,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     return () => { current = false; };
   }, []);
   useEffect(() => { setLiveHeartRate(null); }, [session?.id]);
-  const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }) => {
+  const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }, allowPartial = false) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
     locked.current = true; setBusy(true); setError('');
     try {
@@ -237,12 +237,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       if (expectedSet && secondsLeft(active.restUntil, active.restPausedSeconds) > 0) throw new Error('Finish or skip rest before saving the next set.');
       if (!alive.current) return;
       if (finishing) {
-        const finished = await finishWorkout(owner, next);
+        const finished = await finishWorkout(owner, allowPartial ? active : next, { allowPartial });
         if (alive.current) {
           allowLeave.current = true;
           sessionRef.current = finished;
           setSession(finished);
-          setFinishedSession(finished);
+          if (!allowPartial) setFinishedSession(finished);
         }
       } else {
         await persistWorkout(owner, next);
@@ -422,6 +422,43 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         router.replace('/screens/WorkoutPlannerScreen' as Href);
       }) },
     ]);
+  };
+  const exitSession = async (discard: boolean) => {
+    const current = sessionRef.current;
+    if (!owner || !current || locked.current || setEntrySaving.current) return;
+    if (watchProcessing.current) {
+      Alert.alert('Syncing workout', 'Please try again once the current Watch update finishes.');
+      return;
+    }
+    try {
+      if (discard) {
+        locked.current = true; setBusy(true); setError('');
+        try {
+          await discardActiveWorkout(owner, current.id);
+          if (alive.current) { sessionRef.current = null; setSession(null); }
+        } finally { locked.current = false; if (alive.current) setBusy(false); }
+      } else {
+        // End today's session with only the sets actually logged; unfinished
+        // exercises are not converted into fabricated completions or results.
+        await save(current, true, undefined, true);
+        await publishWatchWorkoutSnapshot({ sessionId: current.id, status: 'completed', planName: current.plan.name });
+      }
+      if (!alive.current) return;
+      allowLeave.current = true;
+      if (router.canGoBack()) router.back();
+      else router.replace('/screens/WorkoutPlannerScreen' as Href);
+    } catch (failure) {
+      if (alive.current) setError(failure instanceof Error ? failure.message : 'Could not leave this session. Please try again.');
+    }
+  };
+  const requestLeaveSession = () => {
+    if (busy || locked.current) return;
+    if (!sessionRef.current) { router.back(); return; }
+    Alert.alert('Leave session?',
+      'Save and exit marks this workout completed for today using the work you logged. Discard and exit deletes this session and its logged sets. Your workout plan stays saved.',
+      [{ text: 'Cancel', style: 'cancel' },
+        { text: 'Discard and exit', style: 'destructive', onPress: () => { void exitSession(true); } },
+        { text: 'Save and exit', onPress: () => { void exitSession(false); } }]);
   };
   const processWatchCommand = async (command: WatchWorkoutCommand) => {
     if (!owner) return false;
@@ -692,6 +729,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const targetSummary = allTargetsMatch
     ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
     : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
+  const onFinalSet = session?.status === 'active' && activeExercise?.stage === 'strength'
+    && !!activeSet && session.setIndex === activeExercise.sets.length - 1;
+  // Match the phone's next-exercise selection after the final set is saved.
+  const upcomingExercise = onFinalSet && session ? session.plan.exercises.find(exercise =>
+    exercise.id !== activeExercise!.id && !isWorkoutExerciseComplete(session, exercise)) : undefined;
+  const upcomingTargets = upcomingExercise?.sets.map(targetFor) ?? [];
+  const upcomingSummary = upcomingExercise?.stage === 'strength'
+    ? [upcomingTargets.length ? `${upcomingTargets.length} ${upcomingTargets.length === 1 ? 'set' : 'sets'}` : '',
+      upcomingTargets.every(target => target === upcomingTargets[0]) ? upcomingTargets[0]
+        : upcomingTargets[0] ? `Starts with ${upcomingTargets[0]}` : 'Targets vary by set'].filter(Boolean).join(' · ')
+    : [upcomingExercise?.stage === 'cooldown' ? 'Cool-down' : upcomingExercise?.stage === 'warmup' ? 'Warm-up' : 'Cardio',
+      upcomingTargets[0]].filter(Boolean).join(' · ');
   const addableMuscles = session?.plan.customTemplate
     ? MUSCLE_FOCUS_OPTIONS.filter(option => session.plan.targetMuscles?.includes(option.id)
       && !session.plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle)))
@@ -731,7 +780,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
-    {activeExercise ? <>
+    {activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
+      style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10 }}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
@@ -755,12 +805,20 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
       {activeExercise.video && !(showInlineVideo && key === 'exercise-current') && <WorkoutVideoReference
-        url={activeExercise.video.url} title={activeExercise.name} compact disabled={busy || key !== 'exercise-current'}
+        key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
+        disabled={busy || key !== 'exercise-current' || !focused || restActive}
         onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
       <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
       <View style={{ flex: 1 }} />
+      {upcomingExercise && <View accessible accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
+        style={{ borderRadius: 14, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
+          borderLeftColor: color(Colors.primary), backgroundColor: color(Colors.surface), padding: 10, gap: 3 }}>
+        <Text style={[s.label, { fontSize: 12, color: color(Colors.primary) }]}>UP NEXT</Text>
+        <Text numberOfLines={2} style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
+        {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
+      </View>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
         accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
           if (activeExercise.stage === 'strength') completeSet(activeExercise);
@@ -769,7 +827,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
         <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
       </TouchableOpacity>
-    </> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
+    </ScrollView> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
       <Text style={[s.heading, { textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>
       <Text style={[s.muted, { textAlign: 'center' }]}>Your workout is ready. Add each activity as you go, and choose muscle groups in any order.</Text>
       <WorkoutMuscleImage muscle={session!.plan.exercises.find(exercise => exercise.stage === 'strength')?.muscle || 'Full body'}
@@ -819,7 +877,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave session"
-          accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => router.back()}
+          accessibilityState={{ disabled: busy }} disabled={busy} onPress={requestLeaveSession}
           style={[s.button, s.primary, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
           <Text style={[s.primaryText, { fontSize: 14, textAlign: 'center' }]}>Leave session</Text>
         </TouchableOpacity>

@@ -35,10 +35,10 @@ function completedInRange(history: WorkoutSession[], period: Period) {
   });
 }
 
-function activityMetrics(history: WorkoutSession[], additionalCompletedWorkouts = 0) {
+function activityMetrics(history: WorkoutSession[], additionalCompletedWorkouts = 0, additionalTimedSeconds = 0) {
   const completed = history.filter(session => session.status === 'completed');
   const minutes = completed.reduce((sum, session) => sum + (session.finishedAt
-    ? Math.max(0, new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000 : 0), 0);
+    ? Math.max(0, new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000 : 0), additionalTimedSeconds / 60);
   const loadLb = completed.reduce((sum, session) => sum + session.results.reduce((total, result) => {
     if (result.weight === null || result.weight <= 0 || result.reps === null || result.reps <= 0) return total;
     return total + result.weight * (result.unit === 'kg' ? 2.20462262 : 1) * result.reps;
@@ -64,8 +64,8 @@ function ActivitySummary({ history }: { history: WorkoutSession[] }) {
   </View>;
 }
 
-export function WorkoutActivitySummary({ history, range, progress, calories, loading = false, additionalCompletedWorkouts = 0 }: {
-  history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean; additionalCompletedWorkouts?: number;
+export function WorkoutActivitySummary({ history, range, progress, calories, loading = false, additionalCompletedWorkouts = 0, additionalTimedSeconds = 0 }: {
+  history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean; additionalCompletedWorkouts?: number; additionalTimedSeconds?: number;
   calories: { totalKcal: number | null; recordedWorkouts: number; totalWorkouts: number };
 }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
@@ -73,8 +73,8 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
   // for recorded workout calories, preserving hours and lifting volume.
   const metrics = useMemo(() => [
     { value: calories.totalKcal === null ? '—' : Math.round(calories.totalKcal).toLocaleString(), label: 'Calories burned (kcal)' },
-    ...activityMetrics(completedInRange(history, range), additionalCompletedWorkouts).slice(1),
-  ], [history, range, additionalCompletedWorkouts, calories.totalKcal]);
+    ...activityMetrics(completedInRange(history, range), additionalCompletedWorkouts, additionalTimedSeconds).slice(1),
+  ], [history, range, additionalCompletedWorkouts, additionalTimedSeconds, calories.totalKcal]);
   const fraction = !loading && progress !== null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
   const percent = fraction === null ? null : Math.round(fraction * 100);
   const size = 52, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;

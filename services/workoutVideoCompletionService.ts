@@ -8,6 +8,11 @@ import { getVideoTrackingSession, getVideoTrackingSessionSnapshot, isVideoTracki
 
 const RECORD_KIND = 'workout_video_completion';
 const pendingCompletions = new Map<string, Promise<WorkoutVideoCompletion>>();
+type MeditationTiming = { startedAt: string; completedAt: string };
+
+function isoTimestamp(value: unknown): number {
+  return typeof value === 'string' && /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? Date.parse(value) : NaN;
+}
 
 function localDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -35,11 +40,18 @@ function parseCompletion(value: unknown, id: string, day?: string | null): Worko
   if (!Number.isFinite(timestamp) || !completedDate) return null;
   const trackingSessionId = isVideoTrackingSessionId(saved.trackingSessionId) ? saved.trackingSessionId : undefined;
   const healthMetrics = trackingSessionId ? watchWorkoutHealthMetrics(saved.healthMetrics) : null;
+  const started = isoTimestamp(saved.sessionStartedAt);
+  const hasDuration = saved.category === 'meditation' && saved.durationSource === 'session_elapsed'
+    && Number.isFinite(started) && started <= timestamp
+    && typeof saved.durationSeconds === 'number' && Number.isSafeInteger(saved.durationSeconds)
+    && saved.durationSeconds >= 0 && saved.durationSeconds === Math.floor((timestamp - started) / 1000);
   // Keep the saved name/creator even if a catalog entry or schedule was removed.
   return {
     id, videoId: saved.videoId, title: saved.title, creator: saved.creator,
     category: saved.category as WorkoutCategory['id'],
     completedAt: new Date(timestamp).toISOString(), completedDate,
+    ...(hasDuration ? { sessionStartedAt: new Date(started).toISOString(),
+      durationSeconds: saved.durationSeconds as number, durationSource: 'session_elapsed' as const } : {}),
     ...(trackingSessionId ? { trackingSessionId } : {}),
     ...(healthMetrics ? { healthMetrics } : {}),
   };
@@ -61,7 +73,7 @@ export async function getWorkoutVideoCompletions(owner: string): Promise<Workout
   return [...completed.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
 }
 
-async function saveCompletion(owner: string, videoId: string, now: Date, completedDate: string): Promise<WorkoutVideoCompletion> {
+async function saveCompletion(owner: string, videoId: string, now: Date, completedDate: string, meditationTiming?: MeditationTiming): Promise<WorkoutVideoCompletion> {
   await assertAccount(owner);
   const id = `${videoId.startsWith('library:') ? videoId : `curated:${videoId}`}:${completedDate}`;
   const existing = parseCompletion(await readRecord<unknown>(owner, RECORD_KIND, id), id);
@@ -69,9 +81,13 @@ async function saveCompletion(owner: string, videoId: string, now: Date, complet
 
   const video = await getExploreWorkoutVideo(owner, videoId);
   if (!video) throw new Error('Choose a workout video from Discover Workouts.');
+  if (meditationTiming && video.category !== 'meditation') throw new Error('Session timing is only available for meditation.');
   const entry: WorkoutVideoCompletion = {
     id, videoId: video.id, title: video.title, creator: video.creator, category: video.category,
     completedAt: now.toISOString(), completedDate,
+    ...(meditationTiming ? { sessionStartedAt: meditationTiming.startedAt,
+      durationSeconds: Math.floor((now.getTime() - Date.parse(meditationTiming.startedAt)) / 1000),
+      durationSource: 'session_elapsed' as const } : {}),
   };
   // A stable ID plus ignoreDuplicates preserves the first actual completion,
   // including when two devices mark the same video complete on the same date.
@@ -144,19 +160,24 @@ export async function mirrorVideoTrackingCompletionHealth(owner: string, session
 }
 
 /** Call only after the user explicitly marks a video completed, never on open/play. */
-export async function completeWorkoutVideo(owner: string, videoId: string, options: { trackingSessionId?: string } = {}): Promise<WorkoutVideoCompletion> {
+export async function completeWorkoutVideo(owner: string, videoId: string, options: { trackingSessionId?: string; meditationTiming?: MeditationTiming } = {}): Promise<WorkoutVideoCompletion> {
   if (!savedText(videoId, 128)) throw new Error('Choose a workout video from Discover Workouts.');
+  const timing = options.meditationTiming;
+  if (timing && (!Number.isFinite(isoTimestamp(timing.startedAt)) || !Number.isFinite(isoTimestamp(timing.completedAt))
+    || isoTimestamp(timing.startedAt) > isoTimestamp(timing.completedAt) || isoTimestamp(timing.completedAt) > Date.now()
+    || options.trackingSessionId !== undefined)) throw new Error('Could not save meditation time. Please reopen this session and try again.');
   let trackingSession: VideoTrackingSession | null = null;
   if (options.trackingSessionId !== undefined) {
     trackingSession = await getVideoTrackingSession(owner, options.trackingSessionId);
     if (!trackingSession || trackingSession.videoId !== videoId) throw new Error('This video tracking session is no longer available.');
   }
-  const now = new Date();
+  // Freeze the completion time at the tap, including on a retry after midnight.
+  const now = timing ? new Date(timing.completedAt) : new Date();
   const completedDate = localDate(now);
   const key = `${owner}:${videoId}:${completedDate}`;
   let request = pendingCompletions.get(key);
   if (!request) {
-    request = saveCompletion(owner, videoId, now, completedDate);
+    request = saveCompletion(owner, videoId, now, completedDate, timing);
     pendingCompletions.set(key, request);
   }
   try {

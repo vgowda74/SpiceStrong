@@ -4,6 +4,7 @@ import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { supabase } from './supabase';
 import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
+import { isWorkoutDate, isWorkoutScheduledOn } from '@/src/workouts/calendar';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
@@ -11,7 +12,9 @@ export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
 }
 export async function getWorkoutPlan(owner: string, id: string) { return readRecord<WorkoutPlan>(owner, 'workout_plan', id); }
 export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options: { requireWeights?: boolean; requireTargets?: boolean; requireName?: boolean } = {}) {
-  const valid = validatePlan(plan, { requireWeights: false, requireTargets: false, requireName: false, ...options });
+  const existing = await getWorkoutPlan(owner, plan.id);
+  const excludedDates = [...new Set([...(existing?.excludedDates ?? []), ...(plan.excludedDates ?? [])])].sort();
+  const valid = validatePlan({ ...plan, ...(excludedDates.length ? { excludedDates } : {}) }, { requireWeights: false, requireTargets: false, requireName: false, ...options });
   await saveRecords(owner, [{ kind: 'workout_plan', id: valid.id, value: valid }]);
   return valid;
 }
@@ -36,10 +39,35 @@ export async function discardActiveWorkout(owner: string, sessionId: string) {
       runSeconds: active.plan.running?.runSeconds ?? 60, walkSeconds: active.plan.running?.walkSeconds ?? 90,
       targetMinutes: active.plan.targetMinutes ?? 30,
       runningEvents: [...(active.runningEvents ?? []), { id: `${sessionId}:discard`, at: Date.now(), phase: 'finish' }] });
+  } else {
+    // Stop the Watch's discarded strength session as well as removing it here.
+    await publishWatchWorkoutSnapshot({ sessionId, status: 'cancelled', planName: active.plan.name });
   }
   await deleteRecord(owner, 'workout_active', 'current');
   await deleteRecord(owner, 'workout_session', sessionId);
   await assertAccount(owner);
+}
+export async function removeWorkoutOccurrence(owner: string, planId: string, date: string) {
+  await assertAccount(owner);
+  if (!isWorkoutDate(date)) throw new Error('Choose a valid workout date.');
+  const active = await getActiveWorkout(owner);
+  if (active?.plan.id === planId && localDay(active.startedAt) === date) {
+    await discardActiveWorkout(owner, active.id);
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const plan = await getWorkoutPlan(owner, planId);
+    if (!plan || plan.excludedDates?.includes(date)) return;
+    if (!isWorkoutScheduledOn(plan, date)) throw new Error('This workout is not scheduled on that date. Refresh and try again.');
+    const next = { ...plan, excludedDates: [...new Set([...(plan.excludedDates ?? []), date])].sort(), updatedAt: new Date().toISOString() };
+    // Update an existing revision, without recreating a concurrently deleted series.
+    const { data, error } = await supabase.from('account_records').update({ value: next })
+      .eq('user_id', owner).eq('kind', 'workout_plan').eq('id', planId)
+      .eq('value->>updatedAt', plan.updatedAt).select('id').maybeSingle();
+    if (error) throw new Error(error.message);
+    await assertAccount(owner);
+    if (data) return;
+  }
+  throw new Error('Your plan changed on another device. Refresh and try deleting this date again.');
 }
 export async function getActiveWorkout(owner: string) {
   let active = await readRecord<WorkoutSession>(owner, 'workout_active', 'current');
@@ -132,14 +160,21 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   // Re-read the saved plan so a just-added video link is present in the
   // session snapshot even if the planner card held an older copy.
   const latestPlan = await getWorkoutPlan(owner, plan.id);
-  return persistWorkout(owner, createSession(latestPlan ?? plan));
+  if (!latestPlan) throw new Error('This workout plan was removed. Refresh your workouts.');
+  if (latestPlan.excludedDates?.includes(localDay(new Date().toISOString()))) {
+    throw new Error('This workout was removed from today’s schedule. Refresh your workouts.');
+  }
+  return persistWorkout(owner, createSession(latestPlan));
 }
-export async function finishWorkout(owner: string, session: WorkoutSession) {
-  if (!session.plan.exercises.length) throw new Error('Add at least one activity before finishing this workout.');
-  if (!session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise))) {
+export async function finishWorkout(owner: string, session: WorkoutSession, options: { allowPartial?: boolean } = {}) {
+  if (options.allowPartial && session.plan.workoutType === 'running') throw new Error('Finish this run from its running screen.');
+  if (!session.plan.exercises.length && !options.allowPartial) throw new Error('Add at least one activity before finishing this workout.');
+  const allComplete = session.plan.exercises.length > 0 && session.plan.exercises.every(exercise => isWorkoutExerciseComplete(session, exercise));
+  if (!allComplete && !options.allowPartial) {
     throw new Error('Complete every exercise before finishing this workout. Your session is still saved and can be resumed.');
   }
   const finished = { ...session, status: 'completed' as const, finishedAt: new Date().toISOString(),
+    ...(!allComplete ? { endedEarly: true as const } : {}),
     restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
   const savedPlan = await getWorkoutPlan(owner, session.plan.id);
   const sessionExercises = new Map(session.plan.exercises.map(exercise => [exercise.id, exercise]));
