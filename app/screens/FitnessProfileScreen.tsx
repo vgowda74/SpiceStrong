@@ -3,7 +3,7 @@ import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppT
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
  * Collects user fitness data to calculate daily calorie/macro targets.
- * Step-by-step flow: Goal → Gender → Age → Height → Weight → Target Weight → Body Fat → Activity Level → Results
+ * Step-by-step flow: Goal → Gender → Age → Height → Weight → Target Weight → Body Appearance → Activity Level → Results
  */
 
 import React, { useEffect, useState } from 'react';
@@ -37,17 +37,19 @@ import {
   type ActivityLevel,
   type FitnessProfile,
   type MacroTargets,
+  type BodyAppearanceSelection,
 } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { ActivityAllowanceSettings } from '../../components/ActivityAllowanceSettings';
+import { BodyAppearancePicker } from '../../components/BodyAppearancePicker';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 
-type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 'body_fat' | 'activity' | 'results';
-const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_fat', 'activity', 'results'];
+type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 'body_appearance' | 'activity' | 'results';
+const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_appearance', 'activity', 'results'];
 
 export default function FitnessProfileScreen() {
   const { theme } = useAppTheme();
@@ -71,7 +73,8 @@ export default function FitnessProfileScreen() {
   const [weightKg, setWeightKg] = useState('77');
   const [targetWeightLbs, setTargetWeightLbs] = useState('');
   const [targetWeightKg, setTargetWeightKg] = useState('');
-  const [bodyFat, setBodyFat] = useState('');
+  const [bodyAppearance, setBodyAppearance] = useState<BodyAppearanceSelection>();
+  const [showMeasurements, setShowMeasurements] = useState(false);
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>('moderately_active');
 
   const [waist, setWaist] = useState('');
@@ -148,7 +151,7 @@ export default function FitnessProfileScreen() {
           setTargetWeightKg(String(existing.targetWeightKg));
           setTargetWeightLbs(String(kgToLbs(existing.targetWeightKg)));
         }
-        if (existing.bodyFatPercent) setBodyFat(String(existing.bodyFatPercent));
+        setBodyAppearance(existing.bodyAppearance);
         if (existing.waistCm) setWaist(String(useImperial ? Math.round((existing.waistCm / 2.54) * 10) / 10 : existing.waistCm));
         if (existing.neckCm) setNeck(String(useImperial ? Math.round((existing.neckCm / 2.54) * 10) / 10 : existing.neckCm));
         if (existing.hipCm) setHip(String(useImperial ? Math.round((existing.hipCm / 2.54) * 10) / 10 : existing.hipCm));
@@ -183,7 +186,7 @@ export default function FitnessProfileScreen() {
     }
   };
 
-  const calculateAndSave = async (bodyFatOverride?: string) => {
+  const calculateAndSave = () => {
     const wKg = useImperial ? lbsToKg(parseFloat(weightLbs) || 77) : parseFloat(weightKg) || 77;
     const hCm = useImperial ? ftInToCm(parseInt(heightFt) || 5, parseInt(heightIn) || 10) : parseFloat(heightCm) || 178;
     const twKg = useImperial
@@ -194,16 +197,17 @@ export default function FitnessProfileScreen() {
       if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
       return useImperial ? Math.round(parsed * 2.54 * 10) / 10 : parsed;
     };
-    const bfValue = bodyFatOverride ?? bodyFat;
-
     const profile: FitnessProfile = {
+      ...draftProfile,
       goal,
       gender,
       age: parseInt(age) || 30,
       heightCm: hCm,
       weightKg: wKg,
       targetWeightKg: twKg,
-      bodyFatPercent: bfValue ? parseFloat(bfValue) : undefined,
+      // Preserve existing measurements; a picture choice must never manufacture one.
+      bodyFatPercent: draftProfile?.bodyFatPercent,
+      bodyAppearance,
       waistCm: measurementToCm(waist),
       neckCm: measurementToCm(neck),
       hipCm: measurementToCm(hip),
@@ -280,11 +284,6 @@ export default function FitnessProfileScreen() {
           keyboardDismissMode="on-drag"
         >
 
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/BodyScanScreen')}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: themeColor('rgba(248,241,232,0.2)'), marginBottom: 18 }}>
-            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.body, fontWeight: '700' }}>AI Body Scan 360</Text>
-            <Text style={{ fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontSize: Typography.sectionTitle }}>→</Text>
-          </TouchableOpacity>
           {/* STEP 1: Goal */}
           {step === 'goal' && (
             <>
@@ -306,7 +305,10 @@ export default function FitnessProfileScreen() {
                 { key: 'female' as Gender, label: 'Female', emoji: '♀️' },
                 { key: 'other' as Gender, label: 'Prefer not to say', emoji: '' },
               ]).map((g) => (
-                <OptionCard key={g.key} label={`${g.emoji} ${g.label}`.trim()} selected={gender === g.key} onPress={() => setGender(g.key)} />
+                <OptionCard key={g.key} label={`${g.emoji} ${g.label}`.trim()} selected={gender === g.key} onPress={() => {
+                  setGender(g.key);
+                  if (g.key !== 'other' && bodyAppearance?.reference !== g.key) setBodyAppearance(undefined);
+                }} />
               ))}
             </>
           )}
@@ -412,16 +414,19 @@ export default function FitnessProfileScreen() {
             </>
           )}
 
-          {/* STEP 7: Body Fat */}
-          {step === 'body_fat' && (
+          {/* STEP 7: Optional visual body appearance */}
+          {step === 'body_appearance' && (
             <>
-              <Text style={styles.stepTitle}>What's your body fat %?</Text>
-              <Text style={styles.stepHint}>Optional — use your own measurement or explore a photo-based AI estimate.</Text>
-              <TextInput style={styles.bigInput} value={bodyFat} onChangeText={setBodyFat} keyboardType="numeric" returnKeyType="done" placeholder="20" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={4} />
-              <Text style={styles.inputUnit}>% body fat</Text>
-              <View style={styles.measureCard}>
+              <Text style={styles.stepTitle}>Which looks closest to you?</Text>
+              <Text style={styles.stepHint}>Choose a picture that feels closest to your current build, or select “Not sure.”</Text>
+              <BodyAppearancePicker gender={gender} value={bodyAppearance} onChange={setBodyAppearance} />
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showMeasurements }}
+                onPress={() => setShowMeasurements(current => !current)} style={{ minHeight: 48, justifyContent: 'center', marginTop: 12 }}>
+                <Text style={[styles.measureTitle, { color: performanceTheme ? '#A94724' : '#E8A87C' }]}>{showMeasurements ? 'Hide measurements' : 'Add measurements (optional)'}</Text>
+              </TouchableOpacity>
+              {showMeasurements && <View style={styles.measureCard}>
                 <Text style={styles.measureTitle}>Optional measurements</Text>
-                <Text style={styles.measureHint}>Waist and neck improve the estimate; hip helps for female profiles.</Text>
+                <Text style={styles.measureHint}>Save tape measurements to follow your progress over time.</Text>
                 <View style={styles.measureGrid}>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Waist</Text>
@@ -439,10 +444,7 @@ export default function FitnessProfileScreen() {
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                 </View>
-              </View>
-              <TouchableOpacity onPress={goNext} activeOpacity={0.7}>
-                <Text style={styles.skipText}>Skip this step</Text>
-              </TouchableOpacity>
+              </View>}
             </>
           )}
 

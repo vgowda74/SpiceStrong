@@ -15,6 +15,12 @@ export type FitnessGoal = 'fat_loss' | 'maintenance' | 'muscle_gain' | 'recompos
 export type Gender = 'male' | 'female' | 'other';
 export type ActivityLevel = 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extremely_active';
 
+/** A subjective picture choice, never a body-fat measurement or calculation input. */
+export interface BodyAppearanceSelection {
+  reference: 'male' | 'female';
+  shape: 'slender' | 'medium' | 'fuller';
+}
+
 export interface FitnessProfile {
   goal: FitnessGoal;
   gender: Gender;
@@ -23,6 +29,7 @@ export interface FitnessProfile {
   weightKg: number;         // always stored in kg
   targetWeightKg?: number;  // optional
   bodyFatPercent?: number;  // optional
+  bodyAppearance?: BodyAppearanceSelection;
   waistCm?: number;         // optional tape measurement
   neckCm?: number;          // optional tape measurement
   shouldersCm?: number;
