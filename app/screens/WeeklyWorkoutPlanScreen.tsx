@@ -19,7 +19,6 @@ import { createRunningPlan, RUNNING_PRESETS } from '@/src/workouts/running';
 import type { WorkoutPlan } from '@/src/workouts/types';
 import { WorkoutEquipmentSelector } from '@/components/workouts/WorkoutEquipmentSelector';
 import { WorkoutPreferenceSelector } from '@/components/workouts/WorkoutPreferenceSelector';
-import { getEquipmentPhoto } from '@/src/workouts/equipmentPhotos';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKLY_SPLITS: Record<number, { title: string; area: 'full' | 'upper' | 'lower'; muscles: MuscleFocusId[] }[]> = {
@@ -209,7 +208,7 @@ export default function WeeklyWorkoutPlanScreen() {
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
       </>}
       {!planReady && <ActivityIndicator accessibilityLabel="Loading workout preferences" color={c.accent} />}
-      {question(1, 'fitness-outline', 'What would you like to plan?', <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline', description: 'Build strength', image: getEquipmentPhoto('Dumbbells') }, { value: 'running', label: 'Running', icon: 'walk-outline', description: 'Build endurance', image: require('@/assets/images/workouts/running-session-preview.jpg') }] as const).map(option =>
+      {question(1, 'fitness-outline', 'What would you like to plan?', <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-model.jpg') }, { value: 'running', label: 'Running', icon: 'walk-outline', description: 'Build endurance', image: require('@/assets/images/workouts/running-model.jpg') }] as const).map(option =>
         <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady}
           onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }, isOnboarding && visual.typeTile]}>
           {isOnboarding ? <>

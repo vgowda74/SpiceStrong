@@ -6,7 +6,7 @@ import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppT
  * Step-by-step flow: Goal → Gender → Age → Height → Weight → Target Weight → Body Appearance → Activity Level → Results
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -21,13 +21,15 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { beginOnboardingDraft, getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
 import {
   calculateMacroTargets,
   saveFitnessProfile,
   getFitnessProfile,
+  getLatestRecordedBodyFat,
+  getProfileBodyFatDisplay,
   GOAL_LABELS,
   ACTIVITY_LABELS,
   lbsToKg,
@@ -40,10 +42,13 @@ import {
   type FitnessProfile,
   type MacroTargets,
   type BodyAppearanceSelection,
+  type RecordedBodyFatReading,
 } from '../../services/fitnessProfileService';
 import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { BodyAppearancePicker } from '../../components/BodyAppearancePicker';
+import { Ionicons } from '@expo/vector-icons';
+import { OnboardingNumberWheel } from '@/components/OnboardingNumberWheel';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -51,12 +56,43 @@ const BORDER = 'rgba(248,241,232,0.12)';
 
 type Step = 'goal' | 'gender' | 'age' | 'height' | 'weight' | 'target_weight' | 'body_appearance' | 'activity' | 'results';
 const STEPS: Step[] = ['goal', 'gender', 'age', 'height', 'weight', 'target_weight', 'body_appearance', 'activity', 'results'];
+const STEP_VISUALS: Record<Step, { icon: React.ComponentProps<typeof Ionicons>['name']; label: string }> = {
+  goal: { icon: 'flag-outline', label: 'Your goals' },
+  gender: { icon: 'person-outline', label: 'About you' },
+  age: { icon: 'calendar-outline', label: 'Your age' },
+  height: { icon: 'resize-outline', label: 'Your height' },
+  weight: { icon: 'scale-outline', label: 'Your starting point' },
+  target_weight: { icon: 'navigate-outline', label: 'Your target' },
+  body_appearance: { icon: 'body-outline', label: 'Your current build' },
+  activity: { icon: 'walk-outline', label: 'Your daily activity' },
+  results: { icon: 'sparkles-outline', label: 'Your daily targets' },
+};
+const GOAL_ICONS: Record<FitnessGoal, React.ComponentProps<typeof Ionicons>['name']> = {
+  fat_loss: 'flame-outline', maintenance: 'shield-checkmark-outline',
+  muscle_gain: 'barbell-outline', recomposition: 'sync-outline',
+};
+const numberRange = (start: number, end: number, step = 1) => Array.from(
+  { length: Math.round((end - start) / step) + 1 }, (_unused, index) => Math.round((start + index * step) * 10) / 10);
+const AGE_VALUES = numberRange(18, 110);
+const HEIGHT_FT_VALUES = numberRange(3, 8);
+const HEIGHT_IN_VALUES = numberRange(0, 11);
+const HEIGHT_CM_VALUES = numberRange(90, 280, 0.1);
+const WEIGHT_LB_VALUES = numberRange(60, 700, 0.1);
+const WEIGHT_KG_VALUES = numberRange(25, 320, 0.1);
+function includeSavedValue(values: readonly number[], value?: number) {
+  return value !== undefined && Number.isFinite(value) && value > 0 && !values.includes(value)
+    ? [...values, value].sort((a, b) => a - b) : values;
+}
+function imperialHeight(cm: number) {
+  const { ft, inches } = cmToFtIn(cm);
+  return { ft: ft + Math.floor(inches / 12), inches: inches % 12 };
+}
 
 export default function FitnessProfileScreen() {
   const { theme } = useAppTheme();
   const performanceTheme = theme === 'performance';
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const themedStyles = useThemedStyles(baseStyles);
   const router = useRouter();
   const owner = useAuth().session?.user.id ?? null;
   const path = usePathname();
@@ -98,11 +134,60 @@ export default function FitnessProfileScreen() {
   // Results
   const [macros, setMacros] = useState<MacroTargets | null>(null);
   const [draftProfile, setDraftProfile] = useState<FitnessProfile | null>(null);
+  const [latestBodyFat, setLatestBodyFat] = useState<RecordedBodyFatReading | null>(null);
   const [onboardingDraftId, setOnboardingDraftId] = useState<string>();
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [editingTargets, setEditingTargets] = useState(false);
   const [targetDraft, setTargetDraft] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '' });
   const [savingTargets, setSavingTargets] = useState(false);
+  const bodyFatDisplay = getProfileBodyFatDisplay(draftProfile ? { ...draftProfile, bodyAppearance } : null,
+    isOnboardingReplay ? null : latestBodyFat);
+  const recordedBodyFat = bodyFatDisplay?.source === 'recorded' ? bodyFatDisplay.percent : undefined;
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setLatestBodyFat(null);
+    if (!isOnboardingReplay && owner) {
+      void getLatestRecordedBodyFat(owner).then(value => { if (active) setLatestBodyFat(value); }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [isOnboardingReplay, owner]));
+  const ageValues = useMemo(() => includeSavedValue(AGE_VALUES, draftProfile?.age), [draftProfile?.age]);
+  const heightFtValues = useMemo(() => includeSavedValue(includeSavedValue(HEIGHT_FT_VALUES,
+    draftProfile ? imperialHeight(draftProfile.heightCm).ft : undefined), Number(heightFt)), [draftProfile?.heightCm, heightFt]);
+  const heightCmValues = useMemo(() => includeSavedValue(includeSavedValue(HEIGHT_CM_VALUES,
+    draftProfile?.heightCm), Number(heightCm)), [draftProfile?.heightCm, heightCm]);
+  const weightLbValues = useMemo(() => includeSavedValue(includeSavedValue(WEIGHT_LB_VALUES,
+    draftProfile ? kgToLbs(draftProfile.weightKg) : undefined), Number(weightLbs)), [draftProfile?.weightKg, weightLbs]);
+  const weightKgValues = useMemo(() => includeSavedValue(includeSavedValue(WEIGHT_KG_VALUES,
+    draftProfile?.weightKg), Number(weightKg)), [draftProfile?.weightKg, weightKg]);
+  const targetLbValues = useMemo(() => includeSavedValue(includeSavedValue(includeSavedValue(WEIGHT_LB_VALUES,
+    draftProfile?.targetWeightKg ? kgToLbs(draftProfile.targetWeightKg) : undefined), Number(weightLbs)), Number(targetWeightLbs)),
+  [draftProfile?.targetWeightKg, weightLbs, targetWeightLbs]);
+  const targetKgValues = useMemo(() => includeSavedValue(includeSavedValue(includeSavedValue(WEIGHT_KG_VALUES,
+    draftProfile?.targetWeightKg), Number(weightKg)), Number(targetWeightKg)), [draftProfile?.targetWeightKg, weightKg, targetWeightKg]);
+  const targetSelected = targetWeightLbs.trim() !== '' || targetWeightKg.trim() !== '';
+  const changeHeightFeet = (value: number) => {
+    setHeightFt(String(value)); setHeightCm(String(ftInToCm(value, Number(heightIn))));
+  };
+  const changeHeightInches = (value: number) => {
+    setHeightIn(String(value)); setHeightCm(String(ftInToCm(Number(heightFt), value)));
+  };
+  const changeHeightCm = (value: number) => {
+    setHeightCm(String(value)); const imperial = imperialHeight(value);
+    setHeightFt(String(imperial.ft)); setHeightIn(String(imperial.inches));
+  };
+  const changeWeightLb = (value: number) => { setWeightLbs(String(value)); setWeightKg(String(lbsToKg(value))); };
+  const changeWeightKg = (value: number) => { setWeightKg(String(value)); setWeightLbs(String(kgToLbs(value))); };
+  const changeTargetLb = (value: number) => { setTargetWeightLbs(String(value)); setTargetWeightKg(String(lbsToKg(value))); };
+  const changeTargetKg = (value: number) => { setTargetWeightKg(String(value)); setTargetWeightLbs(String(kgToLbs(value))); };
+  const chooseUnits = (imperial: boolean) => {
+    if (isOnboardingReplay && imperial !== useImperial) {
+      const convert = (value: string) => value.trim() && Number.isFinite(Number(value))
+        ? String(Math.round((imperial ? Number(value) / 2.54 : Number(value) * 2.54) * 10) / 10) : value;
+      setWaist(convert); setNeck(convert); setHip(convert);
+    }
+    setUseImperial(imperial);
+  };
   const openTargetEditor = () => {
     if (!macros) return;
     setTargetDraft({ calories: String(macros.calories), proteinG: String(macros.proteinG), carbsG: String(macros.carbsG), fatG: String(macros.fatG) });
@@ -123,7 +208,7 @@ export default function FitnessProfileScreen() {
     }
     if (!draftProfile || savingTargets) return;
     if (isOnboardingReplay && !onboardingDraftId) return;
-    const updatedProfile = { ...draftProfile, customMacroTargets: custom, updatedAt: Date.now() };
+    const updatedProfile = { ...draftProfile, bodyFatPercent: recordedBodyFat, customMacroTargets: custom, updatedAt: Date.now() };
     setSavingTargets(true);
     try {
       if (isOnboardingReplay) await updateOnboardingDraft({ profile: updatedProfile }, onboardingDraftId);
@@ -143,8 +228,9 @@ export default function FitnessProfileScreen() {
     if (isOnboardingReplay && !onboardingDraftId) return;
     setSavingTargets(true);
     try {
-      if (isOnboardingReplay) await updateOnboardingDraft({ profile: draftProfile }, onboardingDraftId);
-      else await saveFitnessProfile(draftProfile);
+      const profileToSave = { ...draftProfile, bodyFatPercent: recordedBodyFat };
+      if (isOnboardingReplay) await updateOnboardingDraft({ profile: profileToSave }, onboardingDraftId);
+      else await saveFitnessProfile(profileToSave);
       setHasSavedProfile(true); continueFromProfile();
     }
     catch { Alert.alert('Could not save targets', 'Please try again. Your adjustments are still here.'); }
@@ -173,7 +259,7 @@ export default function FitnessProfileScreen() {
         setGender(existing.gender);
         setAge(String(existing.age));
         setHeightCm(String(existing.heightCm));
-        const { ft, inches } = cmToFtIn(existing.heightCm);
+        const { ft, inches } = isOnboardingReplay ? imperialHeight(existing.heightCm) : cmToFtIn(existing.heightCm);
         setHeightFt(String(ft));
         setHeightIn(String(inches));
         setWeightKg(String(existing.weightKg));
@@ -187,6 +273,10 @@ export default function FitnessProfileScreen() {
         if (existing.neckCm) setNeck(String(useImperial ? Math.round((existing.neckCm / 2.54) * 10) / 10 : existing.neckCm));
         if (existing.hipCm) setHip(String(useImperial ? Math.round((existing.hipCm / 2.54) * 10) / 10 : existing.hipCm));
         setActivityLevel(existing.activityLevel);
+      } else if (isOnboardingReplay) {
+        // Align the fresh draft's paired values before users switch display units.
+        setHeightCm(String(ftInToCm(5, 10)));
+        setWeightKg(String(lbsToKg(170)));
       }
     })().catch(() => {
       if (active) Alert.alert('Could not load your fitness profile', 'Check your connection and reopen Fitness Goals.', [{ text: 'Close', onPress: exitProfile }]);
@@ -221,9 +311,11 @@ export default function FitnessProfileScreen() {
   };
 
   const calculateAndSave = () => {
-    const wKg = useImperial ? lbsToKg(parseFloat(weightLbs) || 77) : parseFloat(weightKg) || 77;
-    const hCm = useImperial ? ftInToCm(parseInt(heightFt) || 5, parseInt(heightIn) || 10) : parseFloat(heightCm) || 178;
-    const twKg = useImperial
+    const wKg = isOnboardingReplay ? parseFloat(weightKg) || 77
+      : useImperial ? lbsToKg(parseFloat(weightLbs) || 77) : parseFloat(weightKg) || 77;
+    const hCm = isOnboardingReplay ? parseFloat(heightCm) || 178
+      : useImperial ? ftInToCm(parseInt(heightFt) || 5, parseInt(heightIn) || 10) : parseFloat(heightCm) || 178;
+    const twKg = isOnboardingReplay ? (targetWeightKg ? parseFloat(targetWeightKg) : undefined) : useImperial
       ? (targetWeightLbs ? lbsToKg(parseFloat(targetWeightLbs)) : undefined)
       : (targetWeightKg ? parseFloat(targetWeightKg) : undefined);
     const measurementToCm = (value: string) => {
@@ -240,7 +332,7 @@ export default function FitnessProfileScreen() {
       weightKg: wKg,
       targetWeightKg: twKg,
       // Preserve existing measurements; a picture choice must never manufacture one.
-      bodyFatPercent: draftProfile?.bodyFatPercent,
+      bodyFatPercent: recordedBodyFat,
       bodyAppearance,
       waistCm: measurementToCm(waist),
       neckCm: measurementToCm(neck),
@@ -257,19 +349,86 @@ export default function FitnessProfileScreen() {
 
   const stepIndex = STEPS.indexOf(step);
   const progress = (stepIndex + 1) / STEPS.length;
+  const palette = {
+    background: performanceTheme ? '#F7F8FB' : '#100E0C',
+    card: performanceTheme ? '#FFFFFF' : '#1B1815',
+    ink: performanceTheme ? '#172334' : '#F8F1E8',
+    muted: performanceTheme ? '#4C6076' : '#D3C6B9',
+  };
+  const tones = [
+    { fill: '#1D5AA9', ink: performanceTheme ? '#164F96' : '#B3D3FF', soft: performanceTheme ? '#EDF4FF' : '#1B2A40', border: performanceTheme ? '#C8DAF5' : '#3C5676' },
+    { fill: '#176F68', ink: performanceTheme ? '#145E58' : '#A3E4D7', soft: performanceTheme ? '#EBF8F4' : '#17332E', border: performanceTheme ? '#BDE2D7' : '#365C52' },
+    { fill: '#6845A6', ink: performanceTheme ? '#623C9D' : '#DCC7FF', soft: performanceTheme ? '#F4EFFF' : '#2A203A', border: performanceTheme ? '#DDCDF5' : '#58456E' },
+    { fill: '#A14726', ink: performanceTheme ? '#8E3D21' : '#FFC7AC', soft: performanceTheme ? '#FFF2EA' : '#38251C', border: performanceTheme ? '#F0D1BF' : '#6A4936' },
+  ];
+  const tone = tones[stepIndex % tones.length];
+  // These final overrides are deliberately outside useThemedStyles: onboarding
+  // accents keep their contrast and never recolor the normal Fitness Profile.
+  const styles = isOnboardingReplay ? {
+    ...themedStyles,
+    container: { ...themedStyles.container, backgroundColor: palette.background },
+    header: { ...themedStyles.header, borderBottomColor: tone.border },
+    backBtn: { ...themedStyles.backBtn, backgroundColor: tone.soft, borderColor: tone.border },
+    back: { ...themedStyles.back, color: tone.ink },
+    headerTitle: { ...themedStyles.headerTitle, color: palette.ink },
+    progressBar: { ...themedStyles.progressBar, height: 5, backgroundColor: tone.soft },
+    progressFill: { ...themedStyles.progressFill, height: 5, backgroundColor: tone.fill },
+    scroll: { ...themedStyles.scroll, paddingTop: 20 },
+    stepTitle: { ...themedStyles.stepTitle, fontSize: 25, lineHeight: 33, color: palette.ink },
+    stepHint: { ...themedStyles.stepHint, color: palette.muted, marginBottom: 22 },
+    optionLabel: { ...themedStyles.optionLabel, color: palette.ink },
+    optionLabelActive: { ...themedStyles.optionLabelActive, color: palette.ink },
+    optionDesc: { ...themedStyles.optionDesc, color: palette.muted, lineHeight: 19 },
+    bigInput: { ...themedStyles.bigInput, backgroundColor: tone.soft, borderColor: tone.border, borderWidth: 2, color: tone.ink, fontSize: 34 },
+    inputUnit: { ...themedStyles.inputUnit, color: palette.muted },
+    unitToggle: { ...themedStyles.unitToggle, backgroundColor: tone.soft },
+    unitBtnActive: { ...themedStyles.unitBtnActive, backgroundColor: tone.fill },
+    unitBtnText: { ...themedStyles.unitBtnText, color: tone.ink },
+    unitBtnTextActive: { ...themedStyles.unitBtnTextActive, color: '#FFFFFF' },
+    skipText: { ...themedStyles.skipText, color: tone.ink },
+    measureCard: { ...themedStyles.measureCard, backgroundColor: palette.card, borderColor: tone.border },
+    measureTitle: { ...themedStyles.measureTitle, color: palette.ink },
+    measureHint: { ...themedStyles.measureHint, color: palette.muted },
+    measureLabel: { ...themedStyles.measureLabel, color: palette.muted },
+    measureInput: { ...themedStyles.measureInput, backgroundColor: tone.soft, borderColor: tone.border, color: tone.ink },
+    measureUnit: { ...themedStyles.measureUnit, color: palette.muted },
+    resultsCard: { ...themedStyles.resultsCard, backgroundColor: tone.soft, borderColor: tone.border },
+    resultsBigValue: { ...themedStyles.resultsBigValue, color: tone.ink },
+    resultsBigLabel: { ...themedStyles.resultsBigLabel, color: palette.muted },
+    resultsValue: { ...themedStyles.resultsValue, color: palette.ink },
+    resultsLabel: { ...themedStyles.resultsLabel, color: palette.muted },
+    resultsDivider: { ...themedStyles.resultsDivider, backgroundColor: tone.border },
+    resultsDetailText: { ...themedStyles.resultsDetailText, color: palette.muted },
+    resultsNote: { ...themedStyles.resultsNote, color: palette.muted },
+    doneBtn: { ...themedStyles.doneBtn, backgroundColor: tone.fill },
+    footer: { ...themedStyles.footer, backgroundColor: palette.background, borderTopColor: tone.border },
+    nextBtn: { ...themedStyles.nextBtn, backgroundColor: tone.fill },
+  } : themedStyles;
+  const inputPlaceholder = isOnboardingReplay ? performanceTheme ? '#6A7B90' : '#B7C7D5' : themeColor('rgba(255,255,255,0.20)');
 
   // ── Option card component ──
-  const OptionCard = ({ label, desc, selected, onPress }: { label: string; desc?: string; selected: boolean; onPress: () => void }) => (
-    <TouchableOpacity style={[styles.optionCard, selected && styles.optionCardActive]} onPress={onPress} activeOpacity={0.75}>
+  const OptionCard = ({ label, desc, selected, onPress, icon, colorIndex = stepIndex }: {
+    label: string; desc?: string; selected: boolean; onPress: () => void;
+    icon?: React.ComponentProps<typeof Ionicons>['name']; colorIndex?: number;
+  }) => {
+    const optionTone = tones[colorIndex % tones.length];
+    return <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: selected }}
+      style={[styles.optionCard, selected && styles.optionCardActive, isOnboardingReplay && {
+        backgroundColor: selected ? optionTone.soft : palette.card,
+        borderColor: selected ? optionTone.fill : optionTone.border, borderWidth: selected ? 2 : 1,
+      }]} onPress={onPress} activeOpacity={0.75}>
+      {isOnboardingReplay && <View style={[visual.optionIcon, { backgroundColor: optionTone.soft }]}>
+        <Ionicons name={icon ?? STEP_VISUALS[step].icon} size={25} color={optionTone.ink} />
+      </View>}
       <View style={styles.optionTextBlock}>
         <Text style={[styles.optionLabel, selected && styles.optionLabelActive]}>{label}</Text>
         {desc && <Text style={styles.optionDesc}>{desc}</Text>}
       </View>
-      <View style={[styles.optionRadio, selected && styles.optionRadioActive]}>
-        {selected && <View style={styles.optionRadioDot} />}
+      <View style={[styles.optionRadio, selected && styles.optionRadioActive, isOnboardingReplay && { borderColor: optionTone.fill }]}>
+        {selected && <View style={[styles.optionRadioDot, isOnboardingReplay && { backgroundColor: optionTone.fill }]} />}
       </View>
-    </TouchableOpacity>
-  );
+    </TouchableOpacity>;
+  };
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
@@ -317,14 +476,22 @@ export default function FitnessProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
         >
+          {isOnboardingReplay && <View style={[visual.stepBanner, { backgroundColor: tone.soft, borderColor: tone.border }]}>
+            <View style={[visual.stepIcon, { backgroundColor: tone.fill }]}><Ionicons name={STEP_VISUALS[step].icon} size={25} color="#FFFFFF" /></View>
+            <View style={visual.stepCopy}>
+              <Text style={[visual.stepLabel, { color: tone.ink }]}>{STEP_VISUALS[step].label}</Text>
+              <Text style={[visual.stepCount, { color: palette.muted }]}>Step {stepIndex + 1} of {STEPS.length}</Text>
+            </View>
+            <View style={visual.stepDots}>{STEPS.map((item, index) => <View key={item} style={[visual.stepDot, { backgroundColor: index <= stepIndex ? tone.fill : tone.border }]} />)}</View>
+          </View>}
 
           {/* STEP 1: Goal */}
           {step === 'goal' && (
             <>
               <Text style={styles.stepTitle}>What's your fitness goal?</Text>
               <Text style={styles.stepHint}>This determines how we split your calories and macros</Text>
-              {(Object.keys(GOAL_LABELS) as FitnessGoal[]).map((g) => (
-                <OptionCard key={g} label={GOAL_LABELS[g].label} desc={GOAL_LABELS[g].desc} selected={goal === g} onPress={() => setGoal(g)} />
+              {(Object.keys(GOAL_LABELS) as FitnessGoal[]).map((g, index) => (
+                <OptionCard key={g} icon={GOAL_ICONS[g]} colorIndex={index} label={GOAL_LABELS[g].label} desc={GOAL_LABELS[g].desc} selected={goal === g} onPress={() => setGoal(g)} />
               ))}
             </>
           )}
@@ -352,17 +519,18 @@ export default function FitnessProfileScreen() {
             <>
               <Text style={styles.stepTitle}>How old are you?</Text>
               <Text style={styles.stepHint}>Your metabolism changes with age — this helps us be precise</Text>
-              <TextInput
+              {isOnboardingReplay ? <OnboardingNumberWheel values={ageValues} value={Number(age)} onChange={value => setAge(String(value))}
+                label="Age" suffix="years" accent={tone.ink} /> : <TextInput
                 style={styles.bigInput}
                 value={age}
                 onChangeText={setAge}
                 keyboardType="numeric"
                 returnKeyType="done"
                 placeholder="30"
-                placeholderTextColor={themeColor("rgba(255,255,255,0.20)")}
+                placeholderTextColor={inputPlaceholder}
                 maxLength={3}
-              />
-              <Text style={styles.inputUnit}>years old</Text>
+              />}
+              {!isOnboardingReplay && <Text style={styles.inputUnit}>years old</Text>}
             </>
           )}
 
@@ -372,14 +540,17 @@ export default function FitnessProfileScreen() {
               <Text style={styles.stepTitle}>What's your height?</Text>
               <Text style={styles.stepHint}>Used with your weight to calculate BMR</Text>
               <View style={styles.unitToggle}>
-                <TouchableOpacity style={[styles.unitBtn, useImperial && styles.unitBtnActive]} onPress={() => setUseImperial(true)}>
+                <TouchableOpacity style={[styles.unitBtn, useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(true)}>
                   <Text style={[styles.unitBtnText, useImperial && styles.unitBtnTextActive]}>ft / in</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.unitBtn, !useImperial && styles.unitBtnActive]} onPress={() => setUseImperial(false)}>
+                <TouchableOpacity style={[styles.unitBtn, !useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(false)}>
                   <Text style={[styles.unitBtnText, !useImperial && styles.unitBtnTextActive]}>cm</Text>
                 </TouchableOpacity>
               </View>
-              {useImperial ? (
+              {isOnboardingReplay ? useImperial ? <View style={styles.dualInput}>
+                <View style={styles.dualInputField}><OnboardingNumberWheel values={heightFtValues} value={Number(heightFt)} onChange={changeHeightFeet} label="Feet" suffix="ft" accent={tone.ink} /></View>
+                <View style={styles.dualInputField}><OnboardingNumberWheel values={HEIGHT_IN_VALUES} value={Number(heightIn)} onChange={changeHeightInches} label="Inches" suffix="in" accent={tone.ink} /></View>
+              </View> : <OnboardingNumberWheel values={heightCmValues} value={Number(heightCm)} onChange={changeHeightCm} label="Height" suffix="cm" accent={tone.ink} /> : useImperial ? (
                 <View style={styles.dualInput}>
                   <View style={styles.dualInputField}>
                     <TextInput style={styles.bigInput} value={heightFt} onChangeText={setHeightFt} keyboardType="numeric" returnKeyType="done" placeholder="5" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={1} />
@@ -405,14 +576,16 @@ export default function FitnessProfileScreen() {
               <Text style={styles.stepTitle}>What's your current weight?</Text>
               <Text style={styles.stepHint}>This is the most important factor in calculating your calorie needs</Text>
               <View style={styles.unitToggle}>
-                <TouchableOpacity style={[styles.unitBtn, useImperial && styles.unitBtnActive]} onPress={() => setUseImperial(true)}>
+                <TouchableOpacity style={[styles.unitBtn, useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(true)}>
                   <Text style={[styles.unitBtnText, useImperial && styles.unitBtnTextActive]}>lbs</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.unitBtn, !useImperial && styles.unitBtnActive]} onPress={() => setUseImperial(false)}>
+                <TouchableOpacity style={[styles.unitBtn, !useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(false)}>
                   <Text style={[styles.unitBtnText, !useImperial && styles.unitBtnTextActive]}>kg</Text>
                 </TouchableOpacity>
               </View>
-              {useImperial ? (
+              {isOnboardingReplay ? <OnboardingNumberWheel values={useImperial ? weightLbValues : weightKgValues}
+                value={Number(useImperial ? weightLbs : weightKg)} onChange={useImperial ? changeWeightLb : changeWeightKg}
+                label="Current weight" suffix={useImperial ? 'lb' : 'kg'} accent={tone.ink} /> : useImperial ? (
                 <>
                   <TextInput style={styles.bigInput} value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="170" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
@@ -431,7 +604,25 @@ export default function FitnessProfileScreen() {
             <>
               <Text style={styles.stepTitle}>What's your target weight?</Text>
               <Text style={styles.stepHint}>Optional — helps us understand your journey</Text>
-              {useImperial ? (
+              {isOnboardingReplay ? <>
+                <View style={styles.unitToggle}>
+                  <TouchableOpacity style={[styles.unitBtn, useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(true)}><Text style={[styles.unitBtnText, useImperial && styles.unitBtnTextActive]}>lbs</Text></TouchableOpacity>
+                  <TouchableOpacity style={[styles.unitBtn, !useImperial && styles.unitBtnActive]} onPress={() => chooseUnits(false)}><Text style={[styles.unitBtnText, !useImperial && styles.unitBtnTextActive]}>kg</Text></TouchableOpacity>
+                </View>
+                {targetSelected ? <>
+                  <OnboardingNumberWheel values={useImperial ? targetLbValues : targetKgValues}
+                    value={Number(useImperial ? targetWeightLbs : targetWeightKg)} onChange={useImperial ? changeTargetLb : changeTargetKg}
+                    label="Target weight" suffix={useImperial ? 'lb' : 'kg'} accent={tone.ink} />
+                  <TouchableOpacity accessibilityRole="button" style={visual.clearTarget} onPress={() => { setTargetWeightLbs(''); setTargetWeightKg(''); }}>
+                    <Text style={[visual.clearTargetText, { color: tone.ink }]}>Clear target</Text>
+                  </TouchableOpacity>
+                </> : <TouchableOpacity accessibilityRole="button" style={[visual.targetChoice, { backgroundColor: tone.soft, borderColor: tone.border }]}
+                  onPress={() => { setTargetWeightLbs(weightLbs); setTargetWeightKg(weightKg); }}>
+                  <Ionicons name="navigate-outline" size={30} color={tone.ink} />
+                  <Text style={[visual.targetChoiceTitle, { color: tone.ink }]}>Choose a target weight</Text>
+                  <Text style={[visual.targetChoiceHint, { color: palette.muted }]}>Not sure yet? You can skip this step.</Text>
+                </TouchableOpacity>}
+              </> : useImperial ? (
                 <>
                   <TextInput style={styles.bigInput} value={targetWeightLbs} onChangeText={setTargetWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="160" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
@@ -442,7 +633,7 @@ export default function FitnessProfileScreen() {
                   <Text style={styles.inputUnit}>kilograms</Text>
                 </>
               )}
-              <TouchableOpacity onPress={goNext} activeOpacity={0.7}>
+              <TouchableOpacity onPress={() => { if (isOnboardingReplay) { setTargetWeightLbs(''); setTargetWeightKg(''); } goNext(); }} activeOpacity={0.7}>
                 <Text style={styles.skipText}>Skip for now</Text>
               </TouchableOpacity>
             </>
@@ -464,17 +655,17 @@ export default function FitnessProfileScreen() {
                 <View style={styles.measureGrid}>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Waist</Text>
-                    <TextInput style={styles.measureInput} value={waist} onChangeText={setWaist} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '34' : '86'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
+                    <TextInput style={styles.measureInput} value={waist} onChangeText={setWaist} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '34' : '86'} placeholderTextColor={inputPlaceholder} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Neck</Text>
-                    <TextInput style={styles.measureInput} value={neck} onChangeText={setNeck} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '15' : '38'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
+                    <TextInput style={styles.measureInput} value={neck} onChangeText={setNeck} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '15' : '38'} placeholderTextColor={inputPlaceholder} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                   <View style={styles.measureField}>
                     <Text style={styles.measureLabel}>Hip</Text>
-                    <TextInput style={styles.measureInput} value={hip} onChangeText={setHip} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '40' : '102'} placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={5} />
+                    <TextInput style={styles.measureInput} value={hip} onChangeText={setHip} keyboardType="decimal-pad" returnKeyType="done" placeholder={useImperial ? '40' : '102'} placeholderTextColor={inputPlaceholder} maxLength={5} />
                     <Text style={styles.measureUnit}>{useImperial ? 'in' : 'cm'}</Text>
                   </View>
                 </View>
@@ -487,8 +678,8 @@ export default function FitnessProfileScreen() {
             <>
               <Text style={styles.stepTitle}>How active are you?</Text>
               <Text style={styles.stepHint}>Be honest — this significantly affects your calorie needs</Text>
-              {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map((a) => (
-                <OptionCard key={a} label={ACTIVITY_LABELS[a].label} desc={ACTIVITY_LABELS[a].desc} selected={activityLevel === a} onPress={() => setActivityLevel(a)} />
+              {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map((a, index) => (
+                <OptionCard key={a} colorIndex={index} label={ACTIVITY_LABELS[a].label} desc={ACTIVITY_LABELS[a].desc} selected={activityLevel === a} onPress={() => setActivityLevel(a)} />
               ))}
             </>
           )}
@@ -499,6 +690,15 @@ export default function FitnessProfileScreen() {
               <Text style={styles.stepTitle}>Your Daily Targets</Text>
               <Text style={[styles.stepHint, { color: performanceTheme ? '#46566B' : 'rgba(255,255,255,0.72)' }]}>Goal: {GOAL_LABELS[goal].label}</Text>
 
+              {bodyFatDisplay && <View style={[visual.bodyFatCard, { backgroundColor: tones[3].soft, borderColor: tones[3].border }]}>
+                <View style={[visual.optionIcon, { backgroundColor: palette.card }]}><Ionicons name="body-outline" size={25} color={tones[3].ink} /></View>
+                <View style={visual.stepCopy}>
+                  <Text style={[visual.stepCount, { color: palette.muted }]}>Body fat</Text>
+                  <Text style={[visual.bodyFatValue, { color: tones[3].ink }]}>{bodyFatDisplay.text}</Text>
+                  <Text style={[visual.stepCount, { color: palette.muted }]}>{bodyFatDisplay.label}</Text>
+                </View>
+              </View>}
+
               <View style={styles.resultsCard}>
                 <View style={styles.resultsBig}>
                   <Text style={styles.resultsBigValue}>{macros.calories}</Text>
@@ -507,17 +707,17 @@ export default function FitnessProfileScreen() {
 
                 <View style={styles.resultsRow}>
                   <View style={styles.resultsItem}>
-                    <Text style={[styles.resultsValue, { color: themeColor(ORANGE) }]}>{macros.proteinG}g</Text>
+                  <Text style={[styles.resultsValue, { color: isOnboardingReplay ? tones[1].ink : themeColor(ORANGE) }]}>{macros.proteinG}g</Text>
                     <Text style={styles.resultsLabel}>Protein</Text>
                   </View>
                   <View style={styles.resultsDivider} />
                   <View style={styles.resultsItem}>
-                    <Text style={styles.resultsValue}>{macros.carbsG}g</Text>
+                    <Text style={[styles.resultsValue, isOnboardingReplay && { color: tones[2].ink }]}>{macros.carbsG}g</Text>
                     <Text style={styles.resultsLabel}>Carbs</Text>
                   </View>
                   <View style={styles.resultsDivider} />
                   <View style={styles.resultsItem}>
-                    <Text style={styles.resultsValue}>{macros.fatG}g</Text>
+                    <Text style={[styles.resultsValue, isOnboardingReplay && { color: tones[3].ink }]}>{macros.fatG}g</Text>
                     <Text style={styles.resultsLabel}>Fat</Text>
                   </View>
                 </View>
@@ -564,6 +764,24 @@ export default function FitnessProfileScreen() {
     </PremiumScreen>
   );
 }
+
+const visual = StyleSheet.create({
+  stepBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 22 },
+  stepIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  stepCopy: { flex: 1, minWidth: 0, gap: 4 },
+  stepLabel: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  stepCount: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17 },
+  stepDots: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, width: 37 },
+  stepDot: { width: 5, height: 5, borderRadius: 3 },
+  optionIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  targetChoice: { borderWidth: 1, borderRadius: 20, padding: 24, alignItems: 'center', gap: 12 },
+  targetChoiceTitle: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: '700', textAlign: 'center' },
+  targetChoiceHint: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  clearTarget: { minHeight: 44, padding: 12, alignItems: 'center', justifyContent: 'center' },
+  clearTargetText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  bodyFatCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderWidth: 1, borderRadius: 18, marginBottom: 18 },
+  bodyFatValue: { fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 32, fontWeight: '700' },
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },

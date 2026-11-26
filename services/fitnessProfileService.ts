@@ -5,6 +5,7 @@
  */
 
 import { accountId, assertAccount, listRecords, readRecord, saveRecords } from './accountData';
+import { supabase } from './supabase';
 
 
 // ═══════════════════════════════════════
@@ -15,10 +16,17 @@ export type FitnessGoal = 'fat_loss' | 'maintenance' | 'muscle_gain' | 'recompos
 export type Gender = 'male' | 'female' | 'other';
 export type ActivityLevel = 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extremely_active';
 
-/** A subjective picture choice, never a body-fat measurement or calculation input. */
+/** A subjective picture reference, never a measured body-fat reading or calculation input. */
 export interface BodyAppearanceSelection {
   reference: 'male' | 'female';
-  shape: 'slender' | 'medium' | 'fuller';
+  shape: 'slender' | 'fit' | 'medium' | 'fuller';
+  // Optional so older shape-only choices never become estimates automatically.
+  bodyFatEstimate?: {
+    minPercent: number;
+    maxPercent: number | null;
+    source: 'self_reported_reference';
+    selectedAt: number;
+  };
 }
 
 export interface FitnessProfile {
@@ -47,6 +55,31 @@ export interface MacroTargets {
   fatG: number;
   tdee: number;
   bmr: number;
+}
+
+export interface RecordedBodyFatReading { percent: number; timestamp: number }
+export type ProfileBodyFatDisplay =
+  | { source: 'recorded'; label: 'Recorded'; text: string; percent: number }
+  | { source: 'self_reported_reference'; label: 'Self-reported reference'; text: string };
+const validRecordedBodyFat = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 2 && value <= 75;
+
+/** A reference range stays a range; it never becomes a scalar measurement. */
+export function getProfileBodyFatDisplay(
+  profile: Pick<FitnessProfile, 'bodyFatPercent' | 'bodyAppearance' | 'updatedAt'> | null,
+  latest?: RecordedBodyFatReading | null,
+): ProfileBodyFatDisplay | null {
+  if (!profile) return null;
+  const scalar = latest && validRecordedBodyFat(latest.percent)
+    && (!validRecordedBodyFat(profile.bodyFatPercent) || latest.timestamp > profile.updatedAt)
+    ? latest.percent : profile.bodyFatPercent;
+  const format = (value: number) => Number(value.toFixed(1)).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  if (validRecordedBodyFat(scalar)) return { source: 'recorded', label: 'Recorded', text: `${format(scalar)}%`, percent: scalar };
+  const range = profile.bodyAppearance?.bodyFatEstimate;
+  if (!range || range.source !== 'self_reported_reference' || !validRecordedBodyFat(range.minPercent)
+    || (range.maxPercent !== null && (!validRecordedBodyFat(range.maxPercent) || range.maxPercent < range.minPercent))) return null;
+  return { source: 'self_reported_reference', label: 'Self-reported reference',
+    text: range.maxPercent === null ? `${format(range.minPercent)}%+` : `${format(range.minPercent)}–${format(range.maxPercent)}%` };
 }
 
 // ═══════════════════════════════════════
@@ -166,6 +199,25 @@ export async function getFitnessProfile(): Promise<FitnessProfile | null> {
   return readRecord<FitnessProfile>(await accountId(), 'profile', 'fitness');
 }
 
+/** Bounded history lookup for the profile UI, not part of every profile read. */
+export async function getLatestRecordedBodyFat(owner: string): Promise<RecordedBodyFatReading | null> {
+  await assertAccount(owner);
+  const { data, error } = await supabase.from('account_records').select('value')
+    .eq('user_id', owner).eq('kind', 'measurements')
+    .not('value->>bodyFatPercent', 'is', null)
+    .order('day', { ascending: false }).order('value->timestamp', { ascending: false }).limit(8);
+  if (error) throw new Error(error.message);
+  await assertAccount(owner);
+  for (const row of data ?? []) {
+    const entry = row.value as Partial<BodyStatsEntry>;
+    if (validRecordedBodyFat(entry.bodyFatPercent)) return {
+      percent: entry.bodyFatPercent,
+      timestamp: typeof entry.timestamp === 'number' && Number.isFinite(entry.timestamp) ? entry.timestamp : 0,
+    };
+  }
+  return null;
+}
+
 export interface BodyStatsEntry {
   date: string;
   weekOf?: string;
@@ -213,7 +265,7 @@ export async function saveBodyCompositionMeasurement(field: BodyCompositionField
   const owner = await accountId();
   const now = new Date();
   const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-  const [profile, history] = await Promise.all([getFitnessProfile(), getBodyStatsHistory(owner)]);
+  const [profile, history] = await Promise.all([readRecord<FitnessProfile>(owner, 'profile', 'fitness'), getBodyStatsHistory(owner)]);
   const previous = history.filter(entry => entry.date === date).sort((a, b) => b.timestamp - a.timestamp)[0];
   const weightKg = field === 'weightKg' ? Math.round(value * 10) / 10 : previous?.weightKg || profile?.weightKg || 0;
   const entry: BodyStatsEntry = {
@@ -221,7 +273,11 @@ export async function saveBodyCompositionMeasurement(field: BodyCompositionField
     ...(field === 'bodyFatPercent' ? { bodyFatPercent: Math.round(value * 10) / 10 } : {}),
     timestamp: now.getTime(),
   };
-  await saveRecords(owner, [{ kind: 'measurements', id: `${date}-composition-${field}`, day: date, value: entry }]);
+  await saveRecords(owner, [
+    { kind: 'measurements', id: `${date}-composition-${field}`, day: date, value: entry },
+    ...(field === 'bodyFatPercent' && profile ? [{ kind: 'profile', id: 'fitness',
+      value: { ...profile, bodyFatPercent: entry.bodyFatPercent, updatedAt: now.getTime() } }] : []),
+  ]);
   return entry;
 }
 

@@ -22,6 +22,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { generateAutoMealPlan, type AutoPlanPreferences } from '../../services/autoMealPlanService';
@@ -76,6 +77,7 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 ];
 const ONBOARDING_DIETARY_TAGS = ['High protein', 'Low fat', 'Low carb', 'Keto', 'Low calorie'];
 const ONBOARDING_ALLERGEN_TAGS = ['Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free'];
+const ONBOARDING_SLOT_ICONS = ['sunny-outline', 'restaurant-outline', 'moon-outline', 'cafe-outline'] as const;
 
 function movePlanDate(key: string, days: number): string {
   const date = parseMealPlanDate(key);
@@ -104,6 +106,20 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
+  const questionTones = [
+    { ink: light ? '#174B9C' : '#B6D2FF', surface: light ? '#EEF5FF' : '#14243A', border: light ? '#B5CDF3' : '#3E6292', choice: light ? '#FFFFFF' : '#1D314B', active: '#235DC8' },
+    { ink: light ? '#0A6259' : '#A4E7D7', surface: light ? '#EDFAF5' : '#132F2A', border: light ? '#A4DCCD' : '#3E7569', choice: light ? '#FFFFFF' : '#1C3C35', active: '#08796B' },
+    { ink: light ? '#653C9C' : '#DBC4FF', surface: light ? '#F5EFFF' : '#2D213F', border: light ? '#D3BCEE' : '#755991', choice: light ? '#FFFFFF' : '#3A2A50', active: '#7145AC' },
+    { ink: light ? '#8C3E20' : '#FFC6A5', surface: light ? '#FFF1E7' : '#38251C', border: light ? '#E6B79D' : '#8B5B40', choice: light ? '#FFFFFF' : '#4A3023', active: '#A84A24' },
+  ];
+  const questionCard = (index: number) => isOnboarding ? { backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 4 } : undefined;
+  const questionLabel = (index: number) => isOnboarding ? { color: questionTones[index].ink } : undefined;
+  const questionChoice = (index: number, selected: boolean) => isOnboarding ? {
+    backgroundColor: selected ? questionTones[index].active : questionTones[index].choice,
+    borderColor: selected ? questionTones[index].active : questionTones[index].border,
+    minHeight: 44, justifyContent: 'center' as const,
+  } : undefined;
+  const questionChoiceLabel = (index: number, selected: boolean) => isOnboarding ? { color: selected ? '#FFFFFF' : questionTones[index].ink } : undefined;
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -362,11 +378,11 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBackBtn} disabled={checkingPlan} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.back}>←</Text>
+      <View style={[styles.header, isOnboarding && { borderBottomColor: questionTones[0].border }]}>
+        <TouchableOpacity style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Text style={[styles.back, questionLabel(0)]}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
+        <Text style={[styles.headerTitle, questionLabel(0)]}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
         {isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
       </View>
 
@@ -377,15 +393,15 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.targetsIntro}>
-              <Text style={styles.targetsIntroText}>
+            <View style={[styles.targetsIntro, isOnboarding && styles.onboardingQuestionCard, questionCard(0)]}>
+              <Text style={[styles.targetsIntroText, questionLabel(0)]}>
                 {targetsReady ? isOnboarding ? 'Preview the next 7 days around your daily targets:' : 'Meal plan based on your daily targets:'
                   : targetsStatus === 'loading' ? 'Loading your saved daily targets…'
                   : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
                   : 'Could not load your saved targets. Please try again.'}
               </Text>
               {targetsReady && savedTargets && <View style={styles.targetsSummary}>
-                <Text style={[styles.targetCalories, { color: light ? '#19191D' : '#F8F1E8' }]}
+                <Text style={[styles.targetCalories, { color: light ? '#19191D' : '#F8F1E8' }, questionLabel(0)]}
                   accessibilityLabel={`${savedTargets.calories.toLocaleString()} calories daily target`}>
                   {savedTargets.calories.toLocaleString()} kcal
                 </Text>
@@ -403,7 +419,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </View>}
               {(targetsStatus === 'missing' || targetsStatus === 'error') && <TouchableOpacity accessibilityRole="button" style={styles.profileAction}
                 onPress={() => targetsStatus === 'error' ? setTargetsRetry(value => value + 1) : isOnboarding ? router.replace('/auth/fitness-profile') : router.push('/screens/FitnessProfileScreen')}>
-                <Text style={styles.profileActionText}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
+                <Text style={[styles.profileActionText, questionLabel(0)]}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
               </TouchableOpacity>}
             </View>
 
@@ -447,80 +463,80 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </Text>
             </View>}
 
-            {isOnboarding && <View style={styles.preferenceCard}>
-              <Text style={styles.preferenceTitle}>Food preferences</Text>
+            {isOnboarding && <View style={[styles.preferenceCard, questionCard(1)]}>
+              <Text style={[styles.preferenceTitle, questionLabel(1)]}>Food preferences</Text>
               <View style={styles.preferenceChipRow}>
                 {([{ key: 'nonveg', label: 'Any protein' }, { key: 'veg', label: 'Vegetarian' }] as const).map(option => <TouchableOpacity key={option.key}
                   accessibilityRole="button" accessibilityState={{ selected: dietPreference === option.key }}
-                  style={[styles.preferenceChip, dietPreference === option.key && styles.preferenceChipActive]} onPress={() => setDietPreference(option.key)}>
-                  <Text style={[styles.preferenceChipText, dietPreference === option.key && styles.preferenceChipTextActive]}>{option.label}</Text>
+                  style={[styles.preferenceChip, dietPreference === option.key && styles.preferenceChipActive, questionChoice(1, dietPreference === option.key)]} onPress={() => setDietPreference(option.key)}>
+                  <Text style={[styles.preferenceChipText, dietPreference === option.key && styles.preferenceChipTextActive, questionChoiceLabel(1, dietPreference === option.key)]}>{option.label}</Text>
                 </TouchableOpacity>)}
               </View>
-              <Text style={[styles.preferenceTitle, { marginTop: 20 }]}>Dietary preferences</Text>
+              <Text style={[styles.preferenceTitle, { marginTop: 20 }, questionLabel(2)]}>Dietary preferences</Text>
               <View style={styles.preferenceChipRow}>
                 {ONBOARDING_DIETARY_TAGS.map(tag => <TouchableOpacity key={tag} accessibilityRole="button" accessibilityState={{ selected: dietaryRestrictions.dietaryTags.includes(tag) }}
-                  style={[styles.preferenceChip, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipActive]} onPress={() => toggleRestriction('dietaryTags', tag)}>
-                  <Text style={[styles.preferenceChipText, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipTextActive]}>{tag}</Text>
+                  style={[styles.preferenceChip, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipActive, questionChoice(2, dietaryRestrictions.dietaryTags.includes(tag))]} onPress={() => toggleRestriction('dietaryTags', tag)}>
+                  <Text style={[styles.preferenceChipText, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipTextActive, questionChoiceLabel(2, dietaryRestrictions.dietaryTags.includes(tag))]}>{tag}</Text>
                 </TouchableOpacity>)}
               </View>
-              <Text style={[styles.preferenceTitle, { marginTop: 20 }]}>Ingredients to avoid</Text>
+              <Text style={[styles.preferenceTitle, { marginTop: 20 }, questionLabel(3)]}>Ingredients to avoid</Text>
               <View style={styles.preferenceChipRow}>
                 {ONBOARDING_ALLERGEN_TAGS.map(tag => <TouchableOpacity key={tag} accessibilityRole="button" accessibilityState={{ selected: dietaryRestrictions.allergenTags.includes(tag) }}
-                  style={[styles.preferenceChip, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipActive]} onPress={() => toggleRestriction('allergenTags', tag)}>
-                  <Text style={[styles.preferenceChipText, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipTextActive]}>{tag}</Text>
+                  style={[styles.preferenceChip, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipActive, questionChoice(3, dietaryRestrictions.allergenTags.includes(tag))]} onPress={() => toggleRestriction('allergenTags', tag)}>
+                  <Text style={[styles.preferenceChipText, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipTextActive, questionChoiceLabel(3, dietaryRestrictions.allergenTags.includes(tag))]}>{tag}</Text>
                 </TouchableOpacity>)}
               </View>
             </View>}
 
             {/* Servings */}
-            <View style={styles.servingsCard}>
-              <Text style={styles.targetLabel}>How many people?</Text>
+            <View style={[styles.servingsCard, questionCard(2)]}>
+              <Text style={[styles.targetLabel, questionLabel(2)]}>How many people?</Text>
               <View style={styles.servingsRow}>
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <TouchableOpacity
                     key={n}
-                    style={[styles.servingsPill, servingCount === n && styles.servingsPillActive]}
+                    style={[styles.servingsPill, servingCount === n && styles.servingsPillActive, questionChoice(2, servingCount === n)]}
                     onPress={() => setServingCount(n)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.servingsPillText, servingCount === n && styles.servingsPillTextActive]}>{n}</Text>
+                    <Text style={[styles.servingsPillText, servingCount === n && styles.servingsPillTextActive, questionChoiceLabel(2, servingCount === n)]}>{n}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
 
-            <View style={styles.preferenceCard}>
-              <Text style={styles.preferenceTitle}>Cuisine Style</Text>
+            <View style={[styles.preferenceCard, questionCard(3)]}>
+              <Text style={[styles.preferenceTitle, questionLabel(3)]}>Cuisine Style</Text>
               <View style={styles.preferenceChipRow}>
                 {CUISINE_OPTIONS.map((c) => {
                   const selected = cuisineStyle === c;
                   return (
                     <TouchableOpacity
                       key={c}
-                      style={[styles.preferenceChip, selected && styles.preferenceChipActive]}
+                      style={[styles.preferenceChip, selected && styles.preferenceChipActive, questionChoice(3, selected)]}
                       onPress={() => setCuisineStyle(c)}
                       activeOpacity={0.75}
                     >
-                      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive]}>{c}</Text>
+                      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(3, selected)]}>{c}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
             </View>
 
-            <View style={styles.preferenceCard}>
-              <Text style={styles.preferenceTitle}>Cook Time</Text>
+            <View style={[styles.preferenceCard, questionCard(0)]}>
+              <Text style={[styles.preferenceTitle, questionLabel(0)]}>Cook Time</Text>
               <View style={styles.preferenceChipRow}>
                 {COOK_TIME_OPTIONS.map((opt) => {
                   const selected = cookTimeOption === opt.key;
                   return (
                     <TouchableOpacity
                       key={opt.key}
-                      style={[styles.preferenceChip, selected && styles.preferenceChipActive]}
+                      style={[styles.preferenceChip, selected && styles.preferenceChipActive, questionChoice(0, selected)]}
                       onPress={() => setCookTimeOption(opt.key)}
                       activeOpacity={0.75}
                     >
-                      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive]}>{opt.label}</Text>
+                      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(0, selected)]}>{opt.label}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -529,14 +545,14 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
           </ScrollView>
 
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-            <TouchableOpacity style={[styles.nextBtn, (!targetsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || (!isOnboarding && selectedDateIsPast)}
+          <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }, isOnboarding && { backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
+            <TouchableOpacity style={[styles.nextBtn, isOnboarding && { backgroundColor: questionTones[0].active }, (!targetsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || (!isOnboarding && selectedDateIsPast)}
               accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || (!isOnboarding && selectedDateIsPast) }}
               onPress={() => { if (targetsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
-              <Text style={styles.nextBtnText}>Next: Choose Meals</Text>
+              <Text style={[styles.nextBtnText, isOnboarding && { color: '#FFFFFF' }]}>Next: Choose Meals</Text>
             </TouchableOpacity>
             {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
-              <Text style={styles.onboardingSecondaryText}>Plan meals later</Text>
+              <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Plan meals later</Text>
             </TouchableOpacity>}
           </View>
         </View>
@@ -549,28 +565,29 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.stepTitle}>What meals do you want?</Text>
-            <Text style={styles.stepHint}>Select your daily meal slots and planning preferences</Text>
+            <Text style={[styles.stepTitle, questionLabel(0)]}>What meals do you want?</Text>
+            <Text style={[styles.stepHint, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Select your daily meal slots and planning preferences</Text>
             {!isOnboarding && <Text style={[styles.calendarRange, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#172334' : '#F8F1E8', marginTop: 0, marginBottom: 16 }]}>
               {selectedDateIsPast ? 'Your start date has passed. Tap Back to choose a new date.' : `${planDateLabel(selectedDates[0], true)} – ${planDateLabel(selectedDates[6], true)}`}
             </Text>}
 
             {SLOT_OPTIONS.map((opt, idx) => {
               const selected = selectedSlots.has(idx);
+              const tone = idx === 0 ? 3 : idx === 1 ? 1 : idx === 2 ? 2 : 0;
               return (
                 <TouchableOpacity
                   key={idx}
-                  style={[styles.slotCard, selected && styles.slotCardSelected]}
+                  style={[styles.slotCard, selected && styles.slotCardSelected, questionCard(tone), isOnboarding && selected && { backgroundColor: questionTones[tone].active, borderColor: questionTones[tone].active }]}
                   onPress={() => toggleSlot(idx)}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.slotEmoji}>{opt.emoji}</Text>
+                  {isOnboarding ? <Ionicons name={ONBOARDING_SLOT_ICONS[idx]} size={26} color={selected ? '#FFFFFF' : questionTones[tone].ink} /> : <Text style={styles.slotEmoji}>{opt.emoji}</Text>}
                   <View style={styles.slotTextBlock}>
-                    <Text style={[styles.slotLabel, selected && styles.slotLabelSelected]}>{opt.label}</Text>
-                    <Text style={styles.slotDesc}>{opt.description}</Text>
+                    <Text style={[styles.slotLabel, selected && styles.slotLabelSelected, questionChoiceLabel(tone, selected)]}>{opt.label}</Text>
+                    <Text style={[styles.slotDesc, questionChoiceLabel(tone, selected)]}>{opt.description}</Text>
                   </View>
-                  <View style={[styles.slotCheck, selected && styles.slotCheckSelected]}>
-                    {selected && <Text style={styles.slotCheckMark}>✓</Text>}
+                  <View style={[styles.slotCheck, selected && styles.slotCheckSelected, isOnboarding && { borderColor: selected ? '#FFFFFF' : questionTones[tone].border, backgroundColor: selected ? '#FFFFFF' : questionTones[tone].choice }]}>
+                    {selected && <Text style={[styles.slotCheckMark, isOnboarding && { color: questionTones[tone].active }]}>✓</Text>}
                   </View>
                 </TouchableOpacity>
               );
@@ -579,16 +596,16 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             {/* Options */}
             <View style={styles.optionSection}>
               <TouchableOpacity
-                style={[styles.optionRow, samePlanEveryDay && styles.optionRowActive]}
+                style={[styles.optionRow, samePlanEveryDay && styles.optionRowActive, questionCard(1), isOnboarding && samePlanEveryDay && { borderColor: questionTones[1].active }]}
                 onPress={() => setSamePlanEveryDay(!samePlanEveryDay)}
                 activeOpacity={0.75}
               >
                 <View style={styles.optionTextBlock}>
-                  <Text style={styles.optionLabel}>Same plan every day</Text>
-                  <Text style={styles.optionDesc}>Repeat the same meals on each day of your seven-day plan</Text>
+                  <Text style={[styles.optionLabel, questionLabel(1)]}>Same plan every day</Text>
+                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Repeat the same meals on each day of your seven-day plan</Text>
                 </View>
-                <View style={[styles.optionToggle, samePlanEveryDay && styles.optionToggleOn]}>
-                  <View style={[styles.optionToggleDot, samePlanEveryDay && styles.optionToggleDotOn]} />
+                <View style={[styles.optionToggle, samePlanEveryDay && styles.optionToggleOn, isOnboarding && { backgroundColor: samePlanEveryDay ? questionTones[1].active : questionTones[1].border }]}>
+                  <View style={[styles.optionToggleDot, samePlanEveryDay && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
                 </View>
               </TouchableOpacity>
 
@@ -596,16 +613,16 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 accessibilityRole="switch"
                 accessibilityLabel="Meal prep recipes only"
                 accessibilityState={{ checked: mealPrepOnly }}
-                style={[styles.optionRow, mealPrepOnly && styles.optionRowActive]}
+                style={[styles.optionRow, mealPrepOnly && styles.optionRowActive, questionCard(2), isOnboarding && mealPrepOnly && { borderColor: questionTones[2].active }]}
                 onPress={() => setMealPrepOnly(value => !value)}
                 activeOpacity={0.75}
               >
                 <View style={styles.optionTextBlock}>
-                  <Text style={styles.optionLabel}>Meal prep recipes only</Text>
-                  <Text style={styles.optionDesc}>Only use batch-cook recipes designed for meal prep</Text>
+                  <Text style={[styles.optionLabel, questionLabel(2)]}>Meal prep recipes only</Text>
+                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Only use batch-cook recipes designed for meal prep</Text>
                 </View>
-                <View style={[styles.optionToggle, mealPrepOnly && styles.optionToggleOn]}>
-                  <View style={[styles.optionToggleDot, mealPrepOnly && styles.optionToggleDotOn]} />
+                <View style={[styles.optionToggle, mealPrepOnly && styles.optionToggleOn, isOnboarding && { backgroundColor: mealPrepOnly ? questionTones[2].active : questionTones[2].border }]}>
+                  <View style={[styles.optionToggleDot, mealPrepOnly && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
                 </View>
               </TouchableOpacity>
 
@@ -613,36 +630,36 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 accessibilityRole="switch"
                 accessibilityState={{ checked: pantryOnly, disabled: isOnboarding && !hasDraftPantry }}
                 disabled={isOnboarding && !hasDraftPantry}
-                style={[styles.optionRow, pantryOnly && styles.optionRowActive, isOnboarding && !hasDraftPantry && styles.disabled]}
+                style={[styles.optionRow, pantryOnly && styles.optionRowActive, questionCard(3), isOnboarding && pantryOnly && { borderColor: questionTones[3].active }, isOnboarding && !hasDraftPantry && { opacity: 0.72 }]}
                 onPress={() => setPantryOnly(!pantryOnly)}
                 activeOpacity={0.75}
               >
                 <View style={styles.optionTextBlock}>
-                  <Text style={styles.optionLabel}>Pantry recipes only</Text>
-                  <Text style={styles.optionDesc}>{isOnboarding && !hasDraftPantry ? 'Available after you add pantry ingredients.' : 'Only use recipes matching your pantry items'}</Text>
+                  <Text style={[styles.optionLabel, questionLabel(3)]}>Pantry recipes only</Text>
+                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>{isOnboarding && !hasDraftPantry ? 'Available after you add pantry ingredients.' : 'Only use recipes matching your pantry items'}</Text>
                 </View>
-                <View style={[styles.optionToggle, pantryOnly && styles.optionToggleOn]}>
-                  <View style={[styles.optionToggleDot, pantryOnly && styles.optionToggleDotOn]} />
+                <View style={[styles.optionToggle, pantryOnly && styles.optionToggleOn, isOnboarding && { backgroundColor: pantryOnly ? questionTones[3].active : questionTones[3].border }]}>
+                  <View style={[styles.optionToggleDot, pantryOnly && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
                 </View>
               </TouchableOpacity>
             </View>
 
           </ScrollView>
 
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }, isOnboarding && { backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
             <View style={styles.footerRow}>
-              <TouchableOpacity style={styles.backBtn} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75}>
-                <Text style={styles.backBtnText}>← Back</Text>
+              <TouchableOpacity style={[styles.backBtn, questionCard(0)]} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75}>
+                <Text style={[styles.backBtnText, questionLabel(0)]}>← Back</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.generateBtn, (!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
                 accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
-                <LinearGradient colors={themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
-                  <Text style={styles.generateBtnText}>{isOnboarding ? 'Build preview' : checkingPlan ? 'Checking saved meals…' : 'Generate Plan'}</Text>
+                <LinearGradient colors={isOnboarding ? ['#235DC8', '#08796B'] : themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
+                  <Text style={[styles.generateBtnText, isOnboarding && { color: '#FFFFFF' }]}>{isOnboarding ? 'Build preview' : checkingPlan ? 'Checking saved meals…' : 'Generate Plan'}</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
             {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
-              <Text style={styles.onboardingSecondaryText}>Plan meals later</Text>
+              <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Plan meals later</Text>
             </TouchableOpacity>}
           </View>
         </>
@@ -733,6 +750,7 @@ const styles = StyleSheet.create({
 
   // Step 1: Saved targets in the introduction, without separate target cards.
   targetsIntro: { marginBottom: 16 },
+  onboardingQuestionCard: { borderWidth: 1, borderRadius: 18, padding: 18 },
   targetsIntroText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', lineHeight: 26, color: '#FFFFFF' },
   targetsSummary: { marginTop: 10, gap: 8 },
   targetCalories: { fontFamily: Typography.fontFamily, fontSize: 32, fontWeight: '700', lineHeight: 40 },

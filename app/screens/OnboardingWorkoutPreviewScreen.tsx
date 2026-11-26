@@ -107,7 +107,7 @@ export default function OnboardingWorkoutPreviewScreen() {
             {plan.targetMinutes !== undefined && <Text style={[s.body, { color: c.muted }]}>{plan.targetMinutes} min session</Text>}
             {plan.workoutType === 'running' ? <View style={[s.exercise, { backgroundColor: c.exercise, borderColor: c.exerciseBorder }]}>
               <View style={s.exerciseHeader}>
-                <Image accessible={false} source={require('@/assets/images/workouts/running-session-preview.jpg')} style={s.runningImage} resizeMode="cover" />
+                <Image accessible={false} source={require('@/assets/images/workouts/running-model.jpg')} style={s.runningImage} resizeMode="cover" />
                 <View style={s.exerciseHeading}>
                   <Text style={[s.exerciseName, { color: c.exerciseName }]}>Run / walk intervals</Text>
                   <View style={[s.setBadge, { backgroundColor: c.setBackground }]}><Ionicons name="repeat-outline" size={14} color={c.setText} /><Text style={[s.setBadgeText, { color: c.setText }]}>Interval session</Text></View>

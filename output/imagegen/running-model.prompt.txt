@@ -1,0 +1,10 @@
+Generated with the built-in image generation tool.
+
+Use case: photorealistic-natural.
+Asset type: square photograph for a mobile fitness app Running selection tile.
+Primary request: a bright, colorful realistic adult fitness model actively running outdoors, not an equipment photo or dark silhouette.
+Scene: sunny landscaped park running path with vibrant green trees and soft warm daylight; background gently blurred with a clear welcoming outdoor exercise setting.
+Subject: one adult runner with a realistic healthy athletic build wearing a colorful blue or coral athletic top, contrasting running shorts or leggings and sports shoes, caught in a natural jogging stride. Face, upper body, arms and moving legs recognizable. Natural expression, realistic anatomy and skin texture; premium approachable fitness advertising.
+Composition: square editorial sports photograph, runner centered and taking about 65 percent of the image height, three-quarter front view, complete head and body with comfortable clear space around the person, keeping the face and torso within central 70 percent for small app-card crops. Dynamic but sharp, not a motion-blurred portrait.
+Lighting and palette: bright natural daytime, colorful and uplifting, clear shadows and realistic outdoor colors.
+Constraints: no dark background, no gym equipment or treadmill, no illustration, no text, logos, watermark or UI. One person only.

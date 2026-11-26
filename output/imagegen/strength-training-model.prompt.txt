@@ -1,0 +1,10 @@
+Generated with the built-in image generation tool.
+
+Use case: photorealistic-natural.
+Asset type: square photograph for a mobile fitness app Strength Training selection tile.
+Primary request: a bright, colorful realistic adult fitness model visibly performing strength training, not a photograph of equipment alone.
+Scene: airy modern gym with large windows, natural daylight, clean pale walls and a few vibrant teal and coral training accents softly blurred behind the person.
+Subject: one adult athlete with a realistic athletic build, fully clothed in colorful fitted workout clothing, performing a controlled dumbbell curl with both dumbbells visible. The athlete's face, upper body, arms and weights should be clearly visible and anatomically natural. Friendly confident energy, natural skin texture; no extreme bodybuilder exaggeration.
+Composition: square editorial fitness photography, model centered, three-quarter view from knees upward; keep the face, shoulders, elbows, hands and weights within the central 70 percent so they remain visible in a small landscape-cropped app tile. Human subject is the unmistakable focal point. Give comfortable breathing room above the head.
+Lighting and palette: bright flattering daylight, lively fresh colors, crisp and inviting, premium commercial fitness photography, realistic shadows.
+Constraints: no dark moody background, no silhouette, no empty equipment shot, no illustration, no text, logos, watermark or UI. One person only.
