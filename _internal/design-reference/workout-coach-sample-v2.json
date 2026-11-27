@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "style": "Energetic, clear, encouraging coach; short natural sentences without shouting",
+  "model": "elevenlabs/tts/eleven-v4-turbo",
+  "voice": "Aria",
+  "stability": 0.45,
+  "similarity_boost": 0.65,
+  "sample": {
+    "slug": "dumbbell-bench-press",
+    "text": "Let's go. Feet flat, shoulder blades back and down. Lower slowly to chest level, with your elbows about forty-five to sixty degrees from your sides. Then press up. Finish your reps, and tap Set completed.",
+    "deliveryTag": "[excited]",
+    "outputFile": "dumbbell-bench-press-energetic-v2.mp3"
+  },
+  "storagePlan": {
+    "generatedOnce": true,
+    "productionStorage": "Private Supabase Storage",
+    "phoneStorage": "Download and cache the selected workout's cues for offline playback",
+    "bundleRecordings": false,
+    "sharedCues": ["Rest", "Next movement", "Warm-up complete", "Cool-down complete", "Set completion reminder"]
+  }
+}
