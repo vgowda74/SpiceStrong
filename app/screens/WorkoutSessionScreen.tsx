@@ -1068,7 +1068,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         {renderExercisePage('exercise-current')}
-        <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch', backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
+        <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch',
+          overflow: 'hidden', backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
+          {activeMoveKit && <View pointerEvents="none" accessible={false} accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+            <Image key={activeMoveKit.slug} source={activeMoveKit.poster} contentFit="cover" cachePolicy="memory-disk" accessible={false}
+              style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+            <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(236,236,233,0.6)' }} />
+          </View>}
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
             <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
