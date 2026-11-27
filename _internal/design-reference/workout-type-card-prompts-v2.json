@@ -1,0 +1,14 @@
+{
+  "tool": "Built-in image_gen",
+  "purpose": "Original athlete photographs composed for compact 160-by-174 workout type choice cards.",
+  "assets": [
+    {
+      "path": "assets/images/workouts/strength-training-card-v2.png",
+      "prompt": "Create one finished photorealistic fitness photograph, composed specifically for a small mobile app choice card that is 160 pixels wide by 174 pixels tall (near-square portrait aspect ratio 0.92:1). This is an image asset only, no UI or lettering. Show one adult athletic woman in a colorful teal training top and charcoal leggings visibly doing a standing dumbbell curl in a bright modern gym. Both real dumbbells, both hands, arms, head and body must be fully inside the composition, with generous breathing room on both sides. Frame the person from head through knees, not an extreme close-up. The model and both weights should form a compact central composition that remains instantly recognizable at thumbnail size. Keep the lower 25% of the image as simple softly blurred gym floor/background for an app text overlay; do not place hands, dumbbells or face in that lower zone. Bright, colorful, natural premium fitness photography, accurate human anatomy, believable equipment, soft daylight, uncluttered background. Absolutely no text, words, logos, watermarks, borders, collage, duplicate people or illustrations. Do not use a landscape composition; compose natively for the specified compact portrait card."
+    },
+    {
+      "path": "assets/images/workouts/running-card-v2.png",
+      "prompt": "Create one finished photorealistic fitness photograph, composed specifically for a small mobile app choice card that is 160 pixels wide by 174 pixels tall (near-square portrait aspect ratio 0.92:1). This is an image asset only, no UI or lettering. Show one adult athletic woman in a colorful coral running shirt and dark running shorts, clearly running mid-stride on a bright outdoor park trail. Use a slight side-on three-quarter view so bent arms and the running stride are unmistakable even at thumbnail size. Her whole head, arms, legs and shoes must be visible inside the composition, with generous breathing room at the sides and above; do not crop the model. The runner should form a compact central composition occupying the upper 75% of the image. Keep the lower 25% simple softly blurred path/background for an app text overlay, without important body details in that lower zone. Bright, colorful, natural premium fitness photography with soft daylight, realistic anatomy and an uncluttered green park background. Match the professional feel of a bright gym fitness photograph. Absolutely no text, words, logos, watermarks, borders, collage, duplicate people or illustrations. Do not use a landscape composition; compose natively for the specified compact portrait card."
+    }
+  ]
+}

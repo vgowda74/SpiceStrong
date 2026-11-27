@@ -210,19 +210,19 @@ export default function WeeklyWorkoutPlanScreen() {
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
       </>}
       {!planReady && <ActivityIndicator accessibilityLabel="Loading workout preferences" color={c.accent} />}
-      {question(1, 'fitness-outline', 'What would you like to plan?', <View accessibilityRole="radiogroup" accessibilityLabel="Workout type" style={visual.typeChoices}>{([{ value: 'strength', label: 'Strength Training', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-model.jpg') }, { value: 'running', label: 'Running', description: 'Build endurance', image: require('@/assets/images/workouts/running-model.jpg') }] as const).map(option =>
+      {question(1, 'fitness-outline', 'What would you like to plan?', <View accessibilityRole="radiogroup" accessibilityLabel="Workout type" style={visual.typeChoices}>{([{ value: 'strength', label: 'Strength Training', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-card-v2.png') }, { value: 'running', label: 'Running', description: 'Build endurance', image: require('@/assets/images/workouts/running-card-v2.png') }] as const).map(option =>
         <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady} activeOpacity={0.85}
           onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }}
           style={[visual.typeTile, { borderColor: workoutType === option.value ? tones[0].fill : c.border }]}>
-          <Image accessible={false} source={option.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.9)']}
-            locations={[0, 0.4, 1]} style={StyleSheet.absoluteFillObject} />
+          <Image accessible={false} source={option.image} style={visual.typeImage} resizeMode="contain" />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.9)']}
+            style={visual.typeShade} />
           <View pointerEvents="none" style={visual.typeCopy}>
             <Text style={visual.typeName}>{option.label}</Text>
             <Text style={visual.typeDescription}>{option.description}</Text>
           </View>
           {workoutType === option.value && <View pointerEvents="none" style={visual.typeSelected}>
-            <Ionicons name="checkmark-circle" size={28} color={tones[0].fill} />
+            <Ionicons name="checkmark-circle" size={22} color={tones[0].fill} />
           </View>}
         </TouchableOpacity>)}</View>)}
       {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
@@ -280,13 +280,16 @@ const visual = StyleSheet.create({
   questionIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   questionTitle: { flex: 1, minWidth: 0, fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700' },
   questionNumber: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700' },
-  typeChoices: { gap: 12 },
-  typeTile: { width: '100%', aspectRatio: 3 / 2, minHeight: 208, borderWidth: 3, borderRadius: 18,
+  typeChoices: { flexDirection: 'row', gap: 8 },
+  typeTile: { flex: 1, minWidth: 0, height: 174, borderWidth: 2, borderRadius: 15,
     overflow: 'hidden', backgroundColor: '#172334' },
-  typeSelected: { position: 'absolute', top: 12, right: 12, borderRadius: 18, padding: 2, backgroundColor: '#FFFFFF' },
-  typeCopy: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
-  typeName: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 28, fontWeight: '800', color: '#FFFFFF' },
-  typeDescription: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, color: '#FFFFFF' },
+  typeImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  typeShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 72 },
+  typeSelected: { position: 'absolute', top: 7, right: 7, borderRadius: 15, padding: 1, backgroundColor: '#FFFFFF' },
+  typeCopy: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 10, paddingVertical: 10, gap: 3,
+    backgroundColor: 'rgba(0,0,0,0.7)' },
+  typeName: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '800', color: '#FFFFFF' },
+  typeDescription: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: '#FFFFFF' },
   countValue: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 27, fontWeight: '700' },
   preferenceIcon: { width: 34, height: 34, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   preferenceRow: { minHeight: 64 },
