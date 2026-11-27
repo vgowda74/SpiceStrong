@@ -212,14 +212,18 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
             </View>}
             {routine.exercises.map((entry, exerciseIndex) => {
               const exercise = exercises[exerciseIndex];
-              const range = entry.reps !== undefined
-                ? entry.reps.min === entry.reps.max ? String(entry.reps.min) : `${entry.reps.min}–${entry.reps.max}` : null;
+              const repetitionBased = entry.reps !== undefined;
+              const repetitionDefault = entry.reps === null;
+              const defaultReps = repetitionDefault ? exercise.sets[0]?.reps : null;
+              const range = entry.reps != null
+                ? entry.reps.min === entry.reps.max ? String(entry.reps.min) : `${entry.reps.min}–${entry.reps.max}`
+                : typeof defaultReps === 'number' && Number.isInteger(defaultReps) && defaultReps > 0 ? String(defaultReps) : null;
               const seconds = entry.reps === undefined ? entry.seconds ?? exercise.sets[0]?.seconds : null;
               const editableDefault = entry.reps === undefined && entry.seconds === null;
               const validSeconds = typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0;
-              const target = range !== null ? `${entry.sets} sets × ${range} reps`
+              const target = repetitionBased ? range !== null ? `${entry.sets} sets × ${range} reps${repetitionDefault ? ' · editable default' : ''}` : `${entry.sets} sets · choose repetitions`
                 : validSeconds ? `${entry.sets} sets × ${seconds}s${editableDefault ? ' · editable default' : ''}` : `${entry.sets} timed sets · choose duration`;
-              const spokenTarget = range !== null ? `${entry.sets} sets of ${range} reps`
+              const spokenTarget = repetitionBased ? range !== null ? `${entry.sets} sets of ${range} reps${repetitionDefault ? ', editable default repetition target' : ''}` : `${entry.sets} sets, choose repetitions`
                 : validSeconds ? `${entry.sets} sets of ${seconds} seconds${editableDefault ? ', editable default duration' : ''}` : `${entry.sets} timed sets, choose duration`;
               return <View key={`${entry.libraryId}:${exerciseIndex}`} style={styles.exerciseBlock}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${entry.sourceName}, ${spokenTarget}. Open form guide.`}

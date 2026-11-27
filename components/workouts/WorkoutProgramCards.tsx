@@ -10,6 +10,7 @@ import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 const PROGRAM_COVERS: Readonly<Record<string, number>> = {
   'beginner-push-pull-legs-gym': require('@/assets/images/workout-programs/push-pull-legs-v1.png'),
   'intermediate-full-body-gym': require('@/assets/images/workout-programs/intermediate-full-body-v1.png'),
+  'intermediate-push-pull-legs-gym': require('@/assets/images/workout-programs/push-pull-legs-v1.png'),
 };
 
 function ProgramArtwork({ program, onOpen }: { program: WorkoutProgram; onOpen: (id: string) => void }) {

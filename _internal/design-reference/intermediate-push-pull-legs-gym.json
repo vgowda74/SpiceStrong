@@ -1,0 +1,63 @@
+{
+  "purpose": "Source transcription for the third SpiceStrong workout program adaptation",
+  "programId": "intermediate-push-pull-legs-gym",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "8176958E-C7AE-42EE-8812-21BDCF55A1B8",
+  "title": "Intermediate Push/Pull/Legs (Gym Equipment)",
+  "weeklyRoutines": 3,
+  "level": "intermediate",
+  "location": "gym",
+  "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Push", "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bench Press (Barbell)", "sets": 6, "reps": { "min": 5, "max": 15 } },
+        { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Seated Shoulder Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Cable Fly Crossovers", "sets": 4, "reps": { "min": 12, "max": 15 } },
+        { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Triceps Rope Pushdown", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Pull", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bent Over Row (Barbell)", "sets": 6, "reps": { "min": 5, "max": 15 } },
+        { "name": "Inverted Row", "sets": 4, "reps": null },
+        { "name": "Lat Pulldown (Cable)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Shrug (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Bicep Curl (Barbell)", "sets": 4, "reps": { "min": 12, "max": 15 } },
+        { "name": "Face Pull", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Legs", "sourceFile": "1-Photo-1.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Squat (Barbell)", "sets": 6, "reps": { "min": 5, "max": 15 } },
+        { "name": "Leg Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Glute Ham Raise", "sets": 4, "reps": null },
+        { "name": "Lying Leg Curl (Machine)", "sets": 4, "reps": { "min": 12, "max": 15 } },
+        { "name": "Leg Extension (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Standing Calf Raise (Machine)", "sets": 4, "reps": { "min": 12, "max": 15 } }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Training weekdays", "Per-set loads", "Individual targets inside each rep range", "Rest duration", "Progression rules",
+    "Warm-up movement list and duration", "Inverted row rep target", "Glute ham raise rep target", "Barbell row grip", "Cable fly pulley height"
+  ],
+  "adaptation": [
+    "Retain all supplied routine ordering, set counts and rep ranges.",
+    "Carry forward the chosen overhand barbell row and chest-height cable fly variants, labelled by their actual demonstrations.",
+    "Keep missing rep targets as null in source data; display any materialized editable app default as a default rather than a reference prescription.",
+    "The user delegated the missing-demo substitution: use a clearly labelled barbell Romanian deadlift in place of the unavailable Glute Ham Raise demo, retaining four sets and an editable 10-rep app default.",
+    "Use the existing selectorized seated overhead press demo, and treat the inverted row's racked barbell as support rather than added load.",
+    "Reuse the established 30-second bodyweight warm-up and cool-down sections, movement filters and exact-three-day scheduling.",
+    "Use the approved Push/Pull/Legs artwork family and compact package-card layout."
+  ]
+}

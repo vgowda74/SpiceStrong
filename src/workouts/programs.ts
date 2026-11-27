@@ -9,7 +9,7 @@ export type WorkoutProgramExercise = {
   readonly libraryId: MoveKitExerciseId;
   readonly sets: number;
   readonly variantNote?: string;
-} & ({ readonly reps: { readonly min: number; readonly max: number }; readonly seconds?: never }
+} & ({ readonly reps: { readonly min: number; readonly max: number } | null; readonly seconds?: never }
   | { readonly reps?: never; readonly seconds: number | null });
 
 export interface WorkoutProgramRoutine {
@@ -121,6 +121,48 @@ const INTERMEDIATE_FULL_BODY_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
+const INTERMEDIATE_PUSH_PULL_LEGS_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'push', name: 'Push', description: 'Chest, shoulders and triceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell bench press', libraryId: 'movekit:barbell-bench-press', sets: 6, reps: { min: 5, max: 15 } },
+      { sourceName: 'Dumbbell incline bench press', libraryId: 'movekit:dumbbell-incline-bench-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Seated machine shoulder press', libraryId: 'movekit:selectorized-overhead-press-machine', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Chest-height cable fly', libraryId: 'movekit:cable-pec-fly', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Rope triceps pushdown', libraryId: 'movekit:cable-rope-pushdown', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'pull', name: 'Pull', description: 'Back, rear shoulders, traps and biceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Overhand barbell bent-over row', libraryId: 'movekit:barbell-bent-over-row-overhand', sets: 6, reps: { min: 5, max: 15 } },
+      { sourceName: 'Bodyweight inverted row', libraryId: 'movekit:inverted-row', sets: 4, reps: null },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Barbell biceps curl', libraryId: 'movekit:barbell-curl', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Cable face pull', libraryId: 'movekit:machine-face-pulls', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'legs', name: 'Legs', description: 'Quads, hamstrings, glutes and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell squat', libraryId: 'movekit:barbell-squat', sets: 6, reps: { min: 5, max: 15 } },
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 4, reps: { min: 10, max: 12 } },
+      {
+        sourceName: 'Barbell Romanian deadlift', libraryId: 'movekit:barbell-romanian-deadlift', sets: 4, reps: null,
+        variantNote: 'Romanian deadlift alternative to the reference Glute Ham Raise.',
+      },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 4, reps: { min: 12, max: 15 } },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact strength demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -130,9 +172,9 @@ export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramE
   }
   if (specification.reps !== undefined) {
     const range = specification.reps;
-    if (exercise.timed || specification.seconds !== undefined || !range
-      || !Number.isInteger(range.min) || !Number.isInteger(range.max)
-      || range.min < 1 || range.max > 1000 || range.min > range.max) {
+    if (exercise.timed || specification.seconds !== undefined || range !== null
+      && (!Number.isInteger(range.min) || !Number.isInteger(range.max)
+        || range.min < 1 || range.max > 1000 || range.min > range.max)) {
       throw new Error(`Review the repetition range for ${specification.sourceName}.`);
     }
   } else if (!exercise.timed || specification.seconds !== null && (typeof specification.seconds !== 'number'
@@ -174,6 +216,18 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
       'Leg press, lying leg curl, chest press, hip thrust, leg extension and standing calf machines.',
     ],
     notes: [], routines: INTERMEDIATE_FULL_BODY_ROUTINES,
+  },
+  {
+    id: 'intermediate-push-pull-legs-gym', name: 'Intermediate Push / Pull / Legs',
+    description: 'Three intermediate gym routines for gaining muscle: Push, Pull and Legs. Choose a separate day for each routine.',
+    level: 'intermediate', location: 'gym', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(INTERMEDIATE_PUSH_PULL_LEGS_ROUTINES, ['Squat Rack']),
+    equipmentNotes: [
+      'Barbell and rack, an adjustable incline bench, dumbbells, and a pin-loaded seated shoulder press machine.',
+      'Cable stations with dual chest-height handles, rope and a pulldown bar with thigh pad; a securely racked bar for inverted rows.',
+      'Leg press, prone leg curl, leg extension and standing calf raise machines.',
+    ],
+    notes: [], routines: INTERMEDIATE_PUSH_PULL_LEGS_ROUTINES,
   },
 ];
 

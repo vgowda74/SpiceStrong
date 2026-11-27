@@ -20,6 +20,8 @@ const MIN_PROGRAM_GUIDED_SLOTS = 8;
 const LEGACY_GUIDED_SLOT_SECONDS = 20;
 /** Editable starting value when the source lists a hold without prescribing time. */
 const DEFAULT_STRENGTH_HOLD_SECONDS = 30;
+/** Editable starting value when a repetition-based source omits its rep count. */
+const DEFAULT_STRENGTH_REPS = 10;
 
 export interface WorkoutProgramPlanOptions {
   healthRestrictions?: readonly HealthRestrictionId[];
@@ -83,7 +85,7 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
       id: exerciseId, libraryId: template.id, name: template.name, description: template.shortDescription,
       stage: 'strength', muscle: template.muscle, equipment: template.equipment, video: null, restSeconds: DEFAULT_REST_SECONDS,
       sets: Array.from({ length: specification.sets }, (_, setIndex) => ({
-        id: `${exerciseId}:set:${setIndex}`, reps: specification.reps?.min ?? null,
+        id: `${exerciseId}:set:${setIndex}`, reps: specification.reps !== undefined ? specification.reps?.min ?? DEFAULT_STRENGTH_REPS : null,
         seconds: specification.reps !== undefined ? null : specification.seconds ?? DEFAULT_STRENGTH_HOLD_SECONDS,
         weight: null, unit: 'lb' as const, basis: weighted ? 'unspecified' as const : 'bodyweight' as const,
       })),
