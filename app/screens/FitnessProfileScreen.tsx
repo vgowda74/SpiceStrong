@@ -669,8 +669,10 @@ export default function FitnessProfileScreen() {
           {step === 'body_appearance' && (
             <>
               <Text style={styles.stepTitle}>Which looks closest to you?</Text>
-              <Text style={styles.stepHint}>Choose a picture that feels closest to your current build, or select “Not sure.”</Text>
-              <BodyAppearancePicker gender={gender} value={bodyAppearance} onChange={setBodyAppearance} />
+              <Text style={styles.stepHint}>{isOnboardingReplay || !owner
+                ? 'Choose a picture that feels closest to your current build, or select “Not sure.”'
+                : 'Choose a reference image or use AI Body Scan 360.'}</Text>
+              <BodyAppearancePicker gender={gender} value={bodyAppearance} onChange={setBodyAppearance} showUnsure={isOnboardingReplay || !owner} />
               {!isOnboardingReplay && owner && <TouchableOpacity accessibilityRole="button"
                 accessibilityLabel="AI Body Scan 360. Estimate your body fat with a guided scan."
                 disabled={scanReturnStatus === 'loading'} accessibilityState={{ disabled: scanReturnStatus === 'loading' }}

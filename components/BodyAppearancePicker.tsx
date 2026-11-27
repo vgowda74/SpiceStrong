@@ -43,10 +43,11 @@ function ReferencePicture({ reference, index, label }: { reference: BodyAppearan
   </View>;
 }
 
-export function BodyAppearancePicker({ gender, value, onChange }: {
+export function BodyAppearancePicker({ gender, value, onChange, showUnsure = true }: {
   gender: Gender;
   value?: BodyAppearanceSelection;
   onChange: (value: BodyAppearanceSelection | undefined) => void;
+  showUnsure?: boolean;
 }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -95,12 +96,12 @@ export function BodyAppearancePicker({ gender, value, onChange }: {
     {selectedOption && value && <Text accessibilityLiveRegion="polite" style={[s.selectedRange, { color: colors.text, backgroundColor: colors.selected }]}>
       Your estimate: {rangeLabel(selectedOption[value.reference].min, selectedOption[value.reference].max)} · self-reported
     </Text>}
-    <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: !value }}
+    {showUnsure && <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: !value }}
       onPress={() => onChange(undefined)} activeOpacity={0.8}
       style={[s.unsure, { backgroundColor: !value ? colors.selected : colors.card, borderColor: !value ? colors.accent : colors.border }]}>
       <Ionicons name={!value ? 'checkmark-circle' : 'help-circle-outline'} size={23} color={colors.accent} />
       <Text style={[s.unsureLabel, { color: colors.text }]}>Not sure / none of these</Text>
-    </TouchableOpacity>
+    </TouchableOpacity>}
     <Text style={[s.note, { color: colors.muted }]}>Adult reference ranges. Your selection does not replace a measured reading.</Text>
   </View>;
 }
