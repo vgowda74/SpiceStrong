@@ -88,8 +88,10 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     return () => { current = false; clearInterval(timer); };
   }, [owner, session?.id, session?.status]);
   const totals = session ? sessionTotals(session) : null;
-  const completedExerciseCount = session ? session.plan.exercises.filter(exercise => session.completedExercises?.some(item => item.exerciseId === exercise.id)
-    || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))).length : 0;
+  const completedExerciseCount = session ? session.plan.exercises.filter(exercise =>
+    !session.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped)
+    && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
+      || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id)))).length : 0;
   const targetedMuscles = session ? [...new Set(session.plan.exercises
     .filter(exercise => exercise.stage === 'strength' && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
       || session.results.some(row => row.exerciseId === exercise.id)))
@@ -153,15 +155,16 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
             const comparison = exerciseComparisons.get(exercise.id);
             const hasComparedSets = comparison && Object.values(comparison.bySetId).some(set => set.trend !== 'none');
             if (stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio') {
-              const completed = session.completedExercises?.some(item => item.exerciseId === exercise.id)
-                || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
+              const skipped = session.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped);
+              const completed = !skipped && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
+                || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id)));
               return <View key={exercise.id} style={s.card}>
                 <View style={s.exerciseHeader}>
                   <HistoryExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
                   <View style={s.exerciseHeaderCopy}>
                     <Text style={s.heading}>{exercise.name || (stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down')}</Text>
                     <Text style={s.muted}>{stage.label} · {exercise.muscle || 'Full body'}</Text>
-                    <Text style={completed ? s.completed : s.notCompleted}>{completed ? 'Completed' : 'Not completed'}</Text>
+                    <Text style={skipped ? s.muted : completed ? s.completed : s.notCompleted}>{skipped ? 'Skipped' : completed ? 'Completed' : 'Not completed'}</Text>
                   </View>
                 </View>
                 {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={stage.label} compact unframed />}

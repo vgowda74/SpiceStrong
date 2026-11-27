@@ -19,6 +19,8 @@ export interface WorkoutExercise {
   guidedRoutine?: { kind: 'warmup' | 'cooldown'; side?: 'left' | 'right' };
 }
 export interface WorkoutPlan {
+  /** Records the guided sections supplied by an app package; later user edits stay authoritative. */
+  programSource?: { programId: string; routineId: string; guidedRevision: 1 };
   running?: { level: 'beginner' | 'intermediate' | 'advanced' | 'custom'; runSeconds: number; walkSeconds: number;
     autoProgress: boolean; revision: number; changedAt: string; progressionNote?: string };
   customTemplate?: boolean;
@@ -43,7 +45,8 @@ export interface WorkoutSession {
   runningFeedback?: RunningFeedback;
   id: string; version: 1; plan: WorkoutPlan; startedAt: string;
   finishedAt: string | null; status: 'active' | 'completed' | 'incomplete';
-  completedExercises?: { exerciseId: string; completedAt: string }[];
+  /** Navigation markers do not imply logged sets; skipped movements stay explicit. */
+  completedExercises?: { exerciseId: string; completedAt: string; skipped?: true }[];
   completedSets?: { exerciseId: string; setId: string; completedAt: string }[];
   exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];
   restUntil: number | null; restPausedSeconds: number | null;

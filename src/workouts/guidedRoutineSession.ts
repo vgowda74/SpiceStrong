@@ -90,8 +90,22 @@ export function advanceGuidedMovement(current: WorkoutSession, exerciseId: strin
   const exercise = currentGuidedExercise(current, exerciseId, now);
   if (!exercise || current.movementExerciseId !== exerciseId || current.movementPausedSeconds != null
     || !validDeadline(current.movementUntil) || current.movementUntil > now || hasBlockingRest(current, now)) return current;
+  return leaveGuidedMovement(current, exercise, now, false);
+}
+
+/** Skip only this guided slot, including a paused or not-yet-started slot.
+ * The explicit marker survives resume without claiming any performed duration.
+ */
+export function skipGuidedMovement(current: WorkoutSession, exerciseId: string, now = Date.now()): WorkoutSession {
+  const exercise = currentGuidedExercise(current, exerciseId, now);
+  if (!exercise || hasBlockingRest(current, now)
+    || current.movementExerciseId != null && current.movementExerciseId !== exerciseId) return current;
+  return leaveGuidedMovement(current, exercise, now, true);
+}
+
+function leaveGuidedMovement(current: WorkoutSession, exercise: WorkoutExercise, now: number, skipped: boolean): WorkoutSession {
   const completedAt = new Date(now).toISOString();
-  const completedExercises = [...(current.completedExercises ?? []), { exerciseId, completedAt }];
+  const completedExercises = [...(current.completedExercises ?? []), { exerciseId: exercise.id, completedAt, ...(skipped ? { skipped: true as const } : {}) }];
   const nextIndex = current.plan.exercises.findIndex((item, index) => index > current.exerciseIndex && !isComplete(current, item));
   const nextExercise = nextIndex >= 0 ? current.plan.exercises[nextIndex] : undefined;
   const boundaryRest = exercise.guidedRoutine!.kind === 'warmup'

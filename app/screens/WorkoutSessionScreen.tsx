@@ -23,7 +23,7 @@ import { useWorkoutSetReminder } from '@/hooks/useWorkoutSetReminder';
 import { prefetchWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
 import coachingShared from '@/src/workouts/coachingShared.json';
 import { guidedMovementLabel, useGuidedRoutinePlayback, type GuidedMovementPosition } from '@/hooks/useGuidedRoutinePlayback';
-import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
+import { getGuidedMovementSeconds, skipGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
@@ -318,6 +318,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           if (alive.current) { sessionRef.current = active; setSession(active); }
           throw new Error('Movement progress changed. Resume the current movement to continue.');
         }
+        if (expectedMovement.action === 'skip') {
+          // Recompute the next unfinished movement from the latest plan and
+          // Watch markers instead of advancing a stale phone snapshot.
+          next = skipGuidedMovement(active, currentMovement.id);
+          if (next === active) throw new Error('This movement can no longer be skipped. Resume the latest workout.');
+        }
         // Timing never overwrites sets, notes, or HealthKit updates arriving
         // from the Watch while the phone was waiting for storage.
         next = { ...active, ...next, plan: active.plan, results: active.results, notes: active.notes,
@@ -350,6 +356,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     session.completedExercises?.some(item => item.exerciseId === exercise.id)
     || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))
   );
+  const isSkipped = (exercise: WorkoutExercise) => !!session?.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped === true);
   const resumeAtExercise = (exercise: WorkoutExercise) => {
     if (!session) return;
     const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
@@ -734,14 +741,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const loggingExercise = session?.plan.exercises.find(exercise => exercise.id === loggingId);
   const restRemaining = session ? secondsLeft(session.restUntil, session.restPausedSeconds) : 0;
   const restActive = !!session && (session.restUntil !== null || session.restPausedSeconds !== null) && restRemaining > 0;
-  const completedCount = session?.plan.exercises.filter(isComplete).length ?? 0;
+  const skippedCount = session?.plan.exercises.filter(isSkipped).length ?? 0;
+  const completedCount = session?.plan.exercises.filter(exercise => isComplete(exercise) && !isSkipped(exercise)).length ?? 0;
   const exerciseProgress = (exercise: WorkoutExercise) => {
     if (!session) return { status: 'Not started', done: 0 };
     const doneSets = new Set([
       ...(session.completedSets ?? []).filter(item => item.exerciseId === exercise.id).map(item => item.setId),
       ...session.results.filter(item => item.exerciseId === exercise.id).map(item => item.setId),
     ]);
-    return { status: isComplete(exercise) ? 'Completed' : doneSets.size ? 'In progress' : 'Not started', done: doneSets.size };
+    return { status: isSkipped(exercise) ? 'Skipped' : isComplete(exercise) ? 'Completed' : doneSets.size ? 'In progress' : 'Not started', done: doneSets.size };
   };
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
   const afterGuidedWarmup = !!session && session.exerciseIndex > 0
@@ -967,7 +975,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const targetSummary = allTargetsMatch
     ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
     : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
-  const minimalGuidedWarmup = guided.enabled && activeExercise?.stage === 'warmup';
+  const minimalGuidedWarmup = guided.enabled && (activeExercise?.stage === 'warmup' || activeExercise?.stage === 'cooldown');
   const onFinalSet = session?.status === 'active' && activeExercise?.stage === 'strength'
     && !!activeSet && session.setIndex === activeExercise.sets.length - 1;
   // Match the phone's next-exercise selection after the final set is saved.
@@ -1066,7 +1074,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       : guided.waitingForVideo ? 'Preparing demonstration · timer is paused' : 'Next movement starts automatically'}</Text>
     </>}
     {!!guided.failure && <Text accessibilityRole="alert" style={{ color: '#B42318' }}>{guided.failure}</Text>}
-    <WorkoutButton title={guided.paused ? 'Resume' : 'Pause'} primary disabled={busy} onPress={guided.togglePause} />
+    <View style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
+      <View style={{ flex: 1 }}><WorkoutButton title={guided.paused ? 'Resume' : 'Pause'} primary disabled={busy || guided.skipping} onPress={guided.togglePause} /></View>
+      <View style={{ flex: 1 }}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Skip current ${activeExercise.stage === 'warmup' ? 'warm-up' : 'cool-down'} movement`}
+        accessibilityState={{ disabled: busy || guided.skipping || guided.transitioning, busy: guided.skipping || guided.transitioning }} disabled={busy || guided.skipping || guided.transitioning}
+        onPress={guided.skipCurrent} style={[s.button, { minWidth: 0, flexDirection: 'row', gap: 6, backgroundColor: color(Colors.surface) }, (busy || guided.skipping || guided.transitioning) && s.disabled]}>
+        <Text style={[s.label, { flexShrink: 1, textAlign: 'center' }]}>{guided.skipping ? 'Skipping…' : 'Skip'}</Text><Ionicons name="play-skip-forward-outline" size={18} color={color(Colors.text)} />
+      </TouchableOpacity></View>
+    </View>
   </View> : activeExercise ? <TouchableOpacity accessibilityRole="button"
     accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
     accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
@@ -1178,7 +1193,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {session!.plan.exercises.length > 0 && session!.plan.exercises.every(isComplete) && <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />}
     </ScrollView> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
       <Text style={[s.heading, { color: SLIDESHOW_TEXT }]}>Workout complete</Text>
-      <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>{completedCount} exercises completed · {sessionTotals(session!).sets} sets logged</Text>
+      <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>{completedCount} exercises completed{skippedCount ? ` · ${skippedCount} skipped` : ''} · {sessionTotals(session!).sets} sets logged</Text>
       <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
     </View>}
   </View>;
@@ -1199,7 +1214,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
         <TouchableOpacity accessibilityRole="button"
-          accessibilityLabel={session ? `Workout summary, ${completedCount} of ${session.plan.exercises.length} completed` : 'Workout summary'}
+          accessibilityLabel={session ? `Workout summary, ${completedCount} of ${session.plan.exercises.length} completed${skippedCount ? `, ${skippedCount} skipped` : ''}` : 'Workout summary'}
           accessibilityHint="View completed exercises and choose an unfinished exercise"
           accessibilityState={{ disabled: busy || !session }} disabled={busy || !session}
           onPress={() => { void mainNarration.stop(); setShowExerciseList(true); }}
@@ -1338,7 +1353,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       <View style={[s.screen, { paddingTop: insets.top }]}>
         <View style={s.header}><WorkoutButton title="Back to workout" primary onPress={() => setShowExerciseList(false)} /><Text style={s.title}>Workout summary</Text></View>
         <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
-          <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed. Choose any unfinished exercise to continue.</Text>
+          <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed{skippedCount ? ` · ${skippedCount} skipped` : ''}. Choose any unfinished exercise to continue.</Text>
           {session.plan.exercises.filter(exercise => !isComplete(exercise)).map(exercise => {
             const progress = exerciseProgress(exercise);
             const count = exercise.stage === 'strength' ? `${progress.done} of ${exercise.sets.length} sets` : progress.status;
@@ -1350,14 +1365,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
             </TouchableOpacity>;
           })}
-          {!!completedCount && <>
+          {!!(completedCount + skippedCount) && <>
             <View style={{ height: 1, backgroundColor: Colors.border, marginTop: 8 }} />
-            <Text style={s.heading}>Completed</Text>
+            <Text style={s.heading}>{skippedCount ? 'Completed and skipped' : 'Completed'}</Text>
             {session.plan.exercises.filter(isComplete).map(exercise => <View key={exercise.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.78 }]}>
               <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} size={48} decorative />
               <Text style={[s.heading, { flex: 1 }]}>{exercise.name}</Text>
-              <Text style={s.label}>Completed</Text>
-              <Ionicons name="checkmark-circle" size={20} color="#438A55" />
+              <Text style={s.label}>{isSkipped(exercise) ? 'Skipped' : 'Completed'}</Text>
+              <Ionicons name={isSkipped(exercise) ? 'play-skip-forward-outline' : 'checkmark-circle'} size={20} color={isSkipped(exercise) ? color(Colors.textSecondary) : '#438A55'} />
             </View>)}
           </>}
           {renderTemplateChoices()}

@@ -55,6 +55,7 @@
     "Retain routine order, strength exercise order, set counts and reference rep ranges.",
     "Initialize editable planned rep targets at the lower end of each range and leave load for the user.",
     "Use existing guided warm-up behavior and existing editable rest defaults; do not describe those as reference prescriptions.",
+    "User follow-up requested a guided cool-down after strength; use the existing reviewed movement selection, independently of the source screenshots.",
     "List the specific machine and cable attachment requirements because the catalog equipment filters group these broadly."
   ]
 }

@@ -19,7 +19,8 @@ import { createRoutinePlan, saveWorkoutProgram } from '@/services/workoutProgram
 const weekday = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-type RoutinePreview = { routine: WorkoutProgram['routines'][number]; exercises: WorkoutExercise[] };
+type RoutinePreview = { routine: WorkoutProgram['routines'][number]; exercises: WorkoutExercise[]; warmupSeconds: number; cooldownSeconds: number };
+const durationLabel = (seconds: number) => seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m${seconds % 60 ? ` ${seconds % 60}s` : ''}`;
 
 export default function WorkoutProgramScreen() {
   const params = useLocalSearchParams<{ programId?: string | string[]; schedule?: string | string[] }>();
@@ -74,10 +75,13 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
       const routines = program.routines.map(routine => {
         // This temporary plan supplies canonical poster/guide data only. The
         // displayed schedule stays empty until the user chooses each weekday.
-        const exercises = createRoutinePlan(program, routine.id, 0).exercises.filter(exercise => exercise.stage === 'strength');
+        const plan = createRoutinePlan(program, routine.id, 0);
+        const exercises = plan.exercises.filter(exercise => exercise.stage === 'strength');
         if (exercises.length !== routine.exercises.length
           || exercises.some((exercise, index) => exercise.libraryId !== routine.exercises[index].libraryId)) throw new Error('Unavailable program exercise.');
-        return { routine, exercises };
+        const stageSeconds = (stage: 'warmup' | 'cooldown') => plan.exercises.filter(exercise => exercise.stage === stage)
+          .reduce((total, exercise) => total + exercise.sets.reduce((sum, set) => sum + (set.seconds ?? 0), 0), 0);
+        return { routine, exercises, warmupSeconds: stageSeconds('warmup'), cooldownSeconds: stageSeconds('cooldown') };
       });
       return { routines, error: '' };
     } catch {
@@ -186,13 +190,13 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
         <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>Your weekly routines</Text>
         <Text style={[styles.small, { color: colors.muted }]}>Tap an exercise for its form guide. Add the program to choose your training days.</Text>
       </View>
-      {preview.routines.map(({ routine, exercises }, routineIndex) => {
+      {preview.routines.map(({ routine, exercises, warmupSeconds, cooldownSeconds }, routineIndex) => {
         const open = expanded[routine.id] !== false;
         return <View key={routine.id} style={[styles.routine, panel]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${routine.name}, ${routine.exercises.length} exercises`}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Day ${routineIndex + 1}, ${routine.name}, ${routine.exercises.length} exercises`}
             accessibilityHint={open ? 'Hide exercise preview' : 'Show exercise preview'} accessibilityState={{ expanded: open, disabled: busy }} disabled={busy}
             onPress={() => setExpanded(previous => ({ ...previous, [routine.id]: !open }))} style={styles.routineHeader}>
-            <View style={[styles.ordinal, { backgroundColor: colors.soft }]}><Text style={[styles.ordinalText, { color: colors.primary }]}>{String(routineIndex + 1).padStart(2, '0')}</Text></View>
+            <View style={[styles.ordinal, { backgroundColor: colors.soft }]}><Text style={[styles.ordinalText, { color: colors.primary }]}>Day {routineIndex + 1}</Text></View>
             <View style={styles.routineCopy}>
               <Text accessibilityRole="header" style={[styles.routineTitle, { color: colors.text }]}>{routine.name}</Text>
               <Text style={[styles.small, { color: colors.muted }]}>{routine.exercises.length} exercises</Text>
@@ -201,6 +205,11 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
           </TouchableOpacity>
           <Text style={[styles.small, { color: colors.muted }]}>{routine.description}</Text>
           {open && <View style={[styles.exercises, { borderTopColor: colors.border }]}>
+            {warmupSeconds > 0 && <View style={styles.guidedSummary}>
+              <Ionicons name="sunny-outline" size={20} color={colors.primary} />
+              <Text style={[styles.small, { color: colors.text }]}>Warm-up</Text>
+              <Text style={[styles.small, { color: colors.muted, marginLeft: 'auto' }]}>{durationLabel(warmupSeconds)}</Text>
+            </View>}
             {routine.exercises.map((entry, exerciseIndex) => {
               const exercise = exercises[exerciseIndex];
               const range = entry.reps.min === entry.reps.max ? String(entry.reps.min) : `${entry.reps.min}–${entry.reps.max}`;
@@ -218,6 +227,11 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
                 {!!entry.variantNote && <Text style={[styles.variantNote, { color: colors.muted }]}>{entry.variantNote}</Text>}
               </View>;
             })}
+            {cooldownSeconds > 0 && <View style={styles.guidedSummary}>
+              <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+              <Text style={[styles.small, { color: colors.text }]}>Cool-down</Text>
+              <Text style={[styles.small, { color: colors.muted, marginLeft: 'auto' }]}>{durationLabel(cooldownSeconds)}</Text>
+            </View>}
           </View>}
         </View>;
       })}
@@ -301,14 +315,15 @@ const styles = StyleSheet.create({
   small: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20 },
   routine: { padding: 14, gap: 10, borderWidth: 1, borderRadius: 20 },
   routineHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  ordinal: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  ordinalText: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '800' },
+  ordinal: { minWidth: 62, minHeight: 42, paddingHorizontal: 8, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  ordinalText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '800' },
   routineCopy: { flex: 1, minWidth: 0, gap: 3 },
   routineTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, lineHeight: 24, fontWeight: '700' },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   clear: { minHeight: 44, minWidth: 48, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600' },
   exercises: { marginTop: 4, borderTopWidth: 1, paddingTop: 12, gap: 14 },
+  guidedSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
   exerciseBlock: { gap: 5 },
   exercise: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 80 },
   exerciseCopy: { flex: 1, minWidth: 0, gap: 3 },

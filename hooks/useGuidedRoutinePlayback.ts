@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorkoutFormNarration } from './useWorkoutFormNarration';
-import { advanceGuidedMovement, getGuidedMovementSeconds, pauseGuidedMovement, startGuidedMovement } from '@/src/workouts/guidedRoutineSession';
+import { advanceGuidedMovement, getGuidedMovementSeconds, pauseGuidedMovement, skipGuidedMovement, startGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { isWorkoutExerciseComplete, secondsLeft } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession } from '@/src/workouts/types';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
@@ -12,6 +12,8 @@ export interface GuidedMovementPosition {
   movementExerciseId: string | null;
   until: number | null;
   paused: number | null;
+  /** Reapply the explicit skip to the latest stored session after ownership checks. */
+  action?: 'skip';
   isCurrent: () => boolean;
 }
 
@@ -31,6 +33,8 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
   const key = owner && session && exercise && seconds !== null ? `${owner}:${session.id}:${exercise.id}` : null;
   const [pausedKey, setPausedKey] = useState<string | null>(null);
   const [failure, setFailure] = useState('');
+  const [skipping, setSkipping] = useState(false);
+  const [transitioning, setTransitioning] = useState(false);
   const [cue, setCue] = useState<{ text: string; key: string; boundary: boolean } | null>(null);
   const [now, setNow] = useState(Date.now());
   const initialized = useRef<string | null>(null);
@@ -44,7 +48,8 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
   const previous = useRef<{ sessionId: string; exercise: WorkoutExercise } | null>(null);
   const wasPlaying = useRef(false);
   const mounted = useRef(true);
-  const latest = useRef({ key, session, exercise, persist }); latest.current = { key, session, exercise, persist };
+  const latest = useRef({ key, session, exercise, persist, screenActive, visible, disabled });
+  latest.current = { key, session, exercise, persist, screenActive, visible, disabled };
   const paused = !!key && pausedKey === key;
   const initializing = initialized.current !== key;
   const bound = !!session && !!exercise && session.movementExerciseId === exercise.id;
@@ -110,11 +115,15 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
       isCurrent: () => mounted.current && latest.current.key === key && visit.current.generation === generation };
     pendingDeadline.current = next.movementUntil !== null ? { key, until: next.movementUntil } : null;
     inFlight.current = true;
+    setTransitioning(true);
     void persist(next, expected).catch(error => {
       if (!expected.isCurrent()) return;
       setPausedKey(key);
       setFailure(error instanceof Error ? error.message : 'Could not save movement progress. Resume to retry.');
-    }).finally(() => { inFlight.current = false; pendingDeadline.current = null; if (mounted.current) setNow(Date.now()); });
+    }).finally(() => {
+      inFlight.current = false; pendingDeadline.current = null;
+      if (mounted.current) { setTransitioning(false); setNow(Date.now()); }
+    });
   }, [key, session, exercise, seconds, initializing, disabled, visible, playable, paused, bound, remaining, now]);
   useEffect(() => {
     if (!key || !session || !exercise || !visible || !playable || paused || !bound || session.movementUntil === null) return;
@@ -133,7 +142,31 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
   }, [key, session, exercise, visible, playable, paused, bound, remaining, seconds]);
   const narration = useWorkoutFormNarration({ text: cue?.text ?? '', onceKey: cue?.key,
     active: voiceEnabled && screenActive && !!cue && (cue.boundary || !!key && cue.key.startsWith(`${key}:`) && visible && playable && !paused) });
-  return { enabled: seconds !== null, paused, remaining, failure, narration,
+  const skipCurrent = () => {
+    const current = latest.current;
+    if (!key || current.key !== key || !current.session || !current.exercise || !current.screenActive || !current.visible
+      || current.disabled || inFlight.current) return;
+    const next = skipGuidedMovement(current.session, current.exercise.id);
+    if (next === current.session) return;
+    const generation = ++visit.current.generation;
+    const expected: GuidedMovementPosition = { sessionId: current.session.id, exerciseId: current.exercise.id,
+      movementExerciseId: current.session.movementExerciseId ?? null, until: current.session.movementUntil,
+      paused: current.session.movementPausedSeconds, action: 'skip',
+      isCurrent: () => mounted.current && latest.current.key === key && visit.current.generation === generation
+        && latest.current.screenActive && latest.current.visible };
+    inFlight.current = true;
+    pendingDeadline.current = null; suspension.current = null;
+    setPausedKey(key); setCue(null); setFailure(''); setSkipping(true);
+    void narration.stop();
+    void current.persist(next, expected).catch(error => {
+      if (!expected.isCurrent()) return;
+      setFailure(error instanceof Error ? error.message : 'Could not skip this movement. Try Skip again or resume.');
+    }).finally(() => {
+      inFlight.current = false; pendingDeadline.current = null;
+      if (mounted.current) { setSkipping(false); setNow(Date.now()); }
+    });
+  };
+  return { enabled: seconds !== null, paused, remaining, failure, narration, skipping, transitioning, skipCurrent,
     waitingForVideo: seconds !== null && !paused && !playable,
     togglePause: () => { if (!key) return; setFailure(''); setPausedKey(current => current === key ? null : key); },
   };
