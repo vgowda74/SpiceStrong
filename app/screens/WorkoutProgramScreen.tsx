@@ -171,23 +171,16 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
             <Text style={[styles.badgeText, { color: colors.text }]}>{program.location === 'gym' ? 'Gym' : 'Home'}</Text>
           </View>
         </View>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{program.name}</Text>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}
+          style={[styles.programTitle, { color: colors.text }]}>{program.name}</Text>
         <Text style={[styles.body, { color: colors.muted }]}>{program.description}</Text>
         <View style={styles.summary}>
           <Ionicons name="calendar-outline" size={20} color={colors.primary} />
           <Text style={[styles.summaryText, { color: colors.text }]}>{program.routines.length} routines each week</Text>
         </View>
-      </View>
-      <View style={[styles.note, panel]}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>Equipment</Text>
-        <Text style={[styles.body, { color: colors.muted }]}>{program.requiredEquipment.join(' · ')}</Text>
-        {program.equipmentNotes.map(note => <Text key={note} style={[styles.small, { color: colors.muted }]}>{note}</Text>)}
-      </View>
-      <View style={[styles.note, panel]}>
-        <View style={styles.summary}><Ionicons name="play-circle-outline" size={21} color={colors.primary} /><Text style={[styles.sectionTitle, { color: colors.text }]}>Guided warm-up included</Text></View>
-        <Text style={[styles.small, { color: colors.muted }]}>Warm-up videos advance automatically, using the app's editable timing.</Text>
-        <Text style={[styles.small, { color: colors.muted }]}>Saved sets start at the lower end of each rep range. Choose your own weights, then edit targets and rest in your saved routine.</Text>
-        <Text style={[styles.small, { color: colors.muted }]}>The source does not specify rest intervals or a progression scheme. Rest starts at the app's editable 60-second default.</Text>
+        <Text style={[styles.small, { color: colors.muted }]}>
+          <Text style={{ fontWeight: '700' }}>Equipment: </Text>{program.requiredEquipment.join(' · ')}
+        </Text>
       </View>
       <View style={styles.sectionHeading}>
         <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>Your weekly routines</Text>
@@ -295,6 +288,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 18, gap: 16 },
   hero: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 12 },
   title: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 35, fontWeight: '800' },
+  programTitle: { fontFamily: Typography.fontFamily, fontSize: 20, lineHeight: 26, fontWeight: '800' },
   body: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 23 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
