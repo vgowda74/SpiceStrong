@@ -6,6 +6,8 @@ export const MOVEKIT_BENCH_PRESS_PILOT_ENABLED = true;
 const DUMBBELL_BENCH_PRESS_PILOT = {
   slug: 'dumbbell-bench-press',
   name: 'Flat Dumbbell Bench Press',
+  // Sampled from this clip's neutral edges so portrait space blends with the footage.
+  backgroundColor: '#ECECE9',
   poster: require('@/assets/images/workouts/movekit/dumbbell-bench-press.jpg') as number,
   video: require('@/assets/videos/dumbbell-bench-press.mp4') as number,
 } as const;

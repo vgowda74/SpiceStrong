@@ -33,7 +33,7 @@ export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height
     accessibilityLabel={decorative ? undefined : demo ? `${demo.name} MoveKit demonstration poster`
       : source ? `${exercise!.name} exercise image` : `${key.replace(/_/g, ' ')} muscle diagram`}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
-    style={[s.frame, { width: frameWidth, height: frameHeight }, demo && { backgroundColor: '#FFFFFF' }, style]}>
+    style={[s.frame, { width: frameWidth, height: frameHeight }, demo && { backgroundColor: demo.backgroundColor }, style]}>
     {source ? <Image key={`${demo?.slug ?? exercise!.libraryId ?? exercise!.name}:${exercise!.equipment}`} source={source} cachePolicy="memory-disk" style={StyleSheet.absoluteFill} contentFit={demo ? 'contain' : contentFit} accessible={false} />
       : <MuscleFocusIcon muscle={key} selected accent="#355CFF" size={Math.min(frameWidth, frameHeight)} />}
   </View>;

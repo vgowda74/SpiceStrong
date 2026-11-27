@@ -7,8 +7,8 @@ import { Colors } from '@/src/theme';
 import { Typography } from '@/src/theme/typography';
 
 /** One muted demonstration. Playback never changes workout completion or set data. */
-export function MoveKitDemoVideo({ source, poster, title, height = 280, fill = false, active = true }: {
-  source: AVPlaybackSource; poster?: ImageSourcePropType; title: string; height?: number; fill?: boolean; active?: boolean;
+export function MoveKitDemoVideo({ source, poster, title, backgroundColor = '#FFFFFF', height = 280, fill = false, active = true }: {
+  source: AVPlaybackSource; poster?: ImageSourcePropType; title: string; backgroundColor?: string; height?: number; fill?: boolean; active?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const focused = useIsFocused();
@@ -32,17 +32,17 @@ export function MoveKitDemoVideo({ source, poster, title, height = 280, fill = f
     if (!active || !focused) void video.current?.pauseAsync().catch(() => {});
   }, [active, focused]);
   const retry = () => { setFailed(false); setLoading(true); setAttempt(value => value + 1); };
-  return <View style={[s.container, fill && s.fill]}>
-    <View style={[s.frame, fill ? s.fill : { height }]}>
-      {!failed ? <Video key={attempt} ref={video} source={source} style={StyleSheet.absoluteFill}
+  return <View style={[s.container, { backgroundColor }, fill && s.fill]}>
+    <View style={[s.frame, { backgroundColor }, fill ? s.fill : { height }]}>
+      {!failed ? <Video key={attempt} ref={video} source={source} style={[StyleSheet.absoluteFill, { backgroundColor }]}
         resizeMode={ResizeMode.CONTAIN} isMuted volume={0} isLooping useNativeControls={false}
-        usePoster={!!poster} posterSource={poster} posterStyle={{ resizeMode: 'contain' }}
+        usePoster={!!poster} posterSource={poster} posterStyle={{ resizeMode: 'contain', backgroundColor }}
         shouldPlay={active && focused && appState === 'active'}
         accessibilityLabel={`${title}. Muted looping MoveKit demonstration.`}
         onLoadStart={() => setLoading(true)} onLoad={() => setLoading(false)}
         onReadyForDisplay={() => setLoading(false)}
         onError={() => { setLoading(false); setFailed(true); }} />
-        : poster ? <Image source={poster} style={StyleSheet.absoluteFill} resizeMode="contain" accessible={false} /> : null}
+        : poster ? <Image source={poster} style={[StyleSheet.absoluteFill, { backgroundColor }]} resizeMode="contain" accessible={false} /> : null}
       {loading && !failed && <View pointerEvents="none" style={s.loading}><ActivityIndicator color={color(Colors.primary)} accessibilityLabel="Loading demonstration" /></View>}
     </View>
     {failed && <View style={[s.recovery, fill && s.fillRecovery]}>

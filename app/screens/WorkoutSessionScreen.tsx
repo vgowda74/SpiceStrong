@@ -818,9 +818,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1 }}>
     {showPilotVideo && key === 'exercise-current' && activePilot && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activePilot.backgroundColor }}>
         <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
-          <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name} fill />
+          <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name}
+            backgroundColor={activePilot.backgroundColor} fill />
         </View>
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <View style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
