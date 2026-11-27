@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
@@ -719,10 +720,21 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const renderVoiceControl = () => <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Spoken exercise form cues"
     accessibilityHint="Speaks brief cues once per exercise. Unmuting repeats the current exercise."
     accessibilityState={{ checked: voiceEnabled, disabled: busy }} disabled={busy} onPress={toggleVoice}
-    style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12,
-      backgroundColor: color(Colors.surfaceLight) }}>
+    style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12,
+      borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
     <Ionicons name={voiceEnabled ? 'volume-high-outline' : 'volume-mute-outline'} size={24} color={color(Colors.primary)} />
+    <Text style={[s.label, { fontSize: 11 }]}>Audio</Text>
   </TouchableOpacity>;
+  const renderExerciseActions = () => <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise information"
+      accessibilityHint="Read exercise form and common mistakes" disabled={!canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview}
+      onPress={openFormGuide} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12,
+        borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
+      <Ionicons name="information-circle-outline" size={24} color={color(Colors.primary)} />
+      <Text style={[s.label, { fontSize: 11 }]}>Info</Text>
+    </TouchableOpacity>
+    {renderVoiceControl()}
+  </View>;
   useEffect(() => {
     // Do not resume hidden audio after rest, a modal, leaving the screen, or a
     // different exercise/set. The user explicitly starts each reference again.
@@ -820,6 +832,26 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         : upcomingTargets[0] ? `Starts with ${upcomingTargets[0]}` : 'Targets vary by set'].filter(Boolean).join(' · ')
     : [upcomingExercise?.stage === 'cooldown' ? 'Cool-down' : upcomingExercise?.stage === 'warmup' ? 'Warm-up' : 'Cardio',
       upcomingTargets[0]].filter(Boolean).join(' · ');
+  const upcomingMedia = upcomingExercise ? getMoveKitMedia(upcomingExercise) : undefined;
+  // Give the landscape poster room to show the exercise, without cropping it.
+  const upcomingPosterStyle = { width: Math.min(152, Math.round((screenWidth - 48) * 0.44)),
+    aspectRatio: 16 / 9, flexShrink: 0, borderRadius: 12 };
+  const renderUpcomingExercise = () => upcomingExercise ? <View accessible
+    accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
+    style={{ borderRadius: 14, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
+      borderLeftColor: color(Colors.primary), backgroundColor: color(Colors.surface), padding: 10,
+      flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      <Text style={[s.label, { fontSize: 12, color: color(Colors.primary) }]}>UP NEXT</Text>
+      <Text numberOfLines={2} style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
+      {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
+    </View>
+    {upcomingMedia ? <Image source={upcomingMedia.poster} contentFit="contain" cachePolicy="memory-disk" accessible={false}
+      style={[upcomingPosterStyle, { backgroundColor: MOVEKIT_VIDEO_BACKGROUND }]} />
+      : <View style={[upcomingPosterStyle, { alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }]}>
+      <Ionicons name="play-circle-outline" size={36} color={color(Colors.primary)} />
+    </View>}
+  </View> : null;
   const addableMuscles = session?.plan.customTemplate
     ? MUSCLE_FOCUS_OPTIONS.filter(option => session.plan.targetMuscles?.includes(option.id)
       && !session.plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle)))
@@ -880,25 +912,23 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             }} />
         </TouchableOpacity>
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
-          <View
-            style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
-            flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`How to do ${activeExercise.name}`}
-              accessibilityHint="Open form instructions and short spoken coaching" onPress={openFormGuide} style={{ flex: 1, gap: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[s.heading, { flex: 1, fontSize: 17 }]}>{activeExercise.name}</Text>
-                <Ionicons name="information-circle-outline" size={21} color={color(Colors.primary)} />
+          <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
+            <View
+              style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
+              flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[s.heading, { fontSize: 17 }]}>{activeExercise.name}</Text>
+                {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
+                  {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
+                </Text>}
               </View>
-              {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
-                {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
-              </Text>}
-            </TouchableOpacity>
-            {renderVoiceControl()}
-            <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
+              <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
+            </View>
+            {renderExerciseActions()}
+            {mainNarration.error && <Text accessibilityRole="alert" style={{ color: '#9D3324', fontSize: 13 }}>
+              Voice could not play. Turn the speaker off and on to retry.
+            </Text>}
           </View>
-          {mainNarration.error && <Text accessibilityRole="alert" style={{ color: '#9D3324', fontSize: 13 }}>
-            Voice could not play. Turn the speaker off and on to retry.
-          </Text>}
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View pointerEvents="box-none" style={{ alignSelf: 'flex-start' }}>{renderHeartRate(false, true)}</View>
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
@@ -909,24 +939,17 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 disabled={busy || !focused || restActive} onBeforeOpen={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); }}
                 onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />
             </View>}
-            {upcomingExercise && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10, gap: 3 }}>
-              <Text style={[s.label, { fontSize: 12, color: color(Colors.primary) }]}>UP NEXT</Text>
-              <Text style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
-              {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
-            </View>}
+            {renderUpcomingExercise()}
             {renderSetCompletion()}
           </View>
         </View>
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`How to do ${activeExercise.name}`}
-        disabled={key !== 'exercise-current' || !canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview} onPress={openFormGuide}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
-      </TouchableOpacity>
-      {key === 'exercise-current' && <View style={{ alignSelf: 'center' }}>{renderVoiceControl()}</View>}
+      {key === 'exercise-current' && renderExerciseActions()}
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
@@ -962,13 +985,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
       <View style={{ flex: 1 }} />
-      {upcomingExercise && <View accessible accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
-        style={{ borderRadius: 14, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
-          borderLeftColor: color(Colors.primary), backgroundColor: color(Colors.surface), padding: 10, gap: 3 }}>
-        <Text style={[s.label, { fontSize: 12, color: color(Colors.primary) }]}>UP NEXT</Text>
-        <Text numberOfLines={2} style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
-        {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
-      </View>}
+      {renderUpcomingExercise()}
       {renderSetCompletion()}
     </ScrollView> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
       <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>

@@ -17,6 +17,15 @@ let nativeOwner: symbol | null = null;
 let pendingStop: Promise<void> = Promise.resolve();
 const narrated = new Set<string>();
 const MAX_NARRATED_KEYS = 256;
+let preferredVoice: Promise<string | undefined> | undefined;
+
+/** Prefer an enhanced English voice already available on the device. */
+function availableVoice(): Promise<string | undefined> {
+  preferredVoice ??= Speech.getAvailableVoicesAsync().then(voices =>
+    voices.find(voice => voice.language.toLowerCase() === 'en-us' && voice.quality === Speech.VoiceQuality.Enhanced)?.identifier,
+  ).catch(() => undefined);
+  return preferredVoice;
+}
 
 function remember(key?: string) {
   if (!key) return;
@@ -59,13 +68,15 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
   try {
     await pendingStop;
     if (!valid()) { finish('stopped'); return; }
+    const voice = await availableVoice();
+    if (!valid()) { finish('stopped'); return; }
     // Other screens may use expo-speech too. Never cancel their spoken content.
     const speakingElsewhere = await Speech.isSpeakingAsync();
     if (!valid()) { finish('stopped'); return; }
     if (speakingElsewhere) { finish('error'); return; }
     nativeOwner = owner;
     Speech.speak(text.trim(), {
-      language: 'en-US', rate: 0.88, pitch: 1, useApplicationAudioSession: false,
+      language: 'en-US', voice, rate: 0.94, pitch: 1, useApplicationAudioSession: false,
       onStart: () => { if (valid()) { remember(current.onceKey); current.onStart?.(); } },
       onDone: () => finish('done'), onStopped: () => finish('stopped'), onError: () => finish('error'),
     });
