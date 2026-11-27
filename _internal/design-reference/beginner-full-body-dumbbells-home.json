@@ -1,0 +1,56 @@
+{
+  "purpose": "Source transcription for the fifth SpiceStrong workout program adaptation",
+  "programId": "beginner-full-body-dumbbells-home",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "F65E1991-05EC-4DA0-BBF4-BDF6B1E76F70",
+  "title": "Beginner Full-Body (Dumbbells)",
+  "weeklyRoutines": 3, "level": "beginner", "location": "home", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Full Body 1", "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Goblet Squat", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Floor Press (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Dumbbell Row", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } }
+      ]
+    },
+    {
+      "name": "Full Body 2", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bent Over Row (Dumbbell)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lunge (Dumbbell)", "sets": 3, "reps": { "min": 24, "max": 30 } },
+        { "name": "Kneeling Push Up", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Full Body 3", "sourceFile": "1-Photo-1.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Overhead Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Squat (Bodyweight)", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Shrug (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Glute Bridge", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Weekdays", "Loads", "Per-set targets within each range", "Rest durations", "Progression", "Warm-up details",
+    "Rep targets for knee push-up, bodyweight squat and glute bridge", "Plank hold duration", "Whether lunge reps are total or per side"
+  ],
+  "adaptation": [
+    "Retain all 13 main slots in routine order and all supplied set counts and rep ranges, totaling 40 sets.",
+    "Use a clearly named, two-arm neutral-grip bent-over row in place of the bench-supported reference row so no bench is required.",
+    "The stable dumbbell-deadlift identity has a Dumbbell Romanian Deadlift alias and its reviewed instructions describe a controlled hip hinge.",
+    "Use a beginner single-dumbbell goblet forward lunge instead of the intermediate two-dumbbell alternating variant. Interpret 24–30 as total reps across both legs, explicitly showing 12–15 per side before logging each set.",
+    "Use the beginner flat-floor single-leg standing calf-raise demo with a dumbbell in each hand. Complete both sides within each logged set; no plates, rack or step is required.",
+    "Missing targets remain unspecified in the source and use labelled editable 10-rep or 30-second app defaults in the saved plan.",
+    "Use Bodyweight and Dumbbells only, existing guided bodyweight warm-up/cool-down sections and the exact-three-day scheduler.",
+    "Use a distinct light ivory and red cover with dumbbell-only poses. The package list uses the user's restored 40 percent image and 60 percent details split."
+  ]
+}

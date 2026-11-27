@@ -204,6 +204,43 @@ const BEGINNER_FULL_BODY_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
+const BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Goblet squats, floor presses, rows and hinges.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet squat', libraryId: 'movekit:dumbbell-goblet-squat', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell neutral-grip bent-over row', libraryId: 'movekit:dumbbell-neutral-grip-bent-over-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Two-arm, bench-free alternative to the reference row.' },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 3, reps: { min: 12, max: 15 } },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Rows, lunges, floor work and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell goblet forward lunge', libraryId: 'movekit:dumbbell-goblet-forward-lunge', sets: 3, reps: { min: 24, max: 30 },
+        variantNote: 'Beginner single-dumbbell alternative. Complete 24–30 total repetitions across both legs (12–15 per side) before logging one set.' },
+      { sourceName: 'Knee push-up', libraryId: 'movekit:bodyweight-knee-push-ups', sets: 3, reps: null },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Standing presses, squats, shrugs and bridges.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Bodyweight squat', libraryId: 'movekit:bodyweight-squat', sets: 3, reps: null },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Glute bridge', libraryId: 'movekit:glute-bridge', sets: 3, reps: null },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -280,6 +317,14 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     equipmentNotes: ['Floor space and an optional exercise mat. No weights, bars, benches or boxes.'],
     notes: ['The reference calf-raise slot is omitted because there is no matching equipment-free demonstration.'],
     routines: BEGINNER_FULL_BODY_HOME_ROUTINES,
+  },
+  {
+    id: 'beginner-full-body-dumbbells-home', name: 'Beginner Full Body · Dumbbells',
+    description: 'Three beginner home routines using dumbbells and floor-based bodyweight exercises.',
+    level: 'beginner', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES),
+    equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
+    notes: [], routines: BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES,
   },
 ];
 

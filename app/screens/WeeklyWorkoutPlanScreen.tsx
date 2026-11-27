@@ -203,7 +203,7 @@ export default function WeeklyWorkoutPlanScreen() {
     </View>;
   };
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
+    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Auto Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
     <ScrollView contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: insets.bottom + 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 26, lineHeight: 33 }]}>Let's build your workout plan</Text>

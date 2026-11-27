@@ -28,8 +28,17 @@ import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 import { prepareRunningPlan } from '@/services/runningWorkoutService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
+import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const AUTO_CREATE_THUMBNAILS = ['movekit:dumbbell-goblet-squat', 'movekit:floor-press', 'movekit:dumbbell-row-bilateral', 'movekit:standing-dumbbell-overhead-press']
+  .flatMap(id => { const exercise = getMoveKitExercise(id); return exercise ? [exercise] : []; });
+const EXPLORE_ENTRY_COVERS = [
+  { source: require('@/assets/images/workout-programs/push-pull-legs-v1.png'), background: '#382013' },
+  { source: require('@/assets/images/workout-programs/intermediate-full-body-blue-v2.png'), background: '#061431' },
+  { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
+  { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
+] as const;
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
 
 function ScheduledWorkoutThumbnail({ url, title, disabled }: { url: string; title: string; disabled: boolean }) {
@@ -369,8 +378,25 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
       </TouchableOpacity>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons accessible={false} name="calendar-outline" size={18} color="#FFFFFF" /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: '#FFFFFF' }]}>Create My Workout Plan</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 78, justifyContent: 'center' }]}><Ionicons name="play-circle-outline" size={18} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body }]}>Explore Workouts</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
+          accessibilityHint="Create a plan from your training goals, schedule and equipment"
+          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 156, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 80, height: 84, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 4 }}>
+            {AUTO_CREATE_THUMBNAILS.map(exercise => <WorkoutMuscleImage key={exercise.id} decorative muscle={exercise.muscle}
+              exercise={{ name: exercise.name, equipment: exercise.equipment, libraryId: exercise.id }} size={36} style={{ borderRadius: 5 }} />)}
+          </View>
+          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' }]}>Auto Create My Workout Plan</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Explore Workouts & Packages"
+          accessibilityHint="Browse workout videos and packages"
+          onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 156, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 80, height: 84, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 4 }}>
+            {EXPLORE_ENTRY_COVERS.map((cover, index) => <View key={index} style={{ width: 32, height: 40, borderRadius: 4, overflow: 'hidden', backgroundColor: cover.background }}>
+              <Image source={cover.source} accessible={false} contentFit="contain" style={{ width: 32, height: 40 }} />
+            </View>)}
+          </View>
+          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700' }]}>Explore Workouts &amp; Packages</Text>
+        </TouchableOpacity>
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>

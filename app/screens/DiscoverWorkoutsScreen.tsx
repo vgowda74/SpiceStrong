@@ -27,7 +27,7 @@ export default function DiscoverWorkoutsScreen() {
 
 type DiscoveryProps = { title?: string; onSelectVideo?: (url: string) => void; onClose?: () => void };
 
-export function WorkoutDiscovery({ title = 'Explore Workouts', onSelectVideo, onClose }: DiscoveryProps) {
+export function WorkoutDiscovery({ title = 'Explore Workouts & Packages', onSelectVideo, onClose }: DiscoveryProps) {
   const owner = useAuth().session?.user.id;
   return <WorkoutDiscoveryContent key={owner ?? 'signed-out'} owner={owner} title={title} onSelectVideo={onSelectVideo} onClose={onClose} />;
 }

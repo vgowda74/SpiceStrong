@@ -12,6 +12,7 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'intermediate-full-body-gym': { source: require('@/assets/images/workout-programs/intermediate-full-body-blue-v2.png'), background: '#061431' },
   'intermediate-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-violet-v1.png'), background: '#26072F' },
   'beginner-full-body-home': { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
+  'beginner-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
 };
 
 const LEVEL_LABEL_COLORS = {
@@ -93,8 +94,8 @@ const styles = StyleSheet.create({
   section: { gap: 12, marginBottom: 22 },
   heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   card: { borderWidth: 1, borderRadius: 20, overflow: 'hidden', minHeight: 174, flexDirection: 'row' },
-  art: { width: '50%', height: 174, flexShrink: 0, backgroundColor: '#382013', overflow: 'hidden' },
-  body: { width: '50%', minWidth: 0, flexShrink: 0 },
+  art: { width: '40%', height: 174, flexShrink: 0, backgroundColor: '#382013', overflow: 'hidden' },
+  body: { width: '60%', minWidth: 0, flexShrink: 0 },
   cardHeader: { padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   titleLink: { flex: 1, minWidth: 0 },
   details: { minWidth: 0, paddingHorizontal: 12, paddingBottom: 12, gap: 6 },
