@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacit
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
@@ -209,16 +210,20 @@ export default function WeeklyWorkoutPlanScreen() {
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
       </>}
       {!planReady && <ActivityIndicator accessibilityLabel="Loading workout preferences" color={c.accent} />}
-      {question(1, 'fitness-outline', 'What would you like to plan?', <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-model.jpg') }, { value: 'running', label: 'Running', icon: 'walk-outline', description: 'Build endurance', image: require('@/assets/images/workouts/running-model.jpg') }] as const).map(option =>
-        <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady}
-          onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }, visual.typeTile]}>
-          <>
-            <View style={visual.typePhoto}><Image accessible={false} source={option.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-              <View style={[visual.typePhotoIcon, { backgroundColor: tones[0].fill }]}><Ionicons name={option.icon} size={20} color="#FFFFFF" /></View>
-              {workoutType === option.value && <View style={visual.typeSelected}><Ionicons name="checkmark-circle" size={23} color={tones[0].fill} /></View>}
-            </View>
-            <View style={visual.typeCopy}><Text style={[visual.typeName, { color: workoutType === option.value ? '#FFFFFF' : c.text }]}>{option.label}</Text><Text style={[visual.typeDescription, { color: workoutType === option.value ? '#E2EDFF' : c.muted }]}>{option.description}</Text></View>
-          </>
+      {question(1, 'fitness-outline', 'What would you like to plan?', <View accessibilityRole="radiogroup" accessibilityLabel="Workout type" style={visual.typeChoices}>{([{ value: 'strength', label: 'Strength Training', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-model.jpg') }, { value: 'running', label: 'Running', description: 'Build endurance', image: require('@/assets/images/workouts/running-model.jpg') }] as const).map(option =>
+        <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady} activeOpacity={0.85}
+          onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }}
+          style={[visual.typeTile, { borderColor: workoutType === option.value ? tones[0].fill : c.border }]}>
+          <Image accessible={false} source={option.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.9)']}
+            locations={[0, 0.4, 1]} style={StyleSheet.absoluteFillObject} />
+          <View pointerEvents="none" style={visual.typeCopy}>
+            <Text style={visual.typeName}>{option.label}</Text>
+            <Text style={visual.typeDescription}>{option.description}</Text>
+          </View>
+          {workoutType === option.value && <View pointerEvents="none" style={visual.typeSelected}>
+            <Ionicons name="checkmark-circle" size={28} color={tones[0].fill} />
+          </View>}
         </TouchableOpacity>)}</View>)}
       {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
       {workoutType && planReady && <>
@@ -275,13 +280,13 @@ const visual = StyleSheet.create({
   questionIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   questionTitle: { flex: 1, minWidth: 0, fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700' },
   questionNumber: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700' },
-  typeTile: { paddingHorizontal: 0, paddingVertical: 0, gap: 0, borderRadius: 15, overflow: 'hidden', alignItems: 'stretch' },
-  typePhoto: { height: 104, width: '100%', overflow: 'hidden' },
-  typePhotoIcon: { position: 'absolute', left: 8, bottom: 8, width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  typeSelected: { position: 'absolute', top: 7, right: 7, borderRadius: 15, backgroundColor: '#FFFFFF' },
-  typeCopy: { paddingHorizontal: 10, paddingVertical: 12, gap: 4 },
-  typeName: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700' },
-  typeDescription: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 },
+  typeChoices: { gap: 12 },
+  typeTile: { width: '100%', aspectRatio: 3 / 2, minHeight: 208, borderWidth: 3, borderRadius: 18,
+    overflow: 'hidden', backgroundColor: '#172334' },
+  typeSelected: { position: 'absolute', top: 12, right: 12, borderRadius: 18, padding: 2, backgroundColor: '#FFFFFF' },
+  typeCopy: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
+  typeName: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 28, fontWeight: '800', color: '#FFFFFF' },
+  typeDescription: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, color: '#FFFFFF' },
   countValue: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 27, fontWeight: '700' },
   preferenceIcon: { width: 34, height: 34, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   preferenceRow: { minHeight: 64 },
