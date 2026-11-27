@@ -6,7 +6,7 @@ import { useThemedStyles, useAppTheme } from '@/src/theme/AppTheme';
  * Step-by-step flow: Goal → Gender → Age → Height → Weight → Target Weight → Body Appearance → Activity Level → Results
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -23,6 +23,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthProvider';
+import { latestRecord } from '@/services/accountData';
+import { readSavedBodyScanEstimate } from '@/src/bodyScan/resultValidation';
 import { beginOnboardingDraft, getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
 import {
   calculateMacroTargets,
@@ -134,22 +136,53 @@ export default function FitnessProfileScreen() {
   const [macros, setMacros] = useState<MacroTargets | null>(null);
   const [draftProfile, setDraftProfile] = useState<FitnessProfile | null>(null);
   const [latestBodyFat, setLatestBodyFat] = useState<RecordedBodyFatReading | null>(null);
+  const scanReturn = useRef<{ owner: string; startedAt: number } | null>(null);
+  const [scanReturnStatus, setScanReturnStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [scanRefreshAttempt, setScanRefreshAttempt] = useState(0);
   const [onboardingDraftId, setOnboardingDraftId] = useState<string>();
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [editingTargets, setEditingTargets] = useState(false);
   const [targetDraft, setTargetDraft] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '' });
   const [savingTargets, setSavingTargets] = useState(false);
-  const bodyFatDisplay = getProfileBodyFatDisplay(draftProfile ? { ...draftProfile, bodyAppearance } : null,
+  const bodyFatDisplay = getProfileBodyFatDisplay(draftProfile ? { ...draftProfile, bodyAppearance } : { bodyAppearance, updatedAt: 0 },
     isOnboardingReplay ? null : latestBodyFat);
   const recordedBodyFat = bodyFatDisplay?.source === 'recorded' ? bodyFatDisplay.percent : undefined;
   useFocusEffect(useCallback(() => {
     let active = true;
     setLatestBodyFat(null);
+    const pending = scanReturn.current;
+    const returningFromScan = !isOnboardingReplay && !!owner && pending?.owner === owner;
+    if (!returningFromScan) { scanReturn.current = null; setScanReturnStatus('idle'); }
     if (!isOnboardingReplay && owner) {
-      void getLatestRecordedBodyFat(owner).then(value => { if (active) setLatestBodyFat(value); }).catch(() => {});
+      if (returningFromScan) setScanReturnStatus('loading');
+      void Promise.all([
+        getLatestRecordedBodyFat(owner),
+        returningFromScan ? latestRecord<unknown>(owner, 'body_scan_result') : Promise.resolve(null),
+      ]).then(([recorded, savedScan]) => {
+        if (!active) return;
+        let reading = recorded;
+        const estimate = readSavedBodyScanEstimate(savedScan);
+        const scannedAt = savedScan && typeof savedScan === 'object' ? (savedScan as Record<string, unknown>).scannedAt : undefined;
+        if (returningFromScan && pending && estimate && estimate.bodyFat >= 2 && estimate.bodyFat <= 75
+          && typeof scannedAt === 'number' && Number.isFinite(scannedAt) && scannedAt >= pending.startedAt
+          && (!reading || scannedAt > reading.timestamp)) {
+          reading = { percent: estimate.bodyFat, timestamp: scannedAt };
+        }
+        setLatestBodyFat(reading);
+        if (returningFromScan && pending) {
+          // Carry a new result into the existing form before a later calculation
+          // stamps the draft; first-time profiles retain it through latestBodyFat.
+          if (reading && reading.timestamp >= pending.startedAt) {
+            const percent = reading.percent;
+            setDraftProfile(current => current ? { ...current, bodyFatPercent: percent } : current);
+          }
+          scanReturn.current = null;
+          setScanReturnStatus('idle');
+        }
+      }).catch(() => { if (active && returningFromScan) setScanReturnStatus('error'); });
     }
     return () => { active = false; };
-  }, [isOnboardingReplay, owner]));
+  }, [isOnboardingReplay, owner, scanRefreshAttempt]));
   const ageValues = useMemo(() => includeSavedValue(AGE_VALUES, draftProfile?.age), [draftProfile?.age]);
   const heightFtValues = useMemo(() => includeSavedValue(includeSavedValue(HEIGHT_FT_VALUES,
     draftProfile ? imperialHeight(draftProfile.heightCm).ft : undefined), Number(heightFt)), [draftProfile?.heightCm, heightFt]);
@@ -205,7 +238,7 @@ export default function FitnessProfileScreen() {
       Alert.alert('Check your targets', 'Enter calories greater than zero and valid, non-negative macro amounts.');
       return;
     }
-    if (!draftProfile || savingTargets) return;
+    if (!draftProfile || savingTargets || scanReturnStatus !== 'idle') return;
     if (isOnboardingReplay && !onboardingDraftId) return;
     const updatedProfile = { ...draftProfile, bodyFatPercent: recordedBodyFat, customMacroTargets: custom, updatedAt: Date.now() };
     setSavingTargets(true);
@@ -223,7 +256,7 @@ export default function FitnessProfileScreen() {
     }
   };
   const saveTargets = async () => {
-    if (!draftProfile || savingTargets) return;
+    if (!draftProfile || savingTargets || scanReturnStatus !== 'idle') return;
     if (isOnboardingReplay && !onboardingDraftId) return;
     setSavingTargets(true);
     try {
@@ -285,6 +318,7 @@ export default function FitnessProfileScreen() {
 
 
   const goNext = () => {
+    if (scanReturnStatus !== 'idle') return;
     const idx = STEPS.indexOf(step);
     if (idx < STEPS.length - 1) {
       Keyboard.dismiss();
@@ -637,6 +671,28 @@ export default function FitnessProfileScreen() {
               <Text style={styles.stepTitle}>Which looks closest to you?</Text>
               <Text style={styles.stepHint}>Choose a picture that feels closest to your current build, or select “Not sure.”</Text>
               <BodyAppearancePicker gender={gender} value={bodyAppearance} onChange={setBodyAppearance} />
+              {!isOnboardingReplay && owner && <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel="AI Body Scan 360. Estimate your body fat with a guided scan."
+                disabled={scanReturnStatus === 'loading'} accessibilityState={{ disabled: scanReturnStatus === 'loading' }}
+                style={[visual.bodyScanOption, { backgroundColor: tones[3].soft, borderColor: tones[3].border }]}
+                onPress={() => {
+                  scanReturn.current = { owner, startedAt: Date.now() };
+                  setScanReturnStatus('loading');
+                  Keyboard.dismiss(); router.push('/screens/BodyScanScreen');
+                }} activeOpacity={0.8}>
+                <Ionicons name="scan-outline" size={28} color={tones[3].ink} />
+                <View style={visual.bodyScanCopy}>
+                  <Text style={[visual.bodyScanTitle, { color: palette.ink }]}>AI Body Scan 360</Text>
+                  <Text style={[visual.bodyScanDescription, { color: palette.muted }]}>Estimate your body fat with a guided scan.</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={tones[3].ink} />
+              </TouchableOpacity>}
+              {scanReturnStatus === 'loading' && <Text accessibilityLiveRegion="polite" style={[styles.measureHint, { marginTop: 10 }]}>Updating your body-fat estimate…</Text>}
+              {scanReturnStatus === 'error' && <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel="Retry refreshing your body scan result"
+                onPress={() => setScanRefreshAttempt(attempt => attempt + 1)} style={{ minHeight: 48, justifyContent: 'center' }}>
+                <Text style={[styles.measureTitle, { color: tone.ink }]}>Couldn’t refresh your scan result. Tap to retry.</Text>
+              </TouchableOpacity>}
               <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showMeasurements }}
                 onPress={() => setShowMeasurements(current => !current)} style={{ minHeight: 48, justifyContent: 'center', marginTop: 12 }}>
                 <Text style={[styles.measureTitle, { color: performanceTheme ? '#A94724' : '#E8A87C' }]}>{showMeasurements ? 'Hide measurements' : 'Add measurements (optional)'}</Text>
@@ -746,7 +802,8 @@ export default function FitnessProfileScreen() {
       {/* Next button */}
       {step !== 'results' && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <TouchableOpacity style={styles.nextBtn} onPress={goNext} activeOpacity={0.8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: scanReturnStatus !== 'idle' }}
+            disabled={scanReturnStatus !== 'idle'} style={[styles.nextBtn, scanReturnStatus !== 'idle' && { opacity: 0.55 }]} onPress={goNext} activeOpacity={0.8}>
             <Text style={styles.nextBtnText}>
               {step === 'activity' ? 'Calculate My Targets' : 'Continue'}
             </Text>
@@ -768,6 +825,10 @@ const visual = StyleSheet.create({
   clearTargetText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   bodyFatCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderWidth: 1, borderRadius: 18, marginBottom: 18 },
   bodyFatValue: { fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 32, fontWeight: '700' },
+  bodyScanOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, borderRadius: 16, marginTop: 16 },
+  bodyScanCopy: { flex: 1, minWidth: 0, gap: 4 },
+  bodyScanTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 22, fontWeight: '700' },
+  bodyScanDescription: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18 },
 });
 
 const styles = StyleSheet.create({
