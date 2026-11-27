@@ -1,10 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Typography } from '@/src/theme/typography';
 import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { filterWorkoutPrograms, WORKOUT_PROGRAMS, type WorkoutProgram } from '@/src/workouts/programs';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+
+const PUSH_PULL_LEGS_COVER = require('@/assets/images/workout-programs/push-pull-legs-v1.png');
 
 export type ProgramLevel = WorkoutProgram['level'];
 export type ProgramColors = { card: string; ink: string; muted: string; accent: string; border: string };
@@ -17,11 +20,13 @@ export function WorkoutProgramCards({ query, location, levels, equipment, colors
   return <View style={styles.section}>
     {programs.map(program => {
       const first = getMoveKitExercise(program.routines[0]?.exercises[0]?.libraryId ?? '');
+      const cover = program.id === 'beginner-push-pull-legs-gym' ? PUSH_PULL_LEGS_COVER : undefined;
       return <View key={program.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name}, ${program.routines.length} routines`}
           onPress={() => onOpen(program.id)} style={styles.preview}>
         <View style={styles.art}>
-          {first && <WorkoutMuscleImage decorative muscle={first.muscle} exercise={{ name: first.name, equipment: first.equipment, libraryId: first.id }} width={124} height={158} />}
+          {cover ? <Image source={cover} contentFit="contain" accessible={false} style={styles.cover} />
+            : first && <WorkoutMuscleImage decorative muscle={first.muscle} exercise={{ name: first.name, equipment: first.equipment, libraryId: first.id }} width={124} height={158} />}
         </View>
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.ink }]}>{program.name}</Text>
@@ -51,7 +56,8 @@ const styles = StyleSheet.create({
   heading: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   card: { borderWidth: 1, borderRadius: 20, minHeight: 180, padding: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   preview: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  art: { width: 124, alignItems: 'center', justifyContent: 'center' },
+  art: { width: 124, height: 158, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  cover: { width: 124, height: 158, borderRadius: 18 },
   add: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   copy: { flex: 1, minWidth: 0, gap: 8 },
   title: { fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 23, fontWeight: '700' },
