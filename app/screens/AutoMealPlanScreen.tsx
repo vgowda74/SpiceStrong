@@ -111,14 +111,14 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const questionTones = preferencePalette(light);
-  const questionCard = (index: number) => isOnboarding ? { backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 4 } : undefined;
-  const questionLabel = (index: number) => isOnboarding ? { color: questionTones[index].ink } : undefined;
-  const questionChoice = (index: number, selected: boolean) => isOnboarding ? {
+  const questionCard = (index: number) => ({ backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 4 });
+  const questionLabel = (index: number) => ({ color: questionTones[index].ink });
+  const questionChoice = (index: number, selected: boolean) => ({
     backgroundColor: selected ? questionTones[index].active : questionTones[index].choice,
     borderColor: selected ? questionTones[index].active : questionTones[index].border,
     minHeight: 44, justifyContent: 'center' as const,
-  } : undefined;
-  const questionChoiceLabel = (index: number, selected: boolean) => isOnboarding ? { color: selected ? '#FFFFFF' : questionTones[index].ink } : undefined;
+  });
+  const questionChoiceLabel = (index: number, selected: boolean) => ({ color: selected ? '#FFFFFF' : questionTones[index].ink });
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -660,11 +660,10 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               <View style={styles.preferenceChipRow}>
                 {proteinOptions.map(protein => {
                   const selected = selectedProteinIds.includes(protein.id);
-                  return <TouchableOpacity key={protein.id} accessibilityRole="checkbox" accessibilityLabel={protein.name} accessibilityState={{ checked: selected }}
+                  return <TouchableOpacity key={protein.id} accessibilityRole="button" accessibilityLabel={protein.name} accessibilityState={{ selected }}
+                    accessibilityHint="Tap to select or deselect. You can choose more than one protein."
                     style={[styles.preferenceChip, styles.proteinChip, selected && styles.preferenceChipActive, questionChoice(1, selected)]}
                     onPress={() => toggleProtein(protein.id)}>
-                    <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={20}
-                      color={isOnboarding ? selected ? '#FFFFFF' : questionTones[1].ink : light ? '#172334' : '#F8F1E8'} />
                     <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(1, selected)]}>{protein.name}</Text>
                   </TouchableOpacity>;
                 })}
