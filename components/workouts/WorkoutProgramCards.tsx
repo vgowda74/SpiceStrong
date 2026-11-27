@@ -13,6 +13,16 @@ const PROGRAM_COVERS: Readonly<Record<string, number>> = {
   'intermediate-push-pull-legs-gym': require('@/assets/images/workout-programs/push-pull-legs-v1.png'),
 };
 
+const LEVEL_LABEL_COLORS = {
+  beginner: { background: '#DCFCE7', text: '#166534' },
+  intermediate: { background: '#FEF3C7', text: '#92400E' },
+  advanced: { background: '#F3E8FF', text: '#6B21A8' },
+} as const;
+const LOCATION_LABEL_COLORS = {
+  gym: { background: '#DBEAFE', text: '#1E40AF' },
+  home: { background: '#FFEDD5', text: '#9A3412' },
+} as const;
+
 function ProgramArtwork({ program, onOpen }: { program: WorkoutProgram; onOpen: (id: string) => void }) {
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
   const first = getMoveKitExercise(program.routines[0]?.exercises[0]?.libraryId ?? '');
@@ -52,10 +62,19 @@ export function WorkoutProgramCards({ query, location, levels, equipment, colors
           <Ionicons name="add" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         </View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name} details`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name}, ${program.level} level, ${program.location === 'gym' ? 'Gym' : 'Home'}, ${program.routines.length} training days`}
           onPress={() => onOpen(program.id)} style={styles.details}>
-          <Text numberOfLines={2} style={[styles.meta, { color: colors.muted }]}>{program.level.charAt(0).toUpperCase() + program.level.slice(1)} · {program.location === 'gym' ? 'Gym' : 'Home'}</Text>
-          <Text numberOfLines={2} style={[styles.meta, { color: colors.muted }]}>{program.routines.length} training days</Text>
+          <View style={styles.metadataRow}>
+            <View style={[styles.metadataPill, { backgroundColor: LEVEL_LABEL_COLORS[program.level].background }]}>
+              <Text style={[styles.metadataText, { color: LEVEL_LABEL_COLORS[program.level].text }]}>{program.level.charAt(0).toUpperCase() + program.level.slice(1)}</Text>
+            </View>
+            <View style={[styles.metadataPill, { backgroundColor: LOCATION_LABEL_COLORS[program.location].background }]}>
+              <Text style={[styles.metadataText, { color: LOCATION_LABEL_COLORS[program.location].text }]}>{program.location === 'gym' ? 'Gym' : 'Home'}</Text>
+            </View>
+            <View style={[styles.metadataPill, { backgroundColor: '#E0E7FF' }]}>
+              <Text style={[styles.metadataText, { color: '#3730A3' }]}>{program.routines.length} training days</Text>
+            </View>
+          </View>
         </TouchableOpacity>
       </View>
     </View>)}
@@ -78,6 +97,9 @@ const styles = StyleSheet.create({
   cardHeader: { padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   titleLink: { flex: 1, minWidth: 0 },
   details: { minWidth: 0, paddingHorizontal: 12, paddingBottom: 12, gap: 6 },
+  metadataRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  metadataPill: { minHeight: 22, maxWidth: '100%', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3, justifyContent: 'center' },
+  metadataText: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 16, fontWeight: '700' },
   add: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   title: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   meta: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19 },
