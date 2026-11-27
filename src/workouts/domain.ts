@@ -7,6 +7,8 @@ import { WORKOUT_EQUIPMENT } from './equipmentCatalog';
 import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
 import { isWorkoutDate } from './calendar';
+import { getMoveKitExercise } from './moveKitCatalog';
+import { GUIDED_ROUTINE_SLOT_SECONDS } from './guidedRoutineSelection';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -103,6 +105,19 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
     if (exercise.stage === 'strength' && !exercise.muscle.trim()) throw new Error(`Choose a muscle group for ${exercise.name}.`);
     if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) throw new Error('Rest must be from 0 to 1,800 seconds.');
     if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
+    if (exercise.guidedRoutine !== undefined) {
+      const routine = exercise.guidedRoutine;
+      const movement = exercise.libraryId?.startsWith('movekit:') ? getMoveKitExercise(exercise.libraryId) : undefined;
+      const timed = exercise.sets[0];
+      if (!routine || !['warmup', 'cooldown'].includes(routine.kind) || routine.kind !== exercise.stage
+        || (routine.side !== undefined && routine.side !== 'left' && routine.side !== 'right')
+        || !movement || movement.id !== exercise.libraryId || movement.equipment !== exercise.equipment
+        || exercise.warmupExerciseIds !== undefined || exercise.sets.length !== 1
+        || timed.seconds !== GUIDED_ROUTINE_SLOT_SECONDS || timed.reps !== null || timed.weight !== null || timed.basis !== 'bodyweight'
+        || exercise.restSeconds !== 0 || (timed.restSeconds !== undefined && timed.restSeconds !== 0)) {
+        throw new Error('Guided warm-up and cool-down segments need one 20-second MoveKit movement with no added load or between-movement rest.');
+      }
+    }
     if (options.requireWeights !== false && exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null || !Number.isFinite(set.weight) || set.weight <= 0)) {
       throw new Error(`Enter a weight greater than zero for every set of ${exercise.name}.`);
     }
@@ -137,7 +152,8 @@ export function createSession(plan: WorkoutPlan): WorkoutSession {
   const startedAt = new Date().toISOString();
   return { id: newId(), version: 1, plan: snapshot, startedAt, finishedAt: null, status: 'active',
     ...(plan.workoutType === 'running' ? { runningEvents: [{ id: newId(), at: Date.parse(startedAt), phase: 'run' as const }] } : {}),
-    exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null };
+    exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null,
+    movementUntil: null, movementPausedSeconds: null, movementExerciseId: null };
 }
 export function isWorkoutExerciseComplete(session: WorkoutSession, exercise: WorkoutExercise): boolean {
   return !!session.completedExercises?.some(item => item.exerciseId === exercise.id)

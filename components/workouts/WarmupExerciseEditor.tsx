@@ -65,6 +65,7 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         ...(!original.name.trim() ? { name: title } : {}),
         ...(replacementChosen && movement ? { name: movement.name, stage, muscle: movement.muscle, equipment: movement.equipment,
           libraryId: movement.id, description: movement.description, warmupExerciseIds: undefined } : {}),
+        guidedRoutine: replacementChosen || video?.source === 'external' ? undefined : original.guidedRoutine,
         video,
       };
       validatePlan({ ...emptyPlan(), name: `${title} validation`, exercises: [result] });

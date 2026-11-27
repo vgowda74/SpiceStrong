@@ -6,6 +6,8 @@ import { parseWorkoutSetup, type WorkoutIntensity, type WorkoutLocation } from '
 import { avoidedMovementTags, getMovementProfile, movementProfileAllows, resolveCardioPreferenceExercise,
   type CardioExerciseTemplate, type CardioPreferenceId, type HealthRestrictionId } from './preferences';
 import type { PlannedSet, WorkoutArea, WorkoutExercise, WorkoutPlan } from './types';
+import { GUIDED_ROUTINE_BOUNDARY_REST_SECONDS, GUIDED_ROUTINE_SLOT_SECONDS, selectGuidedRoutine,
+  type GuidedRoutineKind, type GuidedRoutineSlot } from './guidedRoutineSelection';
 
 export interface WorkoutRecommendationOptions {
   location: WorkoutLocation;
@@ -44,7 +46,8 @@ const TIMED_TEMPLATES = TIMED_EXERCISE_IDS;
  * supplied, each planned rest except after the workout's very last set, 30
  * seconds between movements and 60 seconds of setup. Rest uses the per-set
  * override or the exercise default, matching session advancement. Actual pace,
- * pauses and optional warm-up/cooldown can differ.
+ * pauses can differ. Explicit guided segments have no internal rests or setup
+ * gaps; their warm-up-to-main boundary reserves one 45-second rest.
  */
 export function estimateWorkoutMinutes(plan: Pick<WorkoutPlan, 'exercises'>): number {
   if (!plan.exercises.length) return 0;
@@ -52,11 +55,30 @@ export function estimateWorkoutMinutes(plan: Pick<WorkoutPlan, 'exercises'>): nu
   const ordered = STAGES.flatMap(stage => plan.exercises.filter(exercise => exercise.stage === stage.id));
   const workAndRest = ordered.reduce((total, exercise, exerciseIndex) => total
     + exercise.sets.reduce((sum, set) => sum + (set.seconds ?? (set.reps ?? 0) * 3), 0)
-    + exercise.sets.reduce((sum, set, setIndex) => sum
+    + (exercise.guidedRoutine ? 0 : exercise.sets.reduce((sum, set, setIndex) => sum
       + (exerciseIndex === ordered.length - 1 && setIndex === exercise.sets.length - 1
-        ? 0 : set.restSeconds ?? exercise.restSeconds), 0), 0);
-  const seconds = 60 + workAndRest + Math.max(0, ordered.length - 1) * 30;
+        ? 0 : set.restSeconds ?? exercise.restSeconds), 0)), 0);
+  const transitions = ordered.reduce((total, exercise, index) => {
+    const next = ordered[index + 1];
+    if (!next) return total;
+    if (exercise.guidedRoutine) return total + (next.guidedRoutine?.kind === exercise.guidedRoutine.kind
+      ? 0 : GUIDED_ROUTINE_BOUNDARY_REST_SECONDS);
+    return total + 30;
+  }, 0);
+  const seconds = 60 + workAndRest + transitions;
   return Math.round(seconds / 60 * 10) / 10;
+}
+
+function plannedGuidedMovement(kind: GuidedRoutineKind, slot: GuidedRoutineSlot): WorkoutExercise {
+  const { exercise, side } = slot;
+  return {
+    id: newId(), libraryId: exercise.id,
+    name: side ? `${exercise.name} (${side} side)` : exercise.name,
+    description: `${exercise.shortDescription} ${side ? `Use your ${side} side for this segment. ` : ''}Follow the demonstration at a comfortable pace for 20 seconds.`,
+    stage: kind, muscle: exercise.muscle, equipment: exercise.equipment, video: null,
+    guidedRoutine: { kind, ...(side ? { side } : {}) }, restSeconds: 0,
+    sets: [{ id: newId(), reps: null, seconds: GUIDED_ROUTINE_SLOT_SECONDS, weight: null, unit: 'lb', basis: 'bodyweight', restSeconds: 0 }],
+  };
 }
 
 /** Select only existing library identities; missing coverage remains explicit. */
@@ -130,6 +152,26 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   if (excludedCardio.length) notes.push(`Some selected cardio could not be included with this catalog, equipment or movement filters: ${excludedCardio.map(option => option.template?.name ?? option.id.replace(/_/g, ' ')).join(', ')}.`);
   if (requestedCardio.some(option => option.template?.equipment === 'Bodyweight') && !setup.availableEquipment.includes('Bodyweight')) notes.push('Select Bodyweight equipment to include the selected no-equipment cardio movements.');
 
+  // Reserve both guided sections before allocating strength sets. Keep room
+  // for up to three main movements even for the shortest supported plans.
+  const routineTargetSlots = setup.targetMinutes <= 15 ? 10 : 12;
+  const minimumMainSeconds = Math.min(3, ordered.length)
+    * (Math.max(targets.reps * 3, targets.holdSeconds) + targets.restSeconds + 30);
+  const routineBudgetSlots = ordered.length ? Math.max(0, Math.floor(
+    (setup.targetMinutes * 60 - 60 - minimumMainSeconds - GUIDED_ROUTINE_BOUNDARY_REST_SECONDS) / GUIDED_ROUTINE_SLOT_SECONDS,
+  )) : 0;
+  const routineLimit = Math.min(routineTargetSlots, Math.floor(routineBudgetSlots / 2));
+  const routineOptions = {
+    targetMuscles: selectedGroups.flatMap(id => [...MUSCLE_FOCUS_OPTIONS.find(option => option.id === id)!.muscles]),
+    availableEquipment: setup.availableEquipment, avoidedTags: avoided, maxSlots: routineLimit,
+  };
+  const selectedWarmup = selectGuidedRoutine({ ...routineOptions, kind: 'warmup' });
+  const selectedCooldown = selectGuidedRoutine({ ...routineOptions, kind: 'cooldown' });
+  const warmup = selectedWarmup.slots.map(slot => plannedGuidedMovement('warmup', slot));
+  const cooldown = selectedCooldown.slots.map(slot => plannedGuidedMovement('cooldown', slot));
+  if (ordered.length) notes.push(...selectedWarmup.notes, ...selectedCooldown.notes);
+  const withRoutines = (main: readonly WorkoutExercise[]) => [...warmup, ...main, ...cooldown];
+
   const exercises: WorkoutExercise[] = [];
   type RecommendationTemplate = (typeof EXERCISE_TEMPLATES)[number] | CardioExerciseTemplate;
   const combined: RecommendationTemplate[] = [];
@@ -157,7 +199,7 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
           libraryId: template.id, name: template.name, equipment: template.equipment }) ? 'unspecified' : 'bodyweight',
       })),
     };
-    if (estimateWorkoutMinutes({ exercises: [...exercises, exercise] }) <= setup.targetMinutes) exercises.push(exercise);
+    if (estimateWorkoutMinutes({ exercises: withRoutines([...exercises, exercise]) }) <= setup.targetMinutes) exercises.push(exercise);
   }
 
   // Add a set to each movement in turn, up to three each and only when the
@@ -170,7 +212,7 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
       if (exercise.sets.length >= MAX_RECOMMENDED_SETS) continue;
       const expanded = { ...exercise, sets: [...exercise.sets, { ...exercise.sets[exercise.sets.length - 1], id: newId() }] };
       const proposed = exercises.map((item, itemIndex) => itemIndex === index ? expanded : item);
-      if (estimateWorkoutMinutes({ exercises: proposed }) <= setup.targetMinutes) {
+      if (estimateWorkoutMinutes({ exercises: withRoutines(proposed) }) <= setup.targetMinutes) {
         exercises[index] = expanded;
         added = true;
       }
@@ -178,7 +220,9 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
     if (!added) break;
   }
 
-  const plan: WorkoutPlan = { ...base, exercises: STAGES.flatMap(stage => exercises.filter(exercise => exercise.stage === stage.id)) };
+  // A pair of prep/recovery sections never substitutes for a missing main workout.
+  const fullExercises = exercises.some(exercise => exercise.stage === 'strength') ? withRoutines(exercises) : exercises;
+  const plan: WorkoutPlan = { ...base, exercises: STAGES.flatMap(stage => fullExercises.filter(exercise => exercise.stage === stage.id)) };
   // These groups have no primary-muscle template in the returned draft, either
   // because of available equipment/catalog coverage or the time budget.
   const uncoveredMuscles = MUSCLE_FOCUS_OPTIONS.filter(option => focus.targetMuscles.includes(option.id)
@@ -186,10 +230,13 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
       .some(muscle => (option.muscles as readonly string[]).includes(muscle)))).map(option => option.label);
   const budgetOmitted = cardioTemplates.filter(template => !exercises.some(exercise => exercise.libraryId === template.id));
   if (budgetOmitted.length) notes.push(`Cardio not included within this time or movement budget: ${budgetOmitted.map(template => template.name).join(', ')}.`);
+  const routineEquipment = new Set(fullExercises.filter(exercise => exercise.guidedRoutine)
+    .flatMap(exercise => getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [exercise.equipment]));
   const unusedEquipment = setup.availableEquipment.filter(item => !['Bench', 'Exercise mat'].includes(item)
-    && !ordered.some(template => template.requiredEquipment.includes(item)) && !cardioTemplates.some(template => template.requiredEquipment.includes(item)));
+    && !routineEquipment.has(item) && !ordered.some(template => template.requiredEquipment.includes(item))
+    && !cardioTemplates.some(template => template.requiredEquipment.includes(item)));
   if (unusedEquipment.length) notes.push(`No reviewed movements match this equipment with your focus and filters: ${unusedEquipment.join(', ')}.`);
-  if (setup.availableEquipment.includes('Exercise mat') && !setup.availableEquipment.includes('Bodyweight')) notes.push('An exercise mat is an accessory. Select Bodyweight too to include bodyweight floor movements.');
+  if (setup.availableEquipment.includes('Exercise mat') && !setup.availableEquipment.includes('Bodyweight')) notes.push('An exercise mat is an accessory. Select Bodyweight too to include bodyweight strength and cardio movements.');
   if (setup.healthRestrictions.length) notes.push('Your movement filters were kept during generation. Review exercises you add or change; these filters do not assess medical suitability.');
   if (setup.healthRestrictions.length) notes.push('MoveKit entries without reviewed movement features were excluded from these recommendations.');
   notes.push('Generated movements use beginner catalog variants; intensity changes set targets, not technical difficulty. Other variants remain available for deliberate selection.');

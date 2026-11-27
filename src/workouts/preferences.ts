@@ -1,6 +1,7 @@
 import { LEGACY_COOLDOWN_EXERCISE_TEMPLATES } from './legacyCooldowns';
 import { LEGACY_HOME_EXERCISES } from './homeExercises';
 import { getMoveKitExercise, getMoveKitStageTemplates, type MoveKitExercise, type MoveKitExerciseId } from './moveKitCatalog';
+import { getGuidedRoutineMovementProfile } from './guidedRoutineSelection';
 import type { WorkoutPlan } from './types';
 import { normalizeWarmupExerciseIds } from './warmups';
 export type MovementTag = 'impact' | 'floor' | 'knee_bend' | 'overhead' | 'wrist_load' | 'hip_hinge' | 'balance';
@@ -133,6 +134,8 @@ export function getMovementProfile(libraryId: string | undefined): MovementProfi
   if (libraryId.startsWith('movekit:')) {
     const exercise = getMoveKitExercise(libraryId);
     if (!exercise) return undefined;
+    const routineProfile = getGuidedRoutineMovementProfile(libraryId);
+    if (routineProfile) return routineProfile;
     const reviewed = Object.prototype.hasOwnProperty.call(MOVEKIT_REVIEWED_FEATURES, exercise.slug);
     return { tags: reviewed ? MOVEKIT_REVIEWED_FEATURES[exercise.slug] : [], requiredEquipment: exercise.requiredEquipment, reviewed };
   }

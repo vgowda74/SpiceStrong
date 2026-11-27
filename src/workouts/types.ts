@@ -15,6 +15,8 @@ export interface WorkoutExercise {
   video: { source: 'external' | 'spicestrong'; url: string } | null;
   sets: PlannedSet[]; restSeconds: number;
   warmupExerciseIds?: WarmupExerciseId[];
+  /** Explicit opt-in for generated, automatically timed demonstration segments. */
+  guidedRoutine?: { kind: 'warmup' | 'cooldown'; side?: 'left' | 'right' };
 }
 export interface WorkoutPlan {
   running?: { level: 'beginner' | 'intermediate' | 'advanced' | 'custom'; runSeconds: number; walkSeconds: number;
@@ -46,6 +48,8 @@ export interface WorkoutSession {
   exerciseIndex: number; setIndex: number; results: LoggedSet[]; notes: WorkoutNote[];
   restUntil: number | null; restPausedSeconds: number | null;
   movementUntil: number | null; movementPausedSeconds: number | null;
+  /** Associates a movement deadline with its exact exercise; absent in older sessions. */
+  movementExerciseId?: string | null;
   healthMetrics?: { activeCalories?: number; averageHeartRate?: number; maxHeartRate?: number;
     estimatedMaxHeartRate?: number; heartRateZoneMinutes?: number[]; heartRateZonesEstimated?: true };
 }

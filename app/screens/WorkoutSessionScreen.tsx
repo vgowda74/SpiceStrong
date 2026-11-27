@@ -18,6 +18,8 @@ import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
 import { useWorkoutFormNarration } from '@/hooks/useWorkoutFormNarration';
+import { guidedMovementLabel, useGuidedRoutinePlayback, type GuidedMovementPosition } from '@/hooks/useGuidedRoutinePlayback';
+import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
@@ -212,6 +214,21 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             setIndex: awaitingLog ? nextExercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0 };
           if (awaitingLog) setLoggingId(nextExercise.id);
         }
+        // An old wall-clock deadline must never count time while the app was
+        // closed. A saved pause resumes its remaining time; an interrupted run
+        // conservatively resumes the full current movement after a tap.
+        const currentMovement = value.plan.exercises[value.exerciseIndex];
+        const movementSeconds = currentMovement ? getGuidedMovementSeconds(currentMovement) : null;
+        value = { ...value, movementUntil: null,
+          movementPausedSeconds: movementSeconds !== null && value.movementExerciseId === currentMovement?.id
+            ? value.movementPausedSeconds ?? movementSeconds : null,
+          movementExerciseId: movementSeconds !== null && value.movementExerciseId === currentMovement?.id ? currentMovement?.id ?? null : null };
+        if (loadedSession && ((loadedSession.movementUntil ?? null) !== value.movementUntil
+          || (loadedSession.movementPausedSeconds ?? null) !== value.movementPausedSeconds
+          || (loadedSession.movementExerciseId ?? null) !== value.movementExerciseId)) {
+          if (!current) return;
+          await persistWorkout(owner, value);
+        }
       }
       if (!current) return;
       if (!value) setError('No active workout was found.');
@@ -255,12 +272,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     return () => { current = false; };
   }, []);
   useEffect(() => { setLiveHeartRate(null); }, [session?.id]);
-  const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }, allowPartial = false) => {
+  const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }, allowPartial = false,
+    expectedMovement?: GuidedMovementPosition) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
-    locked.current = true; setBusy(true); setError('');
+    locked.current = true; if (!expectedMovement) setBusy(true); setError('');
     try {
       const active = await getActiveWorkout(owner);
       if (!active || active.id !== next.id) throw new Error('This workout is no longer active. Return to the planner to see your latest session.');
+      if (expectedMovement && !expectedMovement.isCurrent()) return;
       if (expectedSet && (active.plan.exercises[active.exerciseIndex]?.id !== expectedSet.exerciseId
         || active.plan.exercises[active.exerciseIndex]?.sets[active.setIndex]?.id !== expectedSet.setId
         || active.results.some(row => row.exerciseId === expectedSet.exerciseId && row.setId === expectedSet.setId))) {
@@ -268,6 +287,22 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         throw new Error('This set was updated elsewhere. Close the entry to continue with the latest workout.');
       }
       if (expectedSet && secondsLeft(active.restUntil, active.restPausedSeconds) > 0) throw new Error('Finish or skip rest before saving the next set.');
+      if (expectedMovement) {
+        const currentMovement = active.plan.exercises[active.exerciseIndex];
+        if (!currentMovement || active.id !== expectedMovement.sessionId || currentMovement.id !== expectedMovement.exerciseId
+          || (active.movementExerciseId ?? null) !== expectedMovement.movementExerciseId
+          || (active.movementUntil ?? null) !== expectedMovement.until || (active.movementPausedSeconds ?? null) !== expectedMovement.paused
+          || isWorkoutExerciseComplete(active, currentMovement)) {
+          if (alive.current) { sessionRef.current = active; setSession(active); }
+          throw new Error('Movement progress changed. Resume the current movement to continue.');
+        }
+        // Timing never overwrites sets, notes, or HealthKit updates arriving
+        // from the Watch while the phone was waiting for storage.
+        next = { ...active, ...next, plan: active.plan, results: active.results, notes: active.notes,
+          completedSets: active.completedSets, healthMetrics: active.healthMetrics,
+          completedExercises: [...new Map([...(active.completedExercises ?? []), ...(next.completedExercises ?? [])]
+            .map(item => [item.exerciseId, item] as const)).values()] };
+      }
       if (!alive.current) return;
       if (finishing) {
         const finished = await finishWorkout(owner, allowPartial ? active : next, { allowPartial });
@@ -278,10 +313,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           if (!allowPartial) setFinishedSession(finished);
         }
       } else {
+        if (expectedMovement && !expectedMovement.isCurrent()) return;
         await persistWorkout(owner, next);
         if (alive.current) { sessionRef.current = next; setSession(next); }
       }
-    } finally { locked.current = false; if (alive.current) setBusy(false); }
+    } finally { locked.current = false; if (alive.current && !expectedMovement) setBusy(false); }
   };
   const perform = async (action: () => Promise<void>) => {
     if (locked.current) return;
@@ -303,12 +339,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     void perform(async () => {
       await save({ ...session, exerciseIndex,
         setIndex: awaitingLog ? exercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0,
-        restUntil: null, restPausedSeconds: null });
+        restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null, movementExerciseId: null });
       if (awaitingLog && alive.current) setLoggingId(exercise.id);
     });
   };
   const completeActivity = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || isComplete(exercise)) return;
+    if (getGuidedMovementSeconds(exercise) !== null) return;
     setLoggingId(exercise.id);
   };
   const completeSet = (exercise: WorkoutExercise) => {
@@ -412,6 +449,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     let next: WorkoutSession = { ...session, plan: { ...session.plan,
       exercises: session.plan.exercises.map(exercise => ({ ...exercise, sets: [...exercise.sets] })) } };
     const exercise = next.plan.exercises[index];
+    if (getGuidedMovementSeconds(exercise) !== null) throw new Error('This guided movement advances automatically.');
     const last = rows.length ? Math.max(...rows.map(row => row.setNumber)) : 0;
     while (exercise.sets.length < last) exercise.sets.push({ id: newId(), reps: null, seconds: null,
       weight: null, unit: 'lb', basis: 'unspecified', addedDuringSession: true });
@@ -580,6 +618,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     } else if (command.type === 'completeActivity') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
       if (!exercise || exercise.stage === 'strength') throw new Error('This activity cannot be completed from the Watch action.');
+      if (getGuidedMovementSeconds(exercise) !== null) throw new Error('This guided movement advances automatically. Pause or resume it on your iPhone.');
       if (isWorkoutExerciseComplete(current, exercise)) {
         await acknowledgeWatchWorkoutCommand(command.id);
         return;
@@ -596,6 +635,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     } else if (command.type === 'voiceNote') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
       if (!exercise || !command.transcript?.trim()) throw new Error('The Watch did not send a workout note.');
+      if (getGuidedMovementSeconds(exercise) !== null) throw new Error('Guided warm-ups and cool-downs do not need set logging.');
       const rows = await interpretWorkoutNote(command.transcript, exercise);
       if (!rows.length) throw new Error('No set details were recognized. Please dictate the sets again.');
       const review = { id: command.id, exerciseId: exercise.id, transcript: command.transcript, rows };
@@ -610,6 +650,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       let next: WorkoutSession = { ...current, plan: { ...current.plan,
         exercises: current.plan.exercises.map(item => ({ ...item, sets: [...item.sets] })) } };
       const nextExercise = next.plan.exercises[exerciseIndex];
+      if (getGuidedMovementSeconds(nextExercise) !== null) throw new Error('This guided movement advances automatically.');
       const lastSetNumber = Math.max(...review.rows.map(row => row.setNumber));
       while (nextExercise.sets.length < lastSetNumber) nextExercise.sets.push({ id: newId(), reps: null, seconds: null,
         weight: null, unit: 'lb', basis: 'unspecified', addedDuringSession: true });
@@ -680,6 +721,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     return { status: isComplete(exercise) ? 'Completed' : doneSets.size ? 'In progress' : 'Not started', done: doneSets.size };
   };
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
+  const afterGuidedWarmup = !!session && session.exerciseIndex > 0
+    && session.plan.exercises[session.exerciseIndex - 1]?.guidedRoutine?.kind === 'warmup'
+    && activeExercise?.stage !== 'warmup';
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
   const activeVideoUrl = activeExercise?.video?.url;
   const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
@@ -706,16 +750,22 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
     && !watchVoiceReview && !!activeMoveKit
     && activeMoveKitKey !== moveKitSuppressedKey && !showInlineVideo;
+  const guided = useGuidedRoutinePlayback({ owner, session, exercise: activeExercise,
+    visible: showMoveKitVideo, playable: showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey,
+    screenActive: focused && appState === 'active' && !loading && !finishedSession && !showExerciseList
+      && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest,
+    disabled: busy, voiceEnabled,
+    persist: (next, expected) => save(next, false, undefined, false, expected) });
   const coachingScript = activeExercise ? getExerciseFormCoaching(activeExercise, { context: 'workout' }).narration : '';
   const narrationBaseKey = session && activeExercise ? JSON.stringify([owner, session.id, activeExercise.id]) : undefined;
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
   const mainNarration = useWorkoutFormNarration({ text: coachingScript, onceKey: narrationKey,
-    active: voiceEnabled && showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
+    active: !guided.enabled && voiceEnabled && showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
   useEffect(() => {
     setVoiceEnabled(true); setVoiceReplayAttempts({}); setVideoReadyKey(null);
   }, [session?.id]);
   const toggleVoice = () => {
-    void mainNarration.stop();
+    void mainNarration.stop(); void guided.narration.stop();
     const next = !voiceEnabled; setVoiceEnabled(next);
     if (next && narrationBaseKey) setVoiceReplayAttempts(current => ({ ...current,
       [narrationBaseKey]: (current[narrationBaseKey] ?? 0) + 1 }));
@@ -816,8 +866,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const onFinalSet = session?.status === 'active' && activeExercise?.stage === 'strength'
     && !!activeSet && session.setIndex === activeExercise.sets.length - 1;
   // Match the phone's next-exercise selection after the final set is saved.
-  const upcomingExercise = onFinalSet && session ? session.plan.exercises.find(exercise =>
-    exercise.id !== activeExercise!.id && !isWorkoutExerciseComplete(session, exercise)) : undefined;
+  const upcomingExercise = session && (onFinalSet || guided.enabled) ? session.plan.exercises.find((exercise, index) =>
+    exercise.id !== activeExercise!.id && (!guided.enabled || index > session.exerciseIndex)
+      && !isWorkoutExerciseComplete(session, exercise)) : undefined;
   const nextDemoExercise = session?.plan.exercises.find(exercise => exercise.id !== activeExercise?.id
     && !isWorkoutExerciseComplete(session, exercise));
   const nextDemoSlug = nextDemoExercise ? getMoveKitMedia(nextDemoExercise)?.slug : undefined;
@@ -893,7 +944,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
-  const renderSetCompletion = () => activeExercise ? <TouchableOpacity accessibilityRole="button"
+  const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={{ borderRadius: 16,
+    padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
+    <Text style={s.label}>{activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · Follow along</Text>
+    <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={[s.heading, { fontSize: 40,
+      fontVariant: ['tabular-nums'] }]}>{clock(guided.remaining)}</Text>
+    <Text style={[s.muted, { textAlign: 'center' }]}>{guided.paused ? 'Paused · resume when ready'
+      : guided.waitingForVideo ? 'Preparing demonstration · timer is paused' : 'Next movement starts automatically'}</Text>
+    {!!guided.failure && <Text accessibilityRole="alert" style={{ color: '#B42318' }}>{guided.failure}</Text>}
+    <WorkoutButton title={guided.paused ? 'Resume' : 'Pause'} primary disabled={busy} onPress={guided.togglePause} />
+  </View> : activeExercise ? <TouchableOpacity accessibilityRole="button"
     accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
     accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
       void mainNarration.stop();
@@ -910,7 +970,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel={`Open form guide for ${activeExercise.name}`}
           onPress={openFormGuide} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
           <MoveKitDemoVideo key={activeMoveKitKey} slug={activeMoveKit.slug} poster={activeMoveKit.poster} title={activeMoveKit.name}
-            backgroundColor={activeMoveKit.backgroundColor} fill onReadyChange={ready => {
+            backgroundColor={activeMoveKit.backgroundColor} fill paused={guided.enabled && guided.paused} requiresPlayback={guided.enabled} onReadyChange={ready => {
               if (alive.current) setVideoReadyKey(current => ready ? activeMoveKitKey : current === activeMoveKitKey ? null : current);
             }} />
         </TouchableOpacity>
@@ -920,9 +980,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
               flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={[s.heading, { fontSize: 17 }]}>{activeExercise.name}</Text>
+                <Text style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
                 {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
-                  {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
+                  {guided.enabled ? `${activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · ${activeSet.seconds} seconds`
+                    : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
                 </Text>}
               </View>
               <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
@@ -1082,7 +1143,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           </View>}
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
-            <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+            <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>{afterGuidedWarmup ? 'Warm-up complete' : 'Rest'}{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+            {afterGuidedWarmup && <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>Rest before your workout starts</Text>}
             {renderHeartRate()}
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(-15)}

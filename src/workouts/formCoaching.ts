@@ -156,7 +156,9 @@ const spokenSentence = (text: string) => sentence(text.replace(/\bDo not\b/g, "D
 /** Exercise-specific cues stay brief without cutting source qualifiers or inventing a prescription. */
 export function getExerciseFormCoaching(exercise: WorkoutExercise, options: { context?: 'workout' | 'guide' } = {}) {
   const movement = resolveMoveKitExercise(exercise);
-  const completionReminder = options.context === 'workout'
+  const completionReminder = exercise.guidedRoutine
+    ? 'Follow along. The next movement starts automatically.'
+    : options.context === 'workout'
     ? exercise.stage === 'strength'
       ? movement?.timed ? "When you're done with this set, tap Set completed below." : "When you're done with your reps, tap Set completed below."
       : "When you're done, tap Complete below."

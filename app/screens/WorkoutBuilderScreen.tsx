@@ -25,6 +25,7 @@ import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle }
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
+import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
 import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
@@ -326,6 +327,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       url: validReference(url),
     } : null;
     const result = { ...candidate, video, name: candidate.name.trim(), description: candidate.description.trim() };
+    if (result.guidedRoutine && (result.libraryId !== exercise.libraryId || getGuidedMovementSeconds(result) === null)) result.guidedRoutine = undefined;
     validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] }, { requireWeights: false });
     await onSave(result);
   };
