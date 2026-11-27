@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing } from '@/src/theme';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useThemedStyles } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
@@ -16,7 +16,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
   onEdit: () => void;
   onSwap?: () => void;
 }) {
-  const s = useThemedStyles(styles); const color = useAppThemeColor();
+  const s = useThemedStyles(styles, ['actionLabel']);
   const { width } = useWindowDimensions();
   const stacked = width < 360;
   // Match the completed record: 178 x 160 at 414 pt. Small screens keep full-width rows.
@@ -28,14 +28,14 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
   const title = exercise.name.trim() || (exercise.stage === 'warmup' ? 'Warm-up' : exercise.stage === 'cooldown' ? 'Cool-down' : exercise.stage === 'cardio' ? 'Cardio' : 'Exercise');
   const renderActions = () => <View style={s.actions}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
-      disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
-      <Ionicons accessible={false} name="create-outline" size={16} color={color(Colors.text)} />
+      disabled={disabled} onPress={onEdit} activeOpacity={0.75} style={[s.action, s.editAction, disabled && s.disabled]}>
+      <Ionicons accessible={false} name="create-outline" size={16} color="#FFFFFF" />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Edit</Text>
     </TouchableOpacity>
     {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
       accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
-      style={[s.action, (disabled || swapDisabled) && s.disabled]}>
-      <Ionicons accessible={false} name="swap-horizontal-outline" size={16} color={color(Colors.text)} />
+      activeOpacity={0.75} style={[s.action, s.swapAction, (disabled || swapDisabled) && s.disabled]}>
+      <Ionicons accessible={false} name="swap-horizontal-outline" size={16} color="#FFFFFF" />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Swap</Text>
     </TouchableOpacity>}
   </View>;
@@ -98,8 +98,10 @@ const styles = StyleSheet.create({
   posterColumn: { alignSelf: 'flex-start', gap: 8 },
   actions: { flexDirection: 'row', gap: 6 },
   action: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 5, paddingVertical: 6, borderRadius: 10,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight, flexDirection: 'row',
+    borderWidth: 1, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 4 },
-  actionLabel: { flexShrink: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 12, fontWeight: '700' },
+  editAction: { backgroundColor: Colors.primary, borderColor: Colors.primaryLight },
+  swapAction: { backgroundColor: '#164E63', borderColor: '#0E7490' },
+  actionLabel: { flexShrink: 1, fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   disabled: { opacity: 0.5 },
 });
