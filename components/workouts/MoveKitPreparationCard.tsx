@@ -20,6 +20,8 @@ export function MoveKitWorkoutPreparation({ exercises, active, autoStart = true 
   exercises: readonly WorkoutExercise[]; active: boolean; autoStart?: boolean;
 }) {
   const preparation = useMoveKitWorkoutPreparation(exercises, active, autoStart);
+  // Offer preparation while creating a workout; keep an already-saved editor quiet.
+  if (!autoStart && !preparation.progress) return null;
   return <MoveKitPreparationCard progress={preparation.progress} onPrepare={preparation.start}
     onRetry={preparation.retry} onCancel={preparation.cancel} />;
 }
@@ -39,6 +41,8 @@ export function MoveKitOfflineLibraryCard({ active }: { active: boolean }) {
   const phase = progress?.phase === 'checking' ? 'Checking saved videos…'
     : progress?.phase === 'account' ? 'Checking your account…'
       : progress?.phase === 'downloading' ? 'Downloading…' : 'Connecting…';
+  if (ready && !running && progress.completed === MOVEKIT_LIBRARY_VIDEO_COUNT
+    && progress.total === MOVEKIT_LIBRARY_VIDEO_COUNT && !progress.error) return null;
   return <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.track }]}>
     <View style={styles.row}>
       {running || checking ? <ActivityIndicator color={colors.accent} />
@@ -88,6 +92,8 @@ export function MoveKitPreparationCard({ progress, onPrepare, onRetry, onCancel 
   const fraction = progress?.total ? Math.min(1, progress.completed / progress.total) : ready ? 1 : 0;
   const title = ready ? progress.total ? 'Workout videos ready' : 'No video downloads needed' : preparing ? 'Preparing your workout videos' : progress?.status === 'cancelled'
     ? 'Video preparation paused' : progress?.status === 'error' ? 'Some videos are not ready' : 'Prepare workout videos';
+  if (ready && progress.completed === progress.total && progress.failed === 0
+    && progress.unmatched === 0 && !progress.error) return null;
   return <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.track }]}>
     <View style={styles.row}>
       {preparing ? <ActivityIndicator color={colors.accent} /> : <Ionicons name={ready ? 'checkmark-circle-outline' : 'cloud-download-outline'} size={26} color={colors.accent} />}
