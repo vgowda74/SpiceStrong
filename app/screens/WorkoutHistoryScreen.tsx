@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -13,7 +14,8 @@ import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateS
 import { RunningSummary } from '@/components/workouts/RunningSummary';
 import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
-import { getWorkoutSession } from '@/services/workoutPlannerService';
+import { getWorkoutHistory, getWorkoutSession } from '@/services/workoutPlannerService';
+import { getExerciseSetComparisons, type SetMetricTrend } from '@/src/workouts/setComparisons';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { readWorkoutActiveCalories, type HealthCalories } from '@/services/healthCaloriesService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
@@ -34,6 +36,13 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const exerciseThumbHeight = Math.max(144, Math.round(exerciseThumbWidth * 0.9));
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
   const [activeCalories, setActiveCalories] = useState<HealthCalories | null>(null);
+  const [comparisonHistory, setComparisonHistory] = useState<WorkoutSession[]>([]);
+  const [comparisonStatus, setComparisonStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [comparisonAttempt, setComparisonAttempt] = useState(0);
+  const progressColors = darkTheme
+    ? { up: '#86EFAC', down: '#FCA5A5', upBackground: '#142D20', downBackground: '#361C1C', upBorder: '#36784C', downBorder: '#9F4A4A' }
+    : { up: '#166534', down: '#B42318', upBackground: '#E8F5EC', downBackground: '#FDECEC', upBorder: '#8DBD9B', downBorder: '#E5A6A6' };
+  const metricColor = (trend: SetMetricTrend | undefined) => trend === 'up' ? progressColors.up : trend === 'down' ? progressColors.down : undefined;
   useEffect(() => {
     let alive = true;
     if (owner && id) getWorkoutSession(owner, id).then(value => {
@@ -42,6 +51,22 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     else { setLoading(false); setError('Choose a session from your workout history.'); }
     return () => { alive = false; };
   }, [owner, id]);
+  useEffect(() => {
+    let current = true;
+    setComparisonHistory([]);
+    if (!owner || !session || session.status !== 'completed' || session.plan.workoutType === 'running') {
+      setComparisonStatus('ready'); return;
+    }
+    setComparisonStatus('loading');
+    void getWorkoutHistory(owner).then(history => {
+      if (current) { setComparisonHistory(history); setComparisonStatus('ready'); }
+    }).catch(() => { if (current) setComparisonStatus('failed'); });
+    return () => { current = false; };
+  }, [owner, session?.id, session?.status, comparisonAttempt]);
+  const exerciseComparisons = useMemo(() => new Map(session?.status === 'completed' && comparisonStatus === 'ready'
+    ? session.plan.exercises.filter(exercise => exercise.stage === 'strength')
+      .map(exercise => [exercise.id, getExerciseSetComparisons(session, exercise, comparisonHistory)] as const)
+    : []), [session, comparisonHistory, comparisonStatus]);
   useEffect(() => {
     if (!session || session.status !== 'completed' || !session.finishedAt) return;
     let current = true;
@@ -114,9 +139,19 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
           {session.healthMetrics && (session.healthMetrics.averageHeartRate !== undefined || session.healthMetrics.maxHeartRate !== undefined)
             && <WorkoutHeartRateSummary metrics={session.healthMetrics} />}
         </View>}
+        {session.status === 'completed' && session.plan.workoutType !== 'running' && comparisonStatus === 'loading'
+          && <Text style={s.muted}>Comparing sets with your last session…</Text>}
+        {comparisonStatus === 'failed' && <View style={s.card}>
+          <Text style={s.muted}>Previous results could not be loaded. Set comparisons are unavailable.</Text>
+          <WorkoutButton title="Retry comparisons" onPress={() => setComparisonAttempt(attempt => attempt + 1)} />
+        </View>}
         {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
           {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
+            const actualBySetId = new Map(actual.filter(row => row.setId).map(row => [row.setId, row] as const));
+            const orderedSetIds = [...new Set([...exercise.sets.map(set => set.id).filter(Boolean), ...actualBySetId.keys()])];
+            const comparison = exerciseComparisons.get(exercise.id);
+            const hasComparedSets = comparison && Object.values(comparison.bySetId).some(set => set.trend !== 'none');
             if (stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio') {
               const completed = session.completedExercises?.some(item => item.exerciseId === exercise.id)
                 || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
@@ -141,17 +176,35 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               <Text style={exerciseCompleted ? s.completed : actual.length ? s.inProgress : s.notCompleted}>{exerciseCompleted ? 'Completed' : actual.length ? 'In progress' : 'Not completed'}</Text>
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               {session.completedExercises?.some(item => item.exerciseId === exercise.id) && !actual.length && <Text style={s.text}>Exercise completed without recording set details</Text>}
-              <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
+              <Text style={s.muted}>{actualBySetId.size} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
+              {hasComparedSets && comparison?.previousSession && <Text style={s.muted}>
+                Compared with {new Date(comparison.previousSession.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+              </Text>}
               {stage.id === 'strength' ? <View style={[s.setDetailsWithThumb, stackSetDetails && s.stackedSetDetails]}>
                 <View style={[s.setRows, stackSetDetails && s.stackedSetRows]}>
                 {!actual.length && <Text style={s.muted}>No sets recorded.</Text>}
-                {exercise.sets.map((planned, index) => {
-                  const result = actual.find(row => row.setId === planned.id);
+                {orderedSetIds.map((setId, index) => {
+                  const result = actualBySetId.get(setId);
                   if (!result) return null;
-                  return <View key={planned.id} style={s.setRow}>
-                    <Text style={[s.setRowText, s.setLabel]}>Set {index + 1}</Text>
-                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.repsValue]}>{result.reps !== null ? `${result.reps} reps` : result.seconds !== null ? `${result.seconds}s` : '—'}</Text>
-                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.weightValue]}>{result.weight !== null ? `${result.weight} ${result.unit}${result.basis === 'per_hand' ? '/hand' : result.basis === 'total' ? ' total' : ''}` : result.basis === 'bodyweight' ? 'Bodyweight' : '—'}</Text>
+                  const change = comparison?.bySetId[setId];
+                  const up = change?.trend === 'up', down = change?.trend === 'down', mixed = change?.trend === 'mixed';
+                  const effortTrend = result.reps !== null ? change?.repsTrend : change?.secondsTrend;
+                  const effortLabel = result.reps !== null ? `${result.reps} reps` : result.seconds !== null ? `${result.seconds}s` : '—';
+                  const weightLabel = result.weight !== null ? `${result.weight} ${result.unit}${result.basis === 'per_hand' ? '/hand' : result.basis === 'total' ? ' total' : ''}` : result.basis === 'bodyweight' ? 'Bodyweight' : '—';
+                  const changeDescription = change?.isNew ? 'New added set.'
+                    : [effortTrend === 'up' ? 'Repetitions or duration increased.' : effortTrend === 'down' ? 'Repetitions or duration decreased.' : '',
+                      change?.weightTrend === 'up' ? 'Weight increased.' : change?.weightTrend === 'down' ? 'Weight decreased.' : ''].filter(Boolean).join(' ');
+                  return <View key={setId} accessible accessibilityLabel={`Set ${index + 1}. ${effortLabel}. ${weightLabel}. ${changeDescription}`}
+                    style={[s.setRow, up && { backgroundColor: progressColors.upBackground, borderColor: progressColors.upBorder },
+                      down && { backgroundColor: progressColors.downBackground, borderColor: progressColors.downBorder }]}>
+                    <View style={s.setLabel}>
+                      {(up || mixed) && <Ionicons accessible={false} name="arrow-up" size={mixed ? 8 : 10} color={progressColors.up} />}
+                      {(down || mixed) && <Ionicons accessible={false} name="arrow-down" size={mixed ? 8 : 10} color={progressColors.down} />}
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
+                        style={[s.setRowText, s.setLabelText, (up || down) && { color: up ? progressColors.up : progressColors.down }]}>Set {index + 1}</Text>
+                    </View>
+                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.repsValue, metricColor(effortTrend) ? { color: metricColor(effortTrend) } : undefined]}>{effortLabel}</Text>
+                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.weightValue, metricColor(change?.weightTrend) ? { color: metricColor(change?.weightTrend) } : undefined]}>{weightLabel}</Text>
                   </View>;
                 })}
                 </View>
@@ -188,7 +241,7 @@ const historyStyles = StyleSheet.create({
   setDetailsWithThumb: { flexDirection: 'row', alignItems: 'center', gap: 8 }, setRows: { flex: 1, minWidth: 0, gap: 6 },
   stackedSetDetails: { flexDirection: 'column', alignItems: 'stretch' }, stackedSetRows: { flex: 0, width: '100%' },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 1, minWidth: 0 }, weightValue: { flex: 1, minWidth: 0 },
+  setLabel: { width: 50, flexDirection: 'row', alignItems: 'center', gap: 2 }, setLabelText: { flexShrink: 1, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 1, minWidth: 0 }, weightValue: { flex: 1, minWidth: 0 },
   exerciseThumb: { alignSelf: 'center' },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
 });
