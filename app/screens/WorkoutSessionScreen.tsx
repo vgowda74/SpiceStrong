@@ -14,6 +14,7 @@ import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutInlineVideo } from '@/components/workouts/WorkoutInlineVideo';
 import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
+import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
@@ -118,6 +119,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
+  const [formGuideExerciseId, setFormGuideExerciseId] = useState<string | null>(null);
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
   const [moveKitSuppressedKey, setMoveKitSuppressedKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
@@ -678,8 +680,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
   const activeMoveKit = activeExercise ? getMoveKitMedia(activeExercise) : undefined;
   const activeMoveKitKey = activeMoveKit ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeMoveKit.slug]) : null;
-  const canShowInlineVideo = focused && appState === 'active' && session?.status === 'active' && !finishedSession
+  const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !finishedSession
     && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
+  const canShowInlineVideo = canOpenFormGuide && !formGuideExerciseId;
+  const formGuideExercise = formGuideExerciseId === activeExercise?.id && canOpenFormGuide && !watchVoiceReview ? activeExercise : undefined;
+  useEffect(() => {
+    if (formGuideExerciseId && (!formGuideExercise || !pagerAtCurrentExercise)) setFormGuideExerciseId(null);
+  }, [formGuideExerciseId, formGuideExercise?.id, pagerAtCurrentExercise]);
+  const openFormGuide = () => {
+    if (activeExercise && canOpenFormGuide && pagerAtCurrentExercise && !watchVoiceReview) setFormGuideExerciseId(activeExercise.id);
+  };
   const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
   // Exact MoveKit identities play only on the currently visible exercise slide.
   const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
@@ -833,21 +843,27 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     {showMoveKitVideo && key === 'exercise-current' && activeMoveKit && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
-        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+        <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel={`Open form guide for ${activeExercise.name}`}
+          onPress={openFormGuide} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
           <MoveKitDemoVideo key={activeMoveKitKey} slug={activeMoveKit.slug} poster={activeMoveKit.poster} title={activeMoveKit.name}
             backgroundColor={activeMoveKit.backgroundColor} fill />
-        </View>
+        </TouchableOpacity>
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
-          <View style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`How to do ${activeExercise.name}`}
+            accessibilityHint="Open form instructions and short spoken coaching" onPress={openFormGuide}
+            style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
             flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[s.heading, { fontSize: 17 }]}>{activeExercise.name}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={[s.heading, { flex: 1, fontSize: 17 }]}>{activeExercise.name}</Text>
+                <Ionicons name="information-circle-outline" size={21} color={color(Colors.primary)} />
+              </View>
               {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
                 {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
               </Text>}
             </View>
             <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
-          </View>
+          </TouchableOpacity>
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View pointerEvents="box-none" style={{ alignSelf: 'flex-start' }}>{renderHeartRate(false, true)}</View>
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
@@ -869,9 +885,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`How to do ${activeExercise.name}`}
+        disabled={key !== 'exercise-current' || !canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview} onPress={openFormGuide}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
+      </TouchableOpacity>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
@@ -1108,6 +1127,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </ScrollView>
       </View>
     </Modal>}
+    {formGuideExercise && <WorkoutExerciseFormGuide key={`${session?.id}:${formGuideExercise.id}`} exercise={formGuideExercise}
+      active={!!formGuideExercise} onClose={() => setFormGuideExerciseId(null)} />}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
       owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
