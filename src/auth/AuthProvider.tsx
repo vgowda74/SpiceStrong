@@ -20,6 +20,7 @@ interface AuthState {
   startOnboarding: () => void;
   finishOnboarding: () => Promise<void>;
   finishIntro: () => Promise<void>;
+  skipDevelopmentOnboarding: () => void;
   acceptTerms: () => Promise<void>;
 }
 const AuthContext = createContext<AuthState | null>(null);
@@ -30,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [onboardingStarted, setOnboardingStarted] = useState(false);
   const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const [developmentOnboardingSkipped, setDevelopmentOnboardingSkipped] = useState(false);
   useEffect(() => {
     let active = true; let sessionChanged = false; let savedOnboardingComplete = false;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => {
@@ -84,11 +86,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const finishIntro = async () => { await AsyncStorage.setItem(INTRO_KEY, '1'); setIntroSeen(true); };
   const acceptTerms = async () => { await AsyncStorage.setItem(TERMS_KEY, TERMS_VERSION); setTermsAccepted(true); };
   const startOnboarding = useCallback(() => setOnboardingStarted(true), []);
+  const skipDevelopmentOnboarding = useCallback(() => {
+    if (!__DEV__) return;
+    // Skip only this development replay; do not adopt drafts or persist completion/consent.
+    setIntroSeen(true);
+    setOnboardingStarted(false);
+    setDevelopmentOnboardingSkipped(true);
+  }, []);
   const finishOnboarding = useCallback(async () => {
     await AsyncStorage.setItem(ONBOARDING_KEY, '1');
     setOnboardingComplete(true);
   }, []);
-  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, onboardingStarted, onboardingComplete, startOnboarding, finishOnboarding, finishIntro, acceptTerms }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, onboardingStarted,
+    onboardingComplete: onboardingComplete || (__DEV__ && developmentOnboardingSkipped), startOnboarding, finishOnboarding, finishIntro,
+    skipDevelopmentOnboarding, acceptTerms }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const value = useContext(AuthContext);

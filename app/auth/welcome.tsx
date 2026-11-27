@@ -42,8 +42,17 @@ export default function FeatureWelcome() {
     catch { Alert.alert('Could not continue', 'Please try again.'); }
     finally { setBusy(false); }
   };
+  const skip = () => {
+    if (busy) return;
+    if (__DEV__ && !isPreview) {
+      auth.skipDevelopmentOnboarding();
+      router.replace('/auth');
+      return;
+    }
+    void finish();
+  };
   return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
-    <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void finish()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
+    <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : __DEV__ ? 'Skip development onboarding' : 'Skip tour'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
     <ScrollView ref={scroll} style={styles.content} contentContainerStyle={styles.contentInner} showsVerticalScrollIndicator>
       <View style={[styles.featureCard, { backgroundColor: light ? '#FFFFFF' : '#1C1713', borderColor: light ? '#DCE4EF' : '#58402C' }]}>
       <View style={[styles.hero, { height: heroHeight }]}>
