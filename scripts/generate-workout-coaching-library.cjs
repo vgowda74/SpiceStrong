@@ -14,6 +14,15 @@ async function main() {
   console.log(`Reviewed exercises: ${catalog.exerciseCount}; unique coach/transition clips: ${catalog.entries.length}; characters: ${characters}.`);
   console.log(`Estimated generation at $0.04/1000 characters: $${(characters * 0.04 / 1000).toFixed(2)}, before retakes.`);
   if (!process.argv.includes('--generate')) return;
+  const argument = (name, fallback) => {
+    const value = process.argv.find(arg => arg.startsWith(`--${name}=`));
+    const parsed = value ? Number(value.slice(name.length + 3)) : fallback;
+    if (!Number.isInteger(parsed)) throw new Error('Invalid generation range.');
+    return parsed;
+  };
+  const start = argument('start', 0), end = argument('end', catalog.entries.length), workers = argument('workers', 2);
+  if (start < 0 || end > catalog.entries.length || end <= start || workers < 1 || workers > 6) throw new Error('Invalid generation range.');
+  const workItems = catalog.entries.slice(start, end);
   const envPath = path.join(ROOT, '.env');
   const env = { ...(fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {}), ...process.env };
   const keyFile = path.join(os.homedir(), '.codex', 'private', 'spicestrong-fal-key.txt');
@@ -24,8 +33,8 @@ async function main() {
   fs.mkdirSync(folder, { recursive: true });
   let cursor = 0, completed = 0, stopped = false;
   const worker = async () => {
-    while (!stopped && cursor < catalog.entries.length) {
-      const item = catalog.entries[cursor++];
+    while (!stopped && cursor < workItems.length) {
+      const item = workItems[cursor++];
       try {
         if (fs.existsSync(item.local) && !validMp3(fs.readFileSync(item.local))) throw new Error('Invalid saved audio.');
         if (!fs.existsSync(item.local)) {
@@ -44,7 +53,7 @@ async function main() {
           fs.writeFileSync(item.local, bytes, { flag: 'wx' });
         }
         completed++;
-        if (completed % 20 === 0 || completed === catalog.entries.length) console.log(`Generated/verified ${completed}/${catalog.entries.length} recordings.`);
+        if (completed % 20 === 0 || completed === workItems.length) console.log(`Generated/verified ${completed}/${workItems.length} recordings${workItems.length === catalog.entries.length ? '' : ' in the selected range'}.`);
       } catch (error) {
         stopped = true;
         const status = Number(error?.status ?? error?.statusCode);
@@ -52,9 +61,13 @@ async function main() {
       }
     }
   };
-  const results = await Promise.allSettled([worker(), worker()]);
+  const results = await Promise.allSettled(Array.from({ length: workers }, () => worker()));
   const failure = results.find(result => result.status === 'rejected');
   if (failure) throw failure.reason;
+  if (start !== 0 || end !== catalog.entries.length) {
+    console.log('Selected range complete. The full run will validate the combined inventory before upload.');
+    return;
+  }
   const entries = catalog.entries.map(({ local, ...item }) => {
     const bytes = fs.readFileSync(local);
     if (!validMp3(bytes)) throw new Error('A final recording failed media validation.');
