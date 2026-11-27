@@ -1,0 +1,60 @@
+{
+  "purpose": "Source transcription for the first SpiceStrong workout program adaptation",
+  "programId": "beginner-push-pull-legs-gym",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "F8A45A9D-F4E3-4571-A206-07AA43BC757F",
+  "title": "Beginner Push/Pull/Legs (Gym Equipment)",
+  "weeklyRoutines": 3,
+  "level": "beginner",
+  "location": "gym",
+  "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Push",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bench Press (Barbell)", "sets": 5, "reps": { "min": 4, "max": 15 } },
+        { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Butterfly (Pec Deck)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Triceps Rope Pushdown", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Pull",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Seated Cable Row - V Grip (Cable)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Shrug (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Hammer Curl (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Face Pull", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Legs",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Leg Press (Machine)", "sets": 5, "reps": { "min": 5, "max": 12 } },
+        { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Leg Extension (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    }
+  ],
+  "unspecifiedByReference": ["Training weekdays", "Per-set loads", "Per-set targets inside each rep range", "Rest duration", "Progression rules", "Warm-up movement list and duration"],
+  "mappingNotes": [
+    "All 14 strength patterns have stable MoveKit matches; the package level is beginner while the barbell bench press demonstration is cataloged intermediate.",
+    "Use the handles-based Machine Pec Fly demonstration and label it accordingly; the reference butterfly artwork does not establish identical apparatus.",
+    "The seated cable row aliases include V-Bar Seated Row, while its written instructions refer generally to a handle.",
+    "Canonical equipment categories do not identify individual machines or cable attachments, so the program preview lists those separately."
+  ],
+  "adaptation": [
+    "Use SpiceStrong layout, original concise descriptions, MoveKit posters, demonstrations and coaching.",
+    "Retain routine order, strength exercise order, set counts and reference rep ranges.",
+    "Initialize editable planned rep targets at the lower end of each range and leave load for the user.",
+    "Use existing guided warm-up behavior and existing editable rest defaults; do not describe those as reference prescriptions.",
+    "List the specific machine and cable attachment requirements because the catalog equipment filters group these broadly."
+  ]
+}

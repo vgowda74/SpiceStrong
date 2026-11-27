@@ -12,10 +12,14 @@ type EquipmentFilter = 'gym' | 'home' | 'bodyweight';
 const searchKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const groupLabel = (value: string) => value.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
 
-export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
+export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationTabsOnly = false, initialLocation, filterHeader, onClearFilters }: {
   selected: readonly string[];
-  onApply: (values: string[]) => void;
+  onApply: (values: string[], location?: 'home' | 'gym') => void;
   onClose: () => void;
+  locationTabsOnly?: boolean;
+  initialLocation?: 'home' | 'gym';
+  filterHeader?: React.ReactNode;
+  onClearFilters?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
@@ -23,7 +27,8 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
   const c = light
     ? { outer: '#E3E8EE', bg: '#F3F5F7', group: '#FFFFFF', pill: '#E4EAF0', text: '#18212C', muted: '#5D6977', border: '#BCC7D2', accent: '#7D5900', offTrack: '#CAD2DA' }
     : { outer: '#080A0D', bg: '#263341', group: '#18212C', pill: '#1C2834', text: '#FFFFFF', muted: '#C1CBD6', border: '#526171', accent: '#FFD334', offTrack: '#586575' };
-  const [filter, setFilter] = useState<EquipmentFilter>('gym');
+  const [filter, setFilter] = useState<EquipmentFilter>(initialLocation ?? 'gym');
+  const [locationSelection, setLocationSelection] = useState<'home' | 'gym' | undefined>(initialLocation);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<string[]>(() => [...selected]);
   const options = useMemo(() => [...new Map([...GYM_EQUIPMENT_GROUPS, ...HOME_EQUIPMENT_GROUPS]
@@ -38,8 +43,8 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
     .filter(group => group.items.length > 0);
   const visibleCount = groups.reduce((count, group) => count + group.items.length, 0);
   const filters: { id: EquipmentFilter; label: string }[] = [
-    { id: 'gym', label: 'Commercial Gym' }, { id: 'home', label: 'Home Gym' },
-    ...(supportedIds.has('Bodyweight') ? [{ id: 'bodyweight' as const, label: 'Bodyweight' }] : []),
+    { id: 'gym', label: locationTabsOnly ? 'Gym' : 'Commercial Gym' }, { id: 'home', label: locationTabsOnly ? 'Home' : 'Home Gym' },
+    ...(!locationTabsOnly && supportedIds.has('Bodyweight') ? [{ id: 'bodyweight' as const, label: 'Bodyweight' }] : []),
   ];
   const allSelected = (items: readonly EquipmentOption[]) => items.length > 0 && items.every(item => draft.includes(item.id));
   const setItem = (item: EquipmentOption, checked: boolean) => {
@@ -56,7 +61,7 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
       : [...new Set([...current, ...visibleIds])]);
   };
   const finish = () => {
-    onApply([...new Set(draft.filter(id => supportedIds.has(id)))]);
+    onApply([...new Set(draft.filter(id => supportedIds.has(id)))], locationTabsOnly ? locationSelection : undefined);
     onClose();
   };
 
@@ -64,17 +69,23 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
     <View style={[s.outer, { backgroundColor: c.outer, paddingTop: insets.top }]}>
       <View style={[s.screen, { backgroundColor: c.bg }]}>
         <View style={s.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel equipment changes" onPress={onClose}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={locationTabsOnly ? 'Cancel filter changes' : 'Cancel equipment changes'} onPress={onClose}
             style={[s.headerButton, { backgroundColor: light ? '#E0E6EC' : '#3D4B5A', borderColor: c.border }]}>
             <Ionicons name="close" size={28} color={c.text} />
           </TouchableOpacity>
-          <Text accessibilityRole="header" accessibilityLabel={`Equipment, ${selectedCount} of ${options.length} selected`}
-            numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.headerTitle, { color: c.text }]}>EQUIPMENT ({selectedCount})</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Apply ${selectedCount} selected equipment choices`} onPress={finish}
+          <Text accessibilityRole="header" accessibilityLabel={`${locationTabsOnly ? 'Filters' : 'Equipment'}, ${selectedCount} of ${options.length} equipment selected`}
+            numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.headerTitle, { color: c.text }]}>{locationTabsOnly ? 'FILTERS' : `EQUIPMENT (${selectedCount})`}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={locationTabsOnly ? 'Apply package filters' : `Apply ${selectedCount} selected equipment choices`} onPress={finish}
             style={[s.headerButton, { backgroundColor: light ? '#E0E6EC' : '#3D4B5A', borderColor: c.border }]}>
             <Ionicons name="checkmark" size={29} color={c.text} />
           </TouchableOpacity>
         </View>
+
+        {filterHeader}
+        {onClearFilters && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all package filters"
+          onPress={() => { setDraft([]); setLocationSelection(undefined); setFilter('gym'); setQuery(''); onClearFilters(); }} style={{ minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' }}>
+          <Text style={[s.groupActionText, { color: c.accent }]}>Clear filters</Text>
+        </TouchableOpacity>}
 
         <View style={[s.search, { backgroundColor: c.group }]}>
           <Ionicons name="search-outline" size={24} color={c.text} />
@@ -88,11 +99,19 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filters}
           contentContainerStyle={s.filterContent} keyboardShouldPersistTaps="handled" accessibilityRole="tablist">
-          {filters.map(item => <TouchableOpacity key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
-            accessibilityState={{ selected: filter === item.id }} onPress={() => setFilter(item.id)}
-            style={[s.filter, { backgroundColor: filter === item.id ? c.group : c.pill, borderColor: filter === item.id ? c.border : 'transparent' }]}>
+          {filters.map(item => {
+            const checked = locationTabsOnly ? locationSelection === item.id : filter === item.id;
+            return <TouchableOpacity key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
+            accessibilityState={{ selected: checked }} onPress={() => {
+              setFilter(item.id);
+              if (locationTabsOnly && item.id !== 'bodyweight') {
+                const nextLocation = item.id === 'home' ? 'home' : 'gym';
+                setLocationSelection(previous => previous === nextLocation ? undefined : nextLocation);
+              }
+            }}
+            style={[s.filter, { backgroundColor: checked ? c.group : c.pill, borderColor: checked ? c.border : 'transparent' }]}>
             <Text style={[s.filterText, { color: c.text }]}>{item.label}</Text>
-          </TouchableOpacity>)}
+          </TouchableOpacity>; })}
         </ScrollView>
 
         <ScrollView style={s.scroll} contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 20 }]}

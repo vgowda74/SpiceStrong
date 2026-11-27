@@ -1,0 +1,136 @@
+import { canonicalMoveKitEquipment, getMoveKitExercise, type MoveKitExerciseId } from './moveKitCatalog';
+
+export type WorkoutProgramLevel = 'beginner' | 'intermediate' | 'advanced';
+export type WorkoutProgramLocation = 'home' | 'gym';
+
+export interface WorkoutProgramExercise {
+  /** Friendly program label remains separate from the exact demonstration name. */
+  readonly sourceName: string;
+  readonly libraryId: MoveKitExerciseId;
+  readonly sets: number;
+  readonly reps: { readonly min: number; readonly max: number };
+  readonly variantNote?: string;
+}
+
+export interface WorkoutProgramRoutine {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  /** The source supplies one warm-up entry, without a movement or duration. */
+  readonly warmup: { readonly sets: 1; readonly durationSeconds: null };
+  readonly exercises: readonly WorkoutProgramExercise[];
+}
+
+export interface WorkoutProgram {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly level: WorkoutProgramLevel;
+  readonly location: WorkoutProgramLocation;
+  readonly goal: string;
+  readonly requiredEquipment: readonly string[];
+  readonly equipmentNotes: readonly string[];
+  readonly notes: readonly string[];
+  readonly routines: readonly WorkoutProgramRoutine[];
+}
+
+const ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'push', name: 'Push', description: 'Chest, shoulders and triceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      // Flat bench, barbell unrack and two-arm press are explicit in the instructions.
+      { sourceName: 'Barbell bench press', libraryId: 'movekit:barbell-bench-press', sets: 5, reps: { min: 4, max: 15 } },
+      // Back-supported seated bench variant; not the standing dumbbell press.
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 3, reps: { min: 12, max: 15 } },
+      // Seated chest-height handles sweep together with a fixed slight elbow bend.
+      { sourceName: 'Machine pec fly', libraryId: 'movekit:machine-pec-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 3, reps: { min: 15, max: 20 } },
+      // Instructions explicitly require the high pulley and rope attachment.
+      { sourceName: 'Rope triceps pushdown', libraryId: 'movekit:cable-rope-pushdown', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'pull', name: 'Pull', description: 'Back, rear shoulders, traps and biceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      // Seated high-cable bar pulldown with a thigh pad, not a plate-loaded lever.
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 10, max: 12 } },
+      {
+        sourceName: 'Seated cable V-grip row', libraryId: 'movekit:machine-seated-cable-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Use a V-grip handle at a seated cable row station with a foot platform.',
+      },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell hammer curl', libraryId: 'movekit:dumbbell-hammer-curl', sets: 3, reps: { min: 12, max: 15 } },
+      // Standing rope face pull, with the pulley just above eye level.
+      { sourceName: 'Cable face pull', libraryId: 'movekit:machine-face-pulls', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'legs', name: 'Legs', description: 'Quads, hamstrings, glutes and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 5, reps: { min: 5, max: 12 } },
+      // Prone bilateral machine curl; never the seated or single-leg variants.
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      // Shoulder-loaded standing platform machine, not the dumbbell seated calf raise.
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+];
+
+/** No alias fallback: an unavailable catalog identity blocks the package. */
+function requiredEquipment(routines: readonly WorkoutProgramRoutine[]): readonly string[] {
+  return [...new Set(routines.flatMap(routine => routine.exercises.flatMap(specification => {
+    const exercise = getMoveKitExercise(specification.libraryId);
+    if (!exercise || exercise.stage !== 'strength' || exercise.timed) {
+      throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+    }
+    return [...exercise.requiredEquipment];
+  })))].sort();
+}
+
+/** Only implemented, source-mapped packages appear here. */
+export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
+  {
+    id: 'beginner-push-pull-legs-gym',
+    name: 'Beginner Push / Pull / Legs',
+    description: 'Three gym routines for gaining muscle: Push, Pull and Legs. Choose a separate day for each routine.',
+    level: 'beginner', location: 'gym', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(ROUTINES),
+    equipmentNotes: [
+      'A bench press station with a barbell and rack, plus a back-supported bench and a pair of dumbbells.',
+      'Cable stations with a rope, a wide pulldown bar and thigh pad, and a seated row station with a V-grip handle and foot platform.',
+      'Pec fly, leg press, prone leg curl, leg extension and shoulder-loaded standing calf raise machines.',
+    ],
+    notes: [],
+    routines: ROUTINES,
+  },
+];
+
+export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {
+  return WORKOUT_PROGRAMS.find(program => program.id === id);
+}
+
+export interface WorkoutProgramFilters {
+  location?: WorkoutProgramLocation;
+  levels?: readonly WorkoutProgramLevel[];
+  equipment?: readonly string[];
+  query?: string;
+}
+
+export function filterWorkoutPrograms(programs: readonly WorkoutProgram[], filters: WorkoutProgramFilters = {}): WorkoutProgram[] {
+  const equipment = new Set(filters.equipment?.map(canonicalMoveKitEquipment));
+  const normalizeSearch = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const words = normalizeSearch(filters.query ?? '').split(/\s+/).filter(Boolean);
+  return programs.filter(program => {
+    if (filters.location && program.location !== filters.location) return false;
+    if (filters.levels?.length && !filters.levels.includes(program.level)) return false;
+    if (filters.equipment?.length && !program.requiredEquipment.every(item => item === 'Bodyweight' || equipment.has(item))) return false;
+    const text = normalizeSearch([program.name, program.description, program.level, program.location, program.goal, ...program.requiredEquipment,
+      ...program.routines.flatMap(routine => [routine.name, routine.description, ...routine.exercises.map(exercise => exercise.sourceName)])]
+      .join(' '));
+    return words.every(word => text.includes(word));
+  });
+}

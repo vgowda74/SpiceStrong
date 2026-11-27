@@ -2,7 +2,7 @@ import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,6 +13,8 @@ import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutCategoryDropdown } from '@/components/workouts/WorkoutCategoryDropdown';
+import { WorkoutProgramCards, type ProgramLevel } from '@/components/workouts/WorkoutProgramCards';
+import { WorkoutProgramFilters } from '@/components/workouts/WorkoutProgramFilters';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { getScheduledWorkoutVideos, removeWorkoutVideoFromExplore, scheduleWorkoutVideo } from '@/services/workoutCalendarService';
 import { curatedExploreVideos, filterExploreWorkoutVideos, getExploreWorkoutVideo, getExploreWorkoutVideos, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
@@ -37,6 +39,10 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const light = theme === 'performance';
   const p = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
   const [category, setCategory] = useState<WorkoutCategory | null>(() => !onSelectVideo ? EXPLORE_WORKOUT_CATEGORIES.find(item => item.id === initialCategory) ?? null : null);
+  const [packagesOpen, setPackagesOpen] = useState(!onSelectVideo && initialCategory === 'programs');
+  const [programLocation, setProgramLocation] = useState<'home' | 'gym' | undefined>();
+  const [programLevels, setProgramLevels] = useState<ProgramLevel[]>([]);
+  const [programEquipment, setProgramEquipment] = useState<string[]>([]);
   const [search, setSearch] = useState(''); const [filters, setFilters] = useState<WorkoutFilters>({});
   const [draft, setDraft] = useState<WorkoutFilters>({}); const [filterOpen, setFilterOpen] = useState(false);
   const [error, setError] = useState('');
@@ -95,12 +101,13 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
     return () => { loadRevision.current += 1; };
   }, [loadExplore]));
   useFocusEffect(useCallback(() => {
-    if (!category && !search.trim()) return;
+    if (!category && !search.trim() && !packagesOpen) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!category && !search.trim()) setPackagesOpen(false);
       setCategory(null); setSearch(''); setFilters({}); setError(''); return true;
     });
     return () => listener.remove();
-  }, [category, search]));
+  }, [category, search, packagesOpen]));
   const chooseVideo = async (video: ExploreWorkoutVideo) => {
     if (!owner || !onSelectVideo || scheduleLock.current || removeLock.current) return;
     scheduleLock.current = true; setSavingSchedule(true); setError(''); Keyboard.dismiss();
@@ -204,6 +211,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       await loadExplore();
       if (!mounted.current) return;
       setCategory(EXPLORE_WORKOUT_CATEGORIES.find(item => item.id === exploreCategoryForVideo(saved.category)) ?? null);
+      setPackagesOpen(false);
       setSearch(''); setFilters({}); setGroupVideo(null);
     } catch (failure) {
       if (mounted.current) setGroupError(failure instanceof Error ? failure.message : 'Could not save this workout group. Please try again.');
@@ -219,7 +227,12 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const filterCuratedWorkouts = (categoryId: WorkoutCategory['id'], query: string, choices: WorkoutFilters) =>
     filterExploreWorkoutVideos(videos ?? [], categoryId, query, choices);
   const shown = filterExploreWorkoutVideos(videos ?? [], category?.id ?? null, search, category ? filters : {});
-  const showVideos = !!category || !!search.trim();
+  const showVideos = !packagesOpen && (!!category || !!search.trim());
+  const clearProgramFilters = () => { setSearch(''); setProgramLevels([]); setProgramEquipment([]); setProgramLocation(undefined); };
+  const programCards = !onSelectVideo && (packagesOpen || !category && !!search.trim()) ? <WorkoutProgramCards query={search} location={packagesOpen ? programLocation : undefined}
+    levels={packagesOpen ? programLevels : []} equipment={packagesOpen ? programEquipment : []} colors={p} onClear={clearProgramFilters}
+    onOpen={id => router.push({ pathname: '/screens/WorkoutProgramScreen', params: { programId: id } } as Href)}
+    onAdd={id => router.push({ pathname: '/screens/WorkoutProgramScreen', params: { programId: id, schedule: '1' } } as Href)} /> : null;
   const actionsDisabled = !owner || loadingSchedules || savingSchedule || savingGroup || removingVideo !== null || videos === null;
   const videosNeedingGroup = (videos ?? []).filter(video => video.needsCategory);
   const availableGroups = category ? Object.entries(workoutGroups(category)).reduce<Record<string, readonly string[]>>((groups, [group, options]) => {
@@ -228,9 +241,10 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
     return groups;
   }, {}) : {};
   const activeCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
-  const back = () => { if (scheduleLock.current) return; setError(''); if (category || search.trim()) { setCategory(null); setSearch(''); setFilters({}); } else if (onClose) onClose(); else router.back(); };
+  const back = () => { if (scheduleLock.current) return; setError(''); if (category || search.trim()) { setCategory(null); setSearch(''); setFilters({}); }
+    else if (packagesOpen) setPackagesOpen(false); else if (onClose) onClose(); else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{category?.name ?? title}</Text>
+    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{packagesOpen ? 'Workout packages' : category?.name ?? title}</Text>
       {category && !onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout Planner"
         accessibilityHint="View your schedule and start or resume a workout"
         style={[s.icon, { borderRadius: 22, borderWidth: 1, borderColor: p.accent }]}
@@ -238,22 +252,34 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         <MaterialCommunityIcons name="weight-lifter" size={27} color={p.accent} />
       </TouchableOpacity>}
       {onClose ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Return to exercise" disabled={savingSchedule} style={s.icon} onPress={onClose}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity> : <>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Import a workout video" style={s.icon} onPress={() => router.push({ pathname: '/screens/SocialRecipeImportScreen', params: { mode: 'workout' } })}><Ionicons name="add-circle-outline" size={27} color={p.accent} /></TouchableOpacity><HomeButton />
+        {!packagesOpen && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Import a workout video" style={s.icon} onPress={() => router.push({ pathname: '/screens/SocialRecipeImportScreen', params: { mode: 'workout' } })}><Ionicons name="add-circle-outline" size={27} color={p.accent} /></TouchableOpacity>}<HomeButton />
       </>}</View>
     <View style={s.searchRow}>
       <View style={[s.searchBox, panel]}><Ionicons name="search-outline" size={20} color={p.muted} />
-        <TextInput accessibilityLabel="Search workout videos" placeholder={category ? `Search ${category.name.toLowerCase()}` : 'Search workouts, videos or muscle groups'} placeholderTextColor={p.muted}
+        <TextInput accessibilityLabel="Search workouts" placeholder={packagesOpen ? 'Search workout packages' : category ? `Search ${category.name.toLowerCase()}` : 'Search workouts, videos or muscle groups'} placeholderTextColor={p.muted}
           value={search} onChangeText={setSearch} returnKeyType="search" autoCorrect={false} style={[s.searchInput, text]} />
         {!!search && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear workout search" style={s.icon} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={p.muted} /></TouchableOpacity>}
       </View>
       {category && Object.keys(availableGroups).length > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open workout filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="filter-outline" size={22} color={p.accent} />{activeCount > 0 && <View style={[s.filterBadge, { backgroundColor: p.accent }]}><Text style={s.filterBadgeText}>{activeCount}</Text></View>}</TouchableOpacity>}
+      {packagesOpen && <WorkoutProgramFilters location={programLocation} onLocationChange={setProgramLocation} levels={programLevels} onLevelsChange={setProgramLevels}
+        equipment={programEquipment} onEquipmentChange={setProgramEquipment} colors={p} />}
     </View>
     {onSelectVideo && <Text style={[s.helper, { color: p.muted }]}>Find a video, then tap + to use it for your exercise.</Text>}
     {!showVideos ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      {programCards}
+      {!packagesOpen && <>
       <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
-        {EXPLORE_WORKOUT_CATEGORIES.map(item => {
+        {!onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="SpiceStrong Workout Packages"
+          accessibilityHint="Browse built-in workout programs and add their routines to your schedule"
+          onPress={() => { setPackagesOpen(true); setSearch(''); setCategory(null); setFilters({}); }}
+          style={[categoryStyles.card, { width: cardWidth, backgroundColor: p.accent, borderColor: p.border }]}>
+          <Ionicons name="barbell-outline" size={70} color="rgba(255,255,255,0.35)" style={{ position: 'absolute', right: 10, top: 8 }} />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} style={StyleSheet.absoluteFillObject} />
+          <Text style={categoryStyles.label}>SpiceStrong Workout Packages</Text>
+        </TouchableOpacity>}
+        {EXPLORE_WORKOUT_CATEGORIES.filter(item => onSelectVideo || item.id !== 'zumba').map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
-        return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => { setCategory(item); setSearch(''); setFilters({}); }} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
+        return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => { setPackagesOpen(false); setCategory(item); setSearch(''); setFilters({}); }} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
           {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} contentFit="cover" cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.82)']} style={StyleSheet.absoluteFillObject} />
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
@@ -264,10 +290,13 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         style={{ minHeight: 44, justifyContent: 'center', marginTop: 8, opacity: actionsDisabled ? 0.5 : 1 }}>
         <Text style={{ fontFamily: Typography.fontFamily, color: p.accent }}>Choose a group: {video.title}</Text>
       </TouchableOpacity>)}
+      </>}
     </ScrollView> : <>
       <Text style={[s.helper, { color: p.muted }]}>{videos === null ? (loadingSchedules ? 'Loading your collection…' : 'Collection unavailable') : `${shown.length} video${shown.length === 1 ? '' : 's'}${category ? ` · ${category.name}` : ' · All categories'}`}</Text>
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
-      <FlatList key={category?.id ?? 'search'} keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.id} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} on ${item.platform}`} onPress={() => { setError(''); void openUrl(item.url); }} style={s.videoLink}>
+      <FlatList key={category?.id ?? 'search'} keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.id}
+        ListHeaderComponent={programCards ? <>{programCards}<Text accessibilityRole="header" style={[s.heading, text]}>Video workouts</Text></> : null}
+        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} on ${item.platform}`} onPress={() => { setError(''); void openUrl(item.url); }} style={s.videoLink}>
         <View style={s.photo}>
           {!item.thumbnailUrl || failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: item.thumbnailUrl }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" />}
           <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>
