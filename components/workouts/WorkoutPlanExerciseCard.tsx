@@ -44,7 +44,9 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
     <View style={s.metadataWithActions}>
-      <Text style={[s.details, s.metadata]}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
+      <View style={s.metadata}>
+        <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={64} useMoveKitMedia={false} />
+      </View>
       {!stacked && <View style={{ width: posterWidth }}>{renderActions()}</View>}
     </View>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
