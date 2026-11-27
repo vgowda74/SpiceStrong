@@ -2,6 +2,7 @@
 /** Generate a preview outside the app bundle; never change the live audio resolver. */
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { fal } = require('@fal-ai/client');
 const dotenv = require('dotenv');
 
@@ -28,7 +29,10 @@ async function main() {
   const envPath = path.join(ROOT, '.env');
   const local = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
   const environment = { ...local, ...process.env };
-  const credential = environment.FAL_KEY || environment.EXPO_PUBLIC_FAL_KEY;
+  // User-entered credentials stay outside the workspace and the mobile bundle.
+  const privateKeyPath = path.join(os.homedir(), '.codex', 'private', 'spicestrong-fal-key.txt');
+  const privateKey = fs.existsSync(privateKeyPath) ? fs.readFileSync(privateKeyPath, 'utf8').trim() : '';
+  const credential = privateKey || environment.FAL_KEY || environment.EXPO_PUBLIC_FAL_KEY;
   if (!credential) {
     console.error('Voice generation access is not configured. No audio or app changes were made.');
     process.exitCode = 1;
