@@ -737,7 +737,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             <TouchableOpacity style={[styles.nextBtn, isOnboarding && { backgroundColor: questionTones[0].active }, (!targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast)}
               accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast) }}
               onPress={() => { if (targetsReady && proteinsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
-              <Text style={[styles.nextBtnText, isOnboarding && { color: '#FFFFFF' }]}>Next: Choose Meals</Text>
+              <Text style={[styles.nextBtnText, { color: '#FFFFFF' }]}>Next: Choose Meals</Text>
             </TouchableOpacity>
             {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
               <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Plan meals later</Text>
@@ -765,7 +765,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               return (
                 <TouchableOpacity
                   key={idx}
-                  style={[styles.slotCard, selected && styles.slotCardSelected, questionCard(tone), isOnboarding && selected && { backgroundColor: questionTones[tone].active, borderColor: questionTones[tone].active }]}
+                  style={[styles.slotCard, selected && styles.slotCardSelected, questionCard(tone), selected && { backgroundColor: questionTones[tone].active, borderColor: questionTones[tone].active }]}
                   onPress={() => toggleSlot(idx)}
                   activeOpacity={0.75}
                 >
@@ -774,8 +774,8 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                     <Text style={[styles.slotLabel, selected && styles.slotLabelSelected, questionChoiceLabel(tone, selected)]}>{opt.label}</Text>
                     <Text style={[styles.slotDesc, questionChoiceLabel(tone, selected)]}>{opt.description}</Text>
                   </View>
-                  <View style={[styles.slotCheck, selected && styles.slotCheckSelected, isOnboarding && { borderColor: selected ? '#FFFFFF' : questionTones[tone].border, backgroundColor: selected ? '#FFFFFF' : questionTones[tone].choice }]}>
-                    {selected && <Text style={[styles.slotCheckMark, isOnboarding && { color: questionTones[tone].active }]}>✓</Text>}
+                  <View style={[styles.slotCheck, selected && styles.slotCheckSelected, { borderColor: selected ? '#FFFFFF' : questionTones[tone].ink, backgroundColor: selected ? '#FFFFFF' : questionTones[tone].choice }]}>
+                    {selected && <Text style={[styles.slotCheckMark, { color: questionTones[tone].active }]}>✓</Text>}
                   </View>
                 </TouchableOpacity>
               );
@@ -790,7 +790,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               >
                 <View style={styles.optionTextBlock}>
                   <Text style={[styles.optionLabel, questionLabel(1)]}>Same plan every day</Text>
-                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Repeat the same meals on each day of your seven-day plan</Text>
+                  <Text style={[styles.optionDesc, questionLabel(1)]}>Repeat the same meals on each day of your seven-day plan</Text>
                 </View>
                 <View style={[styles.optionToggle, samePlanEveryDay && styles.optionToggleOn, isOnboarding && { backgroundColor: samePlanEveryDay ? questionTones[1].active : questionTones[1].border }]}>
                   <View style={[styles.optionToggleDot, samePlanEveryDay && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
@@ -807,7 +807,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               >
                 <View style={styles.optionTextBlock}>
                   <Text style={[styles.optionLabel, questionLabel(2)]}>Meal prep recipes only</Text>
-                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Only use batch-cook recipes designed for meal prep</Text>
+                  <Text style={[styles.optionDesc, questionLabel(2)]}>Only use batch-cook recipes designed for meal prep</Text>
                 </View>
                 <View style={[styles.optionToggle, mealPrepOnly && styles.optionToggleOn, isOnboarding && { backgroundColor: mealPrepOnly ? questionTones[2].active : questionTones[2].border }]}>
                   <View style={[styles.optionToggleDot, mealPrepOnly && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
@@ -824,7 +824,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               >
                 <View style={styles.optionTextBlock}>
                   <Text style={[styles.optionLabel, questionLabel(3)]}>Pantry recipes only</Text>
-                  <Text style={[styles.optionDesc, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>{isOnboarding && !hasDraftPantry ? 'Available after you add pantry ingredients.' : 'Only use recipes matching your pantry items'}</Text>
+                  <Text style={[styles.optionDesc, questionLabel(3)]}>{isOnboarding && !hasDraftPantry ? 'Available after you add pantry ingredients.' : 'Only use recipes matching your pantry items'}</Text>
                 </View>
                 <View style={[styles.optionToggle, pantryOnly && styles.optionToggleOn, isOnboarding && { backgroundColor: pantryOnly ? questionTones[3].active : questionTones[3].border }]}>
                   <View style={[styles.optionToggleDot, pantryOnly && styles.optionToggleDotOn, isOnboarding && { backgroundColor: '#FFFFFF' }]} />
