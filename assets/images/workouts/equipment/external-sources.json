@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-11-26",
+  "scope": "Supplementary equipment photographs for the 29 canonical MoveKit equipment categories.",
+  "handling": "Downloaded provider renditions are unmodified. Display with contain; do not crop the equipment or imply a manufacturer endorsement.",
+  "licenses": {
+    "burst-some-rights-reserved": {
+      "name": "Burst Some Rights Reserved License",
+      "url": "https://www.shopify.com/stock-photos/licenses/shopify-some-rights-reserved",
+      "termsUrl": "https://www.shopify.com/stock-photos/legal/terms",
+      "summary": "Permits commercial embedded display and modification; attribution is optional. Do not sell the unchanged photo as a stock file or redistribute it as a competing stock-photo library."
+    },
+    "cc0": {
+      "name": "CC0 1.0 Universal Public Domain Dedication",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "summary": "The source releases copyright and related rights under CC0, allowing commercial reuse without required attribution. Separate trademark or endorsement rights are not granted."
+    },
+    "pexels": {
+      "name": "Pexels License",
+      "url": "https://www.pexels.com/license/",
+      "summary": "Permits free commercial use and modification; attribution is optional. Do not sell unchanged copies, imply endorsement, or redistribute the photo through another stock-photo platform."
+    }
+  },
+  "images": [
+    {
+      "equipment": "Foam Roller",
+      "localFile": "foam-roller-burst.jpg",
+      "title": "Fitness Product Blue Roller Low Angle",
+      "author": "Shopify Partners",
+      "sourceUrl": "https://www.shopify.com/stock-photos/photos/fitness-product-blue-roller-low-angle",
+      "downloadUrl": "https://burst.shopifycdn.com/photos/fitness-product-blue-roller-low-angle.jpg?exif=0&format=pjpg&iptc=0&width=925",
+      "license": "burst-some-rights-reserved",
+      "width": 925,
+      "height": 617,
+      "bytes": 49398,
+      "visualReview": "Accepted: complete blue textured foam roller, white studio background, no people or other equipment."
+    },
+    {
+      "equipment": "Medicine Ball",
+      "localFile": "medicine-ball-cc0.jpg",
+      "title": "Medicine Ball",
+      "author": "Kevin Casper",
+      "sourceUrl": "https://www.publicdomainpictures.net/en/view-image.php?image=248903&picture=medicine-ball",
+      "downloadUrl": "https://www.publicdomainpictures.net/pictures/250000/velka/medicine-ball.jpg",
+      "license": "cc0",
+      "licenseEvidence": "The individual photo page explicitly identifies the image as CC0 Public Domain.",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 506191,
+      "visualReview": "Accepted: complete green 4 kg medicine ball on white, no people or unrelated objects."
+    },
+    {
+      "equipment": "Backpack",
+      "localFile": "backpack-pexels.jpg",
+      "title": "Close-up Photo of a Military Rucksack",
+      "author": "Alex Kad",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-photo-of-a-military-rucksack-11726040/",
+      "downloadUrl": "https://images.pexels.com/photos/11726040/pexels-photo-11726040.jpeg?cs=srgb&dl=pexels-alex-kad-196942-11726040.jpg&fm=jpg",
+      "license": "pexels",
+      "width": 4480,
+      "height": 6720,
+      "bytes": 2264568,
+      "visualReview": "Accepted: complete camouflage backpack and straps against white, no people. The provider photo includes substantial white margin and a visible US marking; use only to identify generic equipment."
+    },
+    {
+      "equipment": "Weight Plate",
+      "localFile": "weight-plate-cc0.jpg",
+      "title": "Weight Fitness Workout Barbell Free Weight Training Fit Exercise",
+      "author": "CC0-Photographers (PxHere source attribution)",
+      "sourceUrl": "https://pxhere.com/en/photo/708581",
+      "downloadUrl": "https://c.pxhere.com/photos/b6/fd/weight_fitness_workout_barbell_free_weight_training_fit_exercise-708581.jpg!d",
+      "license": "cc0",
+      "licenseEvidence": "The individual PxHere page and its ImageObject metadata identify the image as CC0 Public Domain; also linked as the original source by Rawpixel image 5921472.",
+      "width": 1200,
+      "height": 800,
+      "bytes": 139572,
+      "visualReview": "Accepted: complete black 2.5 kg weight plate isolated on white. Manufacturer lettering remains visible; use only to identify generic equipment."
+    },
+    {
+      "equipment": "Towel",
+      "localFile": "towel-cc0.jpg",
+      "title": "Thick, Folded White Towel",
+      "author": "Heather Forster",
+      "sourceUrl": "https://www.publicdomainpictures.net/en/view-image.php?image=467450&picture=thick-folded-white-towel",
+      "downloadUrl": "https://www.publicdomainpictures.net/pictures/470000/velka/thick-folded-white-towel.jpg",
+      "license": "cc0",
+      "licenseEvidence": "The individual image page labels this as a free public-domain image. The provider describes its contributed library images as CC0 for personal and commercial projects at https://www.publicdomainpictures.net/en/.",
+      "width": 1920,
+      "height": 896,
+      "bytes": 414803,
+      "visualReview": "Optional: complete folded white towel, clearly recognizable and no people or room. A wooden surface fills the background rather than an isolated white backdrop."
+    }
+  ],
+  "unresolvedEquipment": [
+    "Battle Ropes",
+    "Bicycle",
+    "Box",
+    "Chair",
+    "Dowel",
+    "Landmine",
+    "Pole",
+    "Sled",
+    "Slider",
+    "TRX",
+    "Wall",
+    "Wrist Roller"
+  ],
+  "unresolvedNote": "No downloaded candidate satisfied both the clear full-equipment presentation and reusable-photo licensing requirements in this search. Keep the existing recognizable equipment drawings for these categories. A licensed chair studio photograph was rejected because the object occupied too little of the full frame for a small uncropped tile. Retail product photos, people performing exercises, uncertain AI images and personal-use-only cutouts were not used."
+}

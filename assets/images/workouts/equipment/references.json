@@ -1,0 +1,145 @@
+{
+  "barbell": {
+    "reference": "1-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      451,
+      134,
+      546
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "dumbbells": {
+    "reference": "1-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      920,
+      134,
+      1015
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "kettlebell": {
+    "reference": "1-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      1037,
+      134,
+      1132
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "bench": {
+    "reference": "9-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      471,
+      134,
+      566
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "pull-up-bar": {
+    "reference": "8-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      479,
+      134,
+      574
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "dip-bars": {
+    "reference": "8-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      714,
+      134,
+      809
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "squat-rack": {
+    "reference": "8-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      831,
+      134,
+      926
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "cable": {
+    "reference": "6-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      461,
+      134,
+      556
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "machine": {
+    "reference": "2-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      359,
+      134,
+      454
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "resistance-band": {
+    "reference": "3-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      693,
+      134,
+      788
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  },
+  "stability-ball": {
+    "reference": "3-Pasted-Image-1.jpg",
+    "rectangle": [
+      39,
+      576,
+      134,
+      671
+    ],
+    "pixels": [
+      95,
+      95
+    ]
+  }
+}

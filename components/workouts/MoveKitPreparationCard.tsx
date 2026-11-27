@@ -5,7 +5,8 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
 import type { MoveKitPreparationProgress } from '@/services/moveKitVideoService';
 import type { WorkoutExercise } from '@/src/workouts/types';
-import { useMoveKitWorkoutPreparation } from '@/hooks/useMoveKitVideoSource';
+import { useMoveKitOfflineLibrary, useMoveKitWorkoutPreparation } from '@/hooks/useMoveKitVideoSource';
+import { MOVEKIT_LIBRARY_VIDEO_COUNT } from '@/services/moveKitVideoService';
 
 export interface MoveKitPreparationCardProps {
   progress: MoveKitPreparationProgress | null;
@@ -21,6 +22,54 @@ export function MoveKitWorkoutPreparation({ exercises, active, autoStart = true 
   const preparation = useMoveKitWorkoutPreparation(exercises, active, autoStart);
   return <MoveKitPreparationCard progress={preparation.progress} onPrepare={preparation.start}
     onRetry={preparation.retry} onCancel={preparation.cancel} />;
+}
+
+/** Library progress lives here so transfer callbacks never redraw the Planner. */
+export function MoveKitOfflineLibraryCard({ active }: { active: boolean }) {
+  const { progress, running, start, cancel } = useMoveKitOfflineLibrary(active);
+  const light = useAppTheme().theme === 'performance';
+  const colors = { background: light ? '#EDF4FF' : '#1B2838', text: light ? '#172334' : '#F8F1E8',
+    muted: light ? '#46566B' : '#D3C6B9', accent: light ? '#1758A6' : '#B3D3FF', track: light ? '#CCDDF4' : '#3C5676' };
+  const checking = progress?.status === 'checking';
+  const ready = progress?.status === 'ready';
+  const completed = progress?.completed ?? 0;
+  const total = progress?.total ?? MOVEKIT_LIBRARY_VIDEO_COUNT;
+  const fraction = total ? Math.min(1, completed / total) : 0;
+  const size = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+  const phase = progress?.phase === 'checking' ? 'Checking saved videos…'
+    : progress?.phase === 'account' ? 'Checking your account…'
+      : progress?.phase === 'downloading' ? 'Downloading…' : 'Connecting…';
+  return <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.track }]}>
+    <View style={styles.row}>
+      {running || checking ? <ActivityIndicator color={colors.accent} />
+        : <Ionicons name={ready ? 'checkmark-circle-outline' : 'cloud-download-outline'} size={26} color={colors.accent} />}
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{ready ? 'All workout videos saved offline' : 'Workout videos offline · Optional'}</Text>
+    </View>
+    <Text style={[styles.body, { color: colors.muted }]}>Download all {MOVEKIT_LIBRARY_VIDEO_COUNT} workout videos to this phone for offline playback. About 2 GB of storage; Wi-Fi recommended.</Text>
+    {progress && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.text }]}>{completed} of {total} saved offline · {size(progress.storedBytes)} saved</Text>}
+    {(running || ready || completed > 0) && <View accessible accessibilityRole="progressbar"
+      accessibilityLabel="Full workout library saved offline" accessibilityValue={{ min: 0, max: total, now: completed }}
+      style={[styles.track, { backgroundColor: colors.track }]}>
+      <View style={[styles.fill, { backgroundColor: colors.accent, width: `${fraction * 100}%` }]} />
+    </View>}
+    {(running || checking) && <Text style={[styles.body, { color: colors.muted }]}>{phase}{progress?.transferredBytes ? ` · ${size(progress.transferredBytes)} downloaded this time` : ''}</Text>}
+    {running && progress?.currentName && <Text numberOfLines={2} style={[styles.body, { color: colors.muted }]}>{progress.currentName}</Text>}
+    {!!progress?.error && <Text accessibilityRole="alert" style={[styles.body, { color: colors.muted }]}>{progress.error}</Text>}
+    {progress?.status === 'cancelled' && <Text style={[styles.body, { color: colors.muted }]}>Download paused. Completed videos are kept; resume when you are ready.</Text>}
+    <Text style={[styles.body, { color: colors.muted }]}>{ready
+      ? 'Saved offline videos are kept separately from the temporary cache for this account.'
+      : `You can start workouts without downloading the library. Videos load as needed in a temporary cache (up to 150 MB${progress?.cachedBytes ? `; ${size(progress.cachedBytes)} currently cached` : ''}).`}</Text>
+    {!ready && <Text style={[styles.body, { color: colors.muted }]}>Keep this screen open while downloading. Auto-lock is prevented; leaving the screen, locking the phone, or switching apps can pause the download.</Text>}
+    <View style={styles.actions}>
+      {running ? <TouchableOpacity accessibilityRole="button" onPress={cancel} style={styles.button}>
+        <Text style={[styles.action, { color: colors.accent }]}>Pause download</Text>
+      </TouchableOpacity> : !ready ? <TouchableOpacity accessibilityRole="button" onPress={start} disabled={!active || checking}
+        accessibilityState={{ disabled: !active || checking }} style={[styles.button, (!active || checking) && { opacity: 0.5 }]}>
+        <Text style={[styles.action, { color: colors.accent }]}>{checking ? 'Checking offline library…' : completed > 0 || progress?.status === 'error' || progress?.status === 'cancelled'
+          ? 'Resume full-library download' : `Download all ${MOVEKIT_LIBRARY_VIDEO_COUNT} videos`}</Text>
+      </TouchableOpacity> : null}
+    </View>
+  </View>;
 }
 
 /** A failed video never removes the workout's posters, sets, or saved plan. */

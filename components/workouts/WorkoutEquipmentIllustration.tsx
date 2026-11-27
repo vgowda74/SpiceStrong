@@ -1,12 +1,18 @@
 import React from 'react';
+import { Image } from 'expo-image';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
+import { EQUIPMENT_PHOTO_ASSETS } from '@/src/workouts/equipmentPhotoAssets';
 
 const STEEL = '#546579';
 const FILL = '#CFD8E2';
 const ACCENT = '#3A6CE0';
 
-/** Original equipment-only drawings: no people, photo backdrops, or external assets. */
+/** Supplied or licensed product photos; original drawings for other supported gear. */
 export function WorkoutEquipmentIllustration({ equipment, size = 62 }: { equipment: string; size?: number }) {
+  const photo = Object.prototype.hasOwnProperty.call(EQUIPMENT_PHOTO_ASSETS, equipment)
+    ? EQUIPMENT_PHOTO_ASSETS[equipment] : undefined;
+  if (photo) return <Image source={photo} contentFit="contain" cachePolicy="memory-disk" accessible={false}
+    style={{ width: size, height: size, backgroundColor: '#FFFFFF' }} />;
   let drawing: React.ReactNode;
   switch (equipment) {
     case 'Dumbbells':

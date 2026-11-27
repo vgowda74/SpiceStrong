@@ -1,15 +1,20 @@
 import type { AVPlaybackSource } from 'expo-av';
 import * as FileSystem from 'expo-file-system/legacy';
 import { NativeModules, Platform } from 'react-native';
-import { getMoveKitExercise, type MoveKitExercise } from '@/src/workouts/moveKitCatalog';
+import { getMoveKitExercise, MOVEKIT_EXERCISES, type MoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { supabase, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
+import { MOVEKIT_LIBRARY_TOTAL_BYTES, MOVEKIT_LIBRARY_VIDEO_COUNT, MOVEKIT_VIDEO_BYTES } from './moveKitVideoManifest';
+
+export { MOVEKIT_LIBRARY_TOTAL_BYTES, MOVEKIT_LIBRARY_VIDEO_COUNT } from './moveKitVideoManifest';
 
 const BUCKET = 'movekit-videos';
 // Increment this when replacing vendor files. Existing complete clips are immutable.
 const CACHE_REVISION = 'v1';
 const CACHE_LIMIT = 150 * 1024 * 1024;
+export const MOVEKIT_ON_DEMAND_CACHE_BYTES = CACHE_LIMIT;
+const OFFLINE_SPACE_RESERVE = 128 * 1024 * 1024;
 const MAX_CLIP_BYTES = 32 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 90_000;
 const AUTH_TIMEOUT_MS = 10_000;
@@ -19,6 +24,11 @@ const pins = new Map<string, number>();
 const recentUse = new Map<string, number>();
 const graceUntil = new Map<string, number>();
 const activePartials = new Set<string>();
+const verifiedFiles = new Map<string, { size: number; modified: number }>();
+// This snapshot follows Supabase auth events, optionally seeded once from the
+// trusted AuthProvider account. Local playback must not trigger token refresh.
+let observedOwner: string | null | undefined;
+type VideoStorage = 'cache' | 'offline';
 let downloads = 0;
 let mutationQueue: Promise<unknown> = Promise.resolve();
 
@@ -29,6 +39,10 @@ export interface MoveKitVideoOptions {
   onProgress?: (progress: MoveKitDownloadProgress) => void;
   /** Retry a failed native decode without discarding another active player's clip. */
   forceRefresh?: boolean;
+  /** Full-library downloads use durable Documents storage, not the 150 MB cache. */
+  storage?: VideoStorage;
+  /** Current AuthProvider account; used only before the initial auth event arrives. */
+  accountId?: string;
 }
 export interface MoveKitPreparationProgress {
   status: 'preparing' | 'ready' | 'error' | 'cancelled';
@@ -45,6 +59,24 @@ export interface MoveKitPreparationProgress {
 export interface MoveKitPreparationOptions {
   signal?: AbortSignal;
   onProgress?: (progress: MoveKitPreparationProgress) => void;
+}
+export interface MoveKitOfflineLibraryProgress {
+  status: 'checking' | 'idle' | 'downloading' | 'ready' | 'error' | 'cancelled';
+  total: number;
+  completed: number;
+  storedBytes: number;
+  totalBytes: number;
+  transferredBytes: number;
+  cachedBytes: number;
+  freeBytes?: number;
+  currentName?: string;
+  phase?: MoveKitPreparationPhase;
+  error?: string;
+}
+export interface MoveKitOfflineLibraryOptions {
+  signal?: AbortSignal;
+  onProgress?: (progress: MoveKitOfflineLibraryProgress) => void;
+  accountId?: string;
 }
 
 function cancelled(): Error { const error = new Error('Video preparation was cancelled.'); error.name = 'AbortError'; return error; }
@@ -71,6 +103,39 @@ function cacheRoot(): string {
   if (!FileSystem.cacheDirectory) throw new Error('Video storage is unavailable on this device.');
   return `${FileSystem.cacheDirectory}movekit-video-${CACHE_REVISION}/`;
 }
+function offlineRoot(): string {
+  if (!FileSystem.documentDirectory) throw new Error('Offline video storage is unavailable on this device.');
+  return `${FileSystem.documentDirectory}movekit-offline-${CACHE_REVISION}/`;
+}
+function offlinePath(owner: string, development: boolean, slug: string) {
+  return `${offlineRoot()}${development ? 'dev' : 'production'}-${owner}/${slug}.mp4`;
+}
+function videoPath(owner: string, development: boolean, slug: string, storage: VideoStorage) {
+  return storage === 'offline' ? offlinePath(owner, development, slug) : cachePath(owner, development, slug);
+}
+function observedScope(development: boolean): string | null | undefined {
+  return observedOwner === null && development ? 'development-guest' : observedOwner;
+}
+function checkObservedScope(owner: string, development: boolean, signal?: AbortSignal) {
+  checkSignal(signal);
+  if (observedScope(development) !== owner) throw cancelled();
+}
+/** Exact original byte count plus MP4 header; partial files never count as ready. */
+async function verifiedVideo(uri: string, record: MoveKitExercise, signal?: AbortSignal): Promise<number | null> {
+  checkSignal(signal);
+  const expected = MOVEKIT_VIDEO_BYTES[record.slug];
+  if (!expected) throw new Error('This video is missing its offline validation details.');
+  const info = await FileSystem.getInfoAsync(uri);
+  checkSignal(signal);
+  if (!info.exists || info.isDirectory || info.size !== expected) { verifiedFiles.delete(uri); return null; }
+  const previous = verifiedFiles.get(uri);
+  if (previous?.size === info.size && previous.modified === info.modificationTime) return info.size;
+  const signature = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64, position: 4, length: 4 });
+  checkSignal(signal);
+  if (signature !== 'ZnR5cA==') { verifiedFiles.delete(uri); return null; }
+  verifiedFiles.set(uri, { size: info.size, modified: info.modificationTime });
+  return info.size;
+}
 
 /** Validated against Metro's installed /assets/<project-relative-path> handler.
  * This branch is never used by production, and does not bundle the raw videos.
@@ -93,14 +158,28 @@ function developmentVideoUrl(record: MoveKitExercise): string | null {
   } catch { return null; }
 }
 
-async function scopeFor(development: boolean, signal?: AbortSignal): Promise<string> {
+async function scopeFor(development: boolean, signal?: AbortSignal, accountHint?: string): Promise<string> {
   checkSignal(signal);
+  // A late-imported service may not have received INITIAL_SESSION yet, while
+  // AuthProvider already knows the logged-in account. Never override a known
+  // sign-out or different account with a caller's older render snapshot.
+  if (observedOwner === undefined && accountHint && /^[a-zA-Z0-9_-]{1,128}$/.test(accountHint)) observedOwner = accountHint;
+  const knownOwner = observedScope(development);
+  if (knownOwner !== undefined) {
+    if (!knownOwner) throw new Error('Sign in to download workout videos. The exercise posters are still available.');
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(knownOwner)) throw new Error('Could not prepare video storage for this account.');
+    return knownOwner;
+  }
   const { data, error } = await within(supabase.auth.getSession(), AUTH_TIMEOUT_MS,
     'Checking your account took too long. Retry video preparation when your connection is ready.', signal);
   if (error) throw new Error('Could not confirm your account. Reopen the workout and try again.');
   const owner = data.session?.user.id ?? (development ? 'development-guest' : null);
   if (!owner) throw new Error('Sign in to download workout videos. The exercise posters are still available.');
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(owner)) throw new Error('Could not prepare video storage for this account.');
+  // The initial auth event normally sets this first; do not overwrite a newer
+  // sign-out/account switch if it arrived while getSession was resolving.
+  if (observedOwner === undefined) observedOwner = data.session?.user.id ?? null;
+  if (observedScope(development) !== owner) throw cancelled();
   return owner;
 }
 async function assertScope(owner: string, development: boolean, signal?: AbortSignal) {
@@ -145,7 +224,7 @@ function cachePath(owner: string, development: boolean, slug: string) {
 
 /** Hold while a player uses its local source. Preparation also protects its batch. */
 export function retainMoveKitVideoSource(uri: string): () => void {
-  if (!uri.startsWith(cacheRoot()) || !uri.endsWith('.mp4')) return () => {};
+  if ((!uri.startsWith(cacheRoot()) && !uri.startsWith(offlineRoot())) || !uri.endsWith('.mp4')) return () => {};
   pins.set(uri, (pins.get(uri) ?? 0) + 1);
   let released = false;
   return () => {
@@ -228,6 +307,7 @@ function acquireSlot(signal: AbortSignal): Promise<() => void> {
 interface SharedDownload {
   owner: string;
   development: boolean;
+  storage: VideoStorage;
   controller: AbortController;
   consumers: Set<symbol>;
   listeners: Map<symbol, MoveKitVideoOptions['onProgress']>;
@@ -235,11 +315,17 @@ interface SharedDownload {
   timeoutFailure?: Error;
 }
 const inFlight = new Map<string, SharedDownload>();
+const offlineRuns = new Set<{ owner: string; development: boolean; controller: AbortController }>();
 // Never call another Supabase API from inside its auth callback.
 supabase.auth.onAuthStateChange((_event, session) => {
+  observedOwner = session?.user.id ?? null;
   for (const task of inFlight.values()) {
     const nextOwner = session?.user.id ?? (task.development ? 'development-guest' : null);
     if (nextOwner !== task.owner) task.controller.abort();
+  }
+  for (const run of offlineRuns) {
+    const nextOwner = session?.user.id ?? (run.development ? 'development-guest' : null);
+    if (nextOwner !== run.owner) run.controller.abort();
   }
 });
 
@@ -247,7 +333,7 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
   task: SharedDownload): Promise<{ uri: string }> {
   const development = developmentUrl !== null;
   const signal = task.controller.signal;
-  const destination = cachePath(owner, development, record.slug);
+  const destination = videoPath(owner, development, record.slug, task.storage);
   const releasePin = retainMoveKitVideoSource(destination);
   let releaseSlot: (() => void) | undefined;
   let temporary: string | undefined;
@@ -267,21 +353,50 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
     phase('checking');
     const cacheHit = await exclusive(async () => {
       await assertScope(owner, development, signal);
-      const cached = await FileSystem.getInfoAsync(destination);
-      if (cached.exists && !cached.isDirectory && cached.size >= 512 && cached.size <= MAX_CLIP_BYTES) {
+      const cached = await verifiedVideo(destination, record, signal);
+      if (cached !== null) {
         await assertScope(owner, development, signal);
         recentUse.set(destination, Date.now()); graceUntil.set(destination, Date.now() + 10_000);
         return true;
       }
-      if (cached.exists) {
+      const invalid = await FileSystem.getInfoAsync(destination);
+      if (invalid.exists) {
         if ((pins.get(destination) ?? 0) > 1) throw new Error('Close the other preview before downloading this video again.');
         await FileSystem.deleteAsync(destination, { idempotent: true });
+        verifiedFiles.delete(destination);
       }
       return false;
     });
     if (cacheHit) return { uri: destination };
     releaseSlot = await acquireSlot(signal);
     await FileSystem.makeDirectoryAsync(destination.slice(0, destination.lastIndexOf('/') + 1), { intermediates: true });
+    if (task.storage === 'offline') {
+      const freeBytes = await FileSystem.getFreeDiskStorageAsync();
+      checkSignal(signal);
+      if (!Number.isFinite(freeBytes) || freeBytes < MOVEKIT_VIDEO_BYTES[record.slug] + OFFLINE_SPACE_RESERVE) {
+        throw new Error('There is not enough free storage to continue. Free some space, then resume the remaining offline videos.');
+      }
+    }
+    temporary = `${destination}.part-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    activePartials.add(temporary);
+    if (task.storage === 'offline') {
+      // Reuse a complete on-demand clip without spending mobile data again.
+      const cachedUri = cachePath(owner, development, record.slug);
+      const releaseCached = retainMoveKitVideoSource(cachedUri);
+      try {
+        if (await verifiedVideo(cachedUri, record, signal) !== null) {
+          await FileSystem.copyAsync({ from: cachedUri, to: temporary });
+          if (await verifiedVideo(temporary, record, signal) === null) throw new Error('Could not save a complete offline video. Please retry.');
+          await exclusive(async () => {
+            checkObservedScope(owner, development, signal);
+            await FileSystem.moveAsync({ from: temporary!, to: destination });
+            try { checkObservedScope(owner, development, signal); }
+            catch (error) { await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => {}); throw error; }
+          });
+          return { uri: destination };
+        }
+      } finally { releaseCached(); }
+    }
     let remote = developmentUrl;
     if (!remote) {
       phase('connecting');
@@ -289,8 +404,6 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
       remote = await signedVideoUrl(record, owner, signal);
     }
     await assertScope(owner, development, signal);
-    temporary = `${destination}.part-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    activePartials.add(temporary);
     phase('downloading');
     transfer = FileSystem.createDownloadResumable(remote, temporary, {
       sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
@@ -310,7 +423,7 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
     const info = await FileSystem.getInfoAsync(temporary);
     const contentLengthHeader = Object.entries(result.headers ?? {}).find(([key]) => key.toLowerCase() === 'content-length')?.[1];
     const expectedBytes = contentLengthHeader ? Number(contentLengthHeader) : null;
-    if (!info.exists || info.isDirectory || info.size < 512 || info.size > MAX_CLIP_BYTES
+    if (!info.exists || info.isDirectory || info.size !== MOVEKIT_VIDEO_BYTES[record.slug] || info.size > MAX_CLIP_BYTES
       || (expectedBytes !== null && Number.isFinite(expectedBytes) && expectedBytes > 0 && info.size !== expectedBytes)) {
       throw new Error('The downloaded video was incomplete. Please try again.');
     }
@@ -319,7 +432,7 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
     if (signature !== 'ZnR5cA==') throw new Error('The server did not return a valid exercise video. Please try again later.');
     await exclusive(async () => {
       await assertScope(owner, development, signal);
-      await makeRoom(info.size, destination);
+      if (task.storage === 'cache') await makeRoom(info.size, destination);
       await assertScope(owner, development, signal);
       await FileSystem.moveAsync({ from: temporary!, to: destination });
       // A cancelled/account-changed transfer is never advertised as a ready source.
@@ -338,21 +451,28 @@ async function runDownload(record: MoveKitExercise, owner: string, developmentUr
     if (temporary) {
       await FileSystem.deleteAsync(temporary, { idempotent: true }).catch(() => {});
       activePartials.delete(temporary);
+      verifiedFiles.delete(temporary);
     }
     releasePin(); releaseSlot?.();
   }
 }
 
-/** One complete, account-scoped cached file; no signed token is written to disk. */
+/** Durable offline files are checked before auth refresh or any network request. */
 export async function getMoveKitVideoSource(slug: string, options: MoveKitVideoOptions = {}): Promise<AVPlaybackSource> {
   checkSignal(options.signal);
   const record = getMoveKitExercise(slug);
   if (!record || !/^[-a-z0-9]+$/.test(record.slug) || record.videoFile !== `${record.slug}.mp4`) throw new Error('This exercise has no matching MoveKit video.');
   const developmentUrl = developmentVideoUrl(record);
   options.onProgress?.({ slug: record.slug, downloadedBytes: 0, totalBytes: null, phase: 'account' });
-  const owner = await scopeFor(developmentUrl !== null, options.signal);
+  const owner = await scopeFor(developmentUrl !== null, options.signal, options.accountId);
+  if (options.accountId && owner !== options.accountId) throw cancelled();
   checkSignal(options.signal);
-  const key = `${developmentUrl ? 'dev' : 'production'}:${owner}:${record.slug}`;
+  const durableUri = offlinePath(owner, developmentUrl !== null, record.slug);
+  const durableBytes = await verifiedVideo(durableUri, record, options.signal);
+  checkObservedScope(owner, developmentUrl !== null, options.signal);
+  if (durableBytes !== null && !options.forceRefresh) return { uri: durableUri };
+  const storage = options.storage ?? (durableBytes !== null && options.forceRefresh ? 'offline' : 'cache');
+  const key = `${developmentUrl ? 'dev' : 'production'}:${owner}:${storage}:${record.slug}`;
   let task = inFlight.get(key);
   // Let a cancelled writer settle before another request can reuse its filename.
   if (task?.controller.signal.aborted) {
@@ -362,11 +482,12 @@ export async function getMoveKitVideoSource(slug: string, options: MoveKitVideoO
     task = inFlight.get(key);
   }
   if (options.forceRefresh && !task) {
-    const uri = cachePath(owner, developmentUrl !== null, record.slug);
+    const uri = videoPath(owner, developmentUrl !== null, record.slug, storage);
     await exclusive(async () => {
       await assertScope(owner, developmentUrl !== null, options.signal);
       if (pins.has(uri)) throw new Error('Close the other preview of this exercise before retrying its download.');
       await FileSystem.deleteAsync(uri, { idempotent: true });
+      verifiedFiles.delete(uri);
       recentUse.delete(uri); graceUntil.delete(uri);
     });
     checkSignal(options.signal);
@@ -374,7 +495,7 @@ export async function getMoveKitVideoSource(slug: string, options: MoveKitVideoO
   }
   checkSignal(options.signal);
   if (!task || task.controller.signal.aborted) {
-    task = { owner, development: developmentUrl !== null, controller: new AbortController(), consumers: new Set(), listeners: new Map(), promise: undefined as unknown as Promise<{ uri: string }> };
+    task = { owner, development: developmentUrl !== null, storage, controller: new AbortController(), consumers: new Set(), listeners: new Map(), promise: undefined as unknown as Promise<{ uri: string }> };
     const currentTask = task;
     task.promise = runDownload(record, owner, developmentUrl, task).finally(() => { if (inFlight.get(key) === currentTask) inFlight.delete(key); });
     inFlight.set(key, task);
@@ -408,6 +529,175 @@ export async function getMoveKitVideoSource(slug: string, options: MoveKitVideoO
     if (options.signal?.aborted) abort();
     else if (currentTask.controller.signal.aborted) taskAbort();
   });
+}
+
+function emptyOfflineProgress(): MoveKitOfflineLibraryProgress {
+  return { status: 'checking', total: MOVEKIT_LIBRARY_VIDEO_COUNT, completed: 0, storedBytes: 0,
+    totalBytes: MOVEKIT_LIBRARY_TOTAL_BYTES, transferredBytes: 0, cachedBytes: 0, phase: 'checking' };
+}
+
+async function directoryNames(directory: string, signal?: AbortSignal): Promise<Set<string>> {
+  checkSignal(signal);
+  const info = await FileSystem.getInfoAsync(directory);
+  checkSignal(signal);
+  if (!info.exists) return new Set();
+  if (!info.isDirectory) throw new Error('Could not open offline video storage. Please retry.');
+  const names = await FileSystem.readDirectoryAsync(directory);
+  checkSignal(signal);
+  return new Set(names);
+}
+
+/** Read local files only. A previous completion flag is never trusted after relaunch. */
+async function inspectOfflineLibrary(owner: string, development: boolean, signal: AbortSignal | undefined,
+  progress: MoveKitOfflineLibraryProgress, report: (force?: boolean) => void): Promise<MoveKitExercise[]> {
+  if (MOVEKIT_EXERCISES.length !== MOVEKIT_LIBRARY_VIDEO_COUNT
+    || MOVEKIT_EXERCISES.some(record => !MOVEKIT_VIDEO_BYTES[record.slug] || record.videoFile !== `${record.slug}.mp4`)) {
+    throw new Error('The offline library needs an app update before it can be downloaded.');
+  }
+  const durableDirectory = offlinePath(owner, development, '').replace(/\.mp4$/, '');
+  const cachedDirectory = cachePath(owner, development, '').replace(/\.mp4$/, '');
+  const durableNames = await directoryNames(durableDirectory, signal);
+  const cachedNames = await directoryNames(cachedDirectory, signal);
+  // Clean only old, interrupted transfers in this account's exact library folder.
+  for (const name of durableNames) {
+    if (!/^[-a-z0-9]+\.mp4\.part-[0-9]+-[a-z0-9]+$/.test(name)) continue;
+    const uri = `${durableDirectory}${name}`;
+    if (activePartials.has(uri)) continue;
+    checkObservedScope(owner, development, signal);
+    const info = await FileSystem.getInfoAsync(uri);
+    if (info.exists && !info.isDirectory && info.modificationTime * 1000 < Date.now() - DOWNLOAD_TIMEOUT_MS * 2) {
+      await FileSystem.deleteAsync(uri, { idempotent: true });
+    }
+  }
+  const missing: MoveKitExercise[] = [];
+  for (const record of MOVEKIT_EXERCISES) {
+    checkObservedScope(owner, development, signal);
+    progress.currentName = record.name;
+    const durableUri = offlinePath(owner, development, record.slug);
+    const cachedUri = cachePath(owner, development, record.slug);
+    const releaseDurable = retainMoveKitVideoSource(durableUri);
+    const releaseCached = retainMoveKitVideoSource(cachedUri);
+    try {
+      const durableBytes = durableNames.has(record.videoFile) ? await verifiedVideo(durableUri, record, signal) : null;
+      if (durableBytes !== null) { progress.completed += 1; progress.storedBytes += durableBytes; }
+      else missing.push(record);
+      const cachedBytes = cachedNames.has(record.videoFile) ? await verifiedVideo(cachedUri, record, signal) : null;
+      progress.cachedBytes += cachedBytes ?? 0;
+    } finally { releaseDurable(); releaseCached(); }
+    report(false);
+  }
+  checkObservedScope(owner, development, signal);
+  progress.currentName = undefined;
+  report();
+  return missing;
+}
+
+/** Inspect local files only; a known AuthProvider account never needs token refresh. */
+export async function getMoveKitOfflineLibraryStatus(options: MoveKitOfflineLibraryOptions = {}): Promise<MoveKitOfflineLibraryProgress> {
+  const progress = emptyOfflineProgress();
+  let lastReportedAt = 0;
+  const report = (force = true) => {
+    if (options.signal?.aborted) return;
+    const now = Date.now(); if (!force && now - lastReportedAt < 250) return;
+    lastReportedAt = now; options.onProgress?.({ ...progress });
+  };
+  report();
+  const development = developmentVideoUrl(MOVEKIT_EXERCISES[0]) !== null;
+  const owner = await scopeFor(development, options.signal, options.accountId);
+  if (options.accountId && owner !== options.accountId) throw cancelled();
+  await inspectOfflineLibrary(owner, development, options.signal, progress, report);
+  progress.status = progress.completed === progress.total ? 'ready' : 'idle';
+  progress.phase = undefined; report();
+  return { ...progress };
+}
+
+/** Explicit full-library operation: two transfers, clip deadlines, no whole-library timeout.
+ * Completed Documents files survive cancellation/retry and are never cache-pruned.
+ * The foreground hook cancels this operation when its screen/account is left.
+ */
+export async function downloadMoveKitOfflineLibrary(options: MoveKitOfflineLibraryOptions = {}): Promise<MoveKitOfflineLibraryProgress> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  options.signal?.addEventListener('abort', stop, { once: true });
+  if (options.signal?.aborted) controller.abort();
+  const signal = controller.signal;
+  const progress = emptyOfflineProgress();
+  let lastReportedAt = 0;
+  let ended = false;
+  const report = (force = true) => {
+    if (ended) return;
+    const now = Date.now(); if (!force && now - lastReportedAt < 250) return;
+    lastReportedAt = now; options.onProgress?.({ ...progress });
+  };
+  let run: { owner: string; development: boolean; controller: AbortController } | undefined;
+  let firstFailure: Error | undefined;
+  report();
+  try {
+    checkSignal(signal);
+    const development = developmentVideoUrl(MOVEKIT_EXERCISES[0]) !== null;
+    const owner = await scopeFor(development, signal, options.accountId);
+    if (options.accountId && owner !== options.accountId) throw cancelled();
+    run = { owner, development, controller }; offlineRuns.add(run);
+    const missing = await inspectOfflineLibrary(owner, development, signal, progress, report);
+    if (!missing.length) { progress.status = 'ready'; return { ...progress, phase: undefined }; }
+    const remainingBytes = missing.reduce((sum, record) => sum + MOVEKIT_VIDEO_BYTES[record.slug], 0);
+    progress.freeBytes = await FileSystem.getFreeDiskStorageAsync();
+    checkObservedScope(owner, development, signal);
+    if (!Number.isFinite(progress.freeBytes) || progress.freeBytes < remainingBytes + OFFLINE_SPACE_RESERVE) {
+      const neededGB = Math.ceil((remainingBytes + OFFLINE_SPACE_RESERVE) / (1024 ** 3) * 10) / 10;
+      throw new Error(`Not enough free storage. Keep at least ${neededGB.toFixed(1)} GB free to save the remaining videos, then try again.`);
+    }
+    progress.status = 'downloading'; progress.phase = 'connecting'; report();
+    const seenBytes = new Map<string, number>();
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < missing.length) {
+        checkObservedScope(owner, development, signal);
+        const record = missing[cursor++];
+        progress.currentName = record.name; report();
+        try {
+          await getMoveKitVideoSource(record.slug, { storage: 'offline', signal, onProgress: part => {
+            if (signal.aborted) return;
+            progress.phase = part.phase ?? 'downloading'; progress.currentName = record.name;
+            if (part.phase === 'downloading') seenBytes.set(record.slug,
+              Math.max(seenBytes.get(record.slug) ?? 0, Math.min(part.downloadedBytes, MOVEKIT_VIDEO_BYTES[record.slug])));
+            progress.transferredBytes = [...seenBytes.values()].reduce((sum, bytes) => sum + bytes, 0);
+            report(false);
+          } });
+          checkObservedScope(owner, development, signal);
+          progress.completed += 1; progress.storedBytes += MOVEKIT_VIDEO_BYTES[record.slug]; report();
+        } catch (error) {
+          if (!signal.aborted && !(error instanceof Error && error.name === 'AbortError')) {
+            firstFailure ??= error instanceof Error ? error : new Error('Could not download the remaining offline videos.');
+          }
+          controller.abort(); throw error;
+        }
+      }
+    };
+    const workers = await Promise.allSettled([worker(), worker()]);
+    if (firstFailure) throw firstFailure;
+    checkObservedScope(owner, development, signal);
+    if (workers.some(result => result.status === 'rejected')) throw cancelled();
+    // Recheck the entire account folder before advertising full offline access.
+    // A concurrent native-decode retry may have replaced an earlier clip.
+    progress.phase = 'checking'; report();
+    const verified = emptyOfflineProgress();
+    const stillMissing = await inspectOfflineLibrary(owner, development, signal, verified, () => {});
+    progress.completed = verified.completed; progress.storedBytes = verified.storedBytes; progress.cachedBytes = verified.cachedBytes;
+    progress.status = stillMissing.length === 0 && progress.completed === progress.total ? 'ready' : 'error';
+    if (progress.status === 'error') progress.error = 'Some offline videos are still missing. Resume to finish the library.';
+  } catch (error) {
+    const wasCancelled = !firstFailure && (signal.aborted || (error instanceof Error && error.name === 'AbortError'));
+    progress.status = wasCancelled ? 'cancelled' : 'error';
+    progress.error = wasCancelled ? undefined : firstFailure?.message ?? (error instanceof Error ? error.message : 'Could not download the offline library.');
+    controller.abort();
+  } finally {
+    if (run) offlineRuns.delete(run);
+    options.signal?.removeEventListener('abort', stop);
+    progress.currentName = undefined; progress.phase = undefined;
+    report(); ended = true;
+  }
+  return { ...progress };
 }
 
 /** Prepare only matching, distinct selected exercises. No percentage is simulated. */

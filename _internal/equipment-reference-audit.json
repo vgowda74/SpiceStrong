@@ -1,0 +1,1515 @@
+{
+  "schemaVersion": 1,
+  "auditDate": "2026-11-26",
+  "sources": {
+    "metadata": "assets/metadata/metadata.json",
+    "activeCatalogSubset": "src/workouts/moveKitCatalogData.json",
+    "vendorExerciseCount": 588,
+    "reference": "65 transcribed labels from 10 user-supplied equipment-selector screenshots; Ab Station visual confirmation supplied by root"
+  },
+  "method": "Read actual exercise names, aliases, full and short descriptions, setup instructions, and supporting equipment. A generic Machine/Barbell/Band/Bench facet alone does not confirm a distinct apparatus subtype. No app execution or media playback was performed.",
+  "classificationPolicy": {
+    "confirmed": "At least one actual vendor exercise explicitly supports the reference apparatus or mechanism; supporting gear remains required. This is exercise support, not a claim that a specific screenshot image has been licensed or that UI filters are implemented.",
+    "ambiguous": "A related movement exists but the screenshot label, loading mechanism, or apparatus subtype is not established well enough for a firm match. Do not count as retained yet.",
+    "unsupported": "No matching demonstrated variant exists; generic, adjacent, negative, or marketing-only mentions do not count."
+  },
+  "counts": {
+    "totalReferences": 65,
+    "confirmed": 56,
+    "ambiguous": 4,
+    "unsupported": 5
+  },
+  "notes": [
+    "The 65 reference labels are more detailed than the vendor 29 canonical equipment facets; this artifact does not rename catalog IDs or change filtering.",
+    "matchingExerciseSlugs are confirmed compatible assets; candidateExerciseSlugs are unresolved or rejected nearby assets and must not be attached automatically.",
+    "Leg Press Selector is confirmed by the explicit weight-stack horizontal leg-press calf-press asset; the separate quad leg-press asset does not state selector loading.",
+    "For Triceps Press Machine, Seated Bench, and Back Extension, select the matched asset for the pictured setup; listed different mechanisms are not interchangeable.",
+    "No app/catalog files, user plans, or history were changed. No builds, tests, browser use, screenshots, or commits were performed."
+  ],
+  "entries": [
+    {
+      "screenshotName": "Olympic Barbell",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-bent-over-row"
+      ],
+      "canonicalEquipment": [
+        "Barbell"
+      ],
+      "evidence": "Standing barbell row instructions require a loaded straight bar held just outside the knees; this is compatible with the referenced Olympic barbell.",
+      "matchingExercises": [
+        {
+          "slug": "barbell-bent-over-row",
+          "name": "Barbell Bent Over Row",
+          "requiredEquipment": [
+            "Barbell"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "EZ Bar",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "ez-bar-preacher-curl",
+        "ez-bar-skullcrusher"
+      ],
+      "canonicalEquipment": [
+        "Barbell"
+      ],
+      "evidence": "The exercise names explicitly identify an EZ bar; preacher instructions specify its outer angled grips. A bench or preacher pad is also required.",
+      "matchingExercises": [
+        {
+          "slug": "ez-bar-preacher-curl",
+          "name": "EZ Bar Preacher Curl",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "ez-bar-skullcrusher",
+          "name": "EZ Bar Skullcrusher",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "H Bar",
+      "classification": "unsupported",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [],
+      "evidence": "No H-bar, hammer-bar, or equivalent framed neutral-grip triceps-bar exercise was found in names, aliases, descriptions, or instructions. Generic Barbell is insufficient.",
+      "matchingExercises": []
+    },
+    {
+      "screenshotName": "Trap Bar",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "trap-bar-deadlift",
+        "trap-bar-carry",
+        "trap-bar-shrug"
+      ],
+      "canonicalEquipment": [
+        "Barbell"
+      ],
+      "evidence": "Trap Bar Deadlift explicitly uses a hexagonal bar with the lifter inside and neutral-grip side handles.",
+      "matchingExercises": [
+        {
+          "slug": "trap-bar-deadlift",
+          "name": "Trap Bar Deadlift",
+          "requiredEquipment": [
+            "Barbell"
+          ]
+        },
+        {
+          "slug": "trap-bar-carry",
+          "name": "Trap Bar Carry",
+          "requiredEquipment": [
+            "Barbell"
+          ]
+        },
+        {
+          "slug": "trap-bar-shrug",
+          "name": "Trap Bar Shrug",
+          "requiredEquipment": [
+            "Barbell"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Dumbbells",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-curl"
+      ],
+      "canonicalEquipment": [
+        "Dumbbells"
+      ],
+      "evidence": "Instructions hold one dumbbell in each hand and curl both weights.",
+      "matchingExercises": [
+        {
+          "slug": "dumbbell-curl",
+          "name": "Dumbbell Curl",
+          "requiredEquipment": [
+            "Dumbbells"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Kettlebells",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "kettlebell-goblet-squat",
+        "double-kettlebell-clean-and-press"
+      ],
+      "canonicalEquipment": [
+        "Kettlebell"
+      ],
+      "evidence": "The catalog contains explicit single-kettlebell and double-kettlebell exercises.",
+      "matchingExercises": [
+        {
+          "slug": "kettlebell-goblet-squat",
+          "name": "Kettlebell Goblet Squat",
+          "requiredEquipment": [
+            "Kettlebell"
+          ]
+        },
+        {
+          "slug": "double-kettlebell-clean-and-press",
+          "name": "Kettlebell Clean & Press (Double)",
+          "requiredEquipment": [
+            "Kettlebell"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Ab Wheel",
+      "classification": "unsupported",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [],
+      "evidence": "No ab-wheel or rollout exercise exists. Machine Crunch mentions ab-wheel content only as a marketing pairing, not as equipment used by its asset.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "machine-crunch"
+      ]
+    },
+    {
+      "screenshotName": "Fitball",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "stability-ball-leg-curl"
+      ],
+      "canonicalEquipment": [
+        "Stability Ball"
+      ],
+      "evidence": "Instructions place both heels on a stability ball and roll it toward the hips; Fitball is the reference name for this apparatus.",
+      "matchingExercises": [
+        {
+          "slug": "stability-ball-leg-curl",
+          "name": "Stability Ball Leg Curl",
+          "requiredEquipment": [
+            "Stability Ball"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Resistance Bands",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "band-curl",
+        "band-romanian-deadlift"
+      ],
+      "canonicalEquipment": [
+        "Resistance band"
+      ],
+      "evidence": "Band Curl explicitly stands on the middle of a band and holds a handle in each hand; other long-band exercises are present.",
+      "matchingExercises": [
+        {
+          "slug": "band-curl",
+          "name": "Band Curl",
+          "requiredEquipment": [
+            "Resistance band"
+          ]
+        },
+        {
+          "slug": "band-romanian-deadlift",
+          "name": "Band Romanian Deadlift",
+          "requiredEquipment": [
+            "Resistance band"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Pull Up Bands",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "band-assisted-pull-up"
+      ],
+      "canonicalEquipment": [
+        "Resistance band"
+      ],
+      "evidence": "Instructions secure a looped resistance band around a pull-up bar and place both feet in the hanging loop. A pull-up bar is also required.",
+      "matchingExercises": [
+        {
+          "slug": "band-assisted-pull-up",
+          "name": "Band Assisted Pull-Up",
+          "requiredEquipment": [
+            "Resistance band",
+            "Pull-up Bar"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Glute Bands",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "banded-clamshell",
+        "banded-monster-walk"
+      ],
+      "canonicalEquipment": [
+        "Resistance band"
+      ],
+      "evidence": "Instructions explicitly use a mini band above the knees for clamshells and above the ankles for monster walks.",
+      "matchingExercises": [
+        {
+          "slug": "banded-clamshell",
+          "name": "Banded Clamshell",
+          "requiredEquipment": [
+            "Resistance band"
+          ]
+        },
+        {
+          "slug": "banded-monster-walk",
+          "name": "Banded Monster Walk",
+          "requiredEquipment": [
+            "Resistance band"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Ankle Weights",
+      "classification": "unsupported",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [],
+      "evidence": "No ankle-weight exercise variant is demonstrated. Bodyweight Hip Abduction explicitly says this version uses no band, cable, or ankle weight.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "bodyweight-hip-abduction"
+      ]
+    },
+    {
+      "screenshotName": "Ankle Cable Attachment",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-hip-abduction",
+        "cable-kickback",
+        "cable-bench-straight-leg-kickback"
+      ],
+      "canonicalEquipment": [
+        "Cable"
+      ],
+      "evidence": "Instructions explicitly attach an ankle strap/cuff to a low cable pulley; the attachment is confirmed even though it is not a separate vendor equipment facet.",
+      "matchingExercises": [
+        {
+          "slug": "cable-hip-abduction",
+          "name": "Cable Hip Abduction",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        },
+        {
+          "slug": "cable-kickback",
+          "name": "Cable Kickback",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        },
+        {
+          "slug": "cable-bench-straight-leg-kickback",
+          "name": "Cable Bench Straight Leg Kickback",
+          "requiredEquipment": [
+            "Cable",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Treadmill",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "treadmill-run",
+        "incline-treadmill-walk"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Treadmill Run explicitly starts a motorized belt, sets speed and incline, and runs on that belt.",
+      "matchingExercises": [
+        {
+          "slug": "treadmill-run",
+          "name": "Treadmill Run",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "incline-treadmill-walk",
+          "name": "Incline Treadmill Walk",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Bicycle Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "indoor-cycling-spin"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The asset explicitly uses a stationary weighted-flywheel spin bike, with saddle/handlebar adjustment and pedals.",
+      "matchingExercises": [
+        {
+          "slug": "indoor-cycling-spin",
+          "name": "Indoor Cycling (Spin Bike)",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Elliptical Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "elliptical"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions step onto linked pedals, hold moving handlebars, and choose ramp angle/resistance.",
+      "matchingExercises": [
+        {
+          "slug": "elliptical",
+          "name": "Elliptical",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Step Machine",
+      "classification": "ambiguous",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "No separate pedal-stepper/step-machine asset exists. Stair Climber explicitly uses a revolving staircase; retain Step Machine only if the reference is a synonym for that same apparatus, not a distinct pedal stepper.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "stair-climber"
+      ]
+    },
+    {
+      "screenshotName": "Rowing Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "rowing-machine-steady-state",
+        "rowing-intervals",
+        "rowing-sprint"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Steady-State Rowing Machine straps in the feet, sets a damper, and rows through catch/drive/recovery on a sliding seat.",
+      "matchingExercises": [
+        {
+          "slug": "rowing-machine-steady-state",
+          "name": "Steady-State Rowing Machine",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "rowing-intervals",
+          "name": "Rowing Intervals",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "rowing-sprint",
+          "name": "Rowing Sprint",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Stair Climber",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "stair-climber"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The description explicitly identifies continuous stepping on a revolving staircase.",
+      "matchingExercises": [
+        {
+          "slug": "stair-climber",
+          "name": "Stair Climber",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Leg Press",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-leg-press",
+        "leg-press-calf-raise"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Machine Leg Press aliases identify a 45-degree angled leg press; instructions release safety handles and lower a moving sled/platform.",
+      "matchingExercises": [
+        {
+          "slug": "machine-leg-press",
+          "name": "Machine Leg Press",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "leg-press-calf-raise",
+          "name": "Leg Press Calf Raise",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Leg Press Selector",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "horizontal-leg-press-calf-press"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Calf Press explicitly moves a horizontal leg-press seat carriage away from a fixed footplate and lets a weight stack settle. This confirms a working exercise on the selectorized apparatus; the separate horizontal leg-press asset has the same carriage arrangement but does not itself identify its loading method.",
+      "matchingExercises": [
+        {
+          "slug": "horizontal-leg-press-calf-press",
+          "name": "Calf Press",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Hack Squat",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hack-squat"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions stand on a platform under shoulder pads, release safeties, and lower an angled sled with the back against its pad.",
+      "matchingExercises": [
+        {
+          "slug": "machine-hack-squat",
+          "name": "Machine Hack Squat",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Leg Extension",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-leg-extension",
+        "machine-plate-loaded-leg-extension"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Both seated selectorized and explicitly plate-loaded knee-extension assets exist; the standard asset mentions the weight stack.",
+      "matchingExercises": [
+        {
+          "slug": "machine-leg-extension",
+          "name": "Machine Leg Extension",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "machine-plate-loaded-leg-extension",
+          "name": "Machine Plate Loaded Leg Extension",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Lying Leg Curl Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "lying-leg-curl"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The asset lies face down with hips/thighs supported, knees near the pad edge, and an ankle roller curled toward the glutes.",
+      "matchingExercises": [
+        {
+          "slug": "lying-leg-curl",
+          "name": "Lying Leg Curl",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Seated Leg Curl Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "seated-leg-curl"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions lock a lap pad over seated thighs and curl the lower legs down/back against an ankle roller.",
+      "matchingExercises": [
+        {
+          "slug": "seated-leg-curl",
+          "name": "Seated Leg Curl",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Adduction Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-adduction"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The seated asset places the insides of the thighs against pads and draws the legs together.",
+      "matchingExercises": [
+        {
+          "slug": "machine-hip-adduction",
+          "name": "Machine Hip Adduction",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Seated Calf Raise Machine",
+      "classification": "unsupported",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Seated Calf Raise is a dumbbell resting on the thigh while sitting on a box. Leg-press calf assets are different machines; neither proves a dedicated seated calf-raise machine.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "seated-calf-raise",
+        "horizontal-leg-press-calf-press"
+      ]
+    },
+    {
+      "screenshotName": "Crossover Cable",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-pec-fly",
+        "cable-high-to-low-fly"
+      ],
+      "canonicalEquipment": [
+        "Cable"
+      ],
+      "evidence": "Instructions set both pulleys to matching heights, hold one handle per hand, and perform a standing two-sided fly.",
+      "matchingExercises": [
+        {
+          "slug": "cable-pec-fly",
+          "name": "Cable Pec Fly",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        },
+        {
+          "slug": "cable-high-to-low-fly",
+          "name": "Cable High-to-Low Fly",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Lat Pulldown Cable",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "lat-pulldown"
+      ],
+      "canonicalEquipment": [
+        "Cable"
+      ],
+      "evidence": "Instructions attach a wide bar to a high pulley, sit under a thigh pad, and pull the bar down in front of the head.",
+      "matchingExercises": [
+        {
+          "slug": "lat-pulldown",
+          "name": "Lat Pulldown",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Row Cable",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-seated-cable-row"
+      ],
+      "canonicalEquipment": [
+        "Cable"
+      ],
+      "evidence": "Instructions brace the feet on a platform and pull a cable handle toward the lower chest/upper stomach.",
+      "matchingExercises": [
+        {
+          "slug": "machine-seated-cable-row",
+          "name": "Machine Seated Cable Row",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Adjustable Cable Station",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-low-single-arm-lateral-raise",
+        "cable-chop",
+        "single-arm-cable-fly"
+      ],
+      "canonicalEquipment": [
+        "Cable"
+      ],
+      "evidence": "The assets explicitly set a pulley to its lowest position, above shoulder height, or roughly shoulder height for the required movement.",
+      "matchingExercises": [
+        {
+          "slug": "cable-low-single-arm-lateral-raise",
+          "name": "Cable Low Single Arm Lateral Raise",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        },
+        {
+          "slug": "cable-chop",
+          "name": "Cable Chop",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        },
+        {
+          "slug": "single-arm-cable-fly",
+          "name": "Single-Arm Cable Fly",
+          "requiredEquipment": [
+            "Cable"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Chest Press Plate Loaded",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-chest-press"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The full vendor description explicitly states that this seated horizontal exercise is performed on a plate-loaded OR selectorized chest-press machine.",
+      "matchingExercises": [
+        {
+          "slug": "machine-chest-press",
+          "name": "Machine Chest Press",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Incline Chest Press Plate Loaded",
+      "classification": "ambiguous",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Incline Machine Chest Press confirms the upward/forward fixed incline path, but names, aliases, full description, and instructions do not identify a plate-loaded mechanism. Generic Machine is not proof of that subtype.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "incline-machine-chest-press"
+      ]
+    },
+    {
+      "screenshotName": "Chest Press Selector",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-chest-press"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The full description explicitly supports selectorized chest press, and aliases include Selectorized Chest Press.",
+      "matchingExercises": [
+        {
+          "slug": "machine-chest-press",
+          "name": "Machine Chest Press",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Chest Fly Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-pec-fly"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The seated machine fly sweeps fixed handles together through a wide arc, with the back against the pad.",
+      "matchingExercises": [
+        {
+          "slug": "machine-pec-fly",
+          "name": "Machine Pec Fly",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Supported Dip Machine",
+      "classification": "ambiguous",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Machine Dips is a seated selectorized dip-press, not a counterweighted bodyweight-assisted dip. If the reference depicts the seated press it matches; a kneeling assistance-platform dip station has no explicit dip asset. The assisted pull-up asset does not establish assisted-dip compatibility.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "machine-dips",
+        "machine-assisted-pull-up"
+      ]
+    },
+    {
+      "screenshotName": "Overhead Press Plate Loaded",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-front-military-press"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Both the name and description explicitly identify a plate-loaded seated overhead/front military press.",
+      "matchingExercises": [
+        {
+          "slug": "machine-front-military-press",
+          "name": "Machine Plate Loaded Front Military Press",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Overhead Press Selector",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "selectorized-overhead-press-machine"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The name is Selectorized Overhead Press Machine; its description explicitly says pin-loaded with handles beside the head.",
+      "matchingExercises": [
+        {
+          "slug": "selectorized-overhead-press-machine",
+          "name": "Selectorized Overhead Press Machine",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Rear Delt Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "reverse-pec-deck"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The asset faces a chest-support pad and opens the handles backward in a reverse pec-deck fly.",
+      "matchingExercises": [
+        {
+          "slug": "reverse-pec-deck",
+          "name": "Reverse Pec Deck",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Lat Pulldown Plate Loaded",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "lever-lateral-wide-pulldown"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The full asset description explicitly identifies a seated plate-loaded wide pulldown with independent overhead lever arms.",
+      "matchingExercises": [
+        {
+          "slug": "lever-lateral-wide-pulldown",
+          "name": "Lever Lateral Wide Pulldown",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Chest Supported Row Plate Loaded",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "chest-supported-t-bar-row",
+        "hammer-strength-iso-lateral-row"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Both assets explicitly identify chest-supported plate-loaded rows; instructions load plates on a T-bar post or independent weight horns.",
+      "matchingExercises": [
+        {
+          "slug": "chest-supported-t-bar-row",
+          "name": "Chest-Supported T-Bar Row",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "hammer-strength-iso-lateral-row",
+          "name": "Hammer Strength Iso-Lateral Row",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Chest Supported Row Selector",
+      "classification": "ambiguous",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Machine Neutral Row and Machine Underhand Row confirm chest support and fixed horizontal handles, but neither identifies a weight stack, pin selection, or selectorized loading. Do not infer the subtype from Machine.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "machine-neutral-row",
+        "machine-underhand-row"
+      ]
+    },
+    {
+      "screenshotName": "Supported Pull Up Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-assisted-pull-up"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions select a stack counterweight and place both knees on an assistance pad during the pull-up.",
+      "matchingExercises": [
+        {
+          "slug": "machine-assisted-pull-up",
+          "name": "Machine Assisted Pull Up",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Preacher Curl Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-preacher-curl"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions support the upper arms on an angled pad and curl fixed handles; aliases explicitly include Preacher Curl Machine and plate-loaded preacher curl.",
+      "matchingExercises": [
+        {
+          "slug": "machine-preacher-curl",
+          "name": "Machine Preacher Curl",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Triceps Press Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-tricep-extension",
+        "machine-dips"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Two actual fixed-path press patterns are present: arm-supported Machine Tricep Extension presses handles forward, while seated selectorized Machine Dips presses handles down. Use the asset matching the reference mechanism; neither is a bodyweight-assisted dip.",
+      "matchingExercises": [
+        {
+          "slug": "machine-tricep-extension",
+          "name": "Machine Tricep Extension",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "machine-dips",
+          "name": "Machine Dips",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Smith Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "smith-machine-squat",
+        "smith-machine-bench-press"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Named Smith-machine assets explicitly set the guided Smith bar and safety stops.",
+      "matchingExercises": [
+        {
+          "slug": "smith-machine-squat",
+          "name": "Smith Machine Squat",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        },
+        {
+          "slug": "smith-machine-bench-press",
+          "name": "Smith Machine Bench Press",
+          "requiredEquipment": [
+            "Machine",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Pull Up Bar",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "chin-ups",
+        "wide-grip-pull-up"
+      ],
+      "canonicalEquipment": [
+        "Pull-up Bar"
+      ],
+      "evidence": "Instructions grip a fixed overhead bar and raise the body from a hang.",
+      "matchingExercises": [
+        {
+          "slug": "chin-ups",
+          "name": "Chin Ups",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Pull-up Bar"
+          ]
+        },
+        {
+          "slug": "wide-grip-pull-up",
+          "name": "Wide-Grip Pull-Up",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Pull-up Bar"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Neutral Grip Pull Up Bar",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "neutral-grip-pull-up"
+      ],
+      "canonicalEquipment": [
+        "Pull-up Bar"
+      ],
+      "evidence": "Instructions explicitly use fixed parallel handles with palms facing each other.",
+      "matchingExercises": [
+        {
+          "slug": "neutral-grip-pull-up",
+          "name": "Neutral-Grip Pull-Up",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Pull-up Bar"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Dip(Parallel)Bar",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "parralel-bar-dips"
+      ],
+      "canonicalEquipment": [
+        "Dip Bars"
+      ],
+      "evidence": "Parallel Bar Dips explicitly supports the body on two parallel bars with palms facing each other; a related power-tower image does not prove an assisted dip machine.",
+      "matchingExercises": [
+        {
+          "slug": "parralel-bar-dips",
+          "name": "Parallel Bar Dips",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Dip Bars"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Squat Rack",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-rack-pull",
+        "barbell-squat"
+      ],
+      "canonicalEquipment": [
+        "Squat Rack"
+      ],
+      "evidence": "Rack Pull sets safety pins at knee height; Barbell Squat racks the bar at chest height and steps out with it.",
+      "matchingExercises": [
+        {
+          "slug": "barbell-rack-pull",
+          "name": "Barbell Rack Pull",
+          "requiredEquipment": [
+            "Barbell",
+            "Squat Rack"
+          ]
+        },
+        {
+          "slug": "barbell-squat",
+          "name": "Barbell Squat",
+          "requiredEquipment": [
+            "Barbell"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Back Extension",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "back-extension",
+        "machine-45-degree-back-extension",
+        "machine-back-extension"
+      ],
+      "canonicalEquipment": [
+        "Bench",
+        "Machine"
+      ],
+      "evidence": "There are explicit 45-degree back-extension bench assets and a separate seated selectorized back-extension machine. Choose the video for the depicted hardware rather than merging them.",
+      "matchingExercises": [
+        {
+          "slug": "back-extension",
+          "name": "Back Extension",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "machine-45-degree-back-extension",
+          "name": "Machine 45 Degree Back Extension",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "machine-back-extension",
+          "name": "Machine Back Extension",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Situp Bench",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "decline-sit-up",
+        "decline-crunch"
+      ],
+      "canonicalEquipment": [
+        "Bench"
+      ],
+      "evidence": "Instructions use a decline bench and secure the feet under padded rollers.",
+      "matchingExercises": [
+        {
+          "slug": "decline-sit-up",
+          "name": "Decline Sit-Up",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "decline-crunch",
+          "name": "Decline Crunch",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Flat Bench",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-bench-press"
+      ],
+      "canonicalEquipment": [
+        "Bench"
+      ],
+      "evidence": "Setup explicitly sits on a flat bench with dumbbells, then lies back into a horizontal press.",
+      "matchingExercises": [
+        {
+          "slug": "dumbbell-bench-press",
+          "name": "Dumbbell Bench Press",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Adjustable Bench",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-incline-bench-press",
+        "seated-dumbbell-curl"
+      ],
+      "canonicalEquipment": [
+        "Bench"
+      ],
+      "evidence": "Instructions set the bench to a 30-to-45-degree incline for pressing, or upright for seated curls.",
+      "matchingExercises": [
+        {
+          "slug": "dumbbell-incline-bench-press",
+          "name": "Dumbbell Incline Bench Press",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "seated-dumbbell-curl",
+          "name": "Seated Dumbbell Curl",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Seated Bench",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-concentration-curl",
+        "dumbbell-seated-overhead-press"
+      ],
+      "canonicalEquipment": [
+        "Bench"
+      ],
+      "evidence": "Concentration Curl sits on the edge of a bench without requiring a backrest; the seated overhead-press asset separately requires back support. Match the pictured seat configuration.",
+      "matchingExercises": [
+        {
+          "slug": "dumbbell-concentration-curl",
+          "name": "Dumbbell Concentration Curl",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "dumbbell-seated-overhead-press",
+          "name": "Dumbbell Seated Overhead Press",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Bench Press Rack",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-bench-press"
+      ],
+      "canonicalEquipment": [
+        "Barbell",
+        "Bench"
+      ],
+      "evidence": "Instructions lie with eyes directly under the bar and explicitly unrack it above the chest, proving a flat bench-plus-rack setup even though the vendor omits Rack from this row equipment facet.",
+      "matchingExercises": [
+        {
+          "slug": "barbell-bench-press",
+          "name": "Barbell Bench Press",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Incline Bench Press Rack",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-incline-bench-press"
+      ],
+      "canonicalEquipment": [
+        "Barbell",
+        "Bench",
+        "Squat Rack"
+      ],
+      "evidence": "The equipment facet includes Squat Rack and Bench; instructions incline the bench 30-to-45 degrees and unrack the bar.",
+      "matchingExercises": [
+        {
+          "slug": "barbell-incline-bench-press",
+          "name": "Barbell Incline Bench Press",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench",
+            "Squat Rack"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Decline Bench Press Rack",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "decline-barbell-bench-press"
+      ],
+      "canonicalEquipment": [
+        "Barbell",
+        "Bench"
+      ],
+      "evidence": "Instructions use a decline bench with foot pads, lie with eyes under the bar, and take the lift-off with a spotter. This supports the integrated decline barbell-bench station, not a Smith machine.",
+      "matchingExercises": [
+        {
+          "slug": "decline-barbell-bench-press",
+          "name": "Decline Barbell Bench Press",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Shoulder Press Rack",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "seated-barbell-military-press"
+      ],
+      "canonicalEquipment": [
+        "Barbell",
+        "Squat Rack",
+        "Bench"
+      ],
+      "evidence": "Instructions explicitly place an upright bench inside a rack and unrack the bar at seated chin height.",
+      "matchingExercises": [
+        {
+          "slug": "seated-barbell-military-press",
+          "name": "Seated Barbell Military Press",
+          "requiredEquipment": [
+            "Barbell",
+            "Squat Rack",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Preacher Curl Bench",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-preacher-curl",
+        "ez-bar-preacher-curl"
+      ],
+      "canonicalEquipment": [
+        "Bench"
+      ],
+      "evidence": "The setup explicitly uses a preacher bench with armpits at the top of its angled upper-arm pad; it is not merely an inclined free bench.",
+      "matchingExercises": [
+        {
+          "slug": "dumbbell-preacher-curl",
+          "name": "Dumbbell Preacher Curl",
+          "requiredEquipment": [
+            "Dumbbells",
+            "Bench"
+          ]
+        },
+        {
+          "slug": "ez-bar-preacher-curl",
+          "name": "EZ Bar Preacher Curl",
+          "requiredEquipment": [
+            "Barbell",
+            "Bench"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Ab Station",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "captains-chair-knee-raise"
+      ],
+      "canonicalEquipment": [
+        "Dip Bars"
+      ],
+      "evidence": "The actual asset uses forearm pads and a backrest for supported hanging knee raises, matching the confirmed captain-chair/power-tower reference.",
+      "matchingExercises": [
+        {
+          "slug": "captains-chair-knee-raise",
+          "name": "Captain's Chair Knee Raise",
+          "requiredEquipment": [
+            "Bodyweight",
+            "Dip Bars"
+          ]
+        }
+      ],
+      "visualConfirmation": "Root visually confirmed screenshot 10 shows an upright captain-chair/power-tower with a back pad and elevated forearm/dip supports."
+    },
+    {
+      "screenshotName": "Ab Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-crunch"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The seated loaded crunch uses overhead handles, a back support, lower-leg roller, and weight stack.",
+      "matchingExercises": [
+        {
+          "slug": "machine-crunch",
+          "name": "Machine Crunch",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Hip Thrust Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-thrust"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions adjust a lap pad across the hips, place feet on a platform, and drive hip extension with the back supported.",
+      "matchingExercises": [
+        {
+          "slug": "machine-hip-thrust",
+          "name": "Machine Hip Thrust",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Abduction Machine",
+      "classification": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-abduction"
+      ],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "Instructions place the outsides of the thighs against pads and press the legs apart, returning the stack slowly.",
+      "matchingExercises": [
+        {
+          "slug": "machine-hip-abduction",
+          "name": "Machine Hip Abduction",
+          "requiredEquipment": [
+            "Machine"
+          ]
+        }
+      ]
+    },
+    {
+      "screenshotName": "Standing Glute Kickback Machine",
+      "classification": "unsupported",
+      "matchingExerciseSlugs": [],
+      "canonicalEquipment": [
+        "Machine"
+      ],
+      "evidence": "The available Glute Kickback Machine asset explicitly supports the nonworking knee on a pad and is named Kneeling Machine Glute Kickback in its aliases. Standing cable kickbacks use an ankle cuff and do not establish a standing kickback machine.",
+      "matchingExercises": [],
+      "candidateExerciseSlugs": [
+        "glute-kickback-machine",
+        "cable-kickback"
+      ]
+    }
+  ]
+}

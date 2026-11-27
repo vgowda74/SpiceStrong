@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AVPlaybackSource } from 'expo-av';
+import { AppState } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAuth } from '@/src/auth/AuthProvider';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { getMoveKitVideoSource, prepareMoveKitWorkoutVideos, retainMoveKitVideoSource,
-  type MoveKitPreparationProgress } from '@/services/moveKitVideoService';
+  downloadMoveKitOfflineLibrary, getMoveKitOfflineLibraryStatus, MOVEKIT_LIBRARY_TOTAL_BYTES, MOVEKIT_LIBRARY_VIDEO_COUNT,
+  type MoveKitPreparationProgress, type MoveKitOfflineLibraryProgress } from '@/services/moveKitVideoService';
+
+function initialOfflineProgress(): MoveKitOfflineLibraryProgress {
+  return { status: 'checking', total: MOVEKIT_LIBRARY_VIDEO_COUNT, completed: 0, storedBytes: 0,
+    totalBytes: MOVEKIT_LIBRARY_TOTAL_BYTES, transferredBytes: 0, cachedBytes: 0, phase: 'checking' };
+}
 
 /** Loading one clip never retains the preceding exercise/account's source. */
 export function useMoveKitVideoSource(slug: string | undefined, active = true) {
@@ -21,7 +28,7 @@ export function useMoveKitVideoSource(slug: string | undefined, active = true) {
     if (slug && active) {
       const forceRefresh = refresh.current === key;
       refresh.current = null;
-      void getMoveKitVideoSource(slug, { signal: controller.signal, forceRefresh }).then(source => {
+      void getMoveKitVideoSource(slug, { signal: controller.signal, forceRefresh, accountId: owner === 'guest' ? undefined : owner }).then(source => {
         if (!alive || controller.signal.aborted) return;
         if (typeof source === 'object' && source !== null && 'uri' in source && typeof source.uri === 'string') {
           release = retainMoveKitVideoSource(source.uri);
@@ -33,7 +40,7 @@ export function useMoveKitVideoSource(slug: string | undefined, active = true) {
       });
     }
     return () => { alive = false; controller.abort(); release?.(); };
-  }, [key, slug, active, attempt]);
+  }, [key, owner, slug, active, attempt]);
   const retry = useCallback(() => { refresh.current = key; setAttempt(value => value + 1); }, [key]);
   return { source: state.key === key ? state.source : null,
     loading: state.key === key ? state.loading : !!slug && active,
@@ -78,4 +85,72 @@ export function useMoveKitWorkoutPreparation(exercises: readonly WorkoutExercise
     setProgress(current => current ? { ...current, status: 'cancelled', currentName: undefined, error: undefined } : null);
   }, [key]);
   return { progress, start, retry: start, cancel };
+}
+
+/** Optional library download. Focus/account/background changes cancel it; nothing auto-resumes. */
+export function useMoveKitOfflineLibrary(active: boolean) {
+  const owner = useAuth().session?.user.id ?? null;
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const allowed = active && foreground && !!owner;
+  const controller = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const [state, setState] = useState<{ owner: string | null; running: boolean; progress: MoveKitOfflineLibraryProgress | null }>({ owner: null, running: false, progress: null });
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', value => {
+      if (value !== 'active') {
+        generation.current += 1; controller.current?.abort(); controller.current = null;
+        setState(previous => ({ ...previous, running: false, progress: previous.progress?.status === 'downloading'
+          || previous.running ? { ...(previous.progress ?? initialOfflineProgress()), status: 'cancelled', currentName: undefined, phase: undefined, error: undefined } : previous.progress }));
+      }
+      setForeground(value === 'active');
+    });
+    return () => listener.remove();
+  }, []);
+  useEffect(() => {
+    const currentGeneration = ++generation.current;
+    controller.current?.abort(); controller.current = null;
+    if (!allowed || !owner) {
+      setState({ owner, running: false, progress: null });
+      return;
+    }
+    const current = new AbortController(); controller.current = current;
+    setState({ owner, running: false, progress: initialOfflineProgress() });
+    const valid = () => generation.current === currentGeneration && !current.signal.aborted;
+    void getMoveKitOfflineLibraryStatus({ accountId: owner, signal: current.signal, onProgress: progress => {
+      if (valid()) setState({ owner, running: false, progress });
+    } }).then(progress => { if (valid()) setState({ owner, running: false, progress }); }).catch(error => {
+      if (valid()) setState(previous => ({ owner, running: false, progress: { ...(previous.progress ?? initialOfflineProgress()), status: 'error', phase: undefined,
+        error: error instanceof Error ? error.message : 'Could not check the offline library.' } }));
+    });
+    return () => { generation.current += 1; controller.current?.abort(); controller.current = null; };
+  }, [owner, allowed]);
+  const start = useCallback(() => {
+    if (!allowed || !owner) return;
+    const currentGeneration = ++generation.current;
+    controller.current?.abort();
+    const current = new AbortController(); controller.current = current;
+    setState(previous => ({ owner, running: true, progress: previous.owner === owner && previous.progress
+      ? { ...previous.progress, status: 'checking', phase: 'checking', error: undefined } : initialOfflineProgress() }));
+    const valid = () => generation.current === currentGeneration && !current.signal.aborted;
+    void downloadMoveKitOfflineLibrary({ accountId: owner, signal: current.signal, onProgress: progress => {
+      if (valid()) setState({ owner, running: true, progress });
+    } }).then(progress => { if (valid()) setState({ owner, running: false, progress }); }).catch(error => {
+      if (valid()) setState(previous => ({ owner, running: false, progress: { ...(previous.progress ?? initialOfflineProgress()), status: 'error', phase: undefined,
+        error: error instanceof Error ? error.message : 'Could not download the offline library.' } }));
+    });
+  }, [owner, allowed]);
+  const cancel = useCallback(() => {
+    generation.current += 1; controller.current?.abort(); controller.current = null;
+    setState(previous => ({ ...previous, running: false, progress: previous.progress
+      ? { ...previous.progress, status: 'cancelled', phase: undefined, currentName: undefined, error: undefined } : null }));
+  }, []);
+  const running = allowed && state.owner === owner && state.running;
+  useEffect(() => {
+    if (!running) return;
+    const tag = `movekit-offline-${Math.random().toString(36).slice(2)}`;
+    let alive = true;
+    void activateKeepAwakeAsync(tag).then(() => { if (!alive) void deactivateKeepAwake(tag).catch(() => {}); }).catch(() => {});
+    return () => { alive = false; void deactivateKeepAwake(tag).catch(() => {}); };
+  }, [running]);
+  return { progress: allowed && state.owner === owner ? state.progress : null, running, start, cancel };
 }
