@@ -23,6 +23,19 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
   const posterWidth = Math.min(240, Math.max(112, stacked ? width - 50 : Math.floor((width - 58) / 2)));
   const posterHeight = Math.max(144, Math.round(posterWidth * 0.9));
   const title = exercise.name.trim() || (exercise.stage === 'warmup' ? 'Warm-up' : exercise.stage === 'cooldown' ? 'Cool-down' : exercise.stage === 'cardio' ? 'Cardio' : 'Exercise');
+  const renderActions = () => <View style={s.actions}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
+      disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
+      <Ionicons accessible={false} name="create-outline" size={18} color={color(Colors.text)} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Edit</Text>
+    </TouchableOpacity>
+    {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
+      accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
+      style={[s.action, (disabled || swapDisabled) && s.disabled]}>
+      <Ionicons accessible={false} name="swap-horizontal-outline" size={18} color={color(Colors.text)} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Swap</Text>
+    </TouchableOpacity>}
+  </View>;
 
   return <View style={s.card}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View form for ${title}`}
@@ -30,9 +43,12 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       disabled={disabled} onPress={onInfo} style={s.titleButton}>
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
+    <View style={s.metadataWithActions}>
+      <Text style={[s.details, s.metadata]}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
+      {!stacked && <View style={{ width: posterWidth }}>{renderActions()}</View>}
+    </View>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
       <View style={[s.setRows, stacked && s.fullWidthRows]}>
-        <Text style={s.details}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
         {exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
@@ -46,24 +62,12 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
         {!exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
       </View>
       <View style={[s.posterColumn, { width: posterWidth }, stacked && { alignSelf: 'center' }]}>
-      <View style={s.actions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
-          disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
-          <Ionicons accessible={false} name="create-outline" size={18} color={color(Colors.text)} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Edit</Text>
+        {stacked && renderActions()}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form`}
+          accessibilityState={{ disabled }} disabled={disabled} onPress={onInfo} style={s.posterButton}>
+          <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
+            width={posterWidth} height={posterHeight} contentFit="contain" decorative />
         </TouchableOpacity>
-        {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
-          accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
-          style={[s.action, (disabled || swapDisabled) && s.disabled]}>
-          <Ionicons accessible={false} name="swap-horizontal-outline" size={18} color={color(Colors.text)} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Swap</Text>
-        </TouchableOpacity>}
-      </View>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form`}
-        accessibilityState={{ disabled }} disabled={disabled} onPress={onInfo} style={s.posterButton}>
-        <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
-          width={posterWidth} height={posterHeight} contentFit="contain" decorative />
-      </TouchableOpacity>
       </View>
     </View>
   </View>;
@@ -75,6 +79,8 @@ const styles = StyleSheet.create({
   titleButton: { minHeight: 44, justifyContent: 'center' },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' },
   details: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
+  metadataWithActions: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  metadata: { flex: 1, minWidth: 0 },
   setsWithPoster: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   setRows: { flex: 1, minWidth: 0, gap: 6 },
