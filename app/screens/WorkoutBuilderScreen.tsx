@@ -348,7 +348,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
     <View pointerEvents={applying ? 'none' : 'auto'} style={{ flex: 1 }} accessibilityElementsHidden={swapping} importantForAccessibility={swapping ? 'no-hide-descendants' : 'auto'}>
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled}
+      {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled} showInstructions={false}
         onSwap={draft.name.trim() ? () => setSwapping(true) : undefined} />}
       {!!reusableExercises.length && <>
         <WorkoutButton title={savedPickerOpen ? 'Hide my saved exercises' : 'Use an exercise from my plans'} onPress={() => setSavedPickerOpen(value => !value)} />
@@ -395,7 +395,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
           </TouchableOpacity>)}
         </ScrollView>
       </>}
-      <Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} />
+      {!draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
       <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
       <Text style={s.label}>Paste your video URL (optional)</Text>
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%' }}>

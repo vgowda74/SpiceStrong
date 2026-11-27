@@ -28,8 +28,8 @@ function plannedSummary(exercise: WorkoutExercise): string {
     ...weights].filter(Boolean).join(' · ');
 }
 
-export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onComplete, isComplete = false, showSetDetails = false, editDisabled = false, disabled = false }: {
-  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; editDisabled?: boolean; disabled?: boolean; anatomyOnly?: boolean;
+export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onComplete, isComplete = false, showSetDetails = false, showInstructions = true, editDisabled = false, disabled = false }: {
+  exercise: WorkoutExercise; number?: number; onSwap?: () => void; onEdit?: () => void; onComplete?: () => void; isComplete?: boolean; showSetDetails?: boolean; showInstructions?: boolean; editDisabled?: boolean; disabled?: boolean; anatomyOnly?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const template = EXERCISE_TEMPLATES.find(item => item.id === exercise.libraryId
@@ -39,7 +39,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
     <View style={s.name}>
       <Text accessibilityRole="header" style={s.title}>{number === undefined ? '' : `${number}. `}{exercise.name || 'New exercise'}</Text>
       <Text style={s.muscle}>Muscle group: {exercise.muscle || 'Not selected'}</Text>
-      {!!instruction && <Text style={s.instruction}>{instruction}</Text>}
+      {showInstructions && !!instruction && <Text style={s.instruction}>{instruction}</Text>}
       {showSetDetails && <View style={s.setDetails}>
         <Text style={s.details}>{plannedSummary(exercise)}</Text>
       </View>}
