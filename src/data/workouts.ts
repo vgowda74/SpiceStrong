@@ -8,11 +8,13 @@ export const WORKOUTS = [
   { id: 'pilates', name: 'Pilates', icon: '🤸', description: 'Control, posture & core strength', groups: { Equipment: ['Mat Pilates', 'Reformer Pilates', 'Resistance band', 'Small ball', 'Light weights'], Focus: ['Full body', 'Core', 'Glutes', 'Posture'], Position: ['Standing Pilates', 'Floor Pilates'] } },
   { id: 'zumba', name: 'Zumba', icon: '💃', description: 'Dance, rhythm & energy', groups: { Format: ['Full class', 'Dance tutorial', 'Zumba Gold', 'Zumba Step'], Impact: ['Low impact', 'No jumping', 'High energy'], Rhythm: ['Salsa', 'Merengue', 'Cumbia', 'Reggaeton'] } },
   { id: 'calisthenics', name: 'Calisthenics', icon: '💪', description: 'Strength through bodyweight', groups: { Equipment: ['No equipment', 'Pull up bar', 'Gymnastic rings', 'Parallel bars'], Focus: ['Full body', 'Upper body', 'Lower body', 'Core'], Skill: ['Push up', 'Pull up', 'Dips', 'Handstand', 'Muscle up'] } },
+  { id: 'imported', name: 'Imported Workouts', icon: '🎬', description: 'Your saved full-workout videos', groups: {} },
 ] as const;
 export type WorkoutCategory = typeof WORKOUTS[number];
 export type WorkoutFilters = Record<string, string[]>;
 export const DURATION_OPTIONS = ['Under 10 min', '10–20 min', '20–30 min', '30–45 min', '45+ min'];
 export const DURATION_RANGES = [[0, 600], [600, 1200], [1200, 1800], [1800, 2700], [2700, Infinity]];
 export function workoutGroups(category: WorkoutCategory): Record<string, readonly string[]> {
+  if (category.id === 'imported') return {};
   return { Duration: DURATION_OPTIONS, Level: ['Beginner', 'Intermediate', 'Advanced'], ...category.groups };
 }

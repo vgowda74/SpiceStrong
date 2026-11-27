@@ -218,7 +218,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
           value={search} onChangeText={setSearch} returnKeyType="search" autoCorrect={false} style={[s.searchInput, text]} />
         {!!search && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear workout search" style={s.icon} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={p.muted} /></TouchableOpacity>}
       </View>
-      {category && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open workout filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="filter-outline" size={22} color={p.accent} />{activeCount > 0 && <View style={[s.filterBadge, { backgroundColor: p.accent }]}><Text style={s.filterBadgeText}>{activeCount}</Text></View>}</TouchableOpacity>}
+      {category && Object.keys(availableGroups).length > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open workout filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="filter-outline" size={22} color={p.accent} />{activeCount > 0 && <View style={[s.filterBadge, { backgroundColor: p.accent }]}><Text style={s.filterBadgeText}>{activeCount}</Text></View>}</TouchableOpacity>}
     </View>
     {onSelectVideo && <Text style={[s.helper, { color: p.muted }]}>Find a video, then tap + to use it for your exercise.</Text>}
     {!showVideos ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>

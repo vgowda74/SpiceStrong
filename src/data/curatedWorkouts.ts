@@ -15,6 +15,7 @@ export interface CuratedWorkout {
 
 type Entry = [string, string, string, number | null, string[], string, string?, string?];
 const catalog: Record<WorkoutCategory['id'], Entry[]> = {
+  imported: [],
   // Creator/title verified against YouTube's own oEmbed metadata. Gentle
   // practices come first; no claims of chemical release or guaranteed results.
   meditation: [

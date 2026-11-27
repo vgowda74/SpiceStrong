@@ -5,7 +5,8 @@ import type { WorkoutCategory } from '@/src/data/workouts';
 
 export const WORKOUT_VIDEO_BODY_AREAS = ['Full body', 'Upper body', 'Lower body', 'Core', 'Abs'] as const;
 export const WORKOUT_VIDEO_TYPES = ['Strength Training', 'Warm-up', 'Cool-down', 'Meditation', 'Yoga', 'Stretch & Flex', 'Pilates', 'Zumba', 'Calisthenics', 'Cardio & HIIT'] as const;
-export const WORKOUT_VIDEO_CATEGORIES = [...WORKOUT_VIDEO_BODY_AREAS, 'Warm-up', 'Cool-down', 'Meditation', 'Yoga', 'Stretch & Flex', 'Pilates', 'Zumba', 'Calisthenics', 'Cardio & HIIT'] as const;
+export const IMPORTED_WORKOUT_VIDEO_CATEGORY = 'Imported workout' as const;
+export const WORKOUT_VIDEO_CATEGORIES = [...WORKOUT_VIDEO_BODY_AREAS, 'Warm-up', 'Cool-down', 'Meditation', 'Yoga', 'Stretch & Flex', 'Pilates', 'Zumba', 'Calisthenics', 'Cardio & HIIT', IMPORTED_WORKOUT_VIDEO_CATEGORY] as const;
 export type WorkoutVideoCategory = typeof WORKOUT_VIDEO_CATEGORIES[number];
 export type LegacyWorkoutVideoCategory = 'Core / Abs';
 export const WORKOUT_VIDEO_COVERAGES = ['Full workout', 'Specific muscle group'] as const;
@@ -16,6 +17,7 @@ export function isNonMuscleWorkoutVideoCategory(category: string): boolean {
 }
 
 export function exploreCategoryForVideo(category: string): WorkoutCategory['id'] {
+  if (category === IMPORTED_WORKOUT_VIDEO_CATEGORY) return 'imported';
   if (category === 'Meditation') return 'meditation';
   if (category === 'Yoga') return 'yoga';
   if (['Warm-up', 'Cool-down', 'Stretch & Flex'].includes(category)) return 'stretching';
@@ -84,8 +86,8 @@ function parseSavedVideo(value: unknown, id: string): SavedWorkoutVideo | null {
     || workoutVideoPlatform(video.url) !== video.platform
     || ![...WORKOUT_VIDEO_CATEGORIES, 'Core / Abs'].includes(video.category)) return null;
   return { ...video, createdAt: typeof video.createdAt === 'string' ? video.createdAt : '',
-    coverage: video.coverage === 'Specific muscle group' ? video.coverage : 'Full workout',
-    muscle: typeof video.muscle === 'string' ? video.muscle : undefined,
+    coverage: video.category !== IMPORTED_WORKOUT_VIDEO_CATEGORY && video.coverage === 'Specific muscle group' ? video.coverage : 'Full workout',
+    muscle: video.category !== IMPORTED_WORKOUT_VIDEO_CATEGORY && typeof video.muscle === 'string' ? video.muscle : undefined,
     durationMinutes: typeof video.durationMinutes === 'number' && Number.isFinite(video.durationMinutes) && video.durationMinutes > 0 ? video.durationMinutes : undefined };
 }
 
@@ -98,8 +100,8 @@ export async function saveWorkoutVideo(owner: string, video: Omit<SavedWorkoutVi
   const platform = workoutVideoPlatform(video.url);
   const validUrl = platform ? selectedWorkoutVideoUrl(video.url, platform) : null;
   if (!validUrl || platform !== video.platform) throw new Error('Use a direct video link from YouTube, Instagram, TikTok, or Facebook.');
-  const saved: SavedWorkoutVideo = { ...video, url: validUrl, createdAt: new Date().toISOString() };
-  if (!parseSavedVideo(saved, saved.id)) throw new Error('Check the workout name and category.');
+  const saved = parseSavedVideo({ ...video, url: validUrl, createdAt: new Date().toISOString() }, video.id);
+  if (!saved) throw new Error('Check the workout name and video link.');
   await saveRecords(owner, [{ kind: KIND, id: saved.id, value: saved }]);
   await assertAccount(owner);
   return saved;

@@ -2,7 +2,7 @@ import { CURATED_WORKOUTS, workoutUrl, type CuratedWorkout } from '@/src/data/cu
 import { DURATION_OPTIONS, DURATION_RANGES, WORKOUTS, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
 import { assertAccount } from './accountData';
 import { getHiddenWorkoutVideoIds, isWorkoutVideoHidden } from './workoutExploreVisibilityService';
-import { exploreCategoryForVideo, getSavedWorkoutVideo, getSavedWorkoutVideos, type SavedWorkoutVideo } from './workoutVideoLibraryService';
+import { exploreCategoryForVideo, getSavedWorkoutVideo, getSavedWorkoutVideos, IMPORTED_WORKOUT_VIDEO_CATEGORY, type SavedWorkoutVideo } from './workoutVideoLibraryService';
 import { describeWorkoutVideoReference } from './workoutVideoPreview';
 
 export interface ExploreWorkoutVideo extends CuratedWorkout {
@@ -18,12 +18,13 @@ export function curatedExploreVideos(): ExploreWorkoutVideo[] {
 }
 
 function importedVideo(video: SavedWorkoutVideo): ExploreWorkoutVideo {
+  const titleOnly = video.category === IMPORTED_WORKOUT_VIDEO_CATEGORY;
   const area = video.category === 'Abs' || video.category === 'Core / Abs' ? 'Core' : video.category;
-  const tags = [area, video.muscle, video.category === 'Warm-up' ? 'Warm up' : video.category === 'Cool-down' ? 'Cool down' : undefined]
+  const tags = titleOnly ? [] : [area, video.muscle, video.category === 'Warm-up' ? 'Warm up' : video.category === 'Cool-down' ? 'Cool down' : undefined]
     .filter((tag): tag is string => !!tag);
   return { id: `library:${video.id}`, libraryId: video.id, title: video.title, creator: video.platform,
     category: exploreCategoryForVideo(video.category), minutes: video.durationMinutes ?? null, tags,
-    description: [video.category, video.muscle].filter(Boolean).join(' · '), url: video.url, platform: video.platform,
+    description: titleOnly ? 'Imported workout' : [video.category, video.muscle].filter(Boolean).join(' · '), url: video.url, platform: video.platform,
     thumbnailUrl: describeWorkoutVideoReference(video.url)?.thumbnailUrl ?? null };
 }
 
