@@ -253,7 +253,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           </View>;
         })}
       </View>
-      {adjusted && target && <Text style={[s.muted, { fontSize: 10, lineHeight: 14, textAlign: 'center', marginTop: 8 }]}>{Math.round(target.calories)} base + {Math.round(activityExtra)} activity kcal</Text>}
     </TouchableOpacity>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
