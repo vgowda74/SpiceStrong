@@ -272,10 +272,13 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         {!onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="SpiceStrong Workout Packages"
           accessibilityHint="Browse built-in workout programs and add their routines to your schedule"
           onPress={() => { setPackagesOpen(true); setSearch(''); setCategory(null); setFilters({}); }}
-          style={[categoryStyles.card, { width: cardWidth, backgroundColor: p.accent, borderColor: p.border }]}>
-          <Ionicons name="barbell-outline" size={70} color="rgba(255,255,255,0.35)" style={{ position: 'absolute', right: 10, top: 8 }} />
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} style={StyleSheet.absoluteFillObject} />
-          <Text style={categoryStyles.label}>SpiceStrong Workout Packages</Text>
+          style={[categoryStyles.card, { width: cardWidth, backgroundColor: '#382013', borderColor: p.border }]}>
+          <View pointerEvents="none" style={categoryStyles.packageEmblem}>
+            <Image source={require('@/assets/images/home-hub/optimized/header-logo.png')} contentFit="contain"
+              accessible={false} style={categoryStyles.packageEmblemImage} />
+          </View>
+          <LinearGradient pointerEvents="none" colors={['rgba(24,8,3,0)', 'rgba(24,8,3,0.9)']} style={StyleSheet.absoluteFillObject} />
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[categoryStyles.label, categoryStyles.packageLabel]}>SpiceStrong Workout Packages</Text>
         </TouchableOpacity>}
         {EXPLORE_WORKOUT_CATEGORIES.filter(item => onSelectVideo || item.id !== 'zumba').map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
@@ -372,6 +375,9 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   </View>;
 }
 const categoryStyles = StyleSheet.create({
+  packageEmblem: { position: 'absolute', top: 2, alignSelf: 'center', width: 78, height: 78, borderRadius: 22, overflow: 'hidden' },
+  packageEmblemImage: { width: 78, height: 78, transform: [{ scale: 1.4 }] },
+  packageLabel: { fontSize: 14, lineHeight: 18, paddingHorizontal: 10, paddingBottom: 10 },
   card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
   label: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '600', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
