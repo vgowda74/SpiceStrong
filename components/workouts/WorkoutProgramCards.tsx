@@ -7,10 +7,11 @@ import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { filterWorkoutPrograms, WORKOUT_PROGRAMS, type WorkoutProgram } from '@/src/workouts/programs';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
-const PROGRAM_COVERS: Readonly<Record<string, number>> = {
-  'beginner-push-pull-legs-gym': require('@/assets/images/workout-programs/push-pull-legs-v1.png'),
-  'intermediate-full-body-gym': require('@/assets/images/workout-programs/intermediate-full-body-v1.png'),
-  'intermediate-push-pull-legs-gym': require('@/assets/images/workout-programs/push-pull-legs-v1.png'),
+const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: string }>> = {
+  'beginner-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/push-pull-legs-v1.png'), background: '#382013' },
+  'intermediate-full-body-gym': { source: require('@/assets/images/workout-programs/intermediate-full-body-blue-v2.png'), background: '#061431' },
+  'intermediate-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-violet-v1.png'), background: '#26072F' },
+  'beginner-full-body-home': { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
 };
 
 const LEVEL_LABEL_COLORS = {
@@ -28,12 +29,12 @@ function ProgramArtwork({ program, onOpen }: { program: WorkoutProgram; onOpen: 
   const first = getMoveKitExercise(program.routines[0]?.exercises[0]?.libraryId ?? '');
   const cover = PROGRAM_COVERS[program.id];
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name} cover and routines`}
-    onPress={() => onOpen(program.id)} style={styles.art} onLayout={event => {
+    onPress={() => onOpen(program.id)} style={[styles.art, cover && { backgroundColor: cover.background }]} onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
       setBounds(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
     {bounds.width > 0 && bounds.height > 0 && (cover
-      ? <Image source={cover} contentFit="contain" accessible={false} style={{ position: 'absolute', top: 0, left: 0, width: bounds.width, height: bounds.height }} />
+      ? <Image source={cover.source} contentFit="contain" accessible={false} style={{ position: 'absolute', top: 0, left: 0, width: bounds.width, height: bounds.height }} />
       : first && <WorkoutMuscleImage decorative muscle={first.muscle} exercise={{ name: first.name, equipment: first.equipment, libraryId: first.id }}
         width={bounds.width} height={bounds.height} style={{ position: 'absolute', top: 0, left: 0, borderRadius: 0, borderWidth: 0 }} />)}
   </TouchableOpacity>;

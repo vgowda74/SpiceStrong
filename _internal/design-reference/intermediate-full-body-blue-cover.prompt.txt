@@ -1,0 +1,29 @@
+Mode: Built-in image_gen; reference-guided generation of a new cover variant; opaque background.
+Source reference: C:/Users/v_gow/SpiceStrong/assets/images/workout-programs/intermediate-full-body-v1.png
+Reference role: Style reference only. Inspected locally with view_image before generation.
+Final destination: C:/Users/v_gow/SpiceStrong/assets/images/workout-programs/intermediate-full-body-blue-v2.png
+
+Exact prompt:
+Use case: ads-marketing
+Asset type: premium mobile workout-package cover, opaque portrait 4:5.
+Input image 1: STYLE REFERENCE ONLY, the existing Intermediate Full Body cover. Use its realistic athletic graphic quality and bold readable type family; make a new composition, palette and image, not a simple recolor.
+
+Create a polished, energetic but professional FULL BODY gym cover. The dominant palette must be vivid COBALT BLUE, deep NAVY and cool SILVER, with crisp cool-white highlights. Use navy/blue/black athletic clothing, realistic skin tones, and silver/black equipment. Avoid dominant orange, teal, brown or purple.
+
+Show three accurate exercise motifs with natural adult athlete anatomy, realistic grips and convincing equipment: an incline dumbbell press on a supported incline bench, an overhand barbell bent-over row, and a barbell back squat. Use a fresh triangular athletic montage with the incline press as the main image and the row and squat as secondary images. Do not repeat the reference's three horizontal strip composition. Combine dimensional sports photography with restrained angular cobalt and silver graphic accents, clean silhouettes and a deep navy backdrop.
+
+Keep the layout uncluttered at small thumbnail size. Reserve a clean navy lower-third field for very large, bold condensed athletic lettering, stacked in two lines. Exact text only:
+FULL
+BODY
+Use high-contrast cool white/silver lettering. No other words, badges, numerals, logos or watermark.
+
+All important text, athletes, hands, faces and equipment must fit inside a 7 percent safe border on every edge; background accents may extend to the edge. No clipped heads, limbs, dumbbells or bar ends. Maintain clear separation between the lettering and athletes. Match the premium realistic graphic family of the reference while being unmistakably blue/navy/silver and visibly different from an orange Push/Pull/Legs cover or a purple intermediate cover.
+
+Framing refinement mode: Built-in image_gen edit, opaque; targeted safe-border correction.
+Framing refinement source: C:/Users/v_gow/.codex/generated_images/01a21eb8-c842-7493-a558-65102e58851f/exec-4f343444-3127-4263-9993-c4e58d5e931b.png
+Exact refinement prompt:
+Use the supplied blue FULL BODY cover as the edit target. Make one targeted framing correction while preserving its cobalt-blue/navy/silver palette, realistic athletes, three exercise motifs, premium angular graphic style, exact FULL / BODY lettering and opaque portrait 4:5 format. Scale the complete foreground composition (all athletes, all bars/dumbbells, all lettering and their associated silver dividers) down uniformly to about 84 percent and center it, extending only the deep navy/cobalt graphic background to fill the outer canvas. Every important foreground element must sit at least 7 percent inward from all four canvas edges: especially the top athlete's hair/dumbbells, the left row bar end, the squat bar ends, and the bottom of BODY. Do not crop any lettering or equipment at the canvas boundary. Keep the two words large, crisp and readable at thumbnail size. No new words, numbers, logos, watermark, orange, teal or purple. Do not change the athletes' movements or add subjects.
+
+Selected generated output: C:/Users/v_gow/.codex/generated_images/01a21eb8-c842-7493-a558-65102e58851f/exec-85899b25-3c38-489b-a42f-fe5dc2560eee.png
+Saved project asset: C:/Users/v_gow/SpiceStrong/assets/images/workout-programs/intermediate-full-body-blue-v2.png
+Integration: Asset only; no app source files or mappings changed.

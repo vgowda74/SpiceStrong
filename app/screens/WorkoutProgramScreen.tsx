@@ -76,7 +76,7 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
         // This temporary plan supplies canonical poster/guide data only. The
         // displayed schedule stays empty until the user chooses each weekday.
         const plan = createRoutinePlan(program, routine.id, 0);
-        const exercises = plan.exercises.filter(exercise => exercise.stage === 'strength');
+        const exercises = plan.exercises.filter(exercise => exercise.stage === 'strength' || exercise.stage === 'cardio');
         if (exercises.length !== routine.exercises.length
           || exercises.some((exercise, index) => exercise.libraryId !== routine.exercises[index].libraryId)) throw new Error('Unavailable program exercise.');
         const stageSeconds = (stage: 'warmup' | 'cooldown') => plan.exercises.filter(exercise => exercise.stage === stage)

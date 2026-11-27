@@ -163,10 +163,53 @@ const INTERMEDIATE_PUSH_PULL_LEGS_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
-/** No alias fallback; target kind and bounds must match the exact strength demo. */
+const BEGINNER_FULL_BODY_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Squats, floor presses and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Bodyweight squat', libraryId: 'movekit:bodyweight-squat', sets: 3, reps: null },
+      { sourceName: 'Knee push-up', libraryId: 'movekit:bodyweight-knee-push-ups', sets: 3, reps: null },
+      { sourceName: 'Superman back raise', libraryId: 'movekit:supermans', sets: 3, reps: null },
+      { sourceName: 'Glute bridge', libraryId: 'movekit:glute-bridge', sets: 3, reps: null },
+      { sourceName: 'Mountain climber', libraryId: 'movekit:mountain-climber', sets: 3, seconds: null },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Lunges, core control and conditioning.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Forward lunge', libraryId: 'movekit:forward-lunge', sets: 3, reps: null,
+        variantNote: 'Alternate legs and complete both sides within each set.' },
+      { sourceName: 'Bird dog', libraryId: 'movekit:bird-dog', sets: 3, reps: null,
+        variantNote: 'Complete the displayed repetitions on each side before logging the set.' },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+      { sourceName: 'Jumping jack', libraryId: 'movekit:jumping-jack', sets: 3, seconds: null },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Floor-based back work, squats and hips.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Superman back raise', libraryId: 'movekit:supermans', sets: 3, reps: null,
+        variantNote: 'Floor-based back exercise in place of the bar-supported inverted row.' },
+      { sourceName: 'Bodyweight squat', libraryId: 'movekit:bodyweight-squat', sets: 3, reps: null },
+      { sourceName: 'Knee push-up', libraryId: 'movekit:bodyweight-knee-push-ups', sets: 3, reps: null,
+        variantNote: 'Floor-based alternative to the box-supported incline push-up.' },
+      { sourceName: 'Fire hydrant', libraryId: 'movekit:fire-hydrants', sets: 3, reps: null,
+        variantNote: 'Complete the displayed repetitions on each side before logging the set.' },
+      { sourceName: 'Shadow boxing', libraryId: 'movekit:shadow-boxing', sets: 3, seconds: null,
+        variantNote: 'Equipment-free conditioning alternative to the unavailable High Knees demonstration.' },
+    ],
+  },
+];
+
+/** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
-  if (!exercise || exercise.stage !== 'strength') throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+  if (!exercise || exercise.stage !== 'strength' && exercise.stage !== 'cardio') {
+    throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+  }
   if (!Number.isInteger(specification.sets) || specification.sets < 1 || specification.sets > 20) {
     throw new Error(`Use between 1 and 20 sets for ${specification.sourceName}.`);
   }
@@ -179,7 +222,7 @@ export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramE
     }
   } else if (!exercise.timed || specification.seconds !== null && (typeof specification.seconds !== 'number'
     || !Number.isInteger(specification.seconds) || specification.seconds < 1 || specification.seconds > 7200)) {
-    throw new Error(`Review the hold duration for ${specification.sourceName}.`);
+    throw new Error(`Review the set duration for ${specification.sourceName}.`);
   }
   return exercise;
 }
@@ -228,6 +271,15 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
       'Leg press, prone leg curl, leg extension and standing calf raise machines.',
     ],
     notes: [], routines: INTERMEDIATE_PUSH_PULL_LEGS_ROUTINES,
+  },
+  {
+    id: 'beginner-full-body-home', name: 'Beginner Full Body',
+    description: 'Three equipment-free home routines using standing and floor-based bodyweight exercises.',
+    level: 'beginner', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_FULL_BODY_HOME_ROUTINES),
+    equipmentNotes: ['Floor space and an optional exercise mat. No weights, bars, benches or boxes.'],
+    notes: ['The reference calf-raise slot is omitted because there is no matching equipment-free demonstration.'],
+    routines: BEGINNER_FULL_BODY_HOME_ROUTINES,
   },
 ];
 

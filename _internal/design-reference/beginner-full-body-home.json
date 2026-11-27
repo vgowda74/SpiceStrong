@@ -1,0 +1,58 @@
+{
+  "purpose": "Source transcription for the fourth SpiceStrong workout program adaptation",
+  "programId": "beginner-full-body-home",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "05EAF9BA-EA88-42A5-BE2B-DF4C1E60AF7B",
+  "title": "Beginner Full-Body (Equipment-Free)",
+  "weeklyRoutines": 3,
+  "level": "beginner", "location": "home", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Full Body 1", "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Squat (Bodyweight)", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Kneeling Push Up", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Superman", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Glute Bridge", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Mountain Climber", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    },
+    {
+      "name": "Full Body 2", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Lunge", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Bird Dog", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Standing Calf Raise", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Jumping Jack", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    },
+    {
+      "name": "Full Body 3", "sourceFile": "1-Photo-1.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Inverted Row", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Squat (Bodyweight)", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Incline Push Ups", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Fire Hydrants", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "High Knees", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    }
+  ],
+  "unspecifiedByReference": ["Weekdays", "All rep and duration targets", "Rest durations", "Progression", "Warm-up movements and durations"],
+  "adaptation": [
+    "The user delegated the equipment-free adaptations and correction of mistakes in this package.",
+    "Use Supermans as a clearly named floor-based back alternative to the rack-supported Inverted Row; this is not claimed to be an equivalent horizontal pull.",
+    "Replace box-supported Incline Push Ups with floor-based Knee Push Ups.",
+    "Replace unavailable High Knees with clearly named equipment-free Shadow Boxing conditioning.",
+    "Omit the unmatched Standing Calf Raise slot instead of introducing a jumping substitute. The implemented routine counts are 5, 4 and 5, totaling 14 main exercises and 42 sets.",
+    "Retain three sets on every remaining movement. Source targets stay unspecified; materialize editable 10-rep or 30-second defaults according to the actual catalog movement type.",
+    "Bird Dog and Fire Hydrants complete both sides within each logged set; no silent doubling of the source set count.",
+    "Main cardio remains nonguided and retains all three sets when duration is edited. Only warm-up and cool-down use the continuous automatic guided flow.",
+    "Use the shared 4–5-minute, 30-second-segment bodyweight warm-up and cool-down and exact-three-day scheduler.",
+    "Use a distinct green equipment-free cover with actual bodyweight poses; required training equipment is Bodyweight only."
+  ]
+}

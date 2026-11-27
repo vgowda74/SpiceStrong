@@ -1,0 +1,24 @@
+Mode: Built-in image_gen.imagegen; generate a new image; opaque background.
+Style source: C:\Users\v_gow\SpiceStrong\assets\images\workout-programs\push-pull-legs-v1.png
+Source use: Inspected visually for premium athletic poster treatment only; not an edit target and not supplied to the generation call. New composition and palette requested.
+Destination: assets/images/workout-programs/intermediate-push-pull-legs-violet-v1.png
+
+Exact generation prompt:
+Use case: ads-marketing.
+Asset type: a new premium workout-package cover for a small mobile card, portrait 4:5, opaque raster artwork.
+Primary request: Create a distinctly violet Intermediate Push/Pull/Legs gym package cover. The final artwork must be clearly different in both composition and palette from a copper-and-teal athletic poster.
+Style/medium: Premium editorial athletic graphic poster with dimensional, semi-realistic adult athletes, refined anatomy, crisp lighting, subtle texture, and confident condensed typography. The imagery should be strong and simple enough to read at a small thumbnail size.
+Composition/framing: Three spacious, balanced horizontal zones with an alternating composition rather than the same arrangement repeated. Top zone: an athlete performing a recognizable dumbbell incline bench press on the LEFT, with PUSH on the RIGHT. Middle zone: PULL on the LEFT, with an athlete doing a recognizable two-handed overhand barbell bent-over row on the RIGHT. Bottom zone: an athlete performing a controlled goblet squat or split squat on the LEFT, with LEGS on the RIGHT. Use a coherent art direction and quiet curved or slanted violet separators to connect the three zones. Preserve clear breathing room around the figures and words. Keep every letter, relevant limb, and training implement at least 7% inside all outer borders.
+Color palette: Dominant deep violet, plum, purple and magenta, with lilac highlights and warm ivory lettering. Neutral charcoal equipment and natural skin tones. No orange-dominant areas and no teal-dominant areas. The cover should feel unmistakably purple from a glance.
+Lighting/mood: Focused, confident, energetic but balanced; sculpted violet studio highlights, professional rather than playful.
+Text (verbatim): PUSH / PULL / LEGS. Exactly these three words, each on its own horizontal line/zone in top-to-bottom reading order. Large bold warm-ivory condensed sans-serif, high contrast and legible at thumbnail scale.
+Constraints: Make a brand-new composition. Include only the three coherent training motifs described. Anatomically believable hands, limbs, positions and equipment. Full, uncropped, readable subject motifs within the safe area. Opaque edge-to-edge plum/violet background. Only the three requested words may appear.
+Avoid: Extra words, level names, numbers, badges, brands, logos, watermarks, orange/teal color scheme, busy gym surroundings, confetti, decorative clutter, tiny lettering, stretched bodies, extra fingers or limbs, and cropped text.
+
+Targeted final revision:
+Mode: Built-in image_gen.imagegen; precise-object-edit; opaque background.
+Edit source: C:\Users\v_gow\.codex\generated_images\01a21eb8-f042-7f71-9f28-fb812d5e8c5b\exec-3861e0cb-1e35-46a7-ab99-b8173657289a.png
+Selected generated output: C:\Users\v_gow\.codex\generated_images\01a21eb8-f042-7f71-9f28-fb812d5e8c5b\exec-f05db538-26f4-4ac3-8d8e-48ebfeab988f.png
+Exact edit prompt:
+Use case: precise-object-edit. This image is the edit target. Preserve the exact existing violet/plum/magenta poster composition, the three exercise motifs, the adult athletes, the equipment, and the exact ivory words PUSH, PULL, LEGS. Change only outer safe margins: reduce the entire existing designed content as a coherent unit and center it inside the central 84% of the canvas width and 84% of its height. This creates at least 8% quiet background on all four edges. Every letter, visible hand, dumbbell, barbell end, foot, and other meaningful motif must sit fully inside this safe rectangle. Extend the same opaque deep-plum background to the canvas edges. Keep portrait 4:5, typography large and readable, the new violet palette and all existing correct spelling unchanged. No new text, no additional figures or motifs, no new borders, no orange/teal, no watermark.
+

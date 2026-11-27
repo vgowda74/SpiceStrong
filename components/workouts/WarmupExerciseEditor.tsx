@@ -29,6 +29,7 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
   const title = stage === 'cardio' ? 'Cardio' : stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
   const creating = !original.name.trim();
   const [durationText, setDurationText] = useState(() => {
+    if (stage === 'cardio') return String(original.sets[0]?.seconds ?? 30);
     const savedSeconds = original.sets.reduce((total, set) => total
       + (set.seconds !== null && Number.isFinite(set.seconds) && set.seconds > 0 ? set.seconds : 0), 0);
     return String(creating && stage === 'warmup' ? 20 : savedSeconds || 30);
@@ -76,7 +77,14 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
       const video = replacementChosen || creating ? null : original.video;
       const guided = stage !== 'cardio' && video?.source !== 'external'
         && (!!original.guidedRoutine || (replacementChosen && !!movement));
-      const sets = guided || durationChanged ? [{
+      // Main cardio keeps its saved set count and identities. Duration edits
+      // apply per set; an unchanged save preserves differing saved durations.
+      const sets = stage === 'cardio' && original.sets.length > 0
+        ? durationChanged || replacementChosen ? original.sets.map(set => ({
+          ...set, reps: null, seconds: durationChanged ? seconds : set.seconds ?? seconds,
+          weight: null, basis: 'bodyweight' as const,
+        })) : original.sets
+        : guided || durationChanged ? [{
         id: original.sets[0]?.id || newId(), reps: null, seconds, weight: null,
         unit: original.sets[0]?.unit ?? 'lb', basis: 'bodyweight' as const,
         ...(guided ? { restSeconds: 0 } : {}),
@@ -111,8 +119,9 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         <Text accessibilityRole="header" style={[s.title, local.title]}>{title}</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={s.label}>Duration (seconds)</Text>
-        <TextInput accessibilityLabel={`${title} duration in seconds`} keyboardType="number-pad" maxLength={4}
+        <Text style={s.label}>{stage === 'cardio' ? 'Duration per set (seconds)' : 'Duration (seconds)'}</Text>
+        {stage === 'cardio' && original.sets.length > 1 && <Text style={s.muted}>{original.sets.length} sets. Changing the duration updates each set.</Text>}
+        <TextInput accessibilityLabel={`${title} duration${stage === 'cardio' ? ' per set' : ''} in seconds`} keyboardType="number-pad" maxLength={4}
           value={durationText} style={s.input} editable={!applying}
           onChangeText={value => { setDurationText(value); setDurationChanged(true); setDirty(true); setError(''); }} />
         <WorkoutButton title={libraryOpen ? 'Hide exercise library' : movement ? `Change ${movement.name}` : 'Choose from exercise library'} onPress={() => setLibraryOpen(value => !value)} />
