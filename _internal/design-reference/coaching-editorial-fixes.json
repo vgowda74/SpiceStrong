@@ -1,0 +1,67 @@
+{
+  "bodyweight-alternating-lateral-lunge": {
+    "part": "A", "addInstructionIndexes": [],
+    "cues": ["Step wide and sit back over the stepping leg, keeping the other leg straight and chest lifted.", "Keep those toes pointing forward and push through that heel to return."],
+    "reason": "The foot steps sideways; forward describes the toes, not the step."
+  },
+  "dumbbell-neutral-grip-bent-over-row": {
+    "part": "B", "addInstructionIndexes": [0],
+    "cues": ["Hold your palms toward each other, keeping your back flat and abs braced.", "Draw your elbows toward your waist, squeeze your shoulder blades without shrugging, then lower fully."],
+    "reason": "Retain the defining neutral grip."
+  },
+  "dumbbell-sumo-squat": {
+    "part": "B", "addInstructionIndexes": [0],
+    "cues": ["Take a wide, toes-out stance, with the dumbbell hanging between your legs.", "Keep your chest tall as knees track over toes, lowering to at least parallel."],
+    "reason": "Retain the defining wide stance and toe direction."
+  },
+  "kettlebell-sumo-deadlift": {
+    "part": "B", "addInstructionIndexes": [0],
+    "cues": ["Start wide with toes turned out, brace your trunk, and hinge down to the bell.", "Stand through your heels, then lower it with hips moving back and knees bending."],
+    "reason": "Retain the defining wide stance and toe direction."
+  },
+  "lever-lateral-wide-pulldown": {
+    "part": "B", "addInstructionIndexes": [1],
+    "cues": ["Grip the wide handles overhand, keeping your hips planted and chest lifted as elbows pull toward your ribs.", "Pause around the line of your torso, then reach overhead without shrugging."],
+    "reason": "Retain the wide overhand handle selection."
+  },
+  "reverse-grip-tricep-pushdown": {
+    "part": "C", "addInstructionIndexes": [4],
+    "cues": ["Face your palms up and hold your upper arms still by your ribs.", "Press down to just short of lockout, pause briefly, then let the bar rise toward your chest under control."],
+    "reason": "Preserve the source's stop-short-of-lockout position."
+  },
+  "snatch-pull": {
+    "part": "C", "addInstructionIndexes": [3, 4],
+    "cues": ["Brace your trunk with your shoulders over the bar and knees out inside your arms.", "Keep your back angle until the bar passes your knees, then drive your hips and legs and pull close toward upper-chest height."],
+    "reason": "Include the hip drive and high pull before returning the bar."
+  },
+  "wide-grip-barbell-bench-press": {
+    "part": "C", "addInstructionIndexes": [1],
+    "cues": ["Grip well outside shoulder width, pinch your shoulder blades into the bench and plant both feet.", "Lower toward the bottom of your breastbone, then drive through your feet as you press, stopping short of lockout."],
+    "reason": "Retain the defining wide bar grip."
+  },
+  "wide-grip-lat-pulldown": {
+    "part": "C", "addInstructionIndexes": [1],
+    "cues": ["Take a wide, palms-forward grip and sit tall with braced abs and a slight lean back.", "Draw your shoulder blades down as you pull toward your upper chest, then return slowly into the overhead stretch."],
+    "reason": "Retain the defining wide overhand grip."
+  },
+  "wide-grip-pull-up": {
+    "part": "C", "addInstructionIndexes": [0],
+    "cues": ["Start with a wide, palms-forward grip, elbows visibly bent, and abs and glutes braced to stop swinging.", "Pull your chin clear, then lower until your feet touch while your elbows remain bent."],
+    "reason": "Retain wide overhand grip and the source's bent-elbow endpoints."
+  },
+  "wide-grip-seated-cable-row": {
+    "part": "C", "addInstructionIndexes": [1],
+    "cues": ["Take a wide, palms-down grip, sit tall and draw your shoulder blades away from your ears.", "Row toward your upper abdomen with elbows out and back, then reach forward slowly without rounding your spine."],
+    "reason": "Retain the defining wide overhand grip."
+  },
+  "wide-incline-push-up": {
+    "part": "C", "addInstructionIndexes": [0],
+    "cues": ["Set your hands outside shoulder width on the bench and brace a straight line from head to heels.", "Lower close to the bench, keeping your arms in an arrow shape rather than a T."],
+    "reason": "Retain the defining wide bench hand placement."
+  },
+  "wide-push-up": {
+    "part": "C", "addInstructionIndexes": [0],
+    "cues": ["Set your hands wider than your shoulders and lower in one straight line, letting your shoulder blades move over your ribs.", "Stop near the floor or when your upper arms are level."],
+    "reason": "Retain the defining wide floor hand placement."
+  }
+}

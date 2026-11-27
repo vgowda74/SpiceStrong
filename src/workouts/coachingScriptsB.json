@@ -460,6 +460,7 @@
   },
   "dumbbell-neutral-grip-bent-over-row": {
     "instructions": [
+      "Stand with a dumbbell in each hand using a neutral grip, palms facing in.",
       "Hinge at the hips with a slight knee bend until the torso sits just above horizontal.",
       "Let the dumbbells hang below the shoulders with a flat back and braced abs.",
       "Pull both elbows back and up until the weights reach the sides of the waist.",
@@ -467,7 +468,7 @@
       "Lower the dumbbells under control to full arm extension and repeat."
     ],
     "cues": [
-      "Maintain your hinge with a flat back and braced abs.",
+      "Hold your palms toward each other, keeping your back flat and abs braced.",
       "Draw your elbows toward your waist, squeeze your shoulder blades without shrugging, then lower fully."
     ]
   },
@@ -920,14 +921,15 @@
   },
   "dumbbell-sumo-squat": {
     "instructions": [
+      "Stand with feet wider than shoulder-width and toes turned out about 30 to 45 degrees.",
       "Hold one dumbbell vertically with both hands hanging down between your legs.",
       "Brace your core, lift your chest, and pull your shoulders back to set a tall posture.",
       "Squat down by pushing your knees out over your toes and lowering your hips between your legs.",
       "Descend until your thighs reach at least parallel to the floor with the dumbbell hanging near the floor."
     ],
     "cues": [
-      "Let the dumbbell hang between your legs as you squat with your chest tall.",
-      "Guide your knees over your toes and lower to at least parallel."
+      "Take a wide, toes-out stance, with the dumbbell hanging between your legs.",
+      "Keep your chest tall as knees track over toes, lowering to at least parallel."
     ]
   },
   "dumbbell-superman": {
@@ -1900,13 +1902,14 @@
   },
   "kettlebell-sumo-deadlift": {
     "instructions": [
+      "Stand with feet wider than shoulder width and toes turned out about 30 degrees.",
       "Hinge at the hips, bend the knees, and grip the kettlebell handle with both hands.",
       "Brace your core, lift your chest, and flatten your back into a strong starting position.",
       "Drive through your heels to stand up tall, finishing with squeezed glutes and locked-out hips.",
       "Lower the kettlebell back to the floor under control by hinging the hips back and bending the knees."
     ],
     "cues": [
-      "Brace your trunk and lift your chest as you hinge down to the bell.",
+      "Start wide with toes turned out, brace your trunk, and hinge down to the bell.",
       "Stand through your heels, then lower it with hips moving back and knees bending."
     ]
   },
@@ -2111,13 +2114,14 @@
   "lever-lateral-wide-pulldown": {
     "instructions": [
       "Sit on the machine and set the thigh pads so the hips stay planted.",
+      "Grip the wide handles overhead with a secure overhand grip.",
       "Sit tall with the chest up and both feet flat.",
       "Pull the handles down by driving the elbows toward the ribs.",
       "Pause when the elbows are about in line with the torso.",
       "Return the arms to full overhead reach without shrugging the traps up."
     ],
     "cues": [
-      "Keep your hips planted and chest lifted while your elbows pull toward your ribs.",
+      "Grip the wide handles overhand, keeping your hips planted and chest lifted as elbows pull toward your ribs.",
       "Pause around the line of your torso, then reach overhead without shrugging."
     ]
   },

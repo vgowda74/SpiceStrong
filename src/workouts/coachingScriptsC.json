@@ -625,11 +625,12 @@
     "instructions": [
       "Face the machine and grip the bar palms up with your hands shoulder-width apart.",
       "Press the bar down by straightening your elbows, keeping your upper arms still.",
+      "Stop just short of lockout and hold the bottom for a beat.",
       "Let the bar rise under control toward chest height, bending your elbows past 90 degrees while keeping your upper arms by your ribs."
     ],
     "cues": [
       "Face your palms up and hold your upper arms still by your ribs.",
-      "Straighten your elbows to press down, then guide the bar back toward chest height under control."
+      "Press down to just short of lockout, pause briefly, then let the bar rise toward your chest under control."
     ]
   },
   "reverse-hack-squat": {
@@ -1466,11 +1467,13 @@
     "instructions": [
       "Push your knees out inside your arms, put your shoulders over the bar and brace your trunk.",
       "Push through the whole foot and hold your back angle until the bar passes the knees.",
+      "At mid-thigh open the hips violently and drive the legs vertically into the bar.",
+      "Finish with a hard shrug and pull the bar to upper-chest height, bending the elbows up and out and keeping the bar close to the body.",
       "Lower the bar back down the same path under control and reset your position."
     ],
     "cues": [
       "Brace your trunk with your shoulders over the bar and knees out inside your arms.",
-      "Hold your back angle until the bar passes your knees, then return along the same path."
+      "Keep your back angle until the bar passes your knees, then drive your hips and legs and pull close toward upper-chest height."
     ]
   },
   "spider-curl": {
@@ -2040,12 +2043,13 @@
   },
   "wide-grip-barbell-bench-press": {
     "instructions": [
+      "Lie back and take the bar well outside shoulder width, keeping it low in your palms.",
       "Pinch your shoulder blades together and drive them into the bench, feet flat on the floor.",
       "Bring the bar down on a straight path toward the lower edge of your breastbone until it makes contact.",
       "Press back up by driving your feet into the floor and extending your elbows, stopping short of lockout."
     ],
     "cues": [
-      "Pinch your shoulder blades into the bench and plant both feet firmly.",
+      "Grip well outside shoulder width, pinch your shoulder blades into the bench and plant both feet.",
       "Lower toward the bottom of your breastbone, then drive through your feet as you press, stopping short of lockout."
     ]
   },
@@ -2063,58 +2067,63 @@
   },
   "wide-grip-lat-pulldown": {
     "instructions": [
+      "Sit down and take an overhand grip clearly outside shoulder width.",
       "Sit tall with braced abs and only a slight backward lean of the torso.",
       "Depress your shoulder blades, then pull the bar toward your upper chest.",
       "Stop when your elbows reach your torso and hold for a beat.",
       "Let the bar rise under control to a full overhead stretch and repeat."
     ],
     "cues": [
-      "Sit tall with your abs braced and only a slight lean back.",
+      "Take a wide, palms-forward grip and sit tall with braced abs and a slight lean back.",
       "Draw your shoulder blades down as you pull toward your upper chest, then return slowly into the overhead stretch."
     ]
   },
   "wide-grip-pull-up": {
     "instructions": [
+      "Set an overhand grip on the bar noticeably wider than your shoulders.",
       "Start suspended from the bar with your hands wide and both elbows visibly bent.",
       "Brace your abs and squeeze your glutes to stop the legs swinging.",
       "Pull until your chin clears the bar and the lats are fully shortened.",
       "Lower under control until your feet touch down with your elbows still bent, then pull again."
     ],
     "cues": [
-      "Begin with a visible elbow bend and brace your abs and glutes to stop your legs swinging.",
+      "Start with a wide, palms-forward grip, elbows visibly bent, and abs and glutes braced to stop swinging.",
       "Pull your chin clear, then lower until your feet touch while your elbows remain bent."
     ]
   },
   "wide-grip-seated-cable-row": {
     "instructions": [
+      "Sit with your feet on the plate, knees slightly bent, and take an overhand grip outside shoulder width.",
       "Sit tall, brace your abs and pull your shoulder blades down away from your ears.",
       "Row the bar to your upper abdomen with the elbows traveling out and back.",
       "Extend the arms slowly to a full stretch without rounding your back and repeat."
     ],
     "cues": [
-      "Sit tall and draw your shoulder blades away from your ears.",
+      "Take a wide, palms-down grip, sit tall and draw your shoulder blades away from your ears.",
       "Row toward your upper abdomen with elbows out and back, then reach forward slowly without rounding your spine."
     ]
   },
   "wide-incline-push-up": {
     "instructions": [
+      "Place the hands on a bench outside shoulder width, fingers pointing forward.",
       "Walk the feet back until the body is a straight line from head to heels.",
       "Brace the trunk and squeeze the glutes so the hips do not sag.",
       "Stop when the chest is close to the pad, arms in an arrow rather than a T."
     ],
     "cues": [
-      "Hold a straight line from head to heels with your core and glutes engaged.",
+      "Set your hands outside shoulder width on the bench and brace a straight line from head to heels.",
       "Lower close to the bench, keeping your arms in an arrow shape rather than a T."
     ]
   },
   "wide-push-up": {
     "instructions": [
+      "Get on all fours with the hands set wider than the shoulders and the toes tucked.",
       "Straighten both legs into a high plank so the body makes one line from head to heels.",
       "Bend the elbows and let the chest drop while the shoulder blades slide on the ribcage.",
       "Stop when the upper arms sit about even with the floor or the chest is close to the ground."
     ],
     "cues": [
-      "Keep your body in one line as your chest lowers, allowing your shoulder blades to move over your ribs.",
+      "Set your hands wider than your shoulders and lower in one straight line, letting your shoulder blades move over your ribs.",
       "Stop near the floor or when your upper arms are level."
     ]
   },
