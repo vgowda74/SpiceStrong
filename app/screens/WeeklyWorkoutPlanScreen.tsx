@@ -53,7 +53,7 @@ export default function WeeklyWorkoutPlanScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
-  const c = { bg: light ? '#FFFFFF' : '#0F0F0F', text: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#C5B5A5', card: light ? '#F0F4FA' : '#231D18', border: light ? '#D7E0EC' : '#49382D', accent: light ? '#1664D9' : '#A94724' };
+  const c = { bg: light ? '#FFFFFF' : '#0F0F0F', text: light ? '#172334' : '#F8F1E8', muted: light ? '#4C6076' : '#C5B5A5', card: light ? '#F0F4FA' : '#231D18', border: light ? '#D7E0EC' : '#49382D', accent: light ? '#1664D9' : '#A94724' };
   const tones = [
     { fill: '#1D5AA9', ink: light ? '#164F96' : '#B3D3FF', soft: light ? '#EDF4FF' : '#1B2A40', border: light ? '#C8DAF5' : '#3C5676' },
     { fill: '#176F68', ink: light ? '#145E58' : '#A3E4D7', soft: light ? '#EBF8F4' : '#17332E', border: light ? '#BDE2D7' : '#365C52' },
@@ -133,8 +133,8 @@ export default function WeeklyWorkoutPlanScreen() {
     ? current.length > 1 ? current.filter(value => value !== day) : current
     : current.length < daysPerWeek ? [...current, day].sort((a, b) => a - b) : current);
   const preferenceRow = (label: string, detail: string, onPress: () => void) => <TouchableOpacity accessibilityRole="button"
-    accessibilityLabel={`${label}: ${detail}`} onPress={onPress} style={[s.preferenceRow, { borderBottomColor: c.border }, isOnboarding && visual.onboardingPreference]}>
-    {isOnboarding && <View style={[visual.preferenceIcon, { backgroundColor: tones[3].soft }]}><Ionicons name={label === 'Available equipment' ? 'barbell-outline' : label === 'Movements to avoid' ? 'shield-checkmark-outline' : 'heart-outline'} size={20} color={tones[3].ink} /></View>}
+    accessibilityLabel={`${label}: ${detail}`} onPress={onPress} style={[s.preferenceRow, { borderBottomColor: c.border }, visual.preferenceRow]}>
+    <View style={[visual.preferenceIcon, { backgroundColor: tones[3].soft }]}><Ionicons name={label === 'Available equipment' ? 'barbell-outline' : label === 'Movements to avoid' ? 'shield-checkmark-outline' : 'heart-outline'} size={20} color={tones[3].ink} /></View>
     <Text style={[s.preferenceLabel, { color: c.text }]}>{label}</Text>
     <Text style={[s.preferenceDetail, { color: c.muted }]}>{detail}</Text>
     <Ionicons name="chevron-forward" size={18} color={c.text} />
@@ -187,11 +187,10 @@ export default function WeeklyWorkoutPlanScreen() {
   };
 
   const chip = (selected: boolean, tone = 0) => [s.chip, {
-    backgroundColor: selected ? isOnboarding ? tones[tone].fill : c.accent : isOnboarding ? tones[tone].soft : c.card,
-    borderColor: selected ? isOnboarding ? tones[tone].fill : c.accent : isOnboarding ? tones[tone].border : c.border,
+    backgroundColor: selected ? tones[tone].fill : tones[tone].soft,
+    borderColor: selected ? tones[tone].fill : tones[tone].border,
   }];
   const question = (number: number, icon: React.ComponentProps<typeof Ionicons>['name'], title: string, children: React.ReactNode) => {
-    if (!isOnboarding) return <><Text style={[s.section, { color: c.text }]}>{number === 4 ? 'Experience' : number === 5 ? 'More preferences' : title}</Text>{children}</>;
     const tone = tones[(number - 1) % tones.length];
     return <View style={[visual.questionCard, { backgroundColor: light ? '#FFFFFF' : '#1A1714', borderColor: tone.border }]}>
       <View style={visual.questionHeader}>
@@ -204,7 +203,7 @@ export default function WeeklyWorkoutPlanScreen() {
   };
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
     <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
-    <ScrollView contentContainerStyle={[s.content, isOnboarding && { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C' }, { paddingBottom: insets.bottom + 24 }]}>
+    <ScrollView contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: insets.bottom + 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 26, lineHeight: 33 }]}>Let's build your workout plan</Text>
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
@@ -212,24 +211,24 @@ export default function WeeklyWorkoutPlanScreen() {
       {!planReady && <ActivityIndicator accessibilityLabel="Loading workout preferences" color={c.accent} />}
       {question(1, 'fitness-outline', 'What would you like to plan?', <View style={s.row}>{([{ value: 'strength', label: 'Strength Training', icon: 'barbell-outline', description: 'Build strength', image: require('@/assets/images/workouts/strength-training-model.jpg') }, { value: 'running', label: 'Running', icon: 'walk-outline', description: 'Build endurance', image: require('@/assets/images/workouts/running-model.jpg') }] as const).map(option =>
         <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: workoutType === option.value, disabled: hasPlanId || saving || !planReady }} disabled={hasPlanId || saving || !planReady}
-          onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }, isOnboarding && visual.typeTile]}>
-          {isOnboarding ? <>
+          onPress={() => { setWorkoutType(option.value); setMinutes(option.value === 'running' ? 30 : DEFAULT_WORKOUT_DURATION); if (option.value === 'strength' && !WEEKLY_SPLITS[daysPerWeek]) chooseDays(3); setError(''); }} style={[...chip(workoutType === option.value), { flex: 1, paddingVertical: 16, gap: 8 }, visual.typeTile]}>
+          <>
             <View style={visual.typePhoto}><Image accessible={false} source={option.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
               <View style={[visual.typePhotoIcon, { backgroundColor: tones[0].fill }]}><Ionicons name={option.icon} size={20} color="#FFFFFF" /></View>
               {workoutType === option.value && <View style={visual.typeSelected}><Ionicons name="checkmark-circle" size={23} color={tones[0].fill} /></View>}
             </View>
             <View style={visual.typeCopy}><Text style={[visual.typeName, { color: workoutType === option.value ? '#FFFFFF' : c.text }]}>{option.label}</Text><Text style={[visual.typeDescription, { color: workoutType === option.value ? '#E2EDFF' : c.muted }]}>{option.description}</Text></View>
-          </> : <><Ionicons name={option.icon} size={28} color={workoutType === option.value ? '#FFF' : c.text} /><Text style={[s.chipText, { color: workoutType === option.value ? '#FFF' : c.text }]}>{option.label}</Text></>}
+          </>
         </TouchableOpacity>)}</View>)}
       {!!error && <Text accessibilityRole="alert" style={{ color: c.accent }}>{error}</Text>}
       {workoutType && planReady && <>
       <Text style={[s.intro, { color: c.muted }]}>{workoutType === 'running' ? 'Choose your schedule and experience. We’ll set your run and recovery intervals and guide each session.' : 'Tell us your schedule and what equipment you have. SpiceStrong will assign a balanced workout split for you.'}</Text>
       {question(2, 'calendar-outline', 'How many days each week?', <>
-      <View style={s.row}>{(workoutType === 'running' ? [3, 4, 5, 6] : [3, 4, 5]).map(count => <TouchableOpacity key={count} accessibilityRole="radio" accessibilityState={{ checked: daysPerWeek === count }} onPress={() => chooseDays(count)} style={[...chip(daysPerWeek === count, 1), { flex: 1 }, isOnboarding && { minHeight: 58, gap: 2 }]}>{isOnboarding ? <><Text style={[visual.countValue, { color: daysPerWeek === count ? '#FFFFFF' : tones[1].ink }]}>{count}</Text><Text style={[s.chipText, { color: daysPerWeek === count ? '#FFFFFF' : c.muted }]}>days</Text></> : <Text style={[s.chipText, { color: daysPerWeek === count ? '#FFF' : c.text }]}>{count} days</Text>}</TouchableOpacity>)}</View>
+      <View style={s.row}>{(workoutType === 'running' ? [3, 4, 5, 6] : [3, 4, 5]).map(count => <TouchableOpacity key={count} accessibilityRole="radio" accessibilityState={{ checked: daysPerWeek === count }} onPress={() => chooseDays(count)} style={[...chip(daysPerWeek === count, 1), { flex: 1, minHeight: 58, gap: 2 }]}><Text style={[visual.countValue, { color: daysPerWeek === count ? '#FFFFFF' : tones[1].ink }]}>{count}</Text><Text style={[s.chipText, { color: daysPerWeek === count ? '#FFFFFF' : c.muted }]}>days</Text></TouchableOpacity>)}</View>
       <Text style={[s.section, { color: c.text }]}>Choose your training days ({weekdays.length}/{daysPerWeek})</Text>
-      <View style={s.row}>{DAYS.map((day, index) => { const selected = weekdays.includes(index); return <TouchableOpacity key={day} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleWeekday(index)} style={[...chip(selected, 1), { flex: 1, paddingHorizontal: 3 }, isOnboarding && { borderRadius: 10 }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{day}</Text></TouchableOpacity>; })}</View>
+      <View style={s.row}>{DAYS.map((day, index) => { const selected = weekdays.includes(index); return <TouchableOpacity key={day} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleWeekday(index)} style={[...chip(selected, 1), { flex: 1, paddingHorizontal: 3, borderRadius: 10 }]}><Text style={[s.chipText, { color: selected ? '#FFF' : c.text }]}>{day}</Text></TouchableOpacity>; })}</View>
       </>)}
-      {question(3, 'time-outline', 'Session length', <View style={s.rowWrap}>{(workoutType === 'running' ? [10, 15, 20, 25, 30, 35, 45, 60] : WORKOUT_DURATIONS).map(value => <TouchableOpacity key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={[...chip(minutes === value, 2), { minWidth: workoutType === 'running' ? '30%' : '45%', flexGrow: workoutType === 'running' ? 0 : 1 }]}>{isOnboarding && <Ionicons name="timer-outline" size={17} color={minutes === value ? '#FFFFFF' : tones[2].ink} />}<Text style={[s.chipText, { color: minutes === value ? '#FFF' : c.text }]}>{value} min</Text></TouchableOpacity>)}</View>)}
+      {question(3, 'time-outline', 'Session length', <View style={s.rowWrap}>{(workoutType === 'running' ? [10, 15, 20, 25, 30, 35, 45, 60] : WORKOUT_DURATIONS).map(value => <TouchableOpacity key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={[...chip(minutes === value, 2), { minWidth: workoutType === 'running' ? '30%' : '45%', flexGrow: workoutType === 'running' ? 0 : 1 }]}><Ionicons name="timer-outline" size={17} color={minutes === value ? '#FFFFFF' : tones[2].ink} /><Text style={[s.chipText, { color: minutes === value ? '#FFF' : c.text }]}>{value} min</Text></TouchableOpacity>)}</View>)}
       {workoutType === 'running' && <>
         {question(4, 'trending-up-outline', 'Your experience', <View style={s.rowWrap}>{RUNNING_PRESETS.map(preset => <TouchableOpacity key={preset.level} accessibilityRole="radio" accessibilityState={{ checked: runSettings.level === preset.level }}
           onPress={() => setRunSettings(current => ({ ...current, level: preset.level, runSeconds: preset.runSeconds, walkSeconds: preset.walkSeconds }))} style={chip(runSettings.level === preset.level, 3)}>
@@ -238,8 +237,8 @@ export default function WeeklyWorkoutPlanScreen() {
         <Text style={[s.note, { color: c.muted }]}>{RUNNING_PRESETS.find(item => item.level === runSettings.level)?.detail ?? 'Personal running intervals'}. Your feedback helps us gradually adjust future sessions. Beginners: aim for three nonconsecutive running days.</Text>
       </>}
       {workoutType === 'strength' && <>
-      {question(4, 'trending-up-outline', 'Your experience', <View style={s.row}>{([{ value: 'basic', label: 'Beginner', icon: 'leaf-outline' }, { value: 'moderate', label: 'Intermediate', icon: 'flame-outline' }, { value: 'high', label: 'Advanced', icon: 'trophy-outline' }] as const).map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: intensity === option.value }} onPress={() => setIntensity(option.value)} style={[...chip(intensity === option.value, 3), { flex: 1, paddingHorizontal: 4 }, isOnboarding && { minHeight: 70, gap: 6 }]}>{isOnboarding && <Ionicons name={option.icon} size={21} color={intensity === option.value ? '#FFFFFF' : tones[3].ink} />}<Text style={[s.chipText, { color: intensity === option.value ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>)}</View>)}
-      {question(5, 'options-outline', 'Make it yours', equipmentReady ? <View style={[s.preferences, { borderTopColor: isOnboarding ? 'transparent' : c.border }]}>
+      {question(4, 'trending-up-outline', 'Your experience', <View style={s.row}>{([{ value: 'basic', label: 'Beginner', icon: 'leaf-outline' }, { value: 'moderate', label: 'Intermediate', icon: 'flame-outline' }, { value: 'high', label: 'Advanced', icon: 'trophy-outline' }] as const).map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityState={{ checked: intensity === option.value }} onPress={() => setIntensity(option.value)} style={[...chip(intensity === option.value, 3), { flex: 1, paddingHorizontal: 4, minHeight: 70, gap: 6 }]}><Ionicons name={option.icon} size={21} color={intensity === option.value ? '#FFFFFF' : tones[3].ink} /><Text style={[s.chipText, { color: intensity === option.value ? '#FFF' : c.text }]}>{option.label}</Text></TouchableOpacity>)}</View>)}
+      {question(5, 'options-outline', 'Make it yours', equipmentReady ? <View style={[s.preferences, { borderTopColor: 'transparent' }]}>
         {preferenceRow('Available equipment', `${equipment.length} selected`, () => setSelector('equipment'))}
         {preferenceRow('Movements to avoid', restrictions.length ? `${restrictions.length} selected` : 'None', () => setSelector('restrictions'))}
         {preferenceRow('Cardio finisher', cardio.length ? `${cardio.length} selected` : 'None', () => setSelector('cardio'))}
@@ -285,7 +284,7 @@ const visual = StyleSheet.create({
   typeDescription: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 },
   countValue: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 27, fontWeight: '700' },
   preferenceIcon: { width: 34, height: 34, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
-  onboardingPreference: { minHeight: 64 },
+  preferenceRow: { minHeight: 64 },
 });
 
 const s = StyleSheet.create({ screen: { flex: 1 }, header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 }, icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '800' }, content: { padding: 16, gap: 13 }, intro: { fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 21, marginBottom: 4 }, section: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800', marginTop: 4 }, row: { flexDirection: 'row', gap: 7 }, rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, chip: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' }, chipText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, textAlign: 'center', fontWeight: '700' }, preferences: { borderTopWidth: StyleSheet.hairlineWidth }, preferenceRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth }, preferenceLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700' }, preferenceDetail: { fontFamily: Typography.fontFamily, fontSize: 13 }, note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 18, marginTop: 2 }, submit: { minHeight: 52, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 6 }, submitText: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '800' } });
