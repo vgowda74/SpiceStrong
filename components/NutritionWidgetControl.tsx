@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { preferencePalette } from '@/src/theme/preferencePalette';
 import { isNutritionActivityEnabled, setNutritionActivityEnabled, nutritionActivityStatus, startNutritionActivity } from '@/services/nutritionWidgetService';
 
 export function NutritionWidgetControl() {
@@ -11,6 +12,7 @@ export function NutritionWidgetControl() {
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const light = theme === 'performance';
+  const tone = preferencePalette(light)[3];
   const readStatus = useCallback(() => {
     Promise.all([nutritionActivityStatus(), isNutritionActivityEnabled()]).then(([nextStatus, preference]) => {
       setStatus(nextStatus); setEnabled(preference);
@@ -45,11 +47,12 @@ export function NutritionWidgetControl() {
       Alert.alert('Could not update Live Activity', 'Open SpiceStrong in the foreground and try again.');
     } finally { setBusy(false); }
   };
-  return <View style={{ marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 16, backgroundColor: light ? '#F3F6FA' : '#1D1814', gap: 8 }}>
-    <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#172334' : '#F8F1E8', fontSize: Typography.body, fontWeight: '700' }}>Nutrition on your Lock Screen</Text>
+  return <View style={{ marginTop: 12, marginBottom: 18, padding: 18, borderRadius: 18, borderWidth: 1, borderLeftWidth: 4,
+    borderColor: tone.border, backgroundColor: tone.surface, gap: 8 }}>
+    <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.body, fontWeight: '700' }}>Nutrition on your Lock Screen</Text>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Enabled by default. Show today’s remaining calories and macros when you open SpiceStrong. Turn this off anytime below. iOS controls availability and may end the activity.</Text>
     <TouchableOpacity accessibilityRole="button" disabled={busy || status === 'loading'} onPress={toggle}
-      style={{ backgroundColor: light ? '#1664D9' : '#8F3A1F', borderRadius: 12, padding: 12, alignItems: 'center' }}>
+      style={{ backgroundColor: tone.active, borderRadius: 12, padding: 12, alignItems: 'center' }}>
       {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{enabled ? 'Disable Live Activity' : 'Enable Live Activity'}</Text>}
     </TouchableOpacity>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Home Screen widget: touch and hold your Home Screen → Edit → Add Widget → SpiceStrong.</Text>

@@ -4,6 +4,7 @@ import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-na
 import { accountId, accountPreferences, assertAccount } from '@/services/accountData';
 import * as Notifications from 'expo-notifications';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { preferencePalette } from '@/src/theme/preferencePalette';
 
 const KEY = 'spicestrong_meal_reminders';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] as const;
@@ -49,7 +50,8 @@ export function MealReminderPreferences() {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#172334' : '#F8F1E8';
-  const accent = light ? '#1664D9' : '#8F3A1F';
+  const tone = preferencePalette(light)[2];
+  const accent = tone.active;
   const [reminders, setReminders] = useState<Reminders>(defaults);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -84,8 +86,9 @@ export function MealReminderPreferences() {
     } catch { Alert.alert('Could not save all reminders', 'Please tap Save Reminders again to finish applying your settings.'); }
     finally { setSaving(false); }
   };
-  return <View style={{ marginBottom: 24 }}>
-    <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Meal Reminders</Text>
+  return <View style={{ marginBottom: 24, padding: 18, borderRadius: 18, borderWidth: 1, borderLeftWidth: 4,
+    borderColor: tone.border, backgroundColor: tone.surface }}>
+    <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Meal Reminders</Text>
     <Text style={{ color: ink, opacity: 0.7, marginVertical: 10 }}>Choose daily reminder times (24-hour, local time).</Text>
     {MEALS.map(meal => <View key={meal} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 12 }}>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700', flex: 1 }}>{meal}</Text>

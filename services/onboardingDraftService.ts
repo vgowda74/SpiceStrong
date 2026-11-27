@@ -18,6 +18,10 @@ export interface OnboardingDraft {
   profile?: FitnessProfile;
   dietPreference?: 'veg' | 'nonveg';
   dietaryRestrictions?: { dietaryTags: string[]; allergenTags: string[] };
+  /** Demo meal-planning choices, independent of an account's dietary settings. */
+  mealPlanProteinIds?: string[];
+  /** Explicit opt-in; skipping must not apply legacy draft dietary settings. */
+  onboardingDietaryPreferencesEnabled?: boolean;
   pantryNames?: string[];
   mealPlan?: OnboardingMealPlan;
   workoutPlans?: WorkoutPlan[];
@@ -77,15 +81,26 @@ export function claimOnboardingDraft(expectedId: string, owner: string): Promise
   });
 }
 
-export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames'>>, expectedId?: string): Promise<void> {
+/** Inputs are compared inside the same queue as draft writes, including the final preview save. */
+export function onboardingMealInputKey(draft: OnboardingDraft): string {
+  return JSON.stringify([draft.profile, draft.mealPlanProteinIds, draft.onboardingDietaryPreferencesEnabled,
+    draft.dietPreference, draft.dietaryRestrictions, draft.pantryNames]);
+}
+
+export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames' | 'mealPlanProteinIds' | 'onboardingDietaryPreferencesEnabled'>>, expectedId?: string, expectedMealInputKey?: string): Promise<void> {
   return serialize(async () => {
     const previous = await readDraft();
     if (!previous) throw new Error('Please restart onboarding to create your preview.');
     if (expectedId && previous.id !== expectedId) throw new Error('This preview changed. Please reopen your plans.');
+    if (expectedMealInputKey !== undefined && onboardingMealInputKey(previous) !== expectedMealInputKey) {
+      throw new Error('Your meal preferences changed. Please build the preview again.');
+    }
     if (previous.ownerId) await assertAccount(previous.ownerId);
     const profileChanged = patch.profile && JSON.stringify(patch.profile) !== JSON.stringify(previous.profile);
     const mealsChanged = ('dietPreference' in patch && patch.dietPreference !== previous.dietPreference)
       || ('dietaryRestrictions' in patch && JSON.stringify(patch.dietaryRestrictions) !== JSON.stringify(previous.dietaryRestrictions))
+      || ('mealPlanProteinIds' in patch && JSON.stringify(patch.mealPlanProteinIds) !== JSON.stringify(previous.mealPlanProteinIds))
+      || ('onboardingDietaryPreferencesEnabled' in patch && patch.onboardingDietaryPreferencesEnabled !== previous.onboardingDietaryPreferencesEnabled)
       || ('pantryNames' in patch && JSON.stringify(patch.pantryNames) !== JSON.stringify(previous.pantryNames));
     const draft = { ...previous, ...(profileChanged ? { mealPlan: undefined, workoutPlans: undefined } : {}),
       ...(mealsChanged ? { mealPlan: undefined } : {}), ...patch, updatedAt: Date.now() };

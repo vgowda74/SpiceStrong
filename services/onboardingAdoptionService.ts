@@ -42,8 +42,12 @@ async function saveDraft(owner: string): Promise<AdoptedOnboarding> {
   const rows = new Map<string, AccountRecord>();
   const add = (row: AccountRecord) => rows.set(`${row.kind}:${row.id}`, row);
   if (!existingProfile) add({ kind: 'profile', id: 'fitness', value: draft.profile });
-  if (draft.dietPreference) add({ kind: 'preference', id: 'spicestrong_diet_preference', value: draft.dietPreference });
-  if (draft.dietaryRestrictions) add({ kind: 'preference', id: 'spicestrong_dietary_restrictions', value: JSON.stringify(draft.dietaryRestrictions) });
+  // Explicitly skipping the new optional step must not overwrite account settings.
+  // Older completed drafts still retain the preferences that they collected.
+  if (draft.onboardingDietaryPreferencesEnabled !== false) {
+    if (draft.dietPreference) add({ kind: 'preference', id: 'spicestrong_diet_preference', value: draft.dietPreference });
+    if (draft.dietaryRestrictions) add({ kind: 'preference', id: 'spicestrong_dietary_restrictions', value: JSON.stringify(draft.dietaryRestrictions) });
+  }
 
   let mealCount = 0;
   for (const [dayIndex, day] of (draft.mealPlan?.days ?? []).entries()) {

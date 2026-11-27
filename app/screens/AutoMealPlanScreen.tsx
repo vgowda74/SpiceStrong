@@ -27,10 +27,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { generateAutoMealPlan, type AutoPlanPreferences } from '../../services/autoMealPlanService';
 import { calculateMacroTargets, getSavedMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
-import { getOnboardingDraft, updateOnboardingDraft, type OnboardingDraft } from '../../services/onboardingDraftService';
+import { getOnboardingDraft, onboardingMealInputKey, updateOnboardingDraft, type OnboardingDraft } from '../../services/onboardingDraftService';
 import { generateOnboardingMealPlan } from '../../services/onboardingMealPlanService';
-import type { DietaryRestrictions } from '../../services/dietaryService';
-import type { DietPreference } from '../../src/utils/dietPreference';
+import { getDietaryRestrictions, type DietaryRestrictions } from '../../services/dietaryService';
+import { getDietPreference, type DietPreference } from '../../src/utils/dietPreference';
+import { getMealPlanProteinOptions } from '@/services/mealPlanPreferencesService';
+import { PROTEINS } from '@/src/theme';
+import { preferencePalette } from '@/src/theme/preferencePalette';
 import { assertAccount } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { getMealsForRange, type MealSlot } from '../../services/mealPlanService';
@@ -47,7 +50,7 @@ const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 
-type Step = 'targets' | 'slots' | 'generating' | 'done';
+type Step = 'dietary-choice' | 'dietary-preference' | 'dietary-goals' | 'dietary-allergens' | 'targets' | 'slots' | 'generating' | 'done';
 
 interface SlotOption {
   slot: MealSlot;
@@ -75,8 +78,9 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
   { key: '30to60', label: '30-60 min' },
   { key: '60plus', label: '1 hour+' },
 ];
-const ONBOARDING_DIETARY_TAGS = ['High protein', 'Low fat', 'Low carb', 'Keto', 'Low calorie'];
-const ONBOARDING_ALLERGEN_TAGS = ['Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free'];
+// Match Dietary Choices labels without reading or writing an account during onboarding.
+const ONBOARDING_DIETARY_TAGS = ['High protein', 'Low fat', 'Low carb', 'Keto', 'Low calorie', 'Low sodium', 'Low sugar', 'High fiber'];
+const ONBOARDING_ALLERGEN_TAGS = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free', 'Paleo', 'Whole30'];
 const ONBOARDING_SLOT_ICONS = ['sunny-outline', 'restaurant-outline', 'moon-outline', 'cafe-outline'] as const;
 
 function movePlanDate(key: string, days: number): string {
@@ -106,12 +110,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
-  const questionTones = [
-    { ink: light ? '#174B9C' : '#B6D2FF', surface: light ? '#EEF5FF' : '#14243A', border: light ? '#B5CDF3' : '#3E6292', choice: light ? '#FFFFFF' : '#1D314B', active: '#235DC8' },
-    { ink: light ? '#0A6259' : '#A4E7D7', surface: light ? '#EDFAF5' : '#132F2A', border: light ? '#A4DCCD' : '#3E7569', choice: light ? '#FFFFFF' : '#1C3C35', active: '#08796B' },
-    { ink: light ? '#653C9C' : '#DBC4FF', surface: light ? '#F5EFFF' : '#2D213F', border: light ? '#D3BCEE' : '#755991', choice: light ? '#FFFFFF' : '#3A2A50', active: '#7145AC' },
-    { ink: light ? '#8C3E20' : '#FFC6A5', surface: light ? '#FFF1E7' : '#38251C', border: light ? '#E6B79D' : '#8B5B40', choice: light ? '#FFFFFF' : '#4A3023', active: '#A84A24' },
-  ];
+  const questionTones = preferencePalette(light);
   const questionCard = (index: number) => isOnboarding ? { backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 4 } : undefined;
   const questionLabel = (index: number) => isOnboarding ? { color: questionTones[index].ink } : undefined;
   const questionChoice = (index: number, selected: boolean) => isOnboarding ? {
@@ -123,9 +122,14 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const [step, setStep] = useState<Step>('targets');
+  const [step, setStep] = useState<Step>(isOnboarding ? 'dietary-choice' : 'targets');
   const goBack = () => {
-    if (isOnboarding && step !== 'generating') router.replace('/auth/meal-choice');
+    if (isOnboarding && step === 'dietary-preference') setStep('dietary-choice');
+    else if (isOnboarding && step === 'dietary-goals') setStep('dietary-preference');
+    else if (isOnboarding && step === 'dietary-allergens') setStep('dietary-goals');
+    else if (isOnboarding && step === 'targets') setStep('dietary-choice');
+    else if (step === 'slots') setStep('targets');
+    else if (isOnboarding && step !== 'generating') router.replace('/auth/meal-choice');
     else router.back();
   };
   const draftRef = useRef<OnboardingDraft | null>(null);
@@ -157,6 +161,19 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   }, [isOnboarding]);
   const [dietPreference, setDietPreference] = useState<DietPreference>('nonveg');
   const [dietaryRestrictions, setDietaryRestrictions] = useState<DietaryRestrictions>({ dietaryTags: [], allergenTags: [] });
+  const [onboardingDietaryEnabled, setOnboardingDietaryEnabled] = useState<boolean | undefined>();
+  const [draftReady, setDraftReady] = useState(false);
+  const [savingDietary, setSavingDietary] = useState(false);
+  const dietarySaveBusy = useRef(false);
+  const [formDietPreference, setFormDietPreference] = useState<DietPreference>('nonveg');
+  const [formRestrictions, setFormRestrictions] = useState<DietaryRestrictions>({ dietaryTags: [], allergenTags: [] });
+  const [selectedProteins, setSelectedProteins] = useState<string[] | null>(null);
+  // Skipping ignores any older local dietary answers, including an old veg choice.
+  const proteinOptions = isOnboarding && onboardingDietaryEnabled !== true
+    ? PROTEINS : getMealPlanProteinOptions(dietPreference, dietaryRestrictions);
+  const proteinIds = proteinOptions.map(protein => protein.id);
+  const selectedProteinIds = selectedProteins === null ? proteinIds : selectedProteins.filter(id => proteinIds.includes(id));
+  const proteinsReady = selectedProteinIds.length > 0;
   const [hasDraftPantry, setHasDraftPantry] = useState(false);
 
   // Targets are read-only here. Fitness Profile is the source for all four values.
@@ -177,14 +194,24 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
         const draft = await getOnboardingDraft();
         if (!active) return;
         draftRef.current = draft;
+        setDraftReady(!!draft);
+        setOnboardingDietaryEnabled(draft?.onboardingDietaryPreferencesEnabled);
         setDietPreference(draft?.dietPreference ?? 'nonveg');
         setDietaryRestrictions(draft?.dietaryRestrictions ?? { dietaryTags: [], allergenTags: [] });
+        setSelectedProteins(draft?.mealPlanProteinIds ?? null);
+        if (draft?.onboardingDietaryPreferencesEnabled !== undefined) setStep(current => current === 'dietary-choice' ? 'targets' : current);
         setHasDraftPantry(!!draft?.pantryNames?.length);
         targets = draft?.profile ? calculateMacroTargets(draft.profile) : null;
       } else {
         await assertAccount(owner);
-        targets = await getSavedMacroTargets();
+        const [saved, preference, restrictions] = await Promise.all([
+          getSavedMacroTargets(), getDietPreference(), getDietaryRestrictions(),
+        ]);
         await assertAccount(owner);
+        if (!active) return;
+        targets = saved;
+        setDietPreference(preference ?? 'nonveg');
+        setDietaryRestrictions(restrictions);
       }
       if (!active) return;
       if (targets && (!Number.isFinite(targets.calories) || targets.calories <= 0
@@ -197,6 +224,29 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     })().catch(() => { if (active) setTargetsStatus('error'); });
     return () => { active = false; };
   }, [owner, targetsRetry, isOnboarding]));
+
+  const proteinOptionsKey = proteinIds.join('|');
+  useEffect(() => {
+    if (targetsStatus !== 'ready') return;
+    // Changing saved or local dietary choices cannot retain an incompatible protein.
+    const allowed = new Set(proteinOptionsKey.split('|').filter(Boolean));
+    setSelectedProteins(current => {
+      if (current === null) return current;
+      const next = current.filter(id => allowed.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [proteinOptionsKey, targetsStatus]);
+
+  useEffect(() => {
+    if (!isOnboarding || !draftReady || selectedProteins === null || !draftRef.current) return;
+    const draftId = draftRef.current.id;
+    const current = operation.current;
+    void updateOnboardingDraft({ mealPlanProteinIds: selectedProteins }, draftId).catch(error => {
+      if (current === operation.current && draftRef.current?.id === draftId) {
+        Alert.alert('Could not save protein choices', error instanceof Error ? error.message : 'Please try again.');
+      }
+    });
+  }, [isOnboarding, draftReady, selectedProteins]);
 
   // Step 2: Slots + options
   const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set([0, 1, 2])); // breakfast, lunch, dinner default
@@ -229,20 +279,65 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       const draft = await getOnboardingDraft();
       if (current !== operation.current) return;
       if (!draft || draft.id !== draftRef.current?.id) throw new Error('Please reopen onboarding to continue your preview.');
-      await updateOnboardingDraft({ dietPreference, dietaryRestrictions }, draft.id);
+      await updateOnboardingDraft({ mealPlanProteinIds: selectedProteinIds }, draft.id);
       if (current === operation.current) router.replace('/auth/workout-plan');
     } catch (error) {
       if (current === operation.current) Alert.alert('Could not continue', error instanceof Error ? error.message : 'Please try again.');
     }
   };
 
-  const toggleRestriction = (group: keyof DietaryRestrictions, tag: string) => setDietaryRestrictions(value => ({
-    ...value, [group]: value[group].includes(tag) ? value[group].filter(item => item !== tag) : [...value[group], tag],
-  }));
+  const toggleProtein = (id: string) => setSelectedProteins(current => {
+    const values = (current ?? proteinIds).filter(value => proteinIds.includes(value));
+    return values.includes(id) ? values.filter(value => value !== id) : [...values, id];
+  });
+
+  const openDietaryPreferences = () => {
+    setFormDietPreference(dietPreference);
+    setFormRestrictions({ dietaryTags: [...dietaryRestrictions.dietaryTags], allergenTags: [...dietaryRestrictions.allergenTags] });
+    setStep('dietary-preference');
+  };
+
+  const toggleFormRestriction = (group: keyof DietaryRestrictions, tag: string) => {
+    const adding = !formRestrictions[group].includes(tag);
+    if (group === 'allergenTags' && adding && (tag === 'Vegetarian' || tag === 'Vegan')) setFormDietPreference('veg');
+    setFormRestrictions(current => ({ ...current,
+      [group]: current[group].includes(tag) ? current[group].filter(value => value !== tag) : [...current[group], tag] }));
+  };
+
+  const saveDietaryChoices = async (enabled: boolean) => {
+    if (!isOnboarding || !draftReady || dietarySaveBusy.current) return;
+    dietarySaveBusy.current = true;
+    setSavingDietary(true);
+    const current = ++operation.current;
+    const allowed = enabled ? getMealPlanProteinOptions(formDietPreference, formRestrictions) : PROTEINS;
+    const allowedIds = allowed.map(protein => protein.id);
+    const nextProteinIds = selectedProteins === null ? allowedIds : selectedProteins.filter(id => allowedIds.includes(id));
+    try {
+      const draft = await getOnboardingDraft();
+      if (current !== operation.current) return;
+      if (!draft || draft.id !== draftRef.current?.id) throw new Error('Please reopen onboarding to continue your meal preview.');
+      await updateOnboardingDraft({ onboardingDietaryPreferencesEnabled: enabled, mealPlanProteinIds: nextProteinIds,
+        ...(enabled ? { dietPreference: formDietPreference, dietaryRestrictions: formRestrictions } : {}) }, draft.id);
+      if (current !== operation.current) return;
+      if (enabled) {
+        setDietPreference(formDietPreference);
+        setDietaryRestrictions(formRestrictions);
+      }
+      setOnboardingDietaryEnabled(enabled);
+      setSelectedProteins(nextProteinIds);
+      setStep('targets');
+    } catch (error) {
+      if (current === operation.current) Alert.alert('Could not save meal preferences', error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      dietarySaveBusy.current = false;
+      if (current === operation.current) setSavingDietary(false);
+    }
+  };
 
   const startPreview = async () => {
     if (previewBusy.current) return;
     if (!targetsReady) { setStep('targets'); return; }
+    if (!proteinsReady) { Alert.alert('Choose proteins', 'Select at least one protein for your meal preview.'); setStep('targets'); return; }
     const slots: MealSlot[] = [...selectedSlots].sort((a, b) => a - b).map(index => index === 1 ? 'lunch' : index === 2 ? 'dinner' : SLOT_OPTIONS[index].slot);
     if (!slots.length) { Alert.alert('No meals selected', 'Please select at least one meal slot.'); return; }
     previewBusy.current = true;
@@ -254,14 +349,15 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       if (current !== operation.current) return;
       if (!draft?.profile || draft.id !== draftRef.current?.id) throw new Error('Complete your daily targets before building this preview.');
       const profileSnapshot = JSON.stringify(draft.profile);
+      const mealInputKey = onboardingMealInputKey({ ...draft, mealPlanProteinIds: selectedProteinIds });
       const targets = calculateMacroTargets(draft.profile);
-      await updateOnboardingDraft({ dietPreference, dietaryRestrictions, mealPlan: undefined }, draft.id);
+      await updateOnboardingDraft({ mealPlanProteinIds: selectedProteinIds, mealPlan: undefined }, draft.id);
       if (current !== operation.current) return;
       const today = new Date();
       const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
       const result = await generateOnboardingMealPlan({
         dailyCalories: targets.calories, dailyProteinG: targets.proteinG, dailyCarbsG: targets.carbsG, dailyFatG: targets.fatG,
-        slots, startDate, samePlanEveryDay, pantryOnly, mealPrepOnly, servingCount,
+        slots, startDate, samePlanEveryDay, pantryOnly, mealPrepOnly, servingCount, proteinIds: selectedProteinIds,
         cuisineStyle: cuisineStyle === 'Any' ? null : cuisineStyle, cookTimeOption: cookTimeOption === 'any' ? null : cookTimeOption,
       }, message => { if (current === operation.current) setGenProgress(message); });
       if (current !== operation.current) return;
@@ -273,7 +369,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       const latest = await getOnboardingDraft();
       if (current !== operation.current) return;
       if (latest?.id !== draft.id || JSON.stringify(latest.profile) !== profileSnapshot) throw new Error('Your daily targets changed. Please build the preview again.');
-      await updateOnboardingDraft({ mealPlan: result.mealPlan }, draft.id);
+      await updateOnboardingDraft({ mealPlan: result.mealPlan }, draft.id, mealInputKey);
       if (current !== operation.current) return;
       setGenResult(result); setStep('done');
     } catch (error) {
@@ -289,6 +385,11 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     if (isOnboarding) { await startPreview(); return; }
     if (generationBusy.current) return;
     if (!savedTargets || targetsStatus !== 'ready') {
+      setStep('targets');
+      return;
+    }
+    if (!proteinsReady) {
+      Alert.alert('Choose proteins', 'Select at least one protein for your meal plan.');
       setStep('targets');
       return;
     }
@@ -338,7 +439,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       const prefs: AutoPlanPreferences = {
         dailyCalories: targets.calories, dailyProteinG: targets.proteinG,
         dailyCarbsG: targets.carbsG, dailyFatG: targets.fatG,
-        slots, startDate, samePlanEveryDay, pantryOnly, mealPrepOnly, servingCount,
+        slots, startDate, samePlanEveryDay, pantryOnly, mealPrepOnly, servingCount, proteinIds: selectedProteinIds,
         cuisineStyle: cuisineStyle === 'Any' ? null : cuisineStyle,
         cookTimeOption: cookTimeOption === 'any' ? null : cookTimeOption,
       };
@@ -379,12 +480,90 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={[styles.header, isOnboarding && { borderBottomColor: questionTones[0].border }]}>
-        <TouchableOpacity style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan || savingDietary} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={[styles.back, questionLabel(0)]}>←</Text>
         </TouchableOpacity>
         <Text style={[styles.headerTitle, questionLabel(0)]}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
         {isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
       </View>
+
+      {isOnboarding && step === 'dietary-choice' && <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>
+        <View style={[styles.preferenceCard, styles.onboardingQuestionCard, questionCard(1)]}>
+          <Ionicons name="leaf-outline" size={34} color={questionTones[1].ink} />
+          <Text style={[styles.stepTitle, questionLabel(1)]}>Make your meal plan yours</Text>
+          <Text style={[styles.stepHint, questionLabel(1)]}>Add dietary preferences, or skip ahead and choose from all proteins.</Text>
+          <TouchableOpacity accessibilityRole="button" disabled={!draftReady || savingDietary}
+            accessibilityState={{ disabled: !draftReady || savingDietary }}
+            style={[styles.nextBtn, { backgroundColor: questionTones[1].active }, (!draftReady || savingDietary) && styles.disabled]}
+            onPress={openDietaryPreferences}>
+            <Text style={styles.nextBtnText}>Add dietary preferences</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" disabled={!draftReady || savingDietary}
+            accessibilityState={{ disabled: !draftReady || savingDietary, busy: savingDietary }}
+            style={styles.onboardingSecondaryBtn} onPress={() => void saveDietaryChoices(false)}>
+            <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>{savingDietary ? 'Saving…' : 'Skip for now'}</Text>
+          </TouchableOpacity>
+          {!draftReady && <Text style={[styles.stepHint, questionLabel(1)]}>{targetsStatus === 'loading' ? 'Loading your meal preview…' : 'Reopen your daily targets to continue this preview.'}</Text>}
+          {targetsStatus === 'error' && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={() => setTargetsRetry(value => value + 1)}>
+            <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Retry</Text>
+          </TouchableOpacity>}
+        </View>
+      </ScrollView>}
+
+      {isOnboarding && (step === 'dietary-preference' || step === 'dietary-goals' || step === 'dietary-allergens') && <>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 120 }]} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.stepHint, questionLabel(0)]}>Dietary preferences · {step === 'dietary-preference' ? '1' : step === 'dietary-goals' ? '2' : '3'} of 3</Text>
+          <Text style={[styles.stepTitle, questionLabel(step === 'dietary-preference' ? 1 : step === 'dietary-goals' ? 2 : 3)]}>
+            {step === 'dietary-preference' ? 'Diet preference' : step === 'dietary-goals' ? 'Lifestyle & Diet Goals' : 'Allergens & Lifestyle'}
+          </Text>
+          <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>
+            {step === 'dietary-preference' ? 'Choose the way you eat.' : step === 'dietary-goals' ? 'Select all that fit, or continue without choosing a goal.' : 'Select your dietary requirements, or continue without adding any.'}
+          </Text>
+          {step === 'dietary-preference' ? <View accessibilityRole="radiogroup" accessibilityLabel="Diet preference">
+            {([{ key: 'veg', label: 'Vegetarian', icon: 'leaf-outline' }, { key: 'nonveg', label: 'Non-Vegetarian', icon: 'restaurant-outline' }] as const).map(option => {
+              const selected = formDietPreference === option.key;
+              return <TouchableOpacity key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                style={[styles.dietaryOption, questionCard(1), selected && { backgroundColor: questionTones[1].active, borderColor: questionTones[1].active }]}
+                onPress={() => {
+                  setFormDietPreference(option.key);
+                  if (option.key === 'nonveg') setFormRestrictions(current => ({ ...current, allergenTags: current.allergenTags.filter(tag => tag !== 'Vegetarian' && tag !== 'Vegan') }));
+                }}>
+                <Ionicons name={option.icon} size={26} color={selected ? '#FFFFFF' : questionTones[1].ink} />
+                <Text style={[styles.dietaryOptionText, questionChoiceLabel(1, selected)]}>{option.label}</Text>
+                <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={24} color={selected ? '#FFFFFF' : questionTones[1].ink} />
+              </TouchableOpacity>;
+            })}
+          </View> : (step === 'dietary-goals' ? ONBOARDING_DIETARY_TAGS : ONBOARDING_ALLERGEN_TAGS).map(tag => {
+            const group = step === 'dietary-goals' ? 'dietaryTags' : 'allergenTags';
+            const tone = step === 'dietary-goals' ? 2 : 3;
+            const selected = formRestrictions[group].includes(tag);
+            return <TouchableOpacity key={tag} accessibilityRole="checkbox" accessibilityLabel={tag} accessibilityState={{ checked: selected }}
+              style={[styles.dietaryOption, questionCard(tone), selected && { backgroundColor: questionTones[tone].active, borderColor: questionTones[tone].active }]}
+              onPress={() => toggleFormRestriction(group, tag)}>
+              <Text style={[styles.dietaryOptionText, questionChoiceLabel(tone, selected)]}>{tag}</Text>
+              <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={25} color={selected ? '#FFFFFF' : questionTones[tone].ink} />
+            </TouchableOpacity>;
+          })}
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
+          <View style={styles.footerRow}>
+            <TouchableOpacity accessibilityRole="button" disabled={savingDietary} style={[styles.backBtn, questionCard(0)]} onPress={goBack}>
+              <Text style={[styles.backBtnText, questionLabel(0)]}>← Back</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" disabled={savingDietary || !draftReady}
+              accessibilityState={{ disabled: savingDietary || !draftReady, busy: savingDietary }}
+              style={[styles.nextBtn, { flex: 2, backgroundColor: questionTones[0].active }, (savingDietary || !draftReady) && styles.disabled]}
+              onPress={() => {
+                if (step === 'dietary-preference') setStep('dietary-goals');
+                else if (step === 'dietary-goals') setStep('dietary-allergens');
+                else void saveDietaryChoices(true);
+              }}>
+              <Text style={styles.nextBtnText}>{savingDietary ? 'Saving…' : step === 'dietary-allergens' ? 'Save & choose proteins' : 'Continue'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </>}
 
       {/* Step 1: Preferences and saved targets */}
       {step === 'targets' && (
@@ -463,30 +642,43 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </Text>
             </View>}
 
-            {isOnboarding && <View style={[styles.preferenceCard, questionCard(1)]}>
-              <Text style={[styles.preferenceTitle, questionLabel(1)]}>Food preferences</Text>
-              <View style={styles.preferenceChipRow}>
-                {([{ key: 'nonveg', label: 'Any protein' }, { key: 'veg', label: 'Vegetarian' }] as const).map(option => <TouchableOpacity key={option.key}
-                  accessibilityRole="button" accessibilityState={{ selected: dietPreference === option.key }}
-                  style={[styles.preferenceChip, dietPreference === option.key && styles.preferenceChipActive, questionChoice(1, dietPreference === option.key)]} onPress={() => setDietPreference(option.key)}>
-                  <Text style={[styles.preferenceChipText, dietPreference === option.key && styles.preferenceChipTextActive, questionChoiceLabel(1, dietPreference === option.key)]}>{option.label}</Text>
-                </TouchableOpacity>)}
+            <View style={[styles.preferenceCard, questionCard(1)]}>
+              <Text style={[styles.stepTitle, questionLabel(1)]}>Which proteins would you like?</Text>
+              <Text style={[styles.stepHint, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>
+                {isOnboarding && onboardingDietaryEnabled !== true ? 'Choose one or more proteins for your seven-day preview.' : 'Choose one or more proteins that match your dietary preferences.'}
+              </Text>
+              <View style={styles.proteinActions}>
+                <Text accessibilityLiveRegion="polite" style={[styles.preferenceChipText, questionLabel(1)]}>{selectedProteinIds.length} of {proteinOptions.length} selected</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Select all available proteins" style={styles.proteinAction}
+                  onPress={() => setSelectedProteins([...proteinIds])}>
+                  <Text style={[styles.profileActionText, questionLabel(1)]}>Select all</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all protein choices" style={styles.proteinAction} onPress={() => setSelectedProteins([])}>
+                  <Text style={[styles.profileActionText, questionLabel(1)]}>Clear</Text>
+                </TouchableOpacity>
               </View>
-              <Text style={[styles.preferenceTitle, { marginTop: 20 }, questionLabel(2)]}>Dietary preferences</Text>
               <View style={styles.preferenceChipRow}>
-                {ONBOARDING_DIETARY_TAGS.map(tag => <TouchableOpacity key={tag} accessibilityRole="button" accessibilityState={{ selected: dietaryRestrictions.dietaryTags.includes(tag) }}
-                  style={[styles.preferenceChip, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipActive, questionChoice(2, dietaryRestrictions.dietaryTags.includes(tag))]} onPress={() => toggleRestriction('dietaryTags', tag)}>
-                  <Text style={[styles.preferenceChipText, dietaryRestrictions.dietaryTags.includes(tag) && styles.preferenceChipTextActive, questionChoiceLabel(2, dietaryRestrictions.dietaryTags.includes(tag))]}>{tag}</Text>
-                </TouchableOpacity>)}
+                {proteinOptions.map(protein => {
+                  const selected = selectedProteinIds.includes(protein.id);
+                  return <TouchableOpacity key={protein.id} accessibilityRole="checkbox" accessibilityLabel={protein.name} accessibilityState={{ checked: selected }}
+                    style={[styles.preferenceChip, styles.proteinChip, selected && styles.preferenceChipActive, questionChoice(1, selected)]}
+                    onPress={() => toggleProtein(protein.id)}>
+                    <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={20}
+                      color={isOnboarding ? selected ? '#FFFFFF' : questionTones[1].ink : light ? '#172334' : '#F8F1E8'} />
+                    <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(1, selected)]}>{protein.name}</Text>
+                  </TouchableOpacity>;
+                })}
               </View>
-              <Text style={[styles.preferenceTitle, { marginTop: 20 }, questionLabel(3)]}>Ingredients to avoid</Text>
-              <View style={styles.preferenceChipRow}>
-                {ONBOARDING_ALLERGEN_TAGS.map(tag => <TouchableOpacity key={tag} accessibilityRole="button" accessibilityState={{ selected: dietaryRestrictions.allergenTags.includes(tag) }}
-                  style={[styles.preferenceChip, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipActive, questionChoice(3, dietaryRestrictions.allergenTags.includes(tag))]} onPress={() => toggleRestriction('allergenTags', tag)}>
-                  <Text style={[styles.preferenceChipText, dietaryRestrictions.allergenTags.includes(tag) && styles.preferenceChipTextActive, questionChoiceLabel(3, dietaryRestrictions.allergenTags.includes(tag))]}>{tag}</Text>
-                </TouchableOpacity>)}
-              </View>
-            </View>}
+              {!proteinsReady && <Text accessibilityRole="alert" style={[styles.calendarHint, { color: light ? '#A51D24' : '#FFB4AB' }]}>
+                {proteinOptions.length ? 'Select at least one protein to continue.' : 'No proteins match these preferences. Review your dietary choices.'}
+              </Text>}
+              {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={() => setStep('dietary-choice')}>
+                <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>{onboardingDietaryEnabled ? 'Review dietary preferences' : 'Add dietary preferences'}</Text>
+              </TouchableOpacity>}
+              {!isOnboarding && proteinOptions.length === 0 && <TouchableOpacity accessibilityRole="button" style={styles.profileAction} onPress={() => router.push('/screens/DietaryRestrictionsScreen')}>
+                <Text style={styles.profileActionText}>Review dietary choices</Text>
+              </TouchableOpacity>}
+            </View>
 
             {/* Servings */}
             <View style={[styles.servingsCard, questionCard(2)]}>
@@ -546,9 +738,9 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }, isOnboarding && { backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
-            <TouchableOpacity style={[styles.nextBtn, isOnboarding && { backgroundColor: questionTones[0].active }, (!targetsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || (!isOnboarding && selectedDateIsPast)}
-              accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || (!isOnboarding && selectedDateIsPast) }}
-              onPress={() => { if (targetsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.nextBtn, isOnboarding && { backgroundColor: questionTones[0].active }, (!targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast)}
+              accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || !proteinsReady || (!isOnboarding && selectedDateIsPast) }}
+              onPress={() => { if (targetsReady && proteinsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
               <Text style={[styles.nextBtnText, isOnboarding && { color: '#FFFFFF' }]}>Next: Choose Meals</Text>
             </TouchableOpacity>
             {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
@@ -651,8 +843,8 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               <TouchableOpacity style={[styles.backBtn, questionCard(0)]} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75}>
                 <Text style={[styles.backBtnText, questionLabel(0)]}>← Back</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.generateBtn, (!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
-                accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.generateBtn, (!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
+                accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
                 <LinearGradient colors={isOnboarding ? ['#235DC8', '#08796B'] : themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
                   <Text style={[styles.generateBtnText, isOnboarding && { color: '#FFFFFF' }]}>{isOnboarding ? 'Build preview' : checkingPlan ? 'Checking saved meals…' : 'Generate Plan'}</Text>
                 </LinearGradient>
@@ -899,6 +1091,12 @@ const styles = StyleSheet.create({
   preferenceChipTextActive: {
     color: '#FFFFFF',
   },
+  proteinActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 8 },
+  proteinAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  proteinChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  dietaryOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64,
+    padding: 16, borderRadius: 14, borderWidth: 1, marginBottom: 10 },
+  dietaryOptionText: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },
 
   // Footer
   footer: {
