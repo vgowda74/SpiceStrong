@@ -1,0 +1,26 @@
+Asset: assets/images/workout-programs/beginner-upper-lower-dumbbells-gold-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen safe-margin edit. No CLI or Fal generation.
+Style reference: assets/images/workout-programs/intermediate-full-body-blue-v2.png, viewed locally earlier in this cover-family session. Used as general realistic premium athletic style guidance; not a direct image input for initial generation.
+Palette: dominant bright golden yellow and warm saffron, deep charcoal typography, clothing and graphic accents.
+Initial generated file: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-5b3bae04-38f3-429a-a949-ad6af85315b9.png
+Selected refined file: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-12807545-3fa1-49fb-8237-a439124236e4.png
+Refinement reason: overhead dumbbells and bottom LOWER lettering initially sat too near canvas edges. Refined composition gives all figures, equipment and lettering a clear 7-percent inset.
+Visual review: distinct golden-yellow cover, two separate adult athletes with normal anatomy, standing two-dumbbell overhead press and one-dumbbell goblet squat, complete heads/hands/feet/dumbbells; exact large two-line UPPER / LOWER text; no bench, rack, machines, extra equipment or extra words; opaque background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium fitness-program cover for SpiceStrong, Beginner Upper/Lower Dumbbells, Home, two training days. Portrait 4:5, opaque raster artwork.
+Primary request: a new professional athletic poster in the realistic premium program-cover family: convincing fit adult human athletes, clean anatomical proportions, sculpted photographic lighting, crisp dumbbells and fabric, restrained diagonal sports graphics and strong clear athletic typography. Match that general premium family while making this a distinct new composition.
+Color palette: dominant bright GOLDEN YELLOW and warm SAFFRON, with deep CHARCOAL accents and dark graphite dumbbells. The cover should read instantly as a golden-yellow program, not copper, orange-brown, blue, violet, green, or ivory. Subtle golden tonal gradients and small charcoal angular accents, polished rather than playful.
+Subjects/composition: exactly TWO separate adult athletes, not overlapping. On the left, a fit adult woman standing upright doing a two-dumbbell overhead press, both dumbbells high above the shoulders, normal arms and hands, full body and both feet visible. On the right, a fit adult man doing a dumbbell goblet squat, one dumbbell held vertically at the chest, chest upright, knees bent, normal limbs and hands, full body and both feet visible. Both wear professional charcoal workout clothing with subtle gold details. Only dumbbells and the floor, optional exercise mat; no bench, rack, barbell, machine, cable, furniture or gym equipment. The exercises must read clearly even as a small thumbnail.
+Framing: athletes occupy the upper approximately 63 percent, with their feet resting just above the text region. Keep ALL heads, hands, feet, dumbbells and letters fully INSIDE a clear 7 percent inset from every canvas edge. Do not crop any body part or dumbbell, and do not let a weight touch the frame. Clear golden negative space separates the two athletes. Do not enlarge the overhead-press figure until the weights hit the top border.
+Text: reserve the lower approximately 28 percent for huge, bold, slightly italic CHARCOAL uppercase text, exactly two lines:
+UPPER
+LOWER
+These are the ONLY words. Spell them correctly; all letters fully visible, very readable at thumbnail size. Keep the type clean and high contrast on the golden-yellow background, with generous side and bottom padding.
+Avoid clutter, extra words, subtitles, badges, logos, watermarks, decorative icons, duplicated limbs, implausible grips and cropped figures. Opaque background. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY the framing and safe margins of this golden-yellow Upper/Lower cover. Preserve the same two athletes, authentic standing two-dumbbell overhead press and one-dumbbell goblet squat, nonoverlapping composition, bright saffron/golden-yellow and charcoal palette, realistic professional style and exact two-line UPPER / LOWER text. The current overhead dumbbells and LOWER baseline are too near the outer edges. Scale the complete figures and typography down slightly and reposition them so every dumbbell, hand, head, foot and letter is fully inside a clear minimum 7-percent safe inset on all four sides. Provide visible golden-yellow breathing space ABOVE the overhead dumbbells and BELOW the LOWER line, and on both sides of the typography. Keep both figures full-body and large enough for a mobile thumbnail; leave both feet above the text. Do not crop anything or add any new equipment, text, frame, logo or watermark. Retain exactly two separate normal adult figures, no bench, rack or machines, only dumbbells and floor. Keep the near-4:5 portrait canvas, ideally exactly 4:5. This is one restrained margin correction, not a redesign.
+
+Refinement image input: initial generated file listed above. transparent_background=false for both calls.

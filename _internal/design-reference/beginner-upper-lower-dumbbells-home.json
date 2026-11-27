@@ -1,0 +1,48 @@
+{
+  "purpose": "Source transcription for the sixth SpiceStrong workout program adaptation",
+  "programId": "beginner-upper-lower-dumbbells-home",
+  "source": "Three user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg"],
+  "attachmentFolder": "D35DC525-796B-4621-959A-4346539BB698",
+  "title": "Beginner Upper/Lower (Dumbbells)",
+  "weeklyRoutines": 2, "level": "beginner", "location": "home", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Upper Body", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Floor Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Bent Over Row (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Overhead Press (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Dumbbell Row", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Kneeling Push Up", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Lower Body", "sourceFile": "1-Photo-1.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Goblet Squat", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lunge (Dumbbell)", "sets": 3, "reps": { "min": 24, "max": 30 } },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Weekdays", "Loads", "Per-set targets within each range", "Rest durations", "Progression", "Warm-up details",
+    "Knee push-up rep target", "Plank hold duration", "Whether lunge reps are total or per side"
+  ],
+  "adaptation": [
+    "Retain all 11 main slots in routine order and all supplied set counts and rep ranges, totaling 35 sets (19 upper, 16 lower).",
+    "Use a clearly named two-arm neutral-grip bent-over row in place of the bench-supported reference row so no bench is required. Keep both source row slots.",
+    "The stable dumbbell-deadlift identity has a Dumbbell Romanian Deadlift alias and its reviewed instructions describe a controlled hip hinge.",
+    "Use the beginner single-dumbbell goblet forward lunge. Interpret 24–30 as total reps across both legs, explicitly showing 12–15 per side before logging each set.",
+    "Use the beginner flat-floor single-leg standing calf-raise demo with dumbbells. Complete both sides within each logged set; no plates, rack or step is required.",
+    "Missing targets remain unspecified in the source and use labelled editable 10-rep or 30-second app defaults in the saved plan.",
+    "Use Bodyweight and Dumbbells only, existing guided bodyweight warm-up/cool-down sections and the exact-two-day scheduler.",
+    "Use original SpiceStrong artwork with a distinct gold and charcoal palette. Preserve the compact 40 percent image and 60 percent details package-card layout."
+  ]
+}

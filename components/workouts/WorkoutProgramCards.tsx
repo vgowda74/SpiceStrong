@@ -13,6 +13,7 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'intermediate-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-violet-v1.png'), background: '#26072F' },
   'beginner-full-body-home': { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
   'beginner-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
+  'beginner-upper-lower-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-upper-lower-dumbbells-gold-v1.png'), background: '#F6B900' },
 };
 
 const LEVEL_LABEL_COLORS = {

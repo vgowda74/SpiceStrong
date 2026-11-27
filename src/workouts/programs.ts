@@ -241,6 +241,35 @@ const BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine
   },
 ];
 
+const BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'upper-body', name: 'Upper Body', description: 'Floor presses, standing rows, shoulders and rear delts.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell neutral-grip bent-over row', libraryId: 'movekit:dumbbell-neutral-grip-bent-over-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Two-arm, bench-free alternative to the reference row.' },
+      { sourceName: 'Knee push-up', libraryId: 'movekit:bodyweight-knee-push-ups', sets: 3, reps: null },
+      { sourceName: 'Standing bent-over dumbbell reverse fly', libraryId: 'movekit:dumbbell-rear-delt-fly', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'lower-body', name: 'Lower Body', description: 'Goblet squats, hinges, lunges, core and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet squat', libraryId: 'movekit:dumbbell-goblet-squat', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell goblet forward lunge', libraryId: 'movekit:dumbbell-goblet-forward-lunge', sets: 3, reps: { min: 24, max: 30 },
+        variantNote: 'Beginner single-dumbbell alternative. Complete 24–30 total repetitions across both legs (12–15 per side) before logging one set.' },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -325,6 +354,14 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     requiredEquipment: requiredEquipment(BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES),
     equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
     notes: [], routines: BEGINNER_FULL_BODY_DUMBBELLS_HOME_ROUTINES,
+  },
+  {
+    id: 'beginner-upper-lower-dumbbells-home', name: 'Beginner Upper/Lower · Dumbbells',
+    description: 'Two beginner home routines using dumbbells and floor-based bodyweight exercises.',
+    level: 'beginner', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES),
+    equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
+    notes: [], routines: BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES,
   },
 ];
 

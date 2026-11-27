@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,10 +36,32 @@ const AUTO_CREATE_THUMBNAILS = ['movekit:dumbbell-goblet-squat', 'movekit:floor-
 const EXPLORE_ENTRY_COVERS = [
   { source: require('@/assets/images/workout-programs/push-pull-legs-v1.png'), background: '#382013' },
   { source: require('@/assets/images/workout-programs/intermediate-full-body-blue-v2.png'), background: '#061431' },
-  { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
+  { source: require('@/assets/images/workout-programs/beginner-upper-lower-dumbbells-gold-v1.png'), background: '#F6B900' },
   { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
 ] as const;
 const weekStart = (date: Date) => { const sunday = new Date(date); sunday.setHours(0, 0, 0, 0); sunday.setDate(sunday.getDate() - sunday.getDay()); return localDay(sunday.toISOString()); };
+
+function PlannerEntryGallery({ kind }: { kind: 'auto' | 'explore' }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const [galleryWidth, setGalleryWidth] = useState<number | null>(null);
+  // Reserve the existing screen padding, column gap, card padding and border.
+  // This conservative first-frame size also prevents overflow during rotation.
+  const estimatedWidth = Math.max(1, (screenWidth - 36) / 2 - 22);
+  const availableWidth = galleryWidth === null ? estimatedWidth : Math.min(galleryWidth, estimatedWidth);
+  const cellWidth = Math.max(1, Math.min(kind === 'auto' ? 36 : 32, Math.floor((availableWidth - 9) / 4)));
+  const coverHeight = Math.min(40, Math.round(cellWidth * 1.25));
+  return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    onLayout={event => {
+      const width = event.nativeEvent.layout.width;
+      if (width > 0) setGalleryWidth(previous => previous === width ? previous : width);
+    }} style={{ width: '100%', height: 40, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+    {kind === 'auto' ? AUTO_CREATE_THUMBNAILS.map(exercise => <WorkoutMuscleImage key={exercise.id} decorative muscle={exercise.muscle}
+      exercise={{ name: exercise.name, equipment: exercise.equipment, libraryId: exercise.id }} size={cellWidth} style={{ borderRadius: 5 }} />)
+      : EXPLORE_ENTRY_COVERS.map((cover, index) => <View key={index} style={{ width: cellWidth, height: coverHeight, borderRadius: 4, overflow: 'hidden', backgroundColor: cover.background }}>
+        <Image source={cover.source} accessible={false} contentFit="contain" style={{ width: cellWidth, height: coverHeight }} />
+      </View>)}
+  </View>;
+}
 
 function ScheduledWorkoutThumbnail({ url, title, disabled }: { url: string; title: string; disabled: boolean }) {
   const color = useAppThemeColor();
@@ -380,21 +402,14 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
           accessibilityHint="Create a plan from your training goals, schedule and equipment"
-          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 156, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
-          <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 80, height: 84, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 4 }}>
-            {AUTO_CREATE_THUMBNAILS.map(exercise => <WorkoutMuscleImage key={exercise.id} decorative muscle={exercise.muscle}
-              exercise={{ name: exercise.name, equipment: exercise.equipment, libraryId: exercise.id }} size={36} style={{ borderRadius: 5 }} />)}
-          </View>
+          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          <PlannerEntryGallery kind="auto" />
           <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' }]}>Auto Create My Workout Plan</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Explore Workouts & Packages"
           accessibilityHint="Browse workout videos and packages"
-          onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 156, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
-          <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 80, height: 84, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 4 }}>
-            {EXPLORE_ENTRY_COVERS.map((cover, index) => <View key={index} style={{ width: 32, height: 40, borderRadius: 4, overflow: 'hidden', backgroundColor: cover.background }}>
-              <Image source={cover.source} accessible={false} contentFit="contain" style={{ width: 32, height: 40 }} />
-            </View>)}
-          </View>
+          onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          <PlannerEntryGallery kind="explore" />
           <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700' }]}>Explore Workouts &amp; Packages</Text>
         </TouchableOpacity>
       </View>
