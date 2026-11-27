@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -26,6 +26,12 @@ export default function WorkoutHistoryScreen() {
 function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles({ ...workoutStyles, ...historyStyles }); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const darkTheme = theme === 'classic';
+  const { width: windowWidth } = useWindowDimensions();
+  const stackSetDetails = windowWidth < 360;
+  // Screen padding (24), card padding/borders (26), and the column gap (8).
+  // Match the marked right-hand area while retaining room for the set values.
+  const exerciseThumbWidth = Math.min(240, Math.max(112, stackSetDetails ? windowWidth - 50 : Math.floor((windowWidth - 58) / 2)));
+  const exerciseThumbHeight = Math.max(144, Math.round(exerciseThumbWidth * 0.9));
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
   const [activeCalories, setActiveCalories] = useState<HealthCalories | null>(null);
   useEffect(() => {
@@ -136,20 +142,20 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               {session.completedExercises?.some(item => item.exerciseId === exercise.id) && !actual.length && <Text style={s.text}>Exercise completed without recording set details</Text>}
               <Text style={s.muted}>{actual.length} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
-              {stage.id === 'strength' ? <View style={s.setDetailsWithThumb}>
-                <View style={s.setRows}>
+              {stage.id === 'strength' ? <View style={[s.setDetailsWithThumb, stackSetDetails && s.stackedSetDetails]}>
+                <View style={[s.setRows, stackSetDetails && s.stackedSetRows]}>
                 {!actual.length && <Text style={s.muted}>No sets recorded.</Text>}
                 {exercise.sets.map((planned, index) => {
                   const result = actual.find(row => row.setId === planned.id);
                   if (!result) return null;
                   return <View key={planned.id} style={s.setRow}>
                     <Text style={[s.setRowText, s.setLabel]}>Set {index + 1}</Text>
-                    <Text style={[s.setRowText, s.repsValue]}>{result.reps !== null ? `${result.reps} reps` : result.seconds !== null ? `${result.seconds}s` : '—'}</Text>
-                    <Text style={[s.setRowText, s.weightValue]}>{result.weight !== null ? `${result.weight} ${result.unit}${result.basis === 'per_hand' ? '/hand' : result.basis === 'total' ? ' total' : ''}` : result.basis === 'bodyweight' ? 'Bodyweight' : '—'}</Text>
+                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.repsValue]}>{result.reps !== null ? `${result.reps} reps` : result.seconds !== null ? `${result.seconds}s` : '—'}</Text>
+                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.weightValue]}>{result.weight !== null ? `${result.weight} ${result.unit}${result.basis === 'per_hand' ? '/hand' : result.basis === 'total' ? ' total' : ''}` : result.basis === 'bodyweight' ? 'Bodyweight' : '—'}</Text>
                   </View>;
                 })}
                 </View>
-                <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} width={68} height={68} contentFit="cover" decorative style={s.exerciseThumb} />
+                <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} contentFit="contain" decorative style={s.exerciseThumb} />
               </View> : exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
                 return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
@@ -179,9 +185,10 @@ const historyStyles = StyleSheet.create({
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
   statStrip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4, paddingHorizontal: 2 },
   stat: { width: 104, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: '#563023', backgroundColor: '#2A1915' }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
-  setDetailsWithThumb: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, setRows: { flex: 1, gap: 6 },
+  setDetailsWithThumb: { flexDirection: 'row', alignItems: 'center', gap: 8 }, setRows: { flex: 1, minWidth: 0, gap: 6 },
+  stackedSetDetails: { flexDirection: 'column', alignItems: 'stretch' }, stackedSetRows: { flex: 0, width: '100%' },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  setLabel: { width: 46, color: Colors.textSecondary, fontSize: 11 }, repsValue: { width: 58 }, weightValue: { flex: 1 },
-  exerciseThumb: { alignSelf: 'flex-end', marginBottom: 1 },
+  setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 1, minWidth: 0 }, weightValue: { flex: 1, minWidth: 0 },
+  exerciseThumb: { alignSelf: 'center' },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
 });
