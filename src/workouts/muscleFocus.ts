@@ -14,6 +14,10 @@ export const MUSCLE_FOCUS_OPTIONS = [
   { id: 'hamstrings', label: 'Hamstrings', muscles: ['Hamstrings'] },
   { id: 'calves', label: 'Calves', muscles: ['Calves'] },
   { id: 'forearms', label: 'Forearms', muscles: ['Forearms'] },
+  { id: 'trapezius', label: 'Trapezius', muscles: ['Trapezius'] },
+  { id: 'adductors', label: 'Inner thighs', muscles: ['Adductors'] },
+  { id: 'tibialis', label: 'Shins', muscles: ['Tibialis'] },
+  { id: 'neck', label: 'Neck', muscles: ['Neck'] },
 ] as const;
 
 export type MuscleFocusId = typeof MUSCLE_FOCUS_OPTIONS[number]['id'];
@@ -26,9 +30,9 @@ interface WorkoutFocusPreset {
 
 export const WORKOUT_FOCUS_PRESETS: readonly WorkoutFocusPreset[] = [
   { area: 'full', label: 'Full Body', muscleIds: MUSCLE_FOCUS_OPTIONS.map(option => option.id) },
-  { area: 'upper', label: 'Upper Body', muscleIds: ['shoulders', 'biceps', 'triceps', 'back', 'chest', 'forearms'] },
-  { area: 'lower', label: 'Lower Body', muscleIds: ['glutes', 'quads', 'hamstrings', 'calves'] },
-  { area: 'back', label: 'Back', muscleIds: ['back', 'lower_back'] },
+  { area: 'upper', label: 'Upper Body', muscleIds: ['shoulders', 'biceps', 'triceps', 'back', 'chest', 'forearms', 'trapezius', 'neck'] },
+  { area: 'lower', label: 'Lower Body', muscleIds: ['glutes', 'quads', 'hamstrings', 'calves', 'adductors', 'tibialis'] },
+  { area: 'back', label: 'Back', muscleIds: ['back', 'lower_back', 'trapezius'] },
   { area: 'core', label: 'Core', muscleIds: ['abs', 'lower_back'] },
 ];
 

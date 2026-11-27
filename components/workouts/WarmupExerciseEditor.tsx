@@ -9,6 +9,10 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutVideoSuggestions } from './WorkoutVideoSuggestions';
 import { WorkoutVideoReference } from './WorkoutVideoReference';
+import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+import { getMoveKitStageTemplates } from '@/src/workouts/moveKitCatalog';
+import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
+import { avoidedMovementTags, getMovementProfile, movementProfileAllows, type HealthRestrictionId } from '@/src/workouts/preferences';
 
 export type WarmupExerciseEditorProps = {
   owner?: string;
@@ -16,15 +20,23 @@ export type WarmupExerciseEditorProps = {
   onSave: (exercise: WorkoutExercise) => void | Promise<void>;
   onCancel: () => void;
   onDelete?: () => void;
+  availableEquipment?: readonly string[];
+  healthRestrictions?: readonly HealthRestrictionId[];
 };
 
 /** Mount for one warm-up bundle. Video changes preserve its existing targets. */
-export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDelete }: WarmupExerciseEditorProps) {
+export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDelete, availableEquipment, healthRestrictions }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
   const stage = exercise.stage === 'cardio' ? 'cardio' : exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
   const title = stage === 'cardio' ? 'Cardio' : stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
   const [url, setUrl] = useState(exercise.video?.url ?? '');
   const [dirty, setDirty] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [movement, setMovement] = useState(() => resolveMoveKitExercise(exercise));
+  const [replacementChosen, setReplacementChosen] = useState(false);
+  const avoided = avoidedMovementTags(healthRestrictions ?? []);
+  const choices = getMoveKitStageTemplates(stage).filter(item => movementProfileAllows(getMovementProfile(item.id), avoided)
+    && (availableEquipment === undefined || item.requiredEquipment.every(required => required === 'Bodyweight' || availableEquipment.includes(required))));
   const [error, setError] = useState('');
   const submitted = useRef(false);
   const [applying, setApplying] = useState(false);
@@ -49,8 +61,11 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         : trimmedUrl === original.video?.url.trim() ? original.video
           : { source: 'external', url: validReference(trimmedUrl) };
       const result: WorkoutExercise = {
-        ...original, name: title, stage, muscle: 'Full body', equipment: 'Bodyweight',
-        libraryId: undefined, description: '', warmupExerciseIds: undefined, video,
+        ...original,
+        ...(!original.name.trim() ? { name: title } : {}),
+        ...(replacementChosen && movement ? { name: movement.name, stage, muscle: movement.muscle, equipment: movement.equipment,
+          libraryId: movement.id, description: movement.description, warmupExerciseIds: undefined } : {}),
+        video,
       };
       validatePlan({ ...emptyPlan(), name: `${title} validation`, exercises: [result] });
       submitted.current = true; setApplying(true);
@@ -69,6 +84,13 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         <Text accessibilityRole="header" style={[s.title, local.title]}>{title}</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
+        <WorkoutButton title={libraryOpen ? 'Hide exercise library' : movement ? `Change ${movement.name}` : 'Choose from exercise library'} onPress={() => setLibraryOpen(value => !value)} />
+        {libraryOpen && choices.map(item => <View key={item.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+          <WorkoutMuscleImage muscle={item.muscle} exercise={item} size={64} decorative />
+          <View style={{ flex: 1 }}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.requiredEquipment.join(' + ')}</Text></View>
+          <WorkoutButton title="Select" onPress={() => { setMovement(item); setReplacementChosen(true); setUrl(''); setDirty(true); setLibraryOpen(false); }} />
+        </View>)}
+        {libraryOpen && !choices.length && <Text style={s.muted}>No library exercises match your equipment and movement restrictions.</Text>}
         <WorkoutVideoSuggestions exercise={{ ...original, libraryId: undefined, stage,
           name: title, description: '', equipment: 'Bodyweight', muscle: 'Full body' }}
           onSaveVideoUrl={value => { setUrl(value); setDirty(true); setError(''); }} />

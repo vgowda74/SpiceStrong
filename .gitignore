@@ -37,3 +37,19 @@ fastlane/test_output/
 *.aab
 fastlane/apple-screenshots/
 fastlane/android-metadata/*/images/
+
+# Purchased MoveKit originals are hosted in Storage; mobile metadata/posters live in src/ and assets/images/.
+assets/Metadata/
+assets/Posters/
+assets/[Pp]rint-[Pp]osters/
+assets/videos/*.mp4
+!assets/videos/body-scan-clothing-guide.mp4
+!assets/videos/import-copy-link.mp4
+!assets/videos/import-share-to-spicestrong.mp4
+
+# Retired exercise artwork is retained only as local originals, outside the app source.
+assets/images/workouts/optimized/*
+!assets/images/workouts/optimized/my-workouts-cover.jpg
+assets/images/workouts/*.png
+!assets/images/workouts/my-workouts-cover.png
+!assets/images/workouts/running-session.png

@@ -10,7 +10,8 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { validatePlan } from '@/src/workouts/domain';
 import { MUSCLE_FOCUS_OPTIONS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
-import { DEFAULT_WORKOUT_DURATION, HOME_WORKOUT_EQUIPMENT, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { WORKOUT_EQUIPMENT, HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getSavedWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
@@ -166,7 +167,8 @@ export default function WeeklyWorkoutPlanScreen() {
       if (!split) throw new Error('Choose three, four or five training days.');
       const assignments = weekdays.map((weekday, index) => {
         const focus = split[index % split.length];
-        const recommendation = createRecommendedWorkout({ location: 'home', targetMinutes: minutes, intensity,
+        const location = equipment.some(value => !HOME_EQUIPMENT_OPTIONS.some(option => option.id === value)) ? 'gym' : 'home';
+        const recommendation = createRecommendedWorkout({ location, targetMinutes: minutes, intensity,
           availableEquipment: equipment, area: focus.area, targetMuscles: focus.muscles,
           cardioPreferences: cardio, healthRestrictions: restrictions });
         return { ...recommendation.plan, name: `${focus.title} · ${minutes} min`, weekdays: [weekday], updatedAt: new Date().toISOString() };
@@ -251,7 +253,7 @@ export default function WeeklyWorkoutPlanScreen() {
     </ScrollView>
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
-        const supported = HOME_WORKOUT_EQUIPMENT.filter(value => values.includes(value));
+        const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));
         if (supported.length) setEquipment(supported);
         setSelector(null);
       }} />}

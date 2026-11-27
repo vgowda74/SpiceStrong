@@ -4,8 +4,7 @@ import { Image } from 'expo-image';
 import { Colors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
-import { workoutExerciseImage } from '@/src/workouts/exerciseImages';
-import { getMoveKitPilotMedia } from '@/src/workouts/moveKitPilot';
+import { getMoveKitMedia } from '@/src/workouts/moveKitMedia';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { MuscleFocusIcon } from './MuscleFocusIcon';
 
@@ -17,16 +16,16 @@ export type WorkoutMuscleImageProps = {
   height?: number;
   contentFit?: 'contain' | 'cover';
   decorative?: boolean;
-  useMoveKitPilot?: boolean;
+  useMoveKitMedia?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Existing exercise imagery, with one isolated MoveKit bench-press poster pilot. */
-export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height, contentFit = 'contain', decorative = false, useMoveKitPilot = true, style }: WorkoutMuscleImageProps) {
+/** Exact MoveKit poster, a user's own photo, or a muscle diagram for unmatched exercises. */
+export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height, contentFit = 'contain', decorative = false, useMoveKitMedia = true, style }: WorkoutMuscleImageProps) {
   const s = useThemedStyles(styles);
   const key = workoutMuscleImageKey(muscle);
-  const demo = useMoveKitPilot && exercise ? getMoveKitPilotMedia(exercise) : undefined;
-  const source = demo?.poster ?? (exercise?.imageUri ? { uri: exercise.imageUri } : exercise ? workoutExerciseImage(exercise) : undefined);
+  const demo = useMoveKitMedia && exercise && !exercise.imageUri ? getMoveKitMedia(exercise) : undefined;
+  const source = exercise?.imageUri ? { uri: exercise.imageUri } : demo?.poster;
   const frameWidth = width ?? size;
   const frameHeight = height ?? size;
   return <View accessible={!decorative} accessibilityRole={decorative ? undefined : 'image'}

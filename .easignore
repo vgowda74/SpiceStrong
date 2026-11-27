@@ -37,7 +37,7 @@ spicestrong-website/
 ios-assets/
 ios.jsbundle
 
-# Keep the purchased source packs local. The visual pilot uses one clip only.
+# MoveKit videos are hosted on demand; only the mobile poster set is bundled.
 assets/[Mm]etadata/
 assets/[Pp]osters/
 assets/[Pp]rint-[Pp]osters/
@@ -46,4 +46,10 @@ assets/videos/*.mp4
 !assets/videos/body-scan-clothing-guide.mp4
 !assets/videos/import-copy-link.mp4
 !assets/videos/import-share-to-spicestrong.mp4
-!assets/videos/dumbbell-bench-press.mp4
+
+# Retired generated exercise artwork is no longer part of the application.
+assets/images/workouts/optimized/*
+!assets/images/workouts/optimized/my-workouts-cover.jpg
+assets/images/workouts/*.png
+!assets/images/workouts/my-workouts-cover.png
+!assets/images/workouts/running-session.png

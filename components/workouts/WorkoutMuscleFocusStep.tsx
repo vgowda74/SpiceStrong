@@ -5,11 +5,11 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { MuscleFocusIcon } from './MuscleFocusIcon';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
-import { HOME_WORKOUT_EQUIPMENT, WORKOUT_INTENSITIES, type WorkoutIntensity } from '@/src/workouts/setup';
+import { WORKOUT_INTENSITIES, type WorkoutIntensity } from '@/src/workouts/setup';
+import { WORKOUT_EQUIPMENT } from '@/src/workouts/equipmentCatalog';
 import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { WorkoutPreferenceSelector } from './WorkoutPreferenceSelector';
 import { WorkoutEquipmentSelector } from './WorkoutEquipmentSelector';
-import { HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
 import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
@@ -39,7 +39,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   const muscles = MUSCLE_FOCUS_OPTIONS.filter(option => preset.muscleIds.some(id => id === option.id));
   const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);
   const cardioCount = CARDIO_TRAINING_OPTIONS.filter(option => cardioPreferences.includes(option.id)).length;
-  const equipmentCount = HOME_EQUIPMENT_OPTIONS.filter(option => option.supported && equipment.includes(option.id)).length;
+  const equipmentCount = WORKOUT_EQUIPMENT.filter(value => equipment.includes(value)).length;
   const restrictionCount = HEALTH_RESTRICTION_OPTIONS.filter(option => healthRestrictions.includes(option.id)).length;
   const preferenceRow = (key: 'cardio' | 'equipment' | 'restrictions', label: string, count: string) =>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label}, ${count} selected`}
@@ -108,7 +108,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       </View>
       <View style={s.preferences}>
         {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
-        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${HOME_EQUIPMENT_OPTIONS.length}`)}
+        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
         {preferenceRow('restrictions', 'Health Restrictions', restrictionCount ? String(restrictionCount) : 'None')}
       </View>
     {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Training" options={CARDIO_TRAINING_OPTIONS}
@@ -118,7 +118,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       }} />}
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
-        const supported = HOME_WORKOUT_EQUIPMENT.filter(value => values.includes(value));
+        const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));
         if (supported.length) onEquipmentChange(supported);
         setSelector(null);
       }} />}

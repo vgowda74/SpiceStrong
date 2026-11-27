@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Clipboard, KeyboardAvoidingView, Modal, Platf
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePreventRemove, useNavigation } from '@react-navigation/native';
+import { usePreventRemove, useNavigation, useIsFocused } from '@react-navigation/native';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors, Spacing } from '@/src/theme';
@@ -21,15 +21,17 @@ import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { AREAS, EQUIPMENT, STAGES, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
-import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from '@/src/workouts/exercises';
+import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle } from '@/src/workouts/exercises';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
-import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
+import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
 import { getWorkoutPlan, getWorkoutPlans, saveWorkoutPlan } from '@/services/workoutPlannerService';
+import { useMoveKitWorkoutPreparation } from '@/hooks/useMoveKitVideoSource';
+import { MoveKitPreparationCard } from '@/components/workouts/MoveKitPreparationCard';
 
 type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
@@ -63,6 +65,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const [hasSaved, setHasSaved] = useState(false);
   const [loading, setLoading] = useState(!!id);
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
+  const focused = useIsFocused();
+  const preparation = useMoveKitWorkoutPreparation(plan.exercises, loaded && !!owner && focused);
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
   const [swapping, setSwapping] = useState<WorkoutExercise | null>(null);
@@ -175,7 +179,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
       {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-        <Text style={s.muted}>{stage.id === 'warmup' ? 'Add a warm-up video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'cooldown' ? 'Add a cool-down video or search YouTube, TikTok, Instagram, or Facebook.' : stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Add a cardio video or search YouTube, TikTok, Instagram, or Facebook.'}</Text>
+        <Text style={s.muted}>{stage.id === 'strength' ? 'Choose muscle groups and add each exercise in the order you want to perform it.' : 'Choose an exercise from the library, or add your own video.'}</Text>
         {stage.id === 'strength' && plan.customTemplate && MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
           && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option =>
           <View key={`slot:${option.id}`} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
@@ -189,9 +193,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           </View>)}
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map((exercise, index) => <View key={exercise.id} style={[s.card, stage.id !== 'strength' && { backgroundColor: color(Colors.background) }]}>
           {stage.id === 'strength' ? <WorkoutExerciseHeading exercise={exercise} anatomyOnly={!!plan.customTemplate} number={index + 1} showSetDetails disabled={busy || !!plan.hasUnknownHealthRestrictions}
-            onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <Text style={s.label}>{stage.id === 'warmup'
-            ? 'Warm-up'
-            : stage.id === 'cooldown' ? 'Cool-down' : 'Cardio'}</Text>}
+            onSwap={() => setSwapping(exercise)} editDisabled={busy} onEdit={() => { setCreating(false); setEditing(exercise); }} /> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, gap: 4 }}><Text style={s.label}>{exercise.name || stage.label}</Text>
+                <Text style={s.muted}>{exercise.equipment}</Text></View>
+              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} size={72} decorative />
+            </View>}
           {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.name} compact unframed={stage.id === 'warmup' || stage.id === 'cooldown' || stage.id === 'cardio'} disabled={busy} />}
           {stage.id !== 'strength' && <View style={[s.actions, ['warmup', 'cooldown', 'cardio'].includes(stage.id) && { justifyContent: 'flex-end' }]}>
             {['warmup', 'cooldown', 'cardio'].includes(stage.id) ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${stage.id === 'cardio' ? 'cardio' : stage.id === 'warmup' ? 'warm-up' : 'cool-down'}`}
@@ -212,12 +218,14 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       <Text style={s.label}>Repeat on these days</Text>
+      {!!plan.exercises.length && <MoveKitPreparationCard progress={preparation.progress} onPrepare={preparation.start} onRetry={preparation.retry} onCancel={preparation.cancel} />}
       <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
         disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={`${owner}:${editing.id}`} owner={owner} exercise={editing}
+      availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
       onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'cardio' ? 'cardio' : editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => {
@@ -258,7 +266,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       const avoided = avoidedMovementTags(preferences.healthRestrictions);
       const options = initial.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES : COOLDOWN_EXERCISE_TEMPLATES;
       const template = !preferences.hasUnknownHealthRestrictions
-        ? options.find(item => !item.movementTags.some(tag => avoided.has(tag))) : undefined;
+        ? options.find(item => movementProfileAllows(getMovementProfile(item.id), avoided)
+          && (availableEquipment === undefined || (getMovementProfile(item.id)?.requiredEquipment ?? []).every(required => required === 'Bodyweight' || availableEquipment.includes(required)))) : undefined;
       if (template) {
         initial.libraryId = template.id; initial.name = template.name; initial.description = template.description;
         initial.muscle = template.muscle; initial.equipment = template.equipment;
@@ -295,12 +304,12 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
   const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
   const avoided = avoidedMovementTags(preferences.healthRestrictions);
   const stageTemplates = draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES
-    : draft.stage === 'cooldown' ? COOLDOWN_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => muscles.includes(item.muscle));
+    : draft.stage === 'cooldown' ? COOLDOWN_EXERCISE_TEMPLATES : EXERCISE_TEMPLATES.filter(item => exerciseTemplateMatchesMuscle(item, muscles));
   const exerciseTemplates = stageTemplates.filter(item => {
     const profile = getMovementProfile(item.id);
-    return !preferences.hasUnknownHealthRestrictions && profile && !profile.tags.some(tag => avoided.has(tag))
-      && (item.equipment === 'Bodyweight' || !availableEquipment?.length || availableEquipment.includes(item.equipment))
-      && (!availableEquipment?.length || (profile.requiredEquipment ?? []).every(required => availableEquipment.includes(required)));
+    return !preferences.hasUnknownHealthRestrictions && movementProfileAllows(profile, avoided)
+      && (item.equipment === 'Bodyweight' || availableEquipment === undefined || availableEquipment.includes(item.equipment))
+      && (availableEquipment === undefined || (profile?.requiredEquipment ?? []).every(required => required === 'Bodyweight' || availableEquipment.includes(required)));
   });
   const reusableExercises = savedExercises.filter(item => item.stage === draft.stage);
   const [error, setError] = useState('');

@@ -1,9 +1,9 @@
 import { assertAccount, readRecord, saveRecords } from './accountData';
-import { HOME_WORKOUT_EQUIPMENT } from '@/src/workouts/setup';
+import { WORKOUT_EQUIPMENT, normalizeWorkoutEquipment } from '@/src/workouts/equipmentCatalog';
 import { getWorkoutPlans } from './workoutPlannerService';
 
 const EQUIPMENT_KEY = 'workout_home_equipment';
-const normalize = (raw: unknown): string[] => HOME_WORKOUT_EQUIPMENT.filter(value => Array.isArray(raw) && raw.includes(value));
+const normalize = (raw: unknown): string[] => normalizeWorkoutEquipment(raw).filter(value => WORKOUT_EQUIPMENT.includes(value));
 
 export async function getSavedWorkoutEquipment(owner: string): Promise<string[] | null> {
   await assertAccount(owner);

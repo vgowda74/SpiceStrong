@@ -4,7 +4,6 @@ import { digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { workoutExerciseImage } from '@/src/workouts/exerciseImages';
-import { WORKOUT_MUSCLE_IMAGES, workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import type { WorkoutExercise } from '@/src/workouts/types';
 
 type WatchArtworkNative = {
@@ -19,8 +18,8 @@ const sent = new Set<string>();
 
 function sourceUri(exercise: WorkoutExercise): string | undefined {
   if (exercise.imageUri) return exercise.imageUri;
-  const asset = workoutExerciseImage(exercise)
-    ?? WORKOUT_MUSCLE_IMAGES[workoutMuscleImageKey(exercise.muscle)];
+  const asset = workoutExerciseImage(exercise);
+  if (!asset) return undefined;
   // RN's asset resolver works for bundled requires without adding expo-asset as
   // a direct dependency. In development it may resolve to the Metro asset URL.
   return Image.resolveAssetSource(asset)?.uri;

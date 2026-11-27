@@ -14,7 +14,7 @@ import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutInlineVideo } from '@/components/workouts/WorkoutInlineVideo';
 import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
-import { getMoveKitPilotMedia } from '@/src/workouts/moveKitPilot';
+import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
@@ -31,6 +31,10 @@ import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { publishWatchWorkoutExerciseImage } from '@/services/watchWorkoutImageService';
 import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, watchWorkoutAvailable, type WatchWorkoutCommand } from '@/services/watchWorkoutService';
 import { syncCompletedWatchWorkoutHealthSummary, watchWorkoutHealthMetrics } from '@/services/watchWorkoutHealthService';
+import { getMoveKitVideoSource } from '@/services/moveKitVideoService';
+
+const SLIDESHOW_TEXT = '#20262C';
+const SLIDESHOW_MUTED = '#59626A';
 
 function completedSetIdsFor(session: WorkoutSession, exerciseId: string): Set<string> {
   return new Set([
@@ -115,7 +119,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
-  const [pilotSuppressedKey, setPilotSuppressedKey] = useState<string | null>(null);
+  const [moveKitSuppressedKey, setMoveKitSuppressedKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
@@ -672,15 +676,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeVideoUrl = activeExercise?.video?.url;
   const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
   const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
-  const activePilot = activeExercise ? getMoveKitPilotMedia(activeExercise) : undefined;
-  const activePilotKey = activePilot ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activePilot.slug]) : null;
+  const activeMoveKit = activeExercise ? getMoveKitMedia(activeExercise) : undefined;
+  const activeMoveKitKey = activeMoveKit ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeMoveKit.slug]) : null;
   const canShowInlineVideo = focused && appState === 'active' && session?.status === 'active' && !finishedSession
     && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
   const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
-  // The pilot alone starts automatically. Other exercises retain their existing media flow.
-  const showPilotVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
-    && !watchVoiceReview && !!activePilot
-    && activePilotKey !== pilotSuppressedKey && !showInlineVideo;
+  // Exact MoveKit identities play only on the currently visible exercise slide.
+  const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
+    && !watchVoiceReview && !!activeMoveKit
+    && activeMoveKitKey !== moveKitSuppressedKey && !showInlineVideo;
   useEffect(() => {
     // Do not resume hidden audio after rest, a modal, leaving the screen, or a
     // different exercise/set. The user explicitly starts each reference again.
@@ -746,7 +750,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       }
     });
   }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry, focused]);
-  const imageExercise = activeExercise?.stage === 'strength' ? activeExercise : session?.plan.exercises.find(exercise => exercise.stage === 'strength');
+  const imageExercise = activeExercise;
   const targetFor = (set: NonNullable<typeof activeSet>) => [
     set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
     set.weight !== null && set.weight > 0 ? `${set.weight} ${set.unit}` : '',
@@ -761,6 +765,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   // Match the phone's next-exercise selection after the final set is saved.
   const upcomingExercise = onFinalSet && session ? session.plan.exercises.find(exercise =>
     exercise.id !== activeExercise!.id && !isWorkoutExerciseComplete(session, exercise)) : undefined;
+  const nextDemoExercise = session?.plan.exercises.find(exercise => exercise.id !== activeExercise?.id
+    && !isWorkoutExerciseComplete(session, exercise));
+  const nextDemoSlug = nextDemoExercise ? getMoveKitMedia(nextDemoExercise)?.slug : undefined;
+  useEffect(() => {
+    if (!owner || !showMoveKitVideo || !nextDemoSlug) return;
+    const controller = new AbortController();
+    // Prepare the next clip without mounting a second player or blocking this set.
+    void getMoveKitVideoSource(nextDemoSlug, { signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [owner, showMoveKitVideo, nextDemoSlug]);
   const upcomingTargets = upcomingExercise?.sets.map(targetFor) ?? [];
   const upcomingSummary = upcomingExercise?.stage === 'strength'
     ? [upcomingTargets.length ? `${upcomingTargets.length} ${upcomingTargets.length === 1 ? 'set' : 'sets'}` : '',
@@ -773,22 +787,22 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       && !session.plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle)))
     : [];
   const renderTemplateChoices = () => session?.plan.customTemplate ? <View style={{ width: '100%', gap: 10 }}>
-    <Text style={s.heading}>Choose what you want to work on</Text>
+    <Text style={[s.heading, { color: SLIDESHOW_TEXT }]}>Choose what you want to work on</Text>
     {!session.plan.exercises.some(exercise => exercise.stage === 'warmup') && <TouchableOpacity accessibilityRole="button"
-      onPress={() => setAddExerciseRequest({ stage: 'warmup' })} style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      onPress={() => setAddExerciseRequest({ stage: 'warmup' })} style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }]}>
       <WorkoutMuscleImage muscle="Full body" size={52} decorative />
       <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>Warm-up</Text><Text style={s.muted}>Not started</Text></View>
       <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
     </TouchableOpacity>}
     {addableMuscles.map(option => <TouchableOpacity key={option.id} accessibilityRole="button" accessibilityLabel={`Add ${option.label} exercise`}
       onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: option.muscles[0] })}
-      style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      style={[s.button, { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }]}>
       <WorkoutMuscleImage muscle={option.muscles[0]} size={52} decorative />
       <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Not started</Text></View>
       <Ionicons name="add-circle-outline" size={22} color={color(Colors.primary)} />
     </TouchableOpacity>)}
-    {!addableMuscles.length && !!session.plan.targetMuscles?.length && <Text style={s.muted}>All selected muscle groups have an exercise. You can finish now or reopen the workout list to continue an unfinished one.</Text>}
-    {!session.plan.targetMuscles?.length && <WorkoutButton title="Add strength exercise" onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: 'Full body' })} />}
+    {!addableMuscles.length && !!session.plan.targetMuscles?.length && <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>All selected muscle groups have an exercise. You can finish now or reopen the workout list to continue an unfinished one.</Text>}
+    {!session.plan.targetMuscles?.length && <View style={{ backgroundColor: color(Colors.surface) }}><WorkoutButton title="Add strength exercise" onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: 'Full body' })} /></View>}
   </View> : null;
   useEffect(() => {
     if (restActive) {
@@ -815,13 +829,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
     <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
   </TouchableOpacity> : null;
-  const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1 }}>
-    {showPilotVideo && key === 'exercise-current' && activePilot && activeExercise ? <ScrollView
+  const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
+    {showMoveKitVideo && key === 'exercise-current' && activeMoveKit && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activePilot.backgroundColor }}>
+      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
         <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
-          <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name}
-            backgroundColor={activePilot.backgroundColor} fill />
+          <MoveKitDemoVideo key={activeMoveKitKey} slug={activeMoveKit.slug} poster={activeMoveKit.poster} title={activeMoveKit.name}
+            backgroundColor={activeMoveKit.backgroundColor} fill />
         </View>
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <View style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
@@ -841,7 +855,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             </View>}
             {activeExercise.video && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>
               <WorkoutVideoReference key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
-                disabled={busy || !focused || restActive} onBeforeOpen={() => setPilotSuppressedKey(activePilotKey)}
+                disabled={busy || !focused || restActive} onBeforeOpen={() => setMoveKitSuppressedKey(activeMoveKitKey)}
                 onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />
             </View>}
             {upcomingExercise && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10, gap: 3 }}>
@@ -855,41 +869,41 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
-      {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
+      {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
           {renderHeartRate(false, true)}
           <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            <Text numberOfLines={2} style={[s.muted, { fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
+            <Text numberOfLines={2} style={[s.muted, { color: SLIDESHOW_MUTED, fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
             <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={52} />
           </View>
         </View>
       </View> : <View style={{ alignSelf: 'center', position: 'relative' }}>
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
-          useMoveKitPilot={imageExercise?.id === activeExercise.id}
+          useMoveKitMedia={imageExercise?.id === activeExercise.id}
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
         {renderHeartRate(true)}
       </View>}
-      {!!activePilot && !showPilotVideo && key === 'exercise-current' && <TouchableOpacity accessibilityRole="button"
-        accessibilityLabel="Play MoveKit dumbbell bench press demonstration" disabled={!canShowInlineVideo || !!watchVoiceReview}
-        onPress={() => { setInlineVideoKey(null); setPilotSuppressedKey(null); }}
-        style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 8 }, (!canShowInlineVideo || !!watchVoiceReview) && s.disabled]}>
-        <Ionicons name="play-circle-outline" size={21} color={color(Colors.primary)} /><Text style={s.label}>Play MoveKit demo</Text>
+      {!!activeMoveKit && !showMoveKitVideo && key === 'exercise-current' && <TouchableOpacity accessibilityRole="button"
+        accessibilityLabel={`Play ${activeExercise.name} demonstration`} disabled={!canShowInlineVideo || !!watchVoiceReview}
+        onPress={() => { setInlineVideoKey(null); setMoveKitSuppressedKey(null); }}
+        style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 8, backgroundColor: color(Colors.surface) }, (!canShowInlineVideo || !!watchVoiceReview) && s.disabled]}>
+        <Ionicons name="play-circle-outline" size={21} color={color(Colors.primary)} /><Text style={s.label}>Play demonstration</Text>
       </TouchableOpacity>}
-      {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
+      {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), borderColor: color(Colors.primary), borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
       {activeExercise.video && !(showInlineVideo && key === 'exercise-current') && <WorkoutVideoReference
         key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
         disabled={busy || key !== 'exercise-current' || !focused || restActive}
-        onBeforeOpen={() => setPilotSuppressedKey(activePilotKey)}
+        onBeforeOpen={() => setMoveKitSuppressedKey(activeMoveKitKey)}
         onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
-      <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
+      <Text style={activeExercise.stage === 'strength' ? [s.label, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }] : [s.muted, { color: SLIDESHOW_MUTED }]}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
       <View style={{ flex: 1 }} />
@@ -902,19 +916,19 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>}
       {renderSetCompletion()}
     </ScrollView> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
-      <Text style={[s.heading, { textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>
-      <Text style={[s.muted, { textAlign: 'center' }]}>Your workout is ready. Add each activity as you go, and choose muscle groups in any order.</Text>
+      <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>
+      <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>Your workout is ready. Add each activity as you go, and choose muscle groups in any order.</Text>
       <WorkoutMuscleImage muscle={session!.plan.exercises.find(exercise => exercise.stage === 'strength')?.muscle || 'Full body'}
         width={screenWidth - 32} height={Math.min(screenHeight * 0.34, 300)} contentFit="contain" decorative style={{ alignSelf: 'center' }} />
       {renderTemplateChoices()}
       {session!.plan.exercises.length > 0 && session!.plan.exercises.every(isComplete) && <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />}
     </ScrollView> : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
-      <Text style={s.heading}>Workout complete</Text>
-      <Text style={s.muted}>{completedCount} exercises completed · {sessionTotals(session!).sets} sets logged</Text>
+      <Text style={[s.heading, { color: SLIDESHOW_TEXT }]}>Workout complete</Text>
+      <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>{completedCount} exercises completed · {sessionTotals(session!).sets} sets logged</Text>
       <WorkoutButton title="Finish workout" primary disabled={busy} onPress={requestFinish} />
     </View>}
   </View>;
-  return finishedSession ? <View style={[s.screen, { paddingTop: insets.top, justifyContent: 'center', paddingHorizontal: 22 }]}>
+  return finishedSession ? <View style={[s.screen, { paddingTop: insets.top, justifyContent: 'center', paddingHorizontal: 22, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }]}>
     <View style={[s.card, { alignItems: 'center', paddingVertical: 30, gap: 14 }]}>
       <Ionicons name="trophy" size={54} color={color(Colors.primary)} />
       <Text style={[s.heading, { textAlign: 'center', fontSize: 25 }]}>Great job!</Text>
@@ -922,11 +936,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       <Text style={[s.muted, { textAlign: 'center' }]}>{sessionTotals(finishedSession).sets} sets logged · {sessionTotals(finishedSession).reps} reps recorded</Text>
       <WorkoutButton title="View workout summary" primary onPress={() => router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: finishedSession.id } } as Href)} />
     </View>
-  </View> : <View style={[s.screen, { paddingTop: insets.top }]}>
+  </View> : <View style={[s.screen, { paddingTop: insets.top, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }]}>
     {owner && focused && appState === 'active' && session?.status === 'active' && <SessionKeepAwake scope="workout" />}
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
-      {watchInstalled && <Text style={[s.muted, { textAlign: 'center' }]}>{watchNeedsManualOpen
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: SLIDESHOW_TEXT, fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
+      {watchInstalled && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{watchNeedsManualOpen
         ? 'Open SpiceStrong on your Watch · keep this workout screen open'
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
@@ -935,7 +949,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           accessibilityHint="View completed exercises and choose an unfinished exercise"
           accessibilityState={{ disabled: busy || !session }} disabled={busy || !session}
           onPress={() => setShowExerciseList(true)}
-          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5 }, (busy || !session) && s.disabled]}>
+          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (busy || !session) && s.disabled]}>
           <View accessible={false} style={{ gap: 4 }}>
             {[0, 1, 2].map(line => <View key={line} style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: color(Colors.primary) }} />)}
           </View>
@@ -943,15 +957,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app"
           accessibilityState={{ disabled: !owner || busy }} disabled={!owner || busy}
-          onPress={() => { setPilotSuppressedKey(activePilotKey); if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
+          onPress={() => { setMoveKitSuppressedKey(activeMoveKitKey); if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
             Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
           }); }}
-          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5 }, (!owner || busy) && s.disabled]}>
+          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (!owner || busy) && s.disabled]}>
           <Ionicons accessible={false} name="musical-notes" size={22} color={color(Colors.primary)} />
           <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave session"
-          accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setPilotSuppressedKey(activePilotKey); requestLeaveSession(); }}
+          accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setMoveKitSuppressedKey(activeMoveKitKey); requestLeaveSession(); }}
           style={[s.button, s.primary, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
           <Text style={[s.primaryText, { fontSize: 14, textAlign: 'center' }]}>Leave session</Text>
         </TouchableOpacity>
@@ -982,10 +996,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         {renderExercisePage('exercise-current')}
-        <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch' }}>
+        <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch', backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
-            <Text style={[s.heading, { textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
+            <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>Rest{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
             {renderHeartRate()}
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(-15)}
@@ -993,19 +1007,19 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 <Text style={s.label}>−15s</Text>
               </TouchableOpacity>
               <Text accessibilityLabel={`Rest timer ${clock(restRemaining)}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
-                style={[s.timer, { flex: 1, fontSize: 50 }]}>{clock(restRemaining)}</Text>
+                style={[s.timer, { color: SLIDESHOW_TEXT, flex: 1, fontSize: 50 }]}>{clock(restRemaining)}</Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(15)}
                 style={[s.button, { width: 64, minHeight: 48, flexShrink: 0, paddingHorizontal: 4, backgroundColor: color(Colors.surfaceLight) }, busy && s.disabled]}>
                 <Text style={s.label}>+15s</Text>
               </TouchableOpacity>
             </View>
             <View style={{ alignItems: 'center', gap: 4 }}>
-              <Text style={[s.label, { fontSize: 15 }]}>Up next</Text>
-              <Text numberOfLines={2} style={[s.heading, { fontSize: 18, textAlign: 'center' }]}>{activeExercise?.name ?? 'Workout complete'}</Text>
+              <Text style={[s.label, { color: SLIDESHOW_TEXT, fontSize: 15 }]}>Up next</Text>
+              <Text numberOfLines={2} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 18, textAlign: 'center' }]}>{activeExercise?.name ?? 'Workout complete'}</Text>
             </View>
           </ScrollView>
           <View style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10,
-            paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
+            paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: '#CFD1D1', backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={session.restPausedSeconds !== null ? 'Resume rest timer' : 'Pause rest timer'} accessibilityState={{ disabled: busy }} disabled={busy} onPress={toggleRestPause}
               style={[s.button, { flex: 1, minHeight: 50, paddingHorizontal: 8, flexDirection: 'row', gap: 6,
                 backgroundColor: color(Colors.surfaceLight), borderColor: color(Colors.border) }, busy && s.disabled]}>
@@ -1021,10 +1035,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </View>
         {renderExercisePage('exercise-next')}
       </ScrollView>
-      {!!error && <Text accessibilityRole="alert" style={[s.error, { paddingHorizontal: 16 }]}>{error}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={[s.error, { color: '#9D3324', paddingHorizontal: 16 }]}>{error}</Text>}
     </> : <View style={s.content}>
-      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      <WorkoutButton title="Retry loading" onPress={() => setRetry(value => value + 1)} />
+      {!!error && <Text accessibilityRole="alert" style={[s.error, { color: '#9D3324' }]}>{error}</Text>}
+      <View style={{ backgroundColor: color(Colors.surface) }}><WorkoutButton title="Retry loading" onPress={() => setRetry(value => value + 1)} /></View>
     </View>}
     {loggingExercise && session && owner && <WorkoutVoiceLogger key={`${session.id}:${loggingExercise.id}`} completionMode
       owner={owner} sessionId={session.id} exercise={loggingExercise} onClose={() => setLoggingId(null)} onConfirm={confirmExercise} />}
@@ -1073,7 +1087,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             return <TouchableOpacity key={exercise.id} accessibilityRole="button" accessibilityLabel={`${exercise.name}, ${progress.status}, ${count}`}
               disabled={busy} onPress={() => { setShowExerciseList(false); resumeAtExercise(exercise); }}
               style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, busy && s.disabled]}>
-              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise.stage === 'strength' ? exercise : undefined} size={58} decorative />
+              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} size={58} decorative />
               <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{progress.status} · {count}</Text></View>
               <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
             </TouchableOpacity>;
@@ -1082,7 +1096,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             <View style={{ height: 1, backgroundColor: Colors.border, marginTop: 8 }} />
             <Text style={s.heading}>Completed</Text>
             {session.plan.exercises.filter(isComplete).map(exercise => <View key={exercise.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.78 }]}>
-              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise.stage === 'strength' ? exercise : undefined} size={48} decorative />
+              <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} size={48} decorative />
               <Text style={[s.heading, { flex: 1 }]}>{exercise.name}</Text>
               <Text style={s.label}>Completed</Text>
               <Ionicons name="checkmark-circle" size={20} color="#438A55" />
@@ -1096,6 +1110,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </Modal>}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
       owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
+      availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
       onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
   </View>;
 }

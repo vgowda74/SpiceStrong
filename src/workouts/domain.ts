@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import type { LoggedSet, SetValues, WorkoutArea, WorkoutExercise, WorkoutPlan, WorkoutSession, WorkoutStage } from './types';
 import { SUPPORTED_WORKOUT_DURATIONS, WORKOUT_INTENSITIES, WORKOUT_LOCATIONS } from './setup';
 import { WORKOUT_FOCUS_PRESETS } from './muscleFocus';
-import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS } from './preferences';
+import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, isRecognizedCardioPreference } from './preferences';
+import { WORKOUT_EQUIPMENT } from './equipmentCatalog';
 import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
 import { isWorkoutDate } from './calendar';
@@ -11,13 +12,13 @@ export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
 ];
 export const AREAS: { id: WorkoutArea; label: string; muscles: string[] }[] = [
-  { id: 'full', label: 'Full body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'] },
-  { id: 'upper', label: 'Upper body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms'] },
-  { id: 'lower', label: 'Lower body', muscles: ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Hip muscles'] },
-  { id: 'back', label: 'Back', muscles: ['Back', 'Lower back'] },
+  { id: 'full', label: 'Full body', muscles: ['Chest', 'Back', 'Lower back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core', 'Trapezius', 'Adductors', 'Tibialis', 'Neck'] },
+  { id: 'upper', label: 'Upper body', muscles: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Trapezius', 'Neck'] },
+  { id: 'lower', label: 'Lower body', muscles: ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Hip muscles', 'Adductors', 'Tibialis'] },
+  { id: 'back', label: 'Back', muscles: ['Back', 'Lower back', 'Trapezius'] },
   { id: 'core', label: 'Core', muscles: ['Core', 'Abdominals', 'Obliques', 'Lower back'] },
 ];
-export const EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Barbell', 'Kettlebell', 'Resistance band', 'Cable', 'Machine', 'Bench', 'Adjustable bench', 'Chair', 'Exercise mat', 'Other'];
+export const EQUIPMENT = [...new Set<string>([...WORKOUT_EQUIPMENT, 'Adjustable bench', 'Chair', 'Exercise mat', 'Other'])];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const BASIS_LABELS = { per_hand: 'Per hand', total: 'Total load', bodyweight: 'Bodyweight', unspecified: 'Choose load basis' } as const;
 export function newId() { return Crypto.randomUUID(); }
@@ -70,7 +71,7 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.availableEquipment !== undefined && (!Array.isArray(plan.availableEquipment) || !plan.availableEquipment.length
     || plan.availableEquipment.length > EQUIPMENT.length || plan.availableEquipment.some(item => !EQUIPMENT.includes(item)))) throw new Error('Choose the equipment available for your workout.');
   if (plan.cardioPreferences !== undefined && (!Array.isArray(plan.cardioPreferences) || plan.cardioPreferences.length > CARDIO_TRAINING_OPTIONS.length
-    || plan.cardioPreferences.some(id => !CARDIO_TRAINING_OPTIONS.some(option => option.id === id)))) throw new Error('Choose recognized cardio preferences.');
+    || plan.cardioPreferences.some(id => !isRecognizedCardioPreference(id)))) throw new Error('Choose recognized cardio preferences.');
   if (plan.healthRestrictions !== undefined && (!Array.isArray(plan.healthRestrictions) || plan.healthRestrictions.length > HEALTH_RESTRICTION_OPTIONS.length
     || plan.healthRestrictions.some(id => !HEALTH_RESTRICTION_OPTIONS.some(option => option.id === id)))) throw new Error('Review the selected movement restrictions.');
   if (!plan.exercises.length && plan.workoutType !== 'running' && !(plan.customTemplate === true && plan.targetMuscles?.length)) throw new Error('Add at least one exercise.');

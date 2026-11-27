@@ -6,7 +6,7 @@ import { Colors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { ALL_SWAP_EQUIPMENT, applyExerciseSwap, getSwapOptions } from '@/src/workouts/swaps';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
-import { HOME_WORKOUT_EQUIPMENT } from '@/src/workouts/setup';
+import { WORKOUT_EQUIPMENT } from '@/src/workouts/equipmentCatalog';
 import { EXERCISE_INSTRUCTIONS } from '@/src/workouts/exercises';
 import { getMovementProfile } from '@/src/workouts/preferences';
 import type { WorkoutExercise } from '@/src/workouts/types';
@@ -31,12 +31,10 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
   const [filter, setFilter] = useState<string | null>(null);
   const [error, setError] = useState('');
   // The user can select additional equipment here without rebuilding the plan.
-  // Only home equipment is eligible, so cable-machine exercises stay excluded.
-  const homeEquipment = [...HOME_WORKOUT_EQUIPMENT];
-  const eligible = getSwapOptions(exercise, homeEquipment, healthRestrictions);
+  const eligible = getSwapOptions(exercise, WORKOUT_EQUIPMENT, healthRestrictions);
   const matchingEquipment = new Set(eligible.map(option => option.equipment));
   const equipmentChoices: string[] = eligible.length
-    ? [ALL_SWAP_EQUIPMENT, ...HOME_WORKOUT_EQUIPMENT.filter(item => matchingEquipment.has(item))] : [];
+    ? [ALL_SWAP_EQUIPMENT, ...WORKOUT_EQUIPMENT.filter(item => matchingEquipment.has(item))] : [];
   const effectiveFilter = filter !== null && equipmentChoices.includes(filter) ? filter : null;
   const options = effectiveFilter === null ? [] : getSwapOptions(exercise, homeEquipment, healthRestrictions, effectiveFilter);
 
@@ -69,7 +67,7 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
       </View>
       <Text style={w.label}>Workout location</Text>
       <Choice value="home" options={[{ value: 'home', label: 'Home' }, { value: 'gym', label: 'Gym - Coming soon', disabled: true }]} onChange={() => {}} />
-      <Text style={w.label}>Home workout equipment</Text>
+      <Text style={w.label}>Workout equipment</Text>
       <Text style={w.muted}>Choose the equipment you want to use. Alternatives stay within the same muscle group.</Text>
       {!!equipmentChoices.length && <Choice value={effectiveFilter ?? ''} options={equipmentChoices.map(value => ({ value, label: value === ALL_SWAP_EQUIPMENT ? 'All equipment' : value }))}
         onChange={value => { setFilter(value); setError(''); }} />}
@@ -87,8 +85,8 @@ export function WorkoutSwapPicker({ exercise, healthRestrictions, embedded = fal
       {(!eligible.length || (effectiveFilter !== null && !options.length)) && <View style={w.card}>
         <Text style={w.text}>{eligible.length
           ? `No alternatives for ${exercise.muscle} use this equipment.`
-          : `No other catalog exercises for ${exercise.muscle} match home equipment and your movement restrictions.`}</Text>
-        <Text style={w.muted}>{eligible.length ? 'Choose another equipment filter.' : 'Keep your current exercise. No matching home alternatives are available with your movement restrictions.'}</Text>
+          : `No other catalog exercises for ${exercise.muscle} match the equipment and your movement restrictions.`}</Text>
+        <Text style={w.muted}>{eligible.length ? 'Choose another equipment filter.' : 'Keep your current exercise. No matching alternatives are available with your movement restrictions.'}</Text>
       </View>}
       {!!error && <Text accessibilityRole="alert" style={w.error}>{error}</Text>}
       <Text style={w.muted}>Choosing an alternative adds its listed equipment to your plan. Review sets after swapping; weights and video links are cleared.</Text>

@@ -15,11 +15,15 @@ import type { WeightUnit, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { keepWorkoutExercisePhoto } from '@/services/workoutExercisePhotoFiles';
 import { getWorkoutPlans } from '@/services/workoutPlannerService';
+import { getMoveKitExercise, getMoveKitStageTemplates, exerciseTemplateMatchesMuscle, type MoveKitExercise } from '@/src/workouts/moveKitCatalog';
+import { WorkoutMuscleImage } from './WorkoutMuscleImage';
+import { avoidedMovementTags, getMovementProfile, movementProfileAllows, type HealthRestrictionId } from '@/src/workouts/preferences';
 
 type SessionStage = 'warmup' | 'strength';
 
-export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, onSave }: {
+export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEquipment, healthRestrictions, onClose, onSave }: {
   owner: string; stage: SessionStage; muscle?: string; onClose: () => void; onSave: (exercise: WorkoutExercise) => Promise<void>;
+  availableEquipment?: readonly string[]; healthRestrictions?: readonly HealthRestrictionId[];
 }) {
   const insets = useSafeAreaInsets();
   const s = useThemedStyles(workoutStyles);
@@ -48,8 +52,20 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [videoExerciseBase] = useState(() => newExercise(stage));
-  const tracksWeight = exerciseTracksWeight({ stage, name, equipment });
-  const timed = exerciseUsesTimedSets({ name });
+  const [libraryId, setLibraryId] = useState<string | undefined>();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [librarySearch, setLibrarySearch] = useState('');
+  const avoided = avoidedMovementTags(healthRestrictions ?? []);
+  const libraryChoices = getMoveKitStageTemplates(stage).filter(item => (!muscle || exerciseTemplateMatchesMuscle(item, [muscle]))
+    && movementProfileAllows(getMovementProfile(item.id), avoided)
+    && (availableEquipment === undefined || item.requiredEquipment.every(required => required === 'Bodyweight' || availableEquipment.includes(required)))
+    && `${item.name} ${item.equipment} ${item.aliases.join(' ')}`.toLowerCase().includes(librarySearch.trim().toLowerCase()));
+  const tracksWeight = exerciseTracksWeight({ stage, name, equipment, libraryId });
+  const timed = exerciseUsesTimedSets({ name, libraryId });
+  const selectLibraryExercise = (item: MoveKitExercise) => {
+    setLibraryId(item.id); setName(item.name); setDescription(item.description); setEquipment(item.equipment);
+    setPhotoUri(null); setVideoUrl(''); setError(''); setLibraryOpen(false);
+  };
   useEffect(() => {
     let active = true;
     void getWorkoutPlans(owner).then(plans => {
@@ -103,10 +119,13 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
     if (stage === 'strength' && !equipment.trim()) { setError('Enter the equipment, or type Bodyweight.'); return; }
     const exercise = newExercise(stage);
     exercise.addedDuringSession = true;
+    exercise.libraryId = libraryId;
     exercise.name = trimmedName;
     exercise.description = description.trim();
-    exercise.muscle = stage === 'warmup' ? 'Full body' : muscle?.trim() || 'Full body';
-    exercise.equipment = stage === 'warmup' ? 'Bodyweight' : equipment.trim();
+    const selectedMovement = getMoveKitExercise(libraryId);
+    exercise.muscle = selectedMovement && muscle && selectedMovement.primaryMuscles.includes(muscle)
+      ? muscle : selectedMovement?.muscle ?? (stage === 'warmup' ? 'Full body' : muscle?.trim() || 'Full body');
+    exercise.equipment = libraryId ? equipment.trim() : stage === 'warmup' ? 'Bodyweight' : equipment.trim();
     if (videoUrl.trim()) {
       try { exercise.video = { source: 'external', url: validReference(videoUrl) }; }
       catch (failure) { setError(failure instanceof Error ? failure.message : 'Enter a valid HTTPS video link.'); return; }
@@ -140,6 +159,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
 
   const input = { ...s.input, minHeight: 50 };
   const selectSavedExercise = (saved: WorkoutExercise) => {
+    setLibraryId(saved.libraryId);
     setName(saved.name);
     setDescription(saved.description);
     setEquipment(saved.equipment);
@@ -183,6 +203,18 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
         </View>
       </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : 'Set up this exercise now. Planned weight is optional; enter the actual load when you log your sets.'}</Text>
+        <WorkoutButton title={libraryOpen ? 'Hide exercise library' : 'Choose from exercise library'} onPress={() => setLibraryOpen(value => !value)} />
+        {libraryOpen && <View style={s.card}>
+          <TextInput accessibilityLabel="Search exercise library" value={librarySearch} onChangeText={setLibrarySearch}
+            placeholder="Search exercises or equipment" placeholderTextColor={color(Colors.textSecondary)} style={input} />
+          {libraryChoices.slice(0, 40).map(item => <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+            <WorkoutMuscleImage muscle={item.muscle} exercise={item} size={56} decorative />
+            <View style={{ flex: 1 }}><Text style={s.label}>{item.name}</Text><Text style={s.muted}>{item.requiredEquipment.join(' + ')}</Text></View>
+            <WorkoutButton title="Select" onPress={() => selectLibraryExercise(item)} />
+          </View>)}
+          {libraryChoices.length > 40 && <Text style={s.muted}>Search to narrow the remaining exercises.</Text>}
+          {!libraryChoices.length && <Text style={s.muted}>No matching exercises.</Text>}
+        </View>}
         {!!savedExercises.length && <>
           <WorkoutButton title={showSavedExercises ? 'Hide saved exercises' : 'Use a saved exercise'} onPress={() => setShowSavedExercises(value => !value)} />
           {showSavedExercises && <View style={s.card}>
@@ -193,16 +225,16 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, onClose, on
           <Text style={s.label}>Muscle group:</Text><Text style={s.heading}>{muscle}</Text>
         </View>}
         <Text style={s.label}>{stage === 'warmup' ? 'Activity name' : 'Exercise name'}</Text>
-        <TextInput accessibilityLabel={stage === 'warmup' ? 'Warm-up activity name' : 'Exercise name'} value={name} onChangeText={setName}
+        <TextInput accessibilityLabel={stage === 'warmup' ? 'Warm-up activity name' : 'Exercise name'} value={name} onChangeText={value => { setName(value); setLibraryId(undefined); }}
           placeholder={stage === 'warmup' ? 'For example, jumping jacks' : 'For example, shoulder press'} placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
         {stage === 'strength' && <>
           <Text style={s.label}>Equipment</Text>
-          <TextInput accessibilityLabel="Equipment" value={equipment} onChangeText={setEquipment}
+          <TextInput accessibilityLabel="Equipment" value={equipment} onChangeText={value => { setEquipment(value); setLibraryId(undefined); }}
             placeholder="Type equipment or Bodyweight" placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
             {EQUIPMENT.filter(option => option !== 'Other').map(option => <TouchableOpacity key={option} accessibilityRole="radio"
               accessibilityLabel={`Equipment: ${option}`} accessibilityState={{ checked: equipment.toLowerCase() === option.toLowerCase() }}
-              onPress={() => { setEquipment(option); setError(''); }}
+              onPress={() => { setEquipment(option); setLibraryId(undefined); setError(''); }}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, borderWidth: 1,
                 borderColor: color(Colors.border), backgroundColor: color(equipment.toLowerCase() === option.toLowerCase() ? Colors.primary : Colors.surface) }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: equipment.toLowerCase() === option.toLowerCase() ? '#FFFFFF' : color(Colors.text) }}>{option}</Text>

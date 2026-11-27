@@ -7,8 +7,8 @@ export interface HomeExercise {
   sourceUrl?: string;
 }
 
-/** Additional home variations; movement tags describe filters, not medical suitability. */
-export const HOME_EXERCISES: readonly HomeExercise[] = [
+/** Compatibility-only identities for saved workouts. Never expose as new built-in choices. */
+export const LEGACY_HOME_EXERCISES: readonly HomeExercise[] = [
   {
     "id": "kettlebell-goblet-squat",
     "name": "Kettlebell goblet squat",

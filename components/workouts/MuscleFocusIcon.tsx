@@ -15,7 +15,16 @@ export type MuscleFocusIconProps = {
 
 type MuscleRegion = { muscle: string; paths: string[] };
 
-const BACK_VIEW = new Set(['triceps', 'back', 'lower_back', 'glutes', 'hamstrings', 'calves']);
+const BACK_VIEW = new Set(['triceps', 'back', 'lower_back', 'glutes', 'hamstrings', 'calves', 'trapezius']);
+const MUSCLE_ALIASES: Readonly<Record<string, string>> = {
+  traps: 'trapezius', upper_traps: 'trapezius',
+  adductor: 'adductors', inner_thigh: 'adductors', inner_thighs: 'adductors',
+  tibialis_anterior: 'tibialis', shin: 'tibialis', shins: 'tibialis',
+};
+const muscleKey = (value: string) => {
+  const key = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return MUSCLE_ALIASES[key] ?? key;
+};
 const BODY_FILL = '#E3E6EA';
 const BODY_LINE = '#9EA6B1';
 const MUSCLE_FILL = '#B5BDC7';
@@ -55,7 +64,13 @@ const FOREARMS: MuscleRegion = {
   ],
 };
 
+const NECK: MuscleRegion = {
+  muscle: 'neck',
+  paths: ['M55 24 L65 24 L65 28 L60 32 L55 28 Z'],
+};
+
 const FRONT_REGIONS: MuscleRegion[] = [
+  NECK,
   SHOULDERS,
   {
     muscle: 'chest',
@@ -90,9 +105,24 @@ const FRONT_REGIONS: MuscleRegion[] = [
       'M73 88 Q68 85 63 89 L63 101 L66 116 Q69 120 72 115 L74 103 Z',
     ],
   },
+  {
+    muscle: 'adductors',
+    paths: [
+      'M57 87 L59 91 L58 103 L55 114 L53 110 L55 98 Z',
+      'M63 87 L61 91 L62 103 L65 114 L67 110 L65 98 Z',
+    ],
+  },
+  {
+    muscle: 'tibialis',
+    paths: [
+      'M48 124 L53 124 L52 137 L51 145 L48 144 L47 134 Z',
+      'M72 124 L67 124 L68 137 L69 145 L72 144 L73 134 Z',
+    ],
+  },
 ];
 
 const BACK_REGIONS: MuscleRegion[] = [
+  NECK,
   SHOULDERS,
   {
     muscle: 'back',
@@ -101,6 +131,13 @@ const BACK_REGIONS: MuscleRegion[] = [
       'M70 32 L61 35 L61 46 L73 42 Z',
       'M45 45 L58 49 L58 63 L50 69 L47 60 Z',
       'M75 45 L62 49 L62 63 L70 69 L73 60 Z',
+    ],
+  },
+  {
+    muscle: 'trapezius',
+    paths: [
+      'M54 28 L59 32 L59 43 L51 37 L46 32 Z',
+      'M66 28 L61 32 L61 43 L69 37 L74 32 Z',
     ],
   },
   {
@@ -143,7 +180,9 @@ const BACK_REGIONS: MuscleRegion[] = [
 
 /** Decorative anatomy cue; the parent tile supplies the accessible label. */
 export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles, bodyFill = BODY_FILL, bodyLine = BODY_LINE, muscleFill = MUSCLE_FILL }: MuscleFocusIconProps) {
-  const backView = view ? view === 'back' : BACK_VIEW.has(muscle);
+  const primaryMuscle = muscleKey(muscle);
+  const highlightedMuscles = selectedMuscles?.map(muscleKey);
+  const backView = view ? view === 'back' : BACK_VIEW.has(primaryMuscle);
   const regions = backView ? BACK_REGIONS : FRONT_REGIONS;
 
   return (
@@ -162,9 +201,9 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
       </G>
 
       {regions.map(region => {
-        const highlighted = selectedMuscles
-          ? selectedMuscles.includes('full_body') || selectedMuscles.includes(region.muscle)
-          : selected && region.muscle === muscle;
+        const highlighted = highlightedMuscles
+          ? highlightedMuscles.includes('full_body') || highlightedMuscles.includes(region.muscle)
+          : selected && region.muscle === primaryMuscle;
         return (
           <G
             key={region.muscle}

@@ -1,4 +1,5 @@
 import { parseWorkoutPreferences, type CardioPreferenceId, type HealthRestrictionId } from './preferences';
+import { HOME_EQUIPMENT_OPTIONS, WORKOUT_EQUIPMENT, normalizeWorkoutEquipment } from './equipmentCatalog';
 
 export const WORKOUT_LOCATIONS = [
   { value: 'gym', label: 'Gym' },
@@ -20,7 +21,8 @@ export const WORKOUT_INTENSITIES = [
 export type WorkoutIntensity = typeof WORKOUT_INTENSITIES[number]['value'];
 
 // Match the exercise library's canonical equipment names.
-export const HOME_WORKOUT_EQUIPMENT = ['Bodyweight', 'Dumbbells', 'Kettlebell', 'Resistance band', 'Barbell', 'Bench', 'Adjustable bench', 'Chair', 'Exercise mat'] as const;
+export const HOME_WORKOUT_EQUIPMENT: readonly string[] = HOME_EQUIPMENT_OPTIONS.map(option => option.id);
+export const GYM_WORKOUT_EQUIPMENT: readonly string[] = WORKOUT_EQUIPMENT;
 
 export interface WorkoutSetup {
   location: WorkoutLocation;
@@ -37,9 +39,11 @@ export function parseWorkoutSetup(location: unknown, minutes: unknown, intensity
   const selectedLocation = WORKOUT_LOCATIONS.find(option => option.value === location)?.value ?? 'home';
   const selectedMinutes = typeof minutes === 'number' ? minutes
     : typeof minutes === 'string' && /^\d+$/.test(minutes.trim()) ? Number(minutes.trim()) : NaN;
-  const equipment = typeof equipmentCSV === 'string' ? equipmentCSV.slice(0, 250).split(',').map(value => value.trim())
+  const equipment = typeof equipmentCSV === 'string' ? equipmentCSV.slice(0, 2000).split(',').map(value => value.trim())
     : Array.isArray(equipmentCSV) ? equipmentCSV : [];
-  const availableEquipment = HOME_WORKOUT_EQUIPMENT.filter(value => equipment.includes(value));
+  // Parse the whole catalog for either location. A home gym may own fixed kit;
+  // location changes must not silently discard an explicitly selected implement.
+  const availableEquipment = normalizeWorkoutEquipment(equipment);
   return {
     location: selectedLocation,
     targetMinutes: SUPPORTED_WORKOUT_DURATIONS.find(duration => duration === selectedMinutes) ?? DEFAULT_WORKOUT_DURATION,

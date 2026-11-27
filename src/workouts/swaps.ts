@@ -1,7 +1,8 @@
 import { newId, validateValues } from './domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
 import { exerciseTracksWeight } from './setRules';
-import { avoidedMovementTags, getMovementProfile, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
+import { avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
+import { canonicalMoveKitMuscle } from './moveKitCatalog';
 import type { PlannedSet, WorkoutExercise } from './types';
 
 export type ExerciseSwapOption = (typeof EXERCISE_TEMPLATES)[number];
@@ -26,12 +27,13 @@ export function getSwapOptions(
   if (preferences.hasUnknownHealthRestrictions) return [];
   const avoided = avoidedMovementTags(preferences.healthRestrictions);
   return EXERCISE_TEMPLATES.filter(template => {
-    if (template.muscle !== exercise.muscle || template.id === exercise.libraryId
+    const muscle = ['Obliques', 'Abdominals'].includes(exercise.muscle) ? 'Core' : canonicalMoveKitMuscle(exercise.muscle);
+    if (!template.primaryMuscles.includes(muscle) || template.id === exercise.libraryId
       || identityName(template.name) === identityName(exercise.name)) return false;
     if (equipmentFilter !== ALL_SWAP_EQUIPMENT && template.equipment !== equipmentFilter) return false;
     const profile = getMovementProfile(template.id);
-    if (!profile || profile.tags.some(tag => avoided.has(tag))) return false;
-    const required = [template.equipment, ...(profile.requiredEquipment ?? [])];
+    if (!movementProfileAllows(profile, avoided)) return false;
+    const required = template.requiredEquipment.filter(item => item !== 'Bodyweight');
     return availableEquipment === undefined || required.every(item => availableEquipment.includes(item));
   });
 }
@@ -80,7 +82,7 @@ export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string)
   });
   return {
     id: newId(), libraryId: template.id, name: template.name, stage: 'strength',
-    muscle: template.muscle, equipment: template.equipment,
+    muscle: template.primaryMuscles.includes(exercise.muscle) ? exercise.muscle : template.muscle, equipment: template.equipment,
     description: 'description' in template ? template.description : '',
     video: null, restSeconds: exercise.restSeconds, sets,
   };
