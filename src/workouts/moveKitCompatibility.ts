@@ -19,6 +19,7 @@ const LEGACY_ALIASES: Readonly<Record<string, { slug: string; equipment: string 
   'side-plank': { slug: 'elbow-side-plank', equipment: 'Bodyweight' },
   'band-biceps-curl': { slug: 'band-curl', equipment: 'Resistance band' },
   'barbell-curl': { slug: 'barbell-curl', equipment: 'Barbell' },
+  'reverse-barbell-curl': { slug: 'reverse-grip-barbell-curl', equipment: 'Barbell' },
   'barbell-row': { slug: 'barbell-bent-over-row', equipment: 'Barbell' },
   'band-rdl': { slug: 'band-romanian-deadlift', equipment: 'Resistance band' },
   'barbell-rdl': { slug: 'barbell-romanian-deadlift', equipment: 'Barbell' },
