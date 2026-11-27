@@ -8,6 +8,7 @@ import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
+import { Typography } from '@/src/theme/typography';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutVoiceLogger } from '@/components/workouts/WorkoutVoiceLogger';
 import { WorkoutSetWheelPicker } from '@/components/workouts/WorkoutSetWheelPicker';
@@ -131,6 +132,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [voiceReplayAttempts, setVoiceReplayAttempts] = useState<Record<string, number>>({});
   const [videoReadyKey, setVideoReadyKey] = useState<string | null>(null);
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
+  const inlineMoveKitKey = useRef<string | null>(null);
   const [moveKitSuppressedKey, setMoveKitSuppressedKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [swapTarget, setSwapTarget] = useState<SessionSwapPosition | null>(null);
@@ -150,7 +152,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [watchActionReceipt, setWatchActionReceipt] = useState<{ id: string; error?: string } | null>(null);
   const [watchVoiceReview, setWatchVoiceReview] = useState<{ id: string; exerciseId: string; transcript: string; rows: WorkoutVoiceDraft[] } | null>(null);
   const [finishedSession, setFinishedSession] = useState<WorkoutSession | null>(null);
-  const wasResting = useRef(false); const advancingFromRest = useRef(false);
+  const wasResting = useRef(false);
   const [retry, setRetry] = useState(0); const [, tick] = useState(0);
   const pager = useRef<ScrollView | null>(null);
   const pagerOffset = useRef(0);
@@ -167,9 +169,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     // A render-page key is not visibility: stop the native player before moving it offscreen.
     setPagerAtCurrentExercise(false);
     pagerDragging.current = false;
-    pagerScrollTarget.current = screenWidth * page;
-    requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth * page, animated }));
-  }, [screenWidth]);
+    const target = screenWidth * page;
+    pagerScrollTarget.current = target;
+    requestAnimationFrame(() => {
+      if (pagerScrollTarget.current !== target) return;
+      pager.current?.scrollTo({ x: target, animated });
+      // A same-position scroll emits no native event to restore visibility.
+      if (Math.abs(pagerOffset.current - target) < 1) trackPagerOffset(pagerOffset.current);
+    });
+  }, [screenWidth, trackPagerOffset]);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
   const watchProcessing = useRef(false); const watchReviewRef = useRef<typeof watchVoiceReview>(null);
   const watchStartRequested = useRef<string | null>(null);
@@ -534,9 +542,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!sessionRef.current) { router.back(); return; }
     Alert.alert('Leave session?',
       'Save and exit marks this workout completed for today using the work you logged. Discard and exit deletes this session and its logged sets. Your workout plan stays saved.',
-      [{ text: 'Cancel', style: 'cancel' },
-        { text: 'Discard and exit', style: 'destructive', onPress: () => { void exitSession(true); } },
-        { text: 'Save and exit', onPress: () => { void exitSession(false); } }]);
+      [{ text: 'Cancel', style: 'cancel', onPress: () => resumeMoveKit(activeMoveKitKey) },
+        { text: 'Discard and exit', style: 'destructive', onPress: () => { void exitSession(true).finally(() => resumeMoveKit(activeMoveKitKey)); } },
+        { text: 'Save and exit', onPress: () => { void exitSession(false).finally(() => resumeMoveKit(activeMoveKitKey)); } }],
+      { cancelable: true, onDismiss: () => resumeMoveKit(activeMoveKitKey) });
   };
   const processWatchCommand = async (command: WatchWorkoutCommand) => {
     if (!owner) return false;
@@ -744,6 +753,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   // Scale the fill-size poster down by 30%, leaving the neutral canvas around it.
   const restPosterWidth = Math.max(screenWidth, workoutViewportHeight * 16 / 9) * 0.7;
   const activeMoveKitKey = activeMoveKit ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeMoveKit.slug]) : null;
+  const resumeMoveKit = useCallback((expectedKey: string | null) => {
+    if (alive.current) setMoveKitSuppressedKey(current => current === expectedKey ? null : current);
+  }, []);
   const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !loading && !finishedSession
     && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
   const canShowInlineVideo = canOpenFormGuide && !formGuideExerciseId;
@@ -758,7 +770,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   };
   const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
   // Exact MoveKit identities play only on the currently visible exercise slide.
-  const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
+  const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise
     && !watchVoiceReview && !!activeMoveKit
     && activeMoveKitKey !== moveKitSuppressedKey && !showInlineVideo;
   const guided = useGuidedRoutinePlayback({ owner, session, exercise: activeExercise,
@@ -833,8 +845,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   useEffect(() => {
     // Do not resume hidden audio after rest, a modal, leaving the screen, or a
     // different exercise/set. The user explicitly starts each reference again.
-    if (!canShowInlineVideo || inlineVideoKey !== activeVideoKey) setInlineVideoKey(null);
-  }, [canShowInlineVideo, activeVideoKey, inlineVideoKey]);
+    if (!canShowInlineVideo || inlineVideoKey !== activeVideoKey) {
+      if (inlineMoveKitKey.current !== null) resumeMoveKit(inlineMoveKitKey.current);
+      inlineMoveKitKey.current = null;
+      setInlineVideoKey(null);
+    }
+  }, [canShowInlineVideo, activeVideoKey, inlineVideoKey, resumeMoveKit]);
   useEffect(() => {
     if (!setEntry || setEntrySaving.current) return;
     const exercise = session?.plan.exercises[session.exerciseIndex];
@@ -979,8 +995,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     }
     if (wasResting.current) {
       wasResting.current = false;
-      advancingFromRest.current = true;
-      scrollPagerTo(2, true);
+      scrollPagerTo(0, true);
     }
   }, [restActive, scrollPagerTo]);
   useEffect(() => {
@@ -1012,16 +1027,22 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
   </TouchableOpacity> : null;
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
-    {showMoveKitVideo && key === 'exercise-current' && activeMoveKit && activeExercise ? <ScrollView
+    {activeMoveKit && !showInlineVideo && key === 'exercise-current' && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
         <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel={`Open form guide for ${activeExercise.name}`}
           onPress={openFormGuide} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
           <MoveKitDemoVideo key={activeMoveKitKey} slug={activeMoveKit.slug} poster={activeMoveKit.poster} title={activeMoveKit.name}
-            backgroundColor={activeMoveKit.backgroundColor} fill paused={guided.enabled && guided.paused} requiresPlayback={guided.enabled} onReadyChange={ready => {
+            backgroundColor={activeMoveKit.backgroundColor} fill active={showMoveKitVideo} paused={guided.enabled && guided.paused} requiresPlayback={guided.enabled} onReadyChange={ready => {
               if (alive.current) setVideoReadyKey(current => ready ? activeMoveKitKey : current === activeMoveKitKey ? null : current);
             }} />
         </TouchableOpacity>
+        {minimalGuidedWarmup && <View pointerEvents="none" style={{ position: 'absolute', top: 20, right: 20 }}>
+          <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={{ fontFamily: Typography.fontFamily,
+            fontSize: 72, lineHeight: 84, fontWeight: '800', fontVariant: ['tabular-nums'], color: SLIDESHOW_TEXT }}>
+            {guided.remaining}
+          </Text>
+        </View>}
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: minimalGuidedWarmup ? 'flex-end' : 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
           {!minimalGuidedWarmup && <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View
@@ -1051,7 +1072,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             {activeExercise.video && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>
               <WorkoutVideoReference key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
                 disabled={busy || !focused || restActive} onBeforeOpen={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); }}
-                onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />
+                onAfterClose={() => resumeMoveKit(activeMoveKitKey)}
+                onOpenInline={activeEmbedUrl ? () => { inlineMoveKitKey.current = activeMoveKitKey; setInlineVideoKey(activeVideoKey); } : undefined} />
             </View>}
             {renderUpcomingExercise()}
             </>}
@@ -1071,7 +1093,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {!minimalGuidedWarmup && key === 'exercise-current' && renderExerciseActions()}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
-          height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
+          height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => {
+            resumeMoveKit(inlineMoveKitKey.current); inlineMoveKitKey.current = null; setInlineVideoKey(null);
+          }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
           {renderHeartRate(false, true)}
           <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
@@ -1085,12 +1109,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
         {!minimalGuidedWarmup && renderHeartRate(true)}
       </View>}
-      {!!activeMoveKit && !showMoveKitVideo && key === 'exercise-current' && <TouchableOpacity accessibilityRole="button"
-        accessibilityLabel={`Play ${activeExercise.name} demonstration`} disabled={!canShowInlineVideo || !!watchVoiceReview}
-        onPress={() => { setInlineVideoKey(null); setMoveKitSuppressedKey(null); }}
-        style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 8, backgroundColor: color(Colors.surface) }, (!canShowInlineVideo || !!watchVoiceReview) && s.disabled]}>
-        <Ionicons name="play-circle-outline" size={21} color={color(Colors.primary)} /><Text style={s.label}>Play demonstration</Text>
-      </TouchableOpacity>}
       {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), borderColor: color(Colors.primary), borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
@@ -1098,7 +1116,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
         disabled={busy || key !== 'exercise-current' || !focused || restActive}
         onBeforeOpen={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); }}
-        onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
+        onAfterClose={() => resumeMoveKit(activeMoveKitKey)}
+        onOpenInline={activeEmbedUrl ? () => { inlineMoveKitKey.current = activeMoveKitKey; setInlineVideoKey(activeVideoKey); } : undefined} />}
       {!minimalGuidedWarmup && <Text style={activeExercise.stage === 'strength' ? [s.label, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }] : [s.muted, { color: SLIDESHOW_MUTED }]}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
         : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>}
@@ -1149,7 +1168,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           accessibilityState={{ disabled: !owner || busy }} disabled={!owner || busy}
           onPress={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
             Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
-          }); }}
+          }).finally(() => resumeMoveKit(activeMoveKitKey)); }}
           style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (!owner || busy) && s.disabled]}>
           <Ionicons accessible={false} name="musical-notes" size={22} color={color(Colors.primary)} />
           <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
@@ -1170,7 +1189,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         }}
         scrollEventThrottle={16}
         onScrollBeginDrag={() => { pagerDragging.current = true; setPagerAtCurrentExercise(false); }}
-        onScrollEndDrag={event => { pagerOffset.current = event.nativeEvent.contentOffset.x; }}
+        onScrollEndDrag={event => { pagerDragging.current = false; trackPagerOffset(event.nativeEvent.contentOffset.x); }}
         onMomentumScrollBegin={() => setPagerAtCurrentExercise(false)}
         onScroll={event => trackPagerOffset(event.nativeEvent.contentOffset.x)}
         onMomentumScrollEnd={event => {
@@ -1178,10 +1197,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           pagerDragging.current = false;
           if (restActive && offset < screenWidth * 0.5) skipRest();
           else if (restActive && offset > screenWidth * 1.5) scrollPagerTo(1, false);
-          else if (advancingFromRest.current && offset > screenWidth * 1.5) {
-            advancingFromRest.current = false;
-            scrollPagerTo(0, false);
-          }
           trackPagerOffset(offset);
         }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
@@ -1232,7 +1247,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             </TouchableOpacity>
           </View>
         </View>
-        {renderExercisePage('exercise-next')}
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={[s.error, { color: '#9D3324', paddingHorizontal: 16 }]}>{error}</Text>}
     </> : <View style={s.content}>

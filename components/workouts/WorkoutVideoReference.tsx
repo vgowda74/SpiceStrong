@@ -22,6 +22,7 @@ export type WorkoutVideoReferenceProps = {
   onSaveVideoUrl?: (url: string) => void;
   onOpenInline?: () => void;
   onBeforeOpen?: () => void;
+  onAfterClose?: () => void;
 };
 
 const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -29,7 +30,7 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 };
 
 /** A user-initiated reference that opens the full viewer or a caller's inline player. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, autoOpen = false, completionAction, onSaveVideoUrl, onOpenInline, onBeforeOpen }: WorkoutVideoReferenceProps) {
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, autoOpen = false, completionAction, onSaveVideoUrl, onOpenInline, onBeforeOpen, onAfterClose }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -61,6 +62,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     ? instagramEmbedUrl(preview.url) ?? tiktokEmbedPlayerUrl(preview.url) ?? preview.url : '' }), [preview?.url]);
   const autoOpenedUrl = useRef<string | null>(null);
   const beforeOpen = useRef(onBeforeOpen); beforeOpen.current = onBeforeOpen;
+  const afterClose = useRef(onAfterClose); afterClose.current = onAfterClose;
   useEffect(() => {
     if (!autoOpen || disabled || !preview || autoOpenedUrl.current === preview.url) return;
     autoOpenedUrl.current = preview.url;
@@ -72,6 +74,12 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     if (!viewerOpen || !disabled && openingUrl === preview?.url) return;
     setViewerOpen(false); setViewerLoading(false); setOpeningUrl(null);
   }, [disabled, preview?.url, openingUrl, viewerOpen]);
+  useEffect(() => {
+    if (!viewerOpen) return;
+    // Release playback ownership only after the committed viewer (and its
+    // WebView) closes or unmounts, never for the initial closed or inline view.
+    return () => { afterClose.current?.(); };
+  }, [viewerOpen]);
   const thumbnailUrl = preview?.thumbnailUrl;
   const opening = !!preview && openingUrl === preview.url;
   const open = () => {
