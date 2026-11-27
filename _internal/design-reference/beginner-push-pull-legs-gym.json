@@ -56,6 +56,7 @@
     "Initialize editable planned rep targets at the lower end of each range and leave load for the user.",
     "Use existing guided warm-up behavior and existing editable rest defaults; do not describe those as reference prescriptions.",
     "User follow-up requested a guided cool-down after strength; use the existing reviewed movement selection, independently of the source screenshots.",
+    "User follow-up requested 30-second bodyweight segments and 4–5 minutes for each guided section; prioritize the day's muscles and supplement with reviewed general mobility without adding supporting equipment.",
     "List the specific machine and cable attachment requirements because the catalog equipment filters group these broadly."
   ]
 }

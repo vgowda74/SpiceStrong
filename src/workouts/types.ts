@@ -19,8 +19,8 @@ export interface WorkoutExercise {
   guidedRoutine?: { kind: 'warmup' | 'cooldown'; side?: 'left' | 'right' };
 }
 export interface WorkoutPlan {
-  /** Records the guided sections supplied by an app package; later user edits stay authoritative. */
-  programSource?: { programId: string; routineId: string; guidedRevision: 1 };
+  /** Last applied package guidance version; explicit user edits stay authoritative. */
+  programSource?: { programId: string; routineId: string; guidedRevision: 1 | 2 };
   running?: { level: 'beginner' | 'intermediate' | 'advanced' | 'custom'; runSeconds: number; walkSeconds: number;
     autoProgress: boolean; revision: number; changedAt: string; progressionNote?: string };
   customTemplate?: boolean;

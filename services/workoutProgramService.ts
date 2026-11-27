@@ -3,7 +3,7 @@ import { getWorkoutPlans } from './workoutPlannerService';
 import { supabase } from './supabase';
 import { validatePlan } from '@/src/workouts/domain';
 import { normalizeWorkoutEquipment } from '@/src/workouts/equipmentCatalog';
-import { selectGuidedRoutine, GUIDED_ROUTINE_SLOT_SECONDS, type GuidedRoutineKind, type GuidedRoutineSlot } from '@/src/workouts/guidedRoutineSelection';
+import { selectGuidedRoutine, type GuidedRoutineKind, type GuidedRoutineSlot } from '@/src/workouts/guidedRoutineSelection';
 import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
@@ -14,6 +14,9 @@ import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 /** Existing strength-editor default, not a rest prescription from the program. */
 const DEFAULT_REST_SECONDS = 60;
 const GUIDED_SLOT_LIMIT = 10;
+const PROGRAM_GUIDED_SLOT_SECONDS = 30;
+const MIN_PROGRAM_GUIDED_SLOTS = 8;
+const LEGACY_GUIDED_SLOT_SECONDS = 20;
 
 export interface WorkoutProgramPlanOptions {
   healthRestrictions?: readonly HealthRestrictionId[];
@@ -24,7 +27,8 @@ export function workoutProgramPlanId(programId: string, routineId: string): stri
   return `program:${programId}:${routineId}`;
 }
 
-function guidedMovement(kind: GuidedRoutineKind, slot: GuidedRoutineSlot, planId: string, index: number): WorkoutExercise {
+function guidedMovement(kind: GuidedRoutineKind, slot: GuidedRoutineSlot, planId: string, index: number,
+  seconds = PROGRAM_GUIDED_SLOT_SECONDS): WorkoutExercise {
   const { exercise, side } = slot;
   const id = `${planId}:${kind}:${index}`;
   return {
@@ -33,8 +37,18 @@ function guidedMovement(kind: GuidedRoutineKind, slot: GuidedRoutineSlot, planId
     description: `${exercise.shortDescription}${side ? ` Use your ${side} side for this segment.` : ''}`,
     stage: kind, muscle: exercise.muscle, equipment: exercise.equipment, video: null,
     guidedRoutine: { kind, ...(side ? { side } : {}) }, restSeconds: 0,
-    sets: [{ id: `${id}:set`, reps: null, seconds: GUIDED_ROUTINE_SLOT_SECONDS, weight: null, unit: 'lb', basis: 'bodyweight', restSeconds: 0 }],
+    sets: [{ id: `${id}:set`, reps: null, seconds, weight: null, unit: 'lb', basis: 'bodyweight', restSeconds: 0 }],
   };
+}
+
+function packageGuidedSlots(kind: GuidedRoutineKind, muscles: readonly string[], equipment: readonly string[], restrictions: readonly HealthRestrictionId[]): GuidedRoutineSlot[] {
+  const selected = selectGuidedRoutine({ kind, targetMuscles: muscles, availableEquipment: equipment,
+    avoidedTags: avoidedMovementTags(restrictions), maxSlots: GUIDED_SLOT_LIMIT,
+    bodyweightOnly: true, includeGeneralBodyweight: true, slotSeconds: PROGRAM_GUIDED_SLOT_SECONDS });
+  if (selected.slots.length < MIN_PROGRAM_GUIDED_SLOTS) {
+    throw new Error(`A four-to-five-minute bodyweight ${kind === 'warmup' ? 'warm-up' : 'cool-down'} cannot be matched with this routine’s movement filters. Review its settings.`);
+  }
+  return selected.slots;
 }
 
 /** Materialize the exact program identity; do not substitute missing variants. */
@@ -58,11 +72,8 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
   });
   const equipment = [...new Set(['Bodyweight', ...program.requiredEquipment])];
   const muscles = [...new Set(templates.flatMap(({ template }) => [...template.primaryMuscles, ...template.secondaryMuscles]))];
-  const guidedOptions = { targetMuscles: muscles, availableEquipment: equipment, avoidedTags, maxSlots: GUIDED_SLOT_LIMIT };
-  const warmup = selectGuidedRoutine({ ...guidedOptions, kind: 'warmup' });
-  if (!warmup.slots.length) throw new Error('No guided warm-up matches this routine and your movement filters. Review your workout settings.');
-  const cooldown = selectGuidedRoutine({ ...guidedOptions, kind: 'cooldown' });
-  if (!cooldown.slots.length) throw new Error('No guided cool-down matches this routine and your movement filters. Review your workout settings.');
+  const warmup = packageGuidedSlots('warmup', muscles, equipment, preferences.healthRestrictions);
+  const cooldown = packageGuidedSlots('cooldown', muscles, equipment, preferences.healthRestrictions);
   const strength: WorkoutExercise[] = templates.map(({ specification, template }, index) => {
     const exerciseId = `${id}:strength:${index}`;
     return {
@@ -77,19 +88,93 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
   const targetMuscles = MUSCLE_FOCUS_OPTIONS.filter(option => option.muscles.some(muscle => primaryMuscles.has(muscle))).map(option => option.id);
   return validatePlan({
     id, version: 1, name: `${program.name} · ${routine.name}`, area: 'full', location: program.location, workoutType: 'strength',
-    programSource: { programId: program.id, routineId: routine.id, guidedRevision: 1 },
+    programSource: { programId: program.id, routineId: routine.id, guidedRevision: 2 },
     availableEquipment: equipment, targetMuscles, healthRestrictions: preferences.healthRestrictions,
     weekdays: [weekday], exercises: [
-      ...warmup.slots.map((slot, index) => guidedMovement('warmup', slot, id, index)),
+      ...warmup.map((slot, index) => guidedMovement('warmup', slot, id, index)),
       ...strength,
-      ...cooldown.slots.map((slot, index) => guidedMovement('cooldown', slot, id, index)),
+      ...cooldown.map((slot, index) => guidedMovement('cooldown', slot, id, index)),
     ],
     updatedAt: new Date().toISOString(),
   }, { requireWeights: false });
 }
 
-/** An explicit package save upgrades only unmarked, existing routine records. */
-async function upgradeSavedProgramRoutine(owner: string, programId: string, routineId: string): Promise<void> {
+/** JSONB may reorder object keys; arrays and every saved field remain significant. */
+function sectionSignature(section: readonly WorkoutExercise[]): string {
+  const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)
+      .sort(([left], [right]) => left.localeCompare(right)).map(([key, item]) => [key, canonical(item)])) : value;
+  return JSON.stringify(canonical(section));
+}
+
+/** Reconstruct only known original defaults, never a user's replacement section. */
+function legacyDefaultSection(program: WorkoutProgram, routineId: string, kind: GuidedRoutineKind,
+  restrictions: readonly HealthRestrictionId[]): WorkoutExercise[] {
+  const routine = program.routines.find(item => item.id === routineId);
+  if (!routine) throw new Error('This program routine is unavailable.');
+  const templates = routine.exercises.map(specification => {
+    const template = getMoveKitExercise(specification.libraryId);
+    if (!template) throw new Error('An original program exercise is unavailable.');
+    return template;
+  });
+  const slots = selectGuidedRoutine({ kind,
+    targetMuscles: [...new Set(templates.flatMap(template => [...template.primaryMuscles, ...template.secondaryMuscles]))],
+    availableEquipment: [...new Set(['Bodyweight', ...program.requiredEquipment])],
+    avoidedTags: avoidedMovementTags(restrictions), maxSlots: GUIDED_SLOT_LIMIT,
+  }).slots;
+  const id = workoutProgramPlanId(program.id, routineId);
+  return slots.map((slot, index) => guidedMovement(kind, slot, id, index, LEGACY_GUIDED_SLOT_SECONDS));
+}
+
+function untouchedLegacySection(current: WorkoutPlan, kind: GuidedRoutineKind, expected: readonly WorkoutExercise[]): boolean {
+  const section = current.exercises.filter(exercise => exercise.stage === kind);
+  if (!section.length || section.length !== expected.length) return false;
+  // A section moved away from its original prefix/suffix is an intentional edit.
+  const positioned = kind === 'warmup' ? current.exercises.slice(0, section.length)
+    : current.exercises.slice(-section.length);
+  return positioned.every((exercise, index) => exercise === section[index])
+    && sectionSignature(section) === sectionSignature(expected);
+}
+
+function savedGuidedContext(current: WorkoutPlan): { muscles: string[]; equipment: string[]; restrictions: HealthRestrictionId[] } {
+  const preferences = parseWorkoutPreferences(undefined, current.healthRestrictions);
+  if (current.hasUnknownHealthRestrictions || preferences.hasUnknownHealthRestrictions) {
+    throw new Error('Review this routine’s movement restrictions before updating its guided sections.');
+  }
+  const main = current.exercises.filter(exercise => exercise.stage === 'strength' || exercise.stage === 'cardio');
+  const movements = main.map(exercise => ({ exercise, template: resolveMoveKitExercise(exercise) }));
+  const muscles = [...new Set(movements.flatMap(({ exercise, template }) => [exercise.muscle,
+    ...(template?.primaryMuscles ?? []), ...(template?.secondaryMuscles ?? [])]).filter(Boolean))];
+  const equipment = normalizeWorkoutEquipment(current.availableEquipment ?? movements.flatMap(({ exercise, template }) => [
+    exercise.equipment, ...(template?.requiredEquipment ?? []),
+  ]));
+  return { muscles, equipment, restrictions: preferences.healthRestrictions };
+}
+
+/** Retained movements keep their exercise/set identities; additions receive unused IDs. */
+function replacementGuidedSection(current: WorkoutPlan, kind: GuidedRoutineKind, slots: readonly GuidedRoutineSlot[]): WorkoutExercise[] {
+  const existing = current.exercises.filter(exercise => exercise.stage === kind);
+  const available = [...existing];
+  const usedIds = new Set(current.exercises.map(exercise => exercise.id));
+  let index = 0;
+  return slots.map(slot => {
+    const matchingIndex = available.findIndex(exercise => exercise.libraryId === slot.exercise.id
+      && exercise.guidedRoutine?.side === slot.side);
+    if (matchingIndex >= 0) {
+      const previous = available.splice(matchingIndex, 1)[0];
+      const movement = guidedMovement(kind, slot, current.id, 0);
+      return { ...movement, id: previous.id, sets: [{ ...movement.sets[0], id: previous.sets[0].id }] };
+    }
+    while (usedIds.has(`${current.id}:${kind}:${index}`)) index++;
+    const movement = guidedMovement(kind, slot, current.id, index++);
+    usedIds.add(movement.id);
+    return movement;
+  });
+}
+
+/** Only an explicit package save upgrades matching defaults; edited sections win. */
+async function upgradeSavedProgramRoutine(owner: string, program: WorkoutProgram, routineId: string): Promise<void> {
+  const programId = program.id;
   const id = workoutProgramPlanId(programId, routineId);
   for (let attempt = 0; attempt < 3; attempt++) {
     const current = await readRecord<WorkoutPlan>(owner, 'workout_plan', id);
@@ -97,46 +182,38 @@ async function upgradeSavedProgramRoutine(owner: string, programId: string, rout
       throw new Error('A program routine was removed or is unavailable. Refresh your workouts before trying again.');
     }
     if (current.programSource !== undefined) {
-      if (current.programSource?.programId === programId && current.programSource.routineId === routineId
-        && current.programSource.guidedRevision === 1) return;
-      throw new Error('This saved routine has different program information. Reopen your workouts before trying again.');
+      if (current.programSource?.programId !== programId || current.programSource.routineId !== routineId
+        || ![1, 2].includes(current.programSource.guidedRevision)) {
+        throw new Error('This saved routine has unrecognized program information. Reopen your workouts before trying again.');
+      }
+      if (current.programSource.guidedRevision === 2) return;
     }
     if (typeof current.updatedAt !== 'string' || !Number.isFinite(Date.parse(current.updatedAt))) {
-      throw new Error('This saved routine needs review before its cool-down can be added.');
+      throw new Error('This saved routine needs review before its guided sections can be updated.');
     }
     // Validate without applying normalization to the user's saved schedule,
-    // ordering, loads or targets. Only the appended section and marker change.
+    // ordering, loads or targets. Normalized validation output is not applied.
     validatePlan(current, { requireWeights: false, requireTargets: false, requireName: false });
+    const preferences = parseWorkoutPreferences(undefined, current.healthRestrictions);
+    const replaceWarmup = untouchedLegacySection(current, 'warmup', legacyDefaultSection(program, routineId, 'warmup', preferences.healthRestrictions));
+    const replaceCooldown = untouchedLegacySection(current, 'cooldown', legacyDefaultSection(program, routineId, 'cooldown', preferences.healthRestrictions));
+    // Revision1 means a missing section was removed after being supplied. Only
+    // older unmarked copies retain the original explicit-add-cooldown behavior.
+    const addCooldown = current.programSource === undefined && !current.exercises.some(exercise => exercise.stage === 'cooldown');
     let exercises = current.exercises;
-    if (!exercises.some(exercise => exercise.stage === 'cooldown')) {
-      const preferences = parseWorkoutPreferences(undefined, current.healthRestrictions);
-      if (current.hasUnknownHealthRestrictions || preferences.hasUnknownHealthRestrictions) {
-        throw new Error('Review this routine’s movement restrictions before adding its cool-down.');
+    if (replaceWarmup || replaceCooldown || addCooldown) {
+      const context = savedGuidedContext(current);
+      if (replaceWarmup) {
+        const slots = packageGuidedSlots('warmup', context.muscles, context.equipment, context.restrictions);
+        exercises = [...replacementGuidedSection(current, 'warmup', slots), ...exercises.filter(exercise => exercise.stage !== 'warmup')];
       }
-      const main = current.exercises.filter(exercise => exercise.stage === 'strength' || exercise.stage === 'cardio');
-      const movements = main.map(exercise => ({ exercise, template: resolveMoveKitExercise(exercise) }));
-      const muscles = [...new Set(movements.flatMap(({ exercise, template }) => [exercise.muscle,
-        ...(template?.primaryMuscles ?? []), ...(template?.secondaryMuscles ?? [])]).filter(Boolean))];
-      const equipment = normalizeWorkoutEquipment(current.availableEquipment ?? movements.flatMap(({ exercise, template }) => [
-        exercise.equipment, ...(template?.requiredEquipment ?? []),
-      ]));
-      const cooldown = selectGuidedRoutine({ kind: 'cooldown', targetMuscles: muscles, availableEquipment: equipment,
-        avoidedTags: avoidedMovementTags(preferences.healthRestrictions), maxSlots: GUIDED_SLOT_LIMIT });
-      if (!cooldown.slots.length) {
-        throw new Error('No reviewed cool-down matches this saved routine’s current exercises, equipment and movement filters. Review its settings.');
+      if (replaceCooldown || addCooldown) {
+        const slots = packageGuidedSlots('cooldown', context.muscles, context.equipment, context.restrictions);
+        exercises = [...exercises.filter(exercise => exercise.stage !== 'cooldown'), ...replacementGuidedSection(current, 'cooldown', slots)];
       }
-      const usedIds = new Set(exercises.map(exercise => exercise.id));
-      let index = 0;
-      const added = cooldown.slots.map(slot => {
-        while (usedIds.has(`${id}:cooldown:${index}`)) index++;
-        const movement = guidedMovement('cooldown', slot, id, index++);
-        usedIds.add(movement.id);
-        return movement;
-      });
-      exercises = [...exercises, ...added];
     }
     const updated: WorkoutPlan = { ...current, exercises,
-      programSource: { programId, routineId, guidedRevision: 1 },
+      programSource: { programId, routineId, guidedRevision: 2 },
       updatedAt: new Date(Math.max(Date.now(), Date.parse(current.updatedAt) + 1)).toISOString() };
     validatePlan(updated, { requireWeights: false, requireTargets: false, requireName: false });
     await assertAccount(owner);
@@ -149,7 +226,7 @@ async function upgradeSavedProgramRoutine(owner: string, programId: string, rout
     if (error) throw new Error(error.message);
     if (data) return;
   }
-  throw new Error('This routine changed while its cool-down was being added. Reopen the package and save again.');
+  throw new Error('This routine changed while its guided sections were being updated. Reopen the package and save again.');
 }
 
 /** One statement inserts the package's missing routines, without overwriting edits. */
@@ -184,7 +261,7 @@ export async function saveWorkoutProgram(owner: string, programId: string, days:
     await saveRecords(owner, drafts.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
     await assertAccount(owner);
   }
-  for (const routine of program.routines) await upgradeSavedProgramRoutine(owner, program.id, routine.id);
+  for (const routine of program.routines) await upgradeSavedProgramRoutine(owner, program, routine.id);
   // Read back after the ignore-duplicates insert so a concurrent save's existing
   // customization and weekdays are returned, rather than the unused draft.
   const saved = await Promise.all(program.routines.map(routine => readRecord<WorkoutPlan>(owner, 'workout_plan', workoutProgramPlanId(program.id, routine.id))));

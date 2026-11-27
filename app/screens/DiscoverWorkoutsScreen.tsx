@@ -244,7 +244,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const back = () => { if (scheduleLock.current) return; setError(''); if (category || search.trim()) { setCategory(null); setSearch(''); setFilters({}); }
     else if (packagesOpen) setPackagesOpen(false); else if (onClose) onClose(); else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{packagesOpen ? 'Workout packages' : category?.name ?? title}</Text>
+    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{packagesOpen ? 'SpiceStrong Packages' : category?.name ?? title}</Text>
       {category && !onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout Planner"
         accessibilityHint="View your schedule and start or resume a workout"
         style={[s.icon, { borderRadius: 22, borderWidth: 1, borderColor: p.accent }]}
@@ -256,9 +256,9 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       </>}</View>
     <View style={s.searchRow}>
       <View style={[s.searchBox, panel]}><Ionicons name="search-outline" size={20} color={p.muted} />
-        <TextInput accessibilityLabel="Search workouts" placeholder={packagesOpen ? 'Search workout packages' : category ? `Search ${category.name.toLowerCase()}` : 'Search workouts, videos or muscle groups'} placeholderTextColor={p.muted}
+        <TextInput accessibilityLabel={packagesOpen ? 'Search SpiceStrong Packages' : 'Search workouts'} placeholder={packagesOpen ? 'Search packages' : category ? `Search ${category.name.toLowerCase()}` : 'Search workouts, videos or muscle groups'} placeholderTextColor={p.muted}
           value={search} onChangeText={setSearch} returnKeyType="search" autoCorrect={false} style={[s.searchInput, text]} />
-        {!!search && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear workout search" style={s.icon} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={p.muted} /></TouchableOpacity>}
+        {!!search && <TouchableOpacity accessibilityRole="button" accessibilityLabel={packagesOpen ? 'Clear package search' : 'Clear workout search'} style={s.icon} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={p.muted} /></TouchableOpacity>}
       </View>
       {category && Object.keys(availableGroups).length > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open workout filters, ${activeCount} selected`} onPress={() => { setDraft(filters); setFilterOpen(true); }} style={[s.filter, panel]}><Ionicons name="filter-outline" size={22} color={p.accent} />{activeCount > 0 && <View style={[s.filterBadge, { backgroundColor: p.accent }]}><Text style={s.filterBadgeText}>{activeCount}</Text></View>}</TouchableOpacity>}
       {packagesOpen && <WorkoutProgramFilters location={programLocation} onLocationChange={setProgramLocation} levels={programLevels} onLevelsChange={setProgramLevels}
@@ -269,7 +269,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       {programCards}
       {!packagesOpen && <>
       <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
-        {!onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="SpiceStrong Workout Packages"
+        {!onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="SpiceStrong Packages"
           accessibilityHint="Browse built-in workout programs and add their routines to your schedule"
           onPress={() => { setPackagesOpen(true); setSearch(''); setCategory(null); setFilters({}); }}
           style={[categoryStyles.card, { width: cardWidth, backgroundColor: '#382013', borderColor: p.border }]}>
@@ -278,7 +278,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
               accessible={false} style={categoryStyles.packageEmblemImage} />
           </View>
           <LinearGradient pointerEvents="none" colors={['rgba(24,8,3,0)', 'rgba(24,8,3,0.9)']} style={StyleSheet.absoluteFillObject} />
-          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[categoryStyles.label, categoryStyles.packageLabel]}>SpiceStrong Workout Packages</Text>
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[categoryStyles.label, categoryStyles.packageLabel]}>SpiceStrong Packages</Text>
         </TouchableOpacity>}
         {EXPLORE_WORKOUT_CATEGORIES.filter(item => onSelectVideo || item.id !== 'zumba').map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);

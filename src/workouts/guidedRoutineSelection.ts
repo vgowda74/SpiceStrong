@@ -16,6 +16,8 @@ interface ReviewedMovement {
   bothSides?: true;
   /** Supporting hardware mentioned in instructions but missing from vendor equipment. */
   additionalEquipment?: readonly string[];
+  /** Exclude from strict bodyweight packages when the demo requires unlisted support. */
+  requiresUnlistedSupport?: true;
 }
 
 const UPPER = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Trapezius'];
@@ -54,7 +56,8 @@ const REVIEWED_MOVEMENTS: readonly ReviewedMovement[] = [
   { slug: 'abdominals-stretch-variation-three', kinds: ['cooldown'], tags: ['overhead'], focus: [...UPPER, ...TRUNK], bothSides: true },
   { slug: 'adductor-groin-stretch', kinds: ['cooldown'], tags: ['floor', 'hip_hinge'], focus: LOWER },
   { slug: 'frog-rock-backs', kinds: ['cooldown'], tags: ['floor', 'knee_bend', 'wrist_load', 'hip_hinge'], focus: LOWER },
-  { slug: 'half-kneeling-hip-flexor-rock', kinds: ['cooldown'], tags: ['floor', 'knee_bend', 'balance'], focus: LOWER, bothSides: true },
+  // The instructions place the rear knee on a small pad; do not assume one is available.
+  { slug: 'half-kneeling-hip-flexor-rock', kinds: ['cooldown'], tags: ['floor', 'knee_bend', 'balance'], focus: LOWER, bothSides: true, requiresUnlistedSupport: true },
   { slug: 'standing-wall-shoulder-opening-stretch', kinds: ['cooldown'], tags: ['wrist_load'], focus: UPPER, bothSides: true },
   { slug: 'seated-wrist-extensor-stretch', kinds: ['cooldown'], tags: ['knee_bend', 'wrist_load'], focus: UPPER, bothSides: true },
   { slug: 'seated-wrist-flexor-stretch', kinds: ['cooldown'], tags: ['knee_bend', 'wrist_load'], focus: UPPER, bothSides: true },
@@ -75,17 +78,28 @@ export function selectGuidedRoutine(options: {
   availableEquipment: readonly string[];
   avoidedTags: ReadonlySet<MovementTag>;
   maxSlots: number;
+  /** Package sections can use general mobility after prioritizing their target muscles. */
+  includeGeneralBodyweight?: boolean;
+  /** Keep every selected clip free of supporting equipment as well as weights. */
+  bodyweightOnly?: boolean;
+  /** Prescribed segment time for descriptive notes; independent of demo length. */
+  slotSeconds?: number;
 }): { slots: GuidedRoutineSlot[]; notes: string[] } {
   const limit = Number.isFinite(options.maxSlots) ? Math.min(12, Math.max(0, Math.floor(options.maxSlots))) : 0;
+  const slotSeconds = typeof options.slotSeconds === 'number' && Number.isFinite(options.slotSeconds) && options.slotSeconds > 0
+    ? options.slotSeconds : GUIDED_ROUTINE_SLOT_SECONDS;
   const targets = new Set(options.targetMuscles.map(canonicalMoveKitMuscle));
   const equipment = new Set(options.availableEquipment);
   const ranked = REVIEWED_MOVEMENTS.flatMap((reviewed, order) => {
     const exercise = getMoveKitExercise(reviewed.slug);
+    const requiredEquipment = [...(exercise?.requiredEquipment ?? []), ...(reviewed.additionalEquipment ?? [])];
+    const bodyweightOnly = !reviewed.requiresUnlistedSupport && requiredEquipment.every(item => item === 'Bodyweight');
     if (!reviewed.kinds.includes(options.kind) || !exercise || exercise.difficulty !== 'beginner'
       || reviewed.tags.some(tag => options.avoidedTags.has(tag))
-      || ![...exercise.requiredEquipment, ...(reviewed.additionalEquipment ?? [])].every(item => item === 'Bodyweight' || equipment.has(item))) return [];
+      || (options.bodyweightOnly && !bodyweightOnly)
+      || !requiredEquipment.every(item => item === 'Bodyweight' || equipment.has(item))) return [];
     const focusMatches = reviewed.focus.filter(muscle => targets.has(muscle)).length;
-    if (!focusMatches) return [];
+    if (!focusMatches && !(options.includeGeneralBodyweight && bodyweightOnly)) return [];
     const score = exercise.primaryMuscles.filter(muscle => targets.has(muscle)).length * 4
       + exercise.secondaryMuscles.filter(muscle => targets.has(muscle)).length * 2 + focusMatches;
     return [{ reviewed, exercise, score, order }];
@@ -116,6 +130,6 @@ export function selectGuidedRoutine(options: {
   const title = options.kind === 'warmup' ? 'Warm-up' : 'Cool-down';
   const notes: string[] = [];
   if (!slots.length) notes.push(`${title} was not added: no reviewed movements fit the available time, equipment, focus and movement filters.`);
-  else if (slots.length < 10) notes.push(`${title} is shorter (${slots.length} segments of 20 seconds) to fit your time, equipment, focus and movement filters.`);
+  else if (slots.length < 10) notes.push(`${title} has ${slots.length} segments of ${slotSeconds} seconds, selected for your time, equipment, focus and movement filters.`);
   return { slots, notes };
 }
