@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-11-26",
+  "scope": "Four missing equipment thumbnails only; the user's supplied equipment crops are unchanged.",
+  "images": [
+    {
+      "equipment": "Chair",
+      "file": "chair-generated.png",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-b19f351f-a337-4d83-bdc0-53f6ef331675.png",
+      "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\chair-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "mode": "generate",
+      "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One sturdy armless chair: four rigid black steel legs, a broad flat black seat and a simple supportive black backrest. A basic stable nonfolding home exercise chair, without wheels, armrests, casters or office-chair mechanisms.",
+      "visualReview": "Accepted: complete sturdy armless four-legged black chair with no wheels, folding mechanism, logos or room context; subtle contact shadow on white.",
+      "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+    },
+    {
+      "equipment": "Box",
+      "file": "box-generated.png",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-211ec3a9-4965-49d3-b0b1-205df21ce1a5.png",
+      "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\box-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "mode": "generate",
+      "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One natural light-wood plyometric jump box used for gym exercise: a sturdy closed rectangular plywood box with a broad flat horizontal top, neat rounded edges, realistic layered wood grain and two small recessed hand-grip cutouts. Plain unbranded wood without printed measurements, numbers or attached equipment. It must look like a durable fitness plyometric box, not a cardboard shipping box.",
+      "visualReview": "Accepted: complete natural plywood plyometric box with a broad flat top, recessed handhold and realistic layered wood edges; no numbers or logos.",
+      "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+    },
+    {
+      "equipment": "Towel",
+      "file": "towel-generated.png",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-4dc97a26-c42d-42f7-bd1a-5cd6c5c5a6d4.png",
+      "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\towel-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "mode": "generate",
+      "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One clean folded sports towel in pale cool gray cotton terry cloth. A neatly folded rectangular gym towel, with realistic absorbent looped fibers and a simple stitched hem. Show the complete folded towel and its thickness, without embroidery, hangers, packaging, straps, other linens or accessories.",
+      "visualReview": "Accepted: one folded pale-gray sports towel with visible cotton terry texture and stitched hem; complete object isolated on white.",
+      "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+    },
+    {
+      "equipment": "Dowel",
+      "file": "dowel-generated.png",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-ad49fa10-04de-4f5b-a418-e661b70f19a2.png",
+      "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\dowel-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "mode": "generate",
+      "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One straight, smooth, unadorned natural light-maple wooden mobility dowel used for exercise. A single uniform cylindrical wooden rod with softly rounded ends, approximately 120 centimeters long and 2.5 centimeters thick, shown diagonally across the square image so both ends and the complete length fit with comfortable white margins. No broom head, brush, joints, grip sleeves, paint, markings or extra objects.",
+      "visualReview": "Accepted: complete straight smooth wooden mobility dowel shown diagonally, both rounded ends visible; no broom head, grip attachments or markings.",
+      "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+    }
+  ]
+}

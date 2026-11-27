@@ -1,4 +1,4 @@
-/** Supplied reference photos plus licensed product images listed in external-sources.json. */
+/** Exact supplied photos, sourced products, and generated images only for absent reference subjects. */
 export const EQUIPMENT_PHOTO_ASSETS: Readonly<Record<string, number>> = {
   Barbell: require('@/assets/images/workouts/equipment/barbell.png'),
   Dumbbells: require('@/assets/images/workouts/equipment/dumbbells.png'),
@@ -14,4 +14,18 @@ export const EQUIPMENT_PHOTO_ASSETS: Readonly<Record<string, number>> = {
   'Foam Roller': require('@/assets/images/workouts/equipment/foam-roller-burst.jpg'),
   'Medicine Ball': require('@/assets/images/workouts/equipment/medicine-ball-cc0.jpg'),
   'Weight Plate': require('@/assets/images/workouts/equipment/weight-plate-cc0.jpg'),
+  Backpack: require('@/assets/images/workouts/equipment/backpack-pexels-square.jpg'),
+  Slider: require('@/assets/images/workouts/equipment/slider-generated.png'),
+  'Battle Ropes': require('@/assets/images/workouts/equipment/battle-ropes-generated.png'),
+  Bicycle: require('@/assets/images/workouts/equipment/bicycle-generated.png'),
+  Box: require('@/assets/images/workouts/equipment/box-generated.png'),
+  Chair: require('@/assets/images/workouts/equipment/chair-generated.png'),
+  Dowel: require('@/assets/images/workouts/equipment/dowel-generated.png'),
+  Landmine: require('@/assets/images/workouts/equipment/landmine-generated.png'),
+  Pole: require('@/assets/images/workouts/equipment/pole-generated.png'),
+  Sled: require('@/assets/images/workouts/equipment/sled-generated.png'),
+  TRX: require('@/assets/images/workouts/equipment/trx-generated.png'),
+  Towel: require('@/assets/images/workouts/equipment/towel-generated.png'),
+  Wall: require('@/assets/images/workouts/equipment/wall-generated.png'),
+  'Wrist Roller': require('@/assets/images/workouts/equipment/wrist-roller-generated.png'),
 };

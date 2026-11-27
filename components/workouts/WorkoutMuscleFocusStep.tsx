@@ -119,7 +119,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
         const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));
-        if (supported.length) onEquipmentChange(supported);
+        onEquipmentChange(supported);
         setSelector(null);
       }} />}
     {selector === 'restrictions' && <WorkoutPreferenceSelector title="Health Restrictions" options={HEALTH_RESTRICTION_OPTIONS}

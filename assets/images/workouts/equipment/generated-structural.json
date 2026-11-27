@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-11-26",
+  "scope": "Four missing structural equipment product photos only; supplied reference crops and app mappings unchanged.",
+  "provider": "OpenAI built-in image_gen",
+  "mode": "built-in tool; no CLI/API-key fallback",
+  "assets": [
+    {
+      "equipment": "Bicycle",
+      "file": "bicycle-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: one complete ordinary OUTDOOR human-powered hybrid bicycle with two full-size spoked wheels, a recognizable diamond frame, saddle, flat handlebars, pedals, crank, chain and rubber road tires. Matte black frame and realistic silver metal hardware. Both wheels and the entire handlebar must be visible. It must be an outdoor bicycle, NOT a stationary exercise bicycle, recumbent bike, spin bike or trainer; no console, flywheel housing, stabilizer feet, trainer stand or motor.",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-b8aef04b-1b33-4644-af4a-ff981712ea19.png",
+      "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\bicycle-generated.png",
+      "visualReview": {
+        "accepted": true,
+        "notes": "Complete outdoor hybrid bicycle, both spoked wheels, chain and pedals visible; no exercise-bike apparatus."
+      }
+    },
+    {
+      "equipment": "Wall",
+      "file": "wall-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: a clean, substantial freestanding WHITE ARCHITECTURAL WALL SECTION used as an exercise wall support. A solid upright painted-white masonry/plaster wall segment, roughly human-height and a little wider than tall, with visible substantial thickness, squared edges and a continuous heavy wall base. Show its broad clean front face and a narrow side edge so it reads as a sturdy real wall against which someone could do wall exercises. Subtle light-gray edge shading must make the white object visible on white. No doors, windows, furniture, legs, frame, whiteboard, divider fabric, screen, panels on wheels, shelving or decor. This is a solid architectural wall segment, not a portable room divider.",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-bd4d8d7a-4734-4887-bd66-d95eb43ecdc4.png",
+      "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\wall-generated.png",
+      "visualReview": {
+        "accepted": true,
+        "notes": "Clean thick white architectural wall section with a solid continuous base and visible side thickness; no furniture or room."
+      }
+    },
+    {
+      "equipment": "Pole",
+      "file": "pole-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: one sturdy fixed vertical brushed-steel exercise SUPPORT POST: a thick, straight, round metal upright firmly attached to a square steel floor anchor plate with four visible anchor bolts. This is a load-bearing structural support that a person can hold for balance while doing a supported squat or leaning exercise. Show the entire upright and full anchor plate, with robust realistic metal joints and thickness. The cylindrical post is perfectly vertical and the base is clearly bolted, not a lightweight portable stand. No person, handles, barbell, rack, lamp, walking stick, trekking pole, weapon, equipment tower or decorative item.",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-9cfcb394-f090-40e3-84fc-4b35e597fb7c.png",
+      "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\pole-generated.png",
+      "visualReview": {
+        "accepted": true,
+        "notes": "Vertical metal support post attached to a square base with four visible bolts; complete post and plate visible."
+      }
+    },
+    {
+      "equipment": "Landmine",
+      "file": "landmine-generated.png",
+      "provider": "OpenAI built-in image_gen",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: authentic LANDMINE FITNESS TRAINING HARDWARE. Show one heavy low black-steel pivot attachment on a stable metal base at lower left, with ONE Olympic barbell securely inserted into its articulated pivot sleeve. The barbell angles upward toward upper right at approximately 35 degrees, with ONE black circular weight plate loaded onto the thick sleeve near the raised free end and a short metal tip visible beyond that plate. Show the hinge, sleeve connection and whole barbell from the pivot to the tip, plus the entire round weight plate. The mechanics must look like real commercial gym landmine press/row equipment, in black steel and realistic silver metal. No explosives, weapons, military objects, extra bars, people or gym scenery.",
+      "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-644df910-0484-4961-9e7c-301c4bc941c8.png",
+      "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\landmine-generated.png",
+      "visualReview": {
+        "accepted": true,
+        "notes": "Gym landmine pivot on a stable base, one angled barbell inserted in the sleeve, one weight plate near its free end; no unrelated objects."
+      }
+    }
+  ]
+}

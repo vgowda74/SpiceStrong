@@ -1,0 +1,1657 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-11-26",
+  "snapshotSources": [
+    "src/workouts/equipmentPhotoAssets.ts",
+    "scripts/extract-equipment-reference-images.py",
+    "_internal/equipment-reference-audit.json"
+  ],
+  "referenceFolder": "C:\\Users\\v_gow\\.codex\\codex-remote-attachments\\01a1d620-aefb-75f2-9b3f-63a2492ed945\\BC01C78E-3836-46E7-AE54-91A3F1AE8B2A",
+  "referenceDimensions": [
+    588,
+    1280
+  ],
+  "counts": {
+    "canonicalEquipment": 29,
+    "physicalEquipmentCategories": 28,
+    "productImagesMapped": 28,
+    "exactSuppliedReferenceImages": 11,
+    "sourcedProductPhotos": 4,
+    "generatedMissingSubjectImages": 13,
+    "noEquipmentIcons": 1,
+    "missingPhysicalImages": 0
+  },
+  "coverage": [
+    {
+      "canonicalEquipment": "Barbell",
+      "mappedAsset": "assets/images/workouts/equipment/barbell.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Dumbbells",
+      "mappedAsset": "assets/images/workouts/equipment/dumbbells.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Kettlebell",
+      "mappedAsset": "assets/images/workouts/equipment/kettlebell.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Bench",
+      "mappedAsset": "assets/images/workouts/equipment/bench.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Pull-up Bar",
+      "mappedAsset": "assets/images/workouts/equipment/pull-up-bar.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Dip Bars",
+      "mappedAsset": "assets/images/workouts/equipment/dip-bars.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Squat Rack",
+      "mappedAsset": "assets/images/workouts/equipment/squat-rack.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Cable",
+      "mappedAsset": "assets/images/workouts/equipment/cable.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Machine",
+      "mappedAsset": "assets/images/workouts/equipment/machine.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Resistance band",
+      "mappedAsset": "assets/images/workouts/equipment/resistance-band.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Stability Ball",
+      "mappedAsset": "assets/images/workouts/equipment/stability-ball.png",
+      "status": "supplied-reference-photo"
+    },
+    {
+      "canonicalEquipment": "Foam Roller",
+      "mappedAsset": "assets/images/workouts/equipment/foam-roller-burst.jpg",
+      "status": "sourced-product-photo"
+    },
+    {
+      "canonicalEquipment": "Medicine Ball",
+      "mappedAsset": "assets/images/workouts/equipment/medicine-ball-cc0.jpg",
+      "status": "sourced-product-photo"
+    },
+    {
+      "canonicalEquipment": "Weight Plate",
+      "mappedAsset": "assets/images/workouts/equipment/weight-plate-cc0.jpg",
+      "status": "sourced-product-photo"
+    },
+    {
+      "canonicalEquipment": "Backpack",
+      "mappedAsset": "assets/images/workouts/equipment/backpack-pexels-square.jpg",
+      "status": "sourced-product-photo"
+    },
+    {
+      "canonicalEquipment": "Slider",
+      "mappedAsset": "assets/images/workouts/equipment/slider-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Battle Ropes",
+      "mappedAsset": "assets/images/workouts/equipment/battle-ropes-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Bicycle",
+      "mappedAsset": "assets/images/workouts/equipment/bicycle-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Box",
+      "mappedAsset": "assets/images/workouts/equipment/box-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Chair",
+      "mappedAsset": "assets/images/workouts/equipment/chair-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Dowel",
+      "mappedAsset": "assets/images/workouts/equipment/dowel-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Landmine",
+      "mappedAsset": "assets/images/workouts/equipment/landmine-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Pole",
+      "mappedAsset": "assets/images/workouts/equipment/pole-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Sled",
+      "mappedAsset": "assets/images/workouts/equipment/sled-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "TRX",
+      "mappedAsset": "assets/images/workouts/equipment/trx-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Towel",
+      "mappedAsset": "assets/images/workouts/equipment/towel-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Wall",
+      "mappedAsset": "assets/images/workouts/equipment/wall-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Wrist Roller",
+      "mappedAsset": "assets/images/workouts/equipment/wrist-roller-generated.png",
+      "status": "generated-product-image"
+    },
+    {
+      "canonicalEquipment": "Bodyweight",
+      "mappedAsset": null,
+      "status": "no-equipment-icon",
+      "evidence": "No physical product is required."
+    }
+  ],
+  "additionalCanonicalPhotosReusableFromReferences": [],
+  "additionalReferencePhotoFinding": "No other missing canonical object has a standalone tile. Weight plates are visible only mounted on other apparatus; do not crop those into a purported standalone plate photo. Use the already mapped external plate product image.",
+  "downloadedButUnmappedCandidates": [
+    {
+      "equipment": "Backpack",
+      "file": "assets/images/workouts/equipment/backpack-pexels.jpg",
+      "reason": "Original retained as provenance; its accepted square provider rendition is now mapped."
+    },
+    {
+      "equipment": "Towel",
+      "file": "assets/images/workouts/equipment/towel-cc0.jpg",
+      "reason": "Wooden surface background does not match the clean white reference product tiles."
+    }
+  ],
+  "capabilityModelAssessment": {
+    "safeToExpose56AsDistinctSelectionsUsingOnlyCurrent29Facets": false,
+    "reason": "Different real apparatus collapse to the same vendor facet. Replacing each concrete selection with that broad facet would unlock incompatible exercises; retaining the new names directly would fail current equipment normalization/validation.",
+    "examples": [
+      "EZ Bar / Trap Bar / Olympic Barbell all collapse to Barbell. Selecting only an EZ bar must not unlock standard barbell squats or trap-bar lifts.",
+      "Resistance Bands / Pull Up Bands / Glute Bands all collapse to Resistance band but do not have identical lengths, anchoring, or loading uses.",
+      "Flat / adjustable / preacher / 45-degree back-extension benches collapse to Bench.",
+      "Single adjustable cable, dual crossover, fixed row, and fixed lat stations collapse to Cable but have different pulley/seat requirements.",
+      "The 70 Machine-tagged records include unrelated leg, chest, Smith, assistance, and cardio machines."
+    ],
+    "requiredBeforeDistinctSelection": [
+      "A reviewed per-exercise apparatus/capability requirement separate from the legacy broad vendor facet.",
+      "Explicit support for prerequisite apparatus combinations and exact variant matching, including one-versus-two cable pulleys.",
+      "Eligibility, recommendations, swaps, editors, setup persistence, and saved-plan compatibility updated together.",
+      "Keep existing saved equipment IDs readable; do not mass-rewrite historical plans."
+    ]
+  },
+  "coordinateManifestNotes": [
+    "These are bounded product-only inner rectangles, not newly captured screenshots.",
+    "All 56 name-level confirmed labels have coordinates, but photoMechanicsStatus must be honored; the count is not a claim that all 56 pictured variants match current video assets.",
+    "Coordinates are valid only for the supplied 588x1280 originals; existing 11 extraction coordinates are preserved where already available.",
+    "Reference photos are only 95x95 pixels after extraction. Avoid excessive enlargement or claims of a new higher-resolution product photograph.",
+    "No images were cropped/generated/downloaded and no app/catalog source files were edited for this review."
+  ],
+  "namedConfirmedReferenceTileCoordinates": [
+    {
+      "referenceName": "Olympic Barbell",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        451,
+        134,
+        546
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-bent-over-row"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "EZ Bar",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        568,
+        134,
+        663
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "ez-bar-preacher-curl",
+        "ez-bar-skullcrusher"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Trap Bar",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        802,
+        134,
+        897
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "trap-bar-deadlift",
+        "trap-bar-carry",
+        "trap-bar-shrug"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Dumbbells",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        920,
+        134,
+        1015
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Kettlebells",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1037,
+        134,
+        1132
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "kettlebell-goblet-squat",
+        "double-kettlebell-clean-and-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Chest Press Selector",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        359,
+        134,
+        454
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-chest-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Chest Fly Machine",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        476,
+        134,
+        571
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-pec-fly"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Overhead Press Plate Loaded",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        820,
+        134,
+        915
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-front-military-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Overhead Press Selector",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        936,
+        134,
+        1031
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "selectorized-overhead-press-machine"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Rear Delt Machine",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1054,
+        134,
+        1149
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "reverse-pec-deck"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Fitball",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        576,
+        134,
+        671
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "stability-ball-leg-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Resistance Bands",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        693,
+        134,
+        788
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "band-curl",
+        "band-romanian-deadlift"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Pull Up Bands",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        810,
+        134,
+        905
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "band-assisted-pull-up"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Glute Bands",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        927,
+        134,
+        1022
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "banded-clamshell",
+        "banded-monster-walk"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Ankle Cable Attachment",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1161,
+        134,
+        1256
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-hip-abduction",
+        "cable-kickback",
+        "cable-bench-straight-leg-kickback"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Treadmill",
+      "referenceFile": "4-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        574,
+        134,
+        669
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "treadmill-run",
+        "incline-treadmill-walk"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Bicycle Machine",
+      "referenceFile": "4-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        690,
+        134,
+        785
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "indoor-cycling-spin"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "do-not-use-for-current-spin-or-outdoor-bicycle-assets",
+      "photoMechanicsNote": "Photo visibly shows a recumbent stationary bicycle. Current confirmed name-level mapping is an upright spin bike; full metadata has no recumbent entry. The earlier 56-count was name-level, not proof of this pictured subtype."
+    },
+    {
+      "referenceName": "Elliptical Machine",
+      "referenceFile": "4-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        808,
+        134,
+        903
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "elliptical"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Rowing Machine",
+      "referenceFile": "4-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1042,
+        134,
+        1137
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "rowing-machine-steady-state",
+        "rowing-intervals",
+        "rowing-sprint"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Stair Climber",
+      "referenceFile": "4-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1159,
+        134,
+        1254
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "stair-climber"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Leg Press",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        448,
+        134,
+        543
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-leg-press",
+        "leg-press-calf-raise"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Leg Press Selector",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        565,
+        134,
+        660
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "horizontal-leg-press-calf-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Hack Squat",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        682,
+        134,
+        777
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hack-squat"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Leg Extension",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        799,
+        134,
+        894
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-leg-extension",
+        "machine-plate-loaded-leg-extension"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Lying Leg Curl Machine",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        916,
+        134,
+        1011
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "lying-leg-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Seated Leg Curl Machine",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1033,
+        134,
+        1128
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "seated-leg-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Adduction Machine",
+      "referenceFile": "5-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1150,
+        134,
+        1245
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-adduction"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Crossover Cable",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        461,
+        134,
+        556
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-pec-fly",
+        "cable-high-to-low-fly"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Lat Pulldown Cable",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        578,
+        134,
+        673
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "lat-pulldown"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Row Cable",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        695,
+        134,
+        790
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-seated-cable-row"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Adjustable Cable Station",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        812,
+        134,
+        907
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "cable-low-single-arm-lateral-raise",
+        "cable-chop",
+        "single-arm-cable-fly"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Chest Press Plate Loaded",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1038,
+        134,
+        1133
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-chest-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Lat Pulldown Plate Loaded",
+      "referenceFile": "7-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        418,
+        134,
+        513
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "lever-lateral-wide-pulldown"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Chest Supported Row Plate Loaded",
+      "referenceFile": "7-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        535,
+        134,
+        630
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "chest-supported-t-bar-row",
+        "hammer-strength-iso-lateral-row"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Supported Pull Up Machine",
+      "referenceFile": "7-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        769,
+        134,
+        864
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-assisted-pull-up"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Preacher Curl Machine",
+      "referenceFile": "7-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        995,
+        134,
+        1090
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-preacher-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Triceps Press Machine",
+      "referenceFile": "7-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1112,
+        134,
+        1207
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-tricep-extension",
+        "machine-dips"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "needs-more-specific-reference-verification",
+      "photoMechanicsNote": "The small product photo appears plate-loaded with a low/horizontal support arrangement. Do not attach the seated arm-supported extension or seated selectorized dip-press asset until the pictured posture and lever path are confirmed."
+    },
+    {
+      "referenceName": "Smith Machine",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        362,
+        134,
+        457
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "smith-machine-squat",
+        "smith-machine-bench-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Pull Up Bar",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        479,
+        134,
+        574
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "chin-ups",
+        "wide-grip-pull-up"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Neutral Grip Pull Up Bar",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        597,
+        134,
+        692
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "neutral-grip-pull-up"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Dip(Parallel)Bar",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        714,
+        134,
+        809
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "parralel-bar-dips"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Squat Rack",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        831,
+        134,
+        926
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-rack-pull",
+        "barbell-squat"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Back Extension",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        948,
+        134,
+        1043
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "back-extension",
+        "machine-45-degree-back-extension",
+        "machine-back-extension"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Situp Bench",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1065,
+        134,
+        1160
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "decline-sit-up",
+        "decline-crunch"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Flat Bench",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        354,
+        134,
+        449
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-bench-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Adjustable Bench",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        471,
+        134,
+        566
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-incline-bench-press",
+        "seated-dumbbell-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Seated Bench",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        588,
+        134,
+        683
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-concentration-curl",
+        "dumbbell-seated-overhead-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Bench Press Rack",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        705,
+        134,
+        800
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-bench-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Incline Bench Press Rack",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        822,
+        134,
+        917
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "barbell-incline-bench-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Decline Bench Press Rack",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        940,
+        134,
+        1035
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "decline-barbell-bench-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Shoulder Press Rack",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1057,
+        134,
+        1152
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "seated-barbell-military-press"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Preacher Curl Bench",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1174,
+        134,
+        1269
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "dumbbell-preacher-curl",
+        "ez-bar-preacher-curl"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Ab Station",
+      "referenceFile": "10-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        463,
+        134,
+        558
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "captains-chair-knee-raise"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Ab Machine",
+      "referenceFile": "10-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        580,
+        134,
+        675
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-crunch"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Hip Thrust Machine",
+      "referenceFile": "10-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        806,
+        134,
+        901
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-thrust"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    },
+    {
+      "referenceName": "Abduction Machine",
+      "referenceFile": "10-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        923,
+        134,
+        1018
+      ],
+      "pixels": [
+        95,
+        95
+      ],
+      "namedEquipmentAuditStatus": "confirmed",
+      "matchingExerciseSlugs": [
+        "machine-hip-abduction"
+      ],
+      "usage": "Future capability work only; no new app selection ID is created by this artifact.",
+      "photoMechanicsStatus": "no-additional-photo-conflict-identified"
+    }
+  ],
+  "beforeCorrection": {
+    "canonicalEquipment": 29,
+    "physicalEquipmentCategories": 28,
+    "mappedPhotos": 14,
+    "supplied-reference-photo": 11,
+    "external-product-photo": 3,
+    "missing-acceptable-photo": 14,
+    "intentional-no-equipment-icon": 1,
+    "namedConfirmedReferenceTileCoordinates": 56
+  },
+  "currentImplementation": {
+    "selector": "components/workouts/WorkoutEquipmentSelector.tsx",
+    "imageComponent": "components/workouts/WorkoutEquipmentImage.tsx",
+    "imageMap": "src/workouts/equipmentPhotoAssets.ts",
+    "format": "Single-list modal with cancel/apply controls, search, category pills, grouped photo rows and switches.",
+    "provenance": [
+      "references.json",
+      "external-sources.json",
+      "generated-slider.json",
+      "generated-small.json",
+      "generated-structural.json",
+      "generated-specialty.json"
+    ],
+    "referenceHandling": "All eleven extracted user reference pictures remain unchanged. Generated images cover only subjects absent from the references. No new equipment capabilities or ambiguous subtypes were introduced.",
+    "allPhysicalAssetsPresent": true
+  },
+  "beforeCorrectionCoverage": [
+    {
+      "canonicalEquipment": "Backpack",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Barbell",
+      "mappedAsset": "@/assets/images/workouts/equipment/barbell.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Olympic Barbell",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        451,
+        134,
+        546
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Battle Ropes",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Bench",
+      "mappedAsset": "@/assets/images/workouts/equipment/bench.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Adjustable Bench",
+      "referenceFile": "9-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        471,
+        134,
+        566
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object.",
+      "capabilityWarning": "Representative photo of a broad vendor facet; it does not prove every specialized exercise using that facet is available on this one apparatus."
+    },
+    {
+      "canonicalEquipment": "Bicycle",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment.",
+      "rejectedSubstitution": "Reference 4 Bicycle Machine is a recumbent stationary bike, not an outdoor bicycle."
+    },
+    {
+      "canonicalEquipment": "Bodyweight",
+      "mappedAsset": null,
+      "status": "intentional-no-equipment-icon",
+      "evidence": "No physical equipment object exists; keep an explicit no-equipment symbol without a mat or person."
+    },
+    {
+      "canonicalEquipment": "Box",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Cable",
+      "mappedAsset": "@/assets/images/workouts/equipment/cable.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Crossover Cable",
+      "referenceFile": "6-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        461,
+        134,
+        556
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object.",
+      "capabilityWarning": "Representative photo of a broad vendor facet; it does not prove every specialized exercise using that facet is available on this one apparatus."
+    },
+    {
+      "canonicalEquipment": "Chair",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment.",
+      "rejectedSubstitution": "Reference 9 Seated Bench is a workout bench, not a chair product photo."
+    },
+    {
+      "canonicalEquipment": "Dip Bars",
+      "mappedAsset": "@/assets/images/workouts/equipment/dip-bars.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Dip(Parallel)Bar",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        714,
+        134,
+        809
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Dowel",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Dumbbells",
+      "mappedAsset": "@/assets/images/workouts/equipment/dumbbells.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Dumbbells",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        920,
+        134,
+        1015
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Foam Roller",
+      "mappedAsset": "@/assets/images/workouts/equipment/foam-roller-burst.jpg",
+      "status": "external-product-photo",
+      "evidence": "Viewed mapped supplementary photo: correct complete foam roller, medicine ball, or weight plate; it is not a supplied-reference crop."
+    },
+    {
+      "canonicalEquipment": "Kettlebell",
+      "mappedAsset": "@/assets/images/workouts/equipment/kettlebell.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Kettlebells",
+      "referenceFile": "1-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        1037,
+        134,
+        1132
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Landmine",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Machine",
+      "mappedAsset": "@/assets/images/workouts/equipment/machine.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Chest Press Selector",
+      "referenceFile": "2-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        359,
+        134,
+        454
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object.",
+      "capabilityWarning": "Representative photo of a broad vendor facet; it does not prove every specialized exercise using that facet is available on this one apparatus."
+    },
+    {
+      "canonicalEquipment": "Medicine Ball",
+      "mappedAsset": "@/assets/images/workouts/equipment/medicine-ball-cc0.jpg",
+      "status": "external-product-photo",
+      "evidence": "Viewed mapped supplementary photo: correct complete foam roller, medicine ball, or weight plate; it is not a supplied-reference crop."
+    },
+    {
+      "canonicalEquipment": "Pole",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Pull-up Bar",
+      "mappedAsset": "@/assets/images/workouts/equipment/pull-up-bar.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Pull Up Bar",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        479,
+        134,
+        574
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Resistance band",
+      "mappedAsset": "@/assets/images/workouts/equipment/resistance-band.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Resistance Bands",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        693,
+        134,
+        788
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Sled",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment.",
+      "rejectedSubstitution": "Leg-press sled machines are not push/pull conditioning sleds."
+    },
+    {
+      "canonicalEquipment": "Slider",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Squat Rack",
+      "mappedAsset": "@/assets/images/workouts/equipment/squat-rack.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Squat Rack",
+      "referenceFile": "8-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        831,
+        134,
+        926
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "Stability Ball",
+      "mappedAsset": "@/assets/images/workouts/equipment/stability-ball.png",
+      "status": "supplied-reference-photo",
+      "referenceName": "Fitball",
+      "referenceFile": "3-Pasted-Image-1.jpg",
+      "rectangle": [
+        39,
+        576,
+        134,
+        671
+      ],
+      "evidence": "Viewed the supplied product tile; existing extraction rectangle identifies the named object."
+    },
+    {
+      "canonicalEquipment": "TRX",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Towel",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Wall",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    },
+    {
+      "canonicalEquipment": "Weight Plate",
+      "mappedAsset": "@/assets/images/workouts/equipment/weight-plate-cc0.jpg",
+      "status": "external-product-photo",
+      "evidence": "Viewed mapped supplementary photo: correct complete foam roller, medicine ball, or weight plate; it is not a supplied-reference crop."
+    },
+    {
+      "canonicalEquipment": "Wrist Roller",
+      "mappedAsset": null,
+      "status": "missing-acceptable-photo",
+      "evidence": "No separate matching product tile appears in the ten supplied references; do not reuse adjacent or merely similar equipment."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "provider": "Built-in image_gen.imagegen",
+  "mode": "generate",
+  "transparent_background": false,
+  "style": "Professional photoreal equipment catalog; pure white backdrop, subtle product shadow, full object, no people or branding.",
+  "assets": [
+    {
+      "name": "battle-ropes",
+      "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional studio product photograph of a complete heavy black conditioning battle rope, thick textured braided nylon, both ends visible with exactly two black rubber sleeve handgrips. Arrange its two working lengths in a tidy low loose double coil, with the two grip ends extending clearly toward the front. The substantial rope must look like gym battle rope, not an electrical cable, skipping rope or resistance band. Scene: isolated pure white seamless background, with only a subtle soft contact shadow under the product. Composition: whole complete product fills about 80 percent of the square canvas, centered, generous clean margins, crisp three-quarter view slightly from above. Premium soft studio lighting, true proportions and detailed realistic material. No people, hands, logos, text, labels, watermarks, room, visible floor surface, gym scenery or extra props.",
+      "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-4b28b315-4ec0-44f8-9d22-e3b009f7a818.png",
+      "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\battle-ropes-generated.png",
+      "visualReview": "Accepted: thick braided conditioning rope, two visible grip ends, entire coiled rope, white backdrop."
+    },
+    {
+      "name": "sled",
+      "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional product photograph of a weighted push/pull gym training sled. It has a compact low heavy matte black steel rectangular base on two parallel rounded ski-like steel runners, exactly two tall vertical push handles securely fitted at the rear, and a center loading post carrying a modest visible stack of three black round weight plates lying flat horizontally. Make it mechanically functional and unmistakably a gym push sled, not a snow sled, trolley or squat machine. Scene: isolated pure white seamless background with only a subtle soft contact shadow beneath the runners. Composition: whole object including both full handles, runners and plates fits within 80 percent of square canvas, centered, generous margins, clear three-quarter side view slightly above base height. Premium studio photography, accurate metal texture and proportions. No people, hands, brand logos, text, labels, watermarks, visible room or floor surface, gym scenery or extra props.",
+      "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-19cb201b-46ac-4ee4-ac37-eb401587ee65.png",
+      "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\sled-generated.png",
+      "visualReview": "Accepted: low steel gym sled, two upright push handles, parallel runners, three horizontally loaded plates on central post."
+    },
+    {
+      "name": "trx",
+      "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic premium product photograph of a generic black and yellow suspension trainer assembly, without any brand marks. The complete connected assembly has one compact upper anchor loop and carabiner, splitting into exactly two adjustable black-and-yellow flat woven nylon suspension straps in a broad V. Each branch has its own realistic length-adjustment buckle, a triangular black webbing handle frame with one horizontal cylindrical padded hand grip, and a separate soft black foot cradle loop immediately below that grip. Both hand grips AND both foot loops must be clearly visible and physically attached correctly; no disconnected or impossible strap geometry. Arrange the full assembly neatly for a studio catalog, with the two lower handles spread apart. Pure white seamless background with subtle soft product shadow only. Whole assembly centered, occupying about 80 percent of square canvas, generous clean margins, slight three-quarter perspective and detailed real textile texture. No people, hands, body parts, logos including TRX lettering, text, labels, watermark, room, visible floor, wall mount, gym scenery, extra equipment or props.",
+      "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-edb588d3-313a-4844-be5f-5e88f7fa426a.png",
+      "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\trx-generated.png",
+      "visualReview": "Accepted: single anchor splits into two adjustable straps, each ending in a padded hand grip and a clearly visible foot loop; no branding."
+    },
+    {
+      "name": "wrist-roller",
+      "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional product photograph of a simple handheld wrist roller exercise tool. It consists of one short straight horizontal steel bar with two textured knurled black handgrip sections, a narrow center spool, one cord wound around the center spool and hanging straight down, and exactly one round dark iron weight plate attached at the bottom of that cord using a small secure metal attachment through its center opening. Show the complete bar across the upper part and the entire cord and weight plate below, with ample margins and clear mechanical connection from spool to cord to weight. This is a small portable forearm wrist roller, not a forearm machine, pulley station, barbell, fishing reel or resistance band. Pure white seamless studio background, only subtle soft product shadow, no visible environment. Whole product centered within about 80 percent of square canvas, clean three-quarter catalog perspective, realistic knurled metal and rope texture, premium sharp studio light. No people, hands, logos, text, labels, watermarks, room, visible floor surface, stand, machinery or extra props.",
+      "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-950cda5e-dcfc-4c8b-b11f-8b39e4e9f602.png",
+      "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\wrist-roller-generated.png",
+      "visualReview": "Accepted: portable knurled hand bar with center spool, one hanging rope and attached round plate; no stand or forearm machine."
+    }
+  ]
+}

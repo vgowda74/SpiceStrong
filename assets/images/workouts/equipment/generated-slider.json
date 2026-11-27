@@ -1,0 +1,7 @@
+{
+  "equipment": "Slider",
+  "provider": "built-in image_gen",
+  "file": "slider-generated.png",
+  "purpose": "Product image for a supported equipment category absent from the supplied screenshots.",
+  "prompt": "Create one square professional ecommerce product photograph for a fitness app equipment picker: a pair of thin black and charcoal round exercise gliding discs (fitness sliders). Show both complete discs from a three-quarter angle, one slightly behind the other, clearly showing the low-profile disc shape, realistic matte polymer and soft foam upper surfaces. Premium realistic product photography, isolated on a seamless pure white background, soft diffused studio lighting with a very subtle contact shadow only. The two discs occupy about 80% of the canvas with generous safe margin on every edge, no cropping. No people, hands, room, floor texture, text, weight numbers, logos, badges, borders or labels. One product image only, not a collage or contact sheet. Match the clean white product thumbnails in a professional gym equipment catalog."
+}

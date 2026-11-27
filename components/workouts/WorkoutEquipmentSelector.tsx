@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '@/src/theme/typography';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { GYM_EQUIPMENT_GROUPS, HOME_EQUIPMENT_GROUPS, type EquipmentGroup, type EquipmentOption } from '@/src/workouts/equipmentCatalog';
-import { WorkoutEquipmentIllustration } from './WorkoutEquipmentIllustration';
+import { GYM_EQUIPMENT_GROUPS, HOME_EQUIPMENT_GROUPS, type EquipmentOption } from '@/src/workouts/equipmentCatalog';
+import { WorkoutEquipmentImage } from './WorkoutEquipmentImage';
 
-type Level = 'summary' | 'home' | 'gym';
+type EquipmentFilter = 'gym' | 'home' | 'bodyweight';
+
+const searchKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const groupLabel = (value: string) => value.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
 
 export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
   selected: readonly string[];
@@ -18,151 +21,151 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose }: {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = light
-    ? { bg: '#F3F5F7', group: '#FFFFFF', text: '#18212C', muted: '#5D6977', border: '#D9DFE5', accent: '#7D5900', offTrack: '#CAD2DA', disabled: '#8C98A4' }
-    : { bg: '#263341', group: '#18212C', text: '#FFFFFF', muted: '#C1CBD6', border: '#354351', accent: '#FFD334', offTrack: '#586575', disabled: '#83909E' };
-  const [level, setLevel] = useState<Level>('summary');
+    ? { outer: '#E3E8EE', bg: '#F3F5F7', group: '#FFFFFF', pill: '#E4EAF0', text: '#18212C', muted: '#5D6977', border: '#BCC7D2', accent: '#7D5900', offTrack: '#CAD2DA' }
+    : { outer: '#080A0D', bg: '#263341', group: '#18212C', pill: '#1C2834', text: '#FFFFFF', muted: '#C1CBD6', border: '#526171', accent: '#FFD334', offTrack: '#586575' };
+  const [filter, setFilter] = useState<EquipmentFilter>('gym');
+  const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<string[]>(() => [...selected]);
-  const groups: readonly EquipmentGroup[] = level === 'home' ? HOME_EQUIPMENT_GROUPS : GYM_EQUIPMENT_GROUPS;
-  const title = level === 'home' ? 'Home Equipment' : 'Gym Equipment';
-  const options = useMemo(() => [...HOME_EQUIPMENT_GROUPS, ...GYM_EQUIPMENT_GROUPS].flatMap(group => group.items), []);
-  const selectableCount = groups.flatMap(group => group.items).filter(item => item.supported).length;
-  const count = (items: readonly EquipmentOption[]) => items.reduce((total, item) => total + (item.supported && draft.includes(item.id) ? 1 : 0), 0);
-  const allSelected = (items: readonly EquipmentOption[]) => {
-    const supported = items.filter(item => item.supported);
-    return supported.length > 0 && supported.every(item => draft.includes(item.id));
-  };
-  const homeItems = HOME_EQUIPMENT_GROUPS.flatMap(group => group.items);
-  const gymItems = GYM_EQUIPMENT_GROUPS.flatMap(group => group.items);
-  const visibleItems = groups.flatMap(group => group.items);
-
+  const options = useMemo(() => [...new Map([...GYM_EQUIPMENT_GROUPS, ...HOME_EQUIPMENT_GROUPS]
+    .flatMap(group => group.items).filter(item => item.supported).map(item => [item.id, item])).values()], []);
+  const supportedIds = useMemo(() => new Set(options.map(item => item.id)), [options]);
+  const selectedCount = new Set(draft.filter(id => supportedIds.has(id))).size;
+  const normalizedQuery = searchKey(query);
+  const groups = (filter === 'home' ? HOME_EQUIPMENT_GROUPS : GYM_EQUIPMENT_GROUPS)
+    .map(group => ({ ...group, items: group.items.filter(item => item.supported
+      && (filter !== 'bodyweight' || item.id === 'Bodyweight')
+      && (!normalizedQuery || searchKey(item.label).includes(normalizedQuery) || searchKey(item.id).includes(normalizedQuery))) }))
+    .filter(group => group.items.length > 0);
+  const visibleCount = groups.reduce((count, group) => count + group.items.length, 0);
+  const filters: { id: EquipmentFilter; label: string }[] = [
+    { id: 'gym', label: 'Commercial Gym' }, { id: 'home', label: 'Home Gym' },
+    ...(supportedIds.has('Bodyweight') ? [{ id: 'bodyweight' as const, label: 'Bodyweight' }] : []),
+  ];
+  const allSelected = (items: readonly EquipmentOption[]) => items.length > 0 && items.every(item => draft.includes(item.id));
   const setItem = (item: EquipmentOption, checked: boolean) => {
     if (!item.supported) return;
     setDraft(current => checked ? [...new Set([...current, item.id])] : current.filter(value => value !== item.id));
   };
   const toggleGroup = (items: readonly EquipmentOption[]) => {
-    const enabled = [...new Set(items.filter(item => item.supported).map(item => item.id))];
-    if (!enabled.length) return;
-    setDraft(current => enabled.every(id => current.includes(id))
-      ? current.filter(id => !enabled.includes(id))
-      : [...new Set([...current, ...enabled])]);
+    // Groups already contain only supported items in the current filter/search.
+    // Preserve selected equipment that is outside those visible search results.
+    const visibleIds = new Set(items.filter(item => item.supported).map(item => item.id));
+    if (!visibleIds.size) return;
+    setDraft(current => [...visibleIds].every(id => current.includes(id))
+      ? current.filter(id => !visibleIds.has(id))
+      : [...new Set([...current, ...visibleIds])]);
   };
   const finish = () => {
-    // Persist only equipment represented by the purchased exercise catalog.
-    const supported = new Set(options.filter(item => item.supported).map(item => item.id));
-    onApply([...new Set(draft.filter(id => supported.has(id)))]);
+    onApply([...new Set(draft.filter(id => supportedIds.has(id)))]);
+    onClose();
   };
-  const back = () => level === 'summary' ? onClose() : setLevel('summary');
 
-  return <>
-  <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={back}>
-    <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-      {level === 'summary' ? <>
-        <View style={s.summaryHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close equipment selector" onPress={onClose} style={[s.back, { backgroundColor: c.group }]}>
-            <Ionicons name="arrow-back" size={26} color={c.text} />
+  return <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
+    <View style={[s.outer, { backgroundColor: c.outer, paddingTop: insets.top }]}>
+      <View style={[s.screen, { backgroundColor: c.bg }]}>
+        <View style={s.header}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel equipment changes" onPress={onClose}
+            style={[s.headerButton, { backgroundColor: light ? '#E0E6EC' : '#3D4B5A', borderColor: c.border }]}>
+            <Ionicons name="close" size={28} color={c.text} />
           </TouchableOpacity>
-          <Text accessibilityRole="header" style={[s.summaryTitle, { color: c.text }]}>Equipment</Text>
-        </View>
-        <View style={[s.summaryRows, { backgroundColor: c.group }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Home Equipment, ${count(homeItems)} of ${homeItems.length} selected`} onPress={() => setLevel('home')} style={[s.summaryRow, { borderBottomColor: c.border }]}>
-            <Text style={[s.summaryLabel, { color: c.text }]}>Home Equipment</Text>
-            <Text style={[s.count, { color: c.text }]}>{count(homeItems)} of {homeItems.length}</Text>
-            <Ionicons name="chevron-forward" size={20} color={c.text} />
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Gym Equipment, ${count(gymItems)} of ${gymItems.length} selected`} onPress={() => setLevel('gym')} style={[s.summaryRow, { borderBottomColor: c.border }]}>
-            <Text style={[s.summaryLabel, { color: c.text }]}>Gym Equipment</Text>
-            <Text style={[s.count, { color: c.text }]}>{count(gymItems)} of {gymItems.length}</Text>
-            <Ionicons name="chevron-forward" size={20} color={c.text} />
+          <Text accessibilityRole="header" accessibilityLabel={`Equipment, ${selectedCount} of ${options.length} selected`}
+            numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.headerTitle, { color: c.text }]}>EQUIPMENT ({selectedCount})</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Apply ${selectedCount} selected equipment choices`} onPress={finish}
+            style={[s.headerButton, { backgroundColor: light ? '#E0E6EC' : '#3D4B5A', borderColor: c.border }]}>
+            <Ionicons name="checkmark" size={29} color={c.text} />
           </TouchableOpacity>
         </View>
-        <Text style={[s.summaryHint, { color: c.muted }]}>Choose the equipment available to you. Every option is used by the MoveKit exercise library.</Text>
-        <View style={[s.footer, { paddingBottom: insets.bottom + 12, backgroundColor: c.bg }]}>
-          <TouchableOpacity accessibilityRole="button" onPress={finish} style={s.doneButton}>
-            <Text style={s.doneText}>Done</Text>
-          </TouchableOpacity>
+
+        <View style={[s.search, { backgroundColor: c.group }]}>
+          <Ionicons name="search-outline" size={24} color={c.text} />
+          <TextInput accessibilityLabel="Search equipment" placeholder="Search for equipment" placeholderTextColor={c.muted}
+            value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
+            keyboardAppearance={light ? 'light' : 'dark'} style={[s.searchInput, { color: c.text }]} />
+          {!!query.length && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear equipment search" onPress={() => setQuery('')} style={s.clearSearch}>
+            <Ionicons name="close-circle" size={22} color={c.muted} />
+          </TouchableOpacity>}
         </View>
-      </> : <>
-        <View style={s.detailHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to equipment" onPress={back} style={[s.back, { backgroundColor: c.group }]}>
-            <Ionicons name="arrow-back" size={26} color={c.text} />
-          </TouchableOpacity>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.detailTitle, { color: c.text }]}>{title}</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${allSelected(visibleItems) ? 'Deselect' : 'Select'} all ${title.toLowerCase()}`}
-            accessibilityState={{ disabled: !selectableCount }} disabled={!selectableCount} onPress={() => toggleGroup(visibleItems)} style={[s.selectAll, !selectableCount && s.unavailable]}>
-            <Text style={[s.selectAllText, { color: c.accent }]}>{allSelected(visibleItems) ? 'Deselect All' : 'Select All'}</Text>
-          </TouchableOpacity>
-        </View>
-        <ScrollView contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 96 }]}>
-          {groups.map(group => {
-            const supportedCount = group.items.filter(item => item.supported).length;
-            const groupSelected = allSelected(group.items);
-            return <View key={group.title} style={[s.group, { backgroundColor: c.group }]}>
-            <View style={s.groupHeader}>
-              <Text accessibilityRole="header" style={[s.groupTitle, { color: c.muted }]}>{group.title}</Text>
-              <TouchableOpacity accessibilityRole="button" disabled={!supportedCount}
-                accessibilityLabel={`${groupSelected ? 'Deselect' : 'Select'} all ${group.title.toLowerCase()}`}
-                accessibilityHint={`${count(group.items)} of ${supportedCount} selected`}
-                accessibilityState={{ disabled: !supportedCount }} onPress={() => toggleGroup(group.items)}
-                style={[s.groupAction, !supportedCount && s.unavailable]}>
-                <Text style={[s.groupActionText, { color: c.accent }]}>{groupSelected ? 'Deselect All' : 'Select All'}</Text>
-              </TouchableOpacity>
-            </View>
-            {group.items.map((item, index) => {
-              const checked = item.supported && draft.includes(item.id);
-              return <View key={item.id} style={[s.equipmentRow,
-                { borderBottomColor: c.border, borderBottomWidth: index === group.items.length - 1 ? 0 : StyleSheet.hairlineWidth },
-                !item.supported && s.unavailable]}>
-                <TouchableOpacity accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-                  disabled={!item.supported} onPress={() => setItem(item, !checked)} activeOpacity={0.85} style={s.equipmentContent}>
-                  <View style={s.thumb}><WorkoutEquipmentIllustration equipment={item.id} size={72} /></View>
-                  <Text style={[s.itemLabel, { color: item.supported ? c.text : c.disabled }]}>{item.label}</Text>
-                </TouchableOpacity>
-                <Switch accessibilityLabel={item.label} value={checked} disabled={!item.supported}
-                  onValueChange={value => setItem(item, value)} trackColor={{ false: c.offTrack, true: '#FFD334' }}
-                  thumbColor="#263341" ios_backgroundColor={c.offTrack} hitSlop={8} style={s.switch} />
-              </View>;
-            })}
-          </View>;
-          })}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filters}
+          contentContainerStyle={s.filterContent} keyboardShouldPersistTaps="handled" accessibilityRole="tablist">
+          {filters.map(item => <TouchableOpacity key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
+            accessibilityState={{ selected: filter === item.id }} onPress={() => setFilter(item.id)}
+            style={[s.filter, { backgroundColor: filter === item.id ? c.group : c.pill, borderColor: filter === item.id ? c.border : 'transparent' }]}>
+            <Text style={[s.filterText, { color: c.text }]}>{item.label}</Text>
+          </TouchableOpacity>)}
         </ScrollView>
-        <View style={[s.footer, { paddingBottom: insets.bottom + 12, backgroundColor: c.bg }]}>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setLevel('summary')} style={s.doneButton}>
-            <Text style={s.doneText}>Back to Equipment</Text>
-          </TouchableOpacity>
-        </View>
-      </>}
+
+        <ScrollView style={s.scroll} contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 20 }]}
+          showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          {groups.map(group => {
+            const label = groupLabel(group.title);
+            const groupSelected = allSelected(group.items);
+            const groupCount = group.items.filter(item => draft.includes(item.id)).length;
+            return <View key={group.title} style={[s.group, { backgroundColor: c.group }]}>
+              <View style={s.groupHeader}>
+                <Text accessibilityRole="header" style={[s.groupTitle, { color: c.text }]}>{label}</Text>
+                <TouchableOpacity accessibilityRole="button"
+                  accessibilityLabel={`${groupSelected ? 'Deselect' : 'Select'} all ${normalizedQuery ? 'matching ' : ''}${label.toLowerCase()}`}
+                  accessibilityHint={`${groupCount} of ${group.items.length} selected.${normalizedQuery ? ' Only the visible search results in this group will change.' : ''}`}
+                  onPress={() => toggleGroup(group.items)} style={s.groupAction}>
+                  <Text style={[s.groupActionText, { color: c.accent }]}>{groupSelected ? 'Deselect All' : 'Select All'}</Text>
+                </TouchableOpacity>
+              </View>
+              {group.items.map(item => {
+                const checked = draft.includes(item.id);
+                return <View key={item.id} style={s.equipmentRow}>
+                  <TouchableOpacity accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                    onPress={() => setItem(item, !checked)} activeOpacity={0.85} style={s.equipmentContent}>
+                    <View style={s.thumb}><WorkoutEquipmentImage equipment={item.id} size={72} /></View>
+                    <Text style={[s.itemLabel, { color: c.text }]}>{item.label}</Text>
+                  </TouchableOpacity>
+                  <Switch accessibilityLabel={item.label} value={checked} onValueChange={value => setItem(item, value)}
+                    trackColor={{ false: c.offTrack, true: '#FFD334' }} thumbColor="#263341"
+                    ios_backgroundColor={c.offTrack} hitSlop={8} style={s.switch} />
+                </View>;
+              })}
+            </View>;
+          })}
+          {!visibleCount && <View style={s.empty}>
+            <Text accessibilityRole="header" style={[s.emptyTitle, { color: c.text }]}>No equipment found</Text>
+            <Text style={[s.emptyHint, { color: c.muted }]}>Try another search or equipment filter.</Text>
+            {!!query.length && <TouchableOpacity accessibilityRole="button" style={s.emptyAction} onPress={() => setQuery('')}>
+              <Text style={[s.groupActionText, { color: c.accent }]}>Clear search</Text>
+            </TouchableOpacity>}
+          </View>}
+        </ScrollView>
+      </View>
     </View>
-  </Modal>
-  </>;
+  </Modal>;
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1 },
-  summaryHeader: { minHeight: 142, paddingHorizontal: 22, paddingTop: 12, justifyContent: 'flex-start' },
-  back: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: '#F2F3F6' },
-  summaryTitle: { fontFamily: Typography.fontFamily, fontSize: 34, lineHeight: 42, fontWeight: '800', marginTop: 28 },
-  summaryRows: { marginHorizontal: 22, paddingHorizontal: 16, borderRadius: 20, overflow: 'hidden' },
-  summaryRow: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  summaryLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700' },
-  count: { fontFamily: Typography.fontFamily, fontSize: 16 },
-  summaryHint: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, marginHorizontal: 24, marginTop: 18 },
-  detailHeader: { minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  detailTitle: { flex: 1, textAlign: 'center', fontFamily: Typography.fontFamily, fontSize: 19, fontWeight: '700' },
-  selectAll: { minWidth: 100, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  selectAllText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '700' },
-  list: { paddingHorizontal: 16, paddingTop: 18 },
-  group: { marginBottom: 18, borderRadius: 20, paddingHorizontal: 12, paddingBottom: 2, overflow: 'hidden' },
-  groupHeader: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  groupTitle: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, fontWeight: '700', textTransform: 'uppercase' },
-  groupAction: { minHeight: 44, minWidth: 90, alignItems: 'flex-end', justifyContent: 'center' },
-  groupActionText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700' },
-  equipmentRow: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  equipmentContent: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  thumb: { width: 76, height: 76, flexShrink: 0, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  itemLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  outer: { flex: 1 },
+  screen: { flex: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
+  header: { minHeight: 74, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerButton: { width: 48, height: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  search: { minHeight: 46, marginHorizontal: 10, paddingLeft: 14, paddingRight: 4, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchInput: { flex: 1, minHeight: 46, paddingVertical: 10, fontFamily: Typography.fontFamily, fontSize: 17 },
+  clearSearch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  filters: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
+  filterContent: { paddingHorizontal: 10, paddingBottom: 10, gap: 6 },
+  filter: { minHeight: 44, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  filterText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '700' },
+  scroll: { flex: 1 },
+  list: { paddingHorizontal: 10, paddingTop: 10 },
+  group: { marginBottom: 12, borderRadius: 28, paddingHorizontal: 14, paddingBottom: 8, overflow: 'hidden' },
+  groupHeader: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  groupTitle: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  groupAction: { minHeight: 44, minWidth: 88, alignItems: 'flex-end', justifyContent: 'center' },
+  groupActionText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700' },
+  equipmentRow: { minHeight: 94, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  equipmentContent: { flex: 1, minHeight: 94, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  thumb: { width: 72, height: 72, flexShrink: 0, borderRadius: 11, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  itemLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 23, fontWeight: '600' },
   switch: { flexShrink: 0 },
-  unavailable: { opacity: 0.72 },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, paddingTop: 10, backgroundColor: 'rgba(255,255,255,0.96)' },
-  doneButton: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFD334' },
-  doneText: { color: '#18212C', fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '800' },
+  empty: { paddingHorizontal: 20, paddingVertical: 40, alignItems: 'center', gap: 10 },
+  emptyTitle: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  emptyHint: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  emptyAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
 });

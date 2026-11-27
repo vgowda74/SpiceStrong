@@ -60,7 +60,15 @@
       "width": 4480,
       "height": 6720,
       "bytes": 2264568,
-      "visualReview": "Accepted: complete camouflage backpack and straps against white, no people. The provider photo includes substantial white margin and a visible US marking; use only to identify generic equipment."
+      "visualReview": "Accepted: complete camouflage backpack and straps against white, no people. The provider photo includes substantial white margin and a visible US marking; use only to identify generic equipment.",
+      "appRendition": {
+        "localFile": "backpack-pexels-square.jpg",
+        "downloadUrl": "https://images.pexels.com/photos/11726040/pexels-photo-11726040.jpeg?auto=compress&cs=tinysrgb&w=512&h=512&fit=crop",
+        "width": 512,
+        "height": 512,
+        "bytes": 33496,
+        "visualReview": "Complete backpack and straps visible on white; square provider rendition removes excessive original margin."
+      }
     },
     {
       "equipment": "Weight Plate",

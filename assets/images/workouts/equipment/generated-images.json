@@ -1,0 +1,177 @@
+{
+  "mode": "Built-in image_gen; no external API/CLI fallback",
+  "scope": "Thirteen physical equipment subjects absent from the supplied screenshots. Eleven supplied image crops remain unchanged; four further product photos are sourced separately.",
+  "promptSets": [
+    {
+      "sourceFile": "generated-slider.json",
+      "details": {
+        "equipment": "Slider",
+        "provider": "built-in image_gen",
+        "file": "slider-generated.png",
+        "purpose": "Product image for a supported equipment category absent from the supplied screenshots.",
+        "prompt": "Create one square professional ecommerce product photograph for a fitness app equipment picker: a pair of thin black and charcoal round exercise gliding discs (fitness sliders). Show both complete discs from a three-quarter angle, one slightly behind the other, clearly showing the low-profile disc shape, realistic matte polymer and soft foam upper surfaces. Premium realistic product photography, isolated on a seamless pure white background, soft diffused studio lighting with a very subtle contact shadow only. The two discs occupy about 80% of the canvas with generous safe margin on every edge, no cropping. No people, hands, room, floor texture, text, weight numbers, logos, badges, borders or labels. One product image only, not a collage or contact sheet. Match the clean white product thumbnails in a professional gym equipment catalog."
+      }
+    },
+    {
+      "sourceFile": "generated-small.json",
+      "details": {
+        "schemaVersion": 1,
+        "generatedOn": "2026-11-26",
+        "scope": "Four missing equipment thumbnails only; the user's supplied equipment crops are unchanged.",
+        "images": [
+          {
+            "equipment": "Chair",
+            "file": "chair-generated.png",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-b19f351f-a337-4d83-bdc0-53f6ef331675.png",
+            "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\chair-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "mode": "generate",
+            "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One sturdy armless chair: four rigid black steel legs, a broad flat black seat and a simple supportive black backrest. A basic stable nonfolding home exercise chair, without wheels, armrests, casters or office-chair mechanisms.",
+            "visualReview": "Accepted: complete sturdy armless four-legged black chair with no wheels, folding mechanism, logos or room context; subtle contact shadow on white.",
+            "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+          },
+          {
+            "equipment": "Box",
+            "file": "box-generated.png",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-211ec3a9-4965-49d3-b0b1-205df21ce1a5.png",
+            "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\box-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "mode": "generate",
+            "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One natural light-wood plyometric jump box used for gym exercise: a sturdy closed rectangular plywood box with a broad flat horizontal top, neat rounded edges, realistic layered wood grain and two small recessed hand-grip cutouts. Plain unbranded wood without printed measurements, numbers or attached equipment. It must look like a durable fitness plyometric box, not a cardboard shipping box.",
+            "visualReview": "Accepted: complete natural plywood plyometric box with a broad flat top, recessed handhold and realistic layered wood edges; no numbers or logos.",
+            "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+          },
+          {
+            "equipment": "Towel",
+            "file": "towel-generated.png",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-4dc97a26-c42d-42f7-bd1a-5cd6c5c5a6d4.png",
+            "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\towel-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "mode": "generate",
+            "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One clean folded sports towel in pale cool gray cotton terry cloth. A neatly folded rectangular gym towel, with realistic absorbent looped fibers and a simple stitched hem. Show the complete folded towel and its thickness, without embroidery, hangers, packaging, straps, other linens or accessories.",
+            "visualReview": "Accepted: one folded pale-gray sports towel with visible cotton terry texture and stitched hem; complete object isolated on white.",
+            "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+          },
+          {
+            "equipment": "Dowel",
+            "file": "dowel-generated.png",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a6f-aff9-7100-ad71-2d8306c255ac\\exec-ad49fa10-04de-4f5b-a418-e661b70f19a2.png",
+            "targetPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\dowel-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "mode": "generate",
+            "prompt": "Use case: product-mockup. Asset type: a square equipment thumbnail for a fitness app catalog. Create a professional, realistic ecommerce product photograph, isolated on a seamless pure white background (#FFFFFF), with only a subtle soft contact shadow. Center the complete object, occupying about 80% of the square canvas, photographed at a clear three-quarter angle. Soft neutral studio lighting, crisp material detail, natural proportions. No people, hands, logos, labels, text, watermarks, room, decorative props, or floor context. Do not crop any part of the object.\nSubject: One straight, smooth, unadorned natural light-maple wooden mobility dowel used for exercise. A single uniform cylindrical wooden rod with softly rounded ends, approximately 120 centimeters long and 2.5 centimeters thick, shown diagonally across the square image so both ends and the complete length fit with comfortable white margins. No broom head, brush, joints, grip sleeves, paint, markings or extra objects.",
+            "visualReview": "Accepted: complete straight smooth wooden mobility dowel shown diagonally, both rounded ends visible; no broom head, grip attachments or markings.",
+            "handling": "Copied the complete generated PNG without crop, resize or other modification. The original output remains in place."
+          }
+        ]
+      }
+    },
+    {
+      "sourceFile": "generated-structural.json",
+      "details": {
+        "schemaVersion": 1,
+        "generatedOn": "2026-11-26",
+        "scope": "Four missing structural equipment product photos only; supplied reference crops and app mappings unchanged.",
+        "provider": "OpenAI built-in image_gen",
+        "mode": "built-in tool; no CLI/API-key fallback",
+        "assets": [
+          {
+            "equipment": "Bicycle",
+            "file": "bicycle-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "tool": "image_gen.imagegen",
+            "transparentBackground": false,
+            "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: one complete ordinary OUTDOOR human-powered hybrid bicycle with two full-size spoked wheels, a recognizable diamond frame, saddle, flat handlebars, pedals, crank, chain and rubber road tires. Matte black frame and realistic silver metal hardware. Both wheels and the entire handlebar must be visible. It must be an outdoor bicycle, NOT a stationary exercise bicycle, recumbent bike, spin bike or trainer; no console, flywheel housing, stabilizer feet, trainer stand or motor.",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-b8aef04b-1b33-4644-af4a-ff981712ea19.png",
+            "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\bicycle-generated.png",
+            "visualReview": {
+              "accepted": true,
+              "notes": "Complete outdoor hybrid bicycle, both spoked wheels, chain and pedals visible; no exercise-bike apparatus."
+            }
+          },
+          {
+            "equipment": "Wall",
+            "file": "wall-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "tool": "image_gen.imagegen",
+            "transparentBackground": false,
+            "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: a clean, substantial freestanding WHITE ARCHITECTURAL WALL SECTION used as an exercise wall support. A solid upright painted-white masonry/plaster wall segment, roughly human-height and a little wider than tall, with visible substantial thickness, squared edges and a continuous heavy wall base. Show its broad clean front face and a narrow side edge so it reads as a sturdy real wall against which someone could do wall exercises. Subtle light-gray edge shading must make the white object visible on white. No doors, windows, furniture, legs, frame, whiteboard, divider fabric, screen, panels on wheels, shelving or decor. This is a solid architectural wall segment, not a portable room divider.",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-bd4d8d7a-4734-4887-bd66-d95eb43ecdc4.png",
+            "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\wall-generated.png",
+            "visualReview": {
+              "accepted": true,
+              "notes": "Clean thick white architectural wall section with a solid continuous base and visible side thickness; no furniture or room."
+            }
+          },
+          {
+            "equipment": "Pole",
+            "file": "pole-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "tool": "image_gen.imagegen",
+            "transparentBackground": false,
+            "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: one sturdy fixed vertical brushed-steel exercise SUPPORT POST: a thick, straight, round metal upright firmly attached to a square steel floor anchor plate with four visible anchor bolts. This is a load-bearing structural support that a person can hold for balance while doing a supported squat or leaning exercise. Show the entire upright and full anchor plate, with robust realistic metal joints and thickness. The cylindrical post is perfectly vertical and the base is clearly bolted, not a lightweight portable stand. No person, handles, barbell, rack, lamp, walking stick, trekking pole, weapon, equipment tower or decorative item.",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-9cfcb394-f090-40e3-84fc-4b35e597fb7c.png",
+            "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\pole-generated.png",
+            "visualReview": {
+              "accepted": true,
+              "notes": "Vertical metal support post attached to a square base with four visible bolts; complete post and plate visible."
+            }
+          },
+          {
+            "equipment": "Landmine",
+            "file": "landmine-generated.png",
+            "provider": "OpenAI built-in image_gen",
+            "tool": "image_gen.imagegen",
+            "transparentBackground": false,
+            "prompt": "Use case: product-mockup. Asset type: square equipment-selection thumbnail. Create a professional photorealistic e-commerce product photograph, not a drawing or toy render. Isolated on a pure white seamless background (#FFFFFF), soft neutral studio lighting and a restrained contact shadow. Show the complete object centered, occupying about 80 percent of the canvas with generous clean white margins. Three-quarter product view. No people, hands, logos, labels, readable text, watermark, room, visible floor texture, or horizon line. Do not crop any part of the object.\nSubject: authentic LANDMINE FITNESS TRAINING HARDWARE. Show one heavy low black-steel pivot attachment on a stable metal base at lower left, with ONE Olympic barbell securely inserted into its articulated pivot sleeve. The barbell angles upward toward upper right at approximately 35 degrees, with ONE black circular weight plate loaded onto the thick sleeve near the raised free end and a short metal tip visible beyond that plate. Show the hinge, sleeve connection and whole barbell from the pivot to the tip, plus the entire round weight plate. The mechanics must look like real commercial gym landmine press/row equipment, in black steel and realistic silver metal. No explosives, weapons, military objects, extra bars, people or gym scenery.",
+            "sourcePath": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a51-e86e-7363-8a9b-6e78de6597ef\\exec-644df910-0484-4961-9e7c-301c4bc941c8.png",
+            "projectPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\landmine-generated.png",
+            "visualReview": {
+              "accepted": true,
+              "notes": "Gym landmine pivot on a stable base, one angled barbell inserted in the sleeve, one weight plate near its free end; no unrelated objects."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceFile": "generated-specialty.json",
+      "details": {
+        "provider": "Built-in image_gen.imagegen",
+        "mode": "generate",
+        "transparent_background": false,
+        "style": "Professional photoreal equipment catalog; pure white backdrop, subtle product shadow, full object, no people or branding.",
+        "assets": [
+          {
+            "name": "battle-ropes",
+            "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional studio product photograph of a complete heavy black conditioning battle rope, thick textured braided nylon, both ends visible with exactly two black rubber sleeve handgrips. Arrange its two working lengths in a tidy low loose double coil, with the two grip ends extending clearly toward the front. The substantial rope must look like gym battle rope, not an electrical cable, skipping rope or resistance band. Scene: isolated pure white seamless background, with only a subtle soft contact shadow under the product. Composition: whole complete product fills about 80 percent of the square canvas, centered, generous clean margins, crisp three-quarter view slightly from above. Premium soft studio lighting, true proportions and detailed realistic material. No people, hands, logos, text, labels, watermarks, room, visible floor surface, gym scenery or extra props.",
+            "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-4b28b315-4ec0-44f8-9d22-e3b009f7a818.png",
+            "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\battle-ropes-generated.png",
+            "visualReview": "Accepted: thick braided conditioning rope, two visible grip ends, entire coiled rope, white backdrop."
+          },
+          {
+            "name": "sled",
+            "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional product photograph of a weighted push/pull gym training sled. It has a compact low heavy matte black steel rectangular base on two parallel rounded ski-like steel runners, exactly two tall vertical push handles securely fitted at the rear, and a center loading post carrying a modest visible stack of three black round weight plates lying flat horizontally. Make it mechanically functional and unmistakably a gym push sled, not a snow sled, trolley or squat machine. Scene: isolated pure white seamless background with only a subtle soft contact shadow beneath the runners. Composition: whole object including both full handles, runners and plates fits within 80 percent of square canvas, centered, generous margins, clear three-quarter side view slightly above base height. Premium studio photography, accurate metal texture and proportions. No people, hands, brand logos, text, labels, watermarks, visible room or floor surface, gym scenery or extra props.",
+            "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-19cb201b-46ac-4ee4-ac37-eb401587ee65.png",
+            "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\sled-generated.png",
+            "visualReview": "Accepted: low steel gym sled, two upright push handles, parallel runners, three horizontally loaded plates on central post."
+          },
+          {
+            "name": "trx",
+            "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic premium product photograph of a generic black and yellow suspension trainer assembly, without any brand marks. The complete connected assembly has one compact upper anchor loop and carabiner, splitting into exactly two adjustable black-and-yellow flat woven nylon suspension straps in a broad V. Each branch has its own realistic length-adjustment buckle, a triangular black webbing handle frame with one horizontal cylindrical padded hand grip, and a separate soft black foot cradle loop immediately below that grip. Both hand grips AND both foot loops must be clearly visible and physically attached correctly; no disconnected or impossible strap geometry. Arrange the full assembly neatly for a studio catalog, with the two lower handles spread apart. Pure white seamless background with subtle soft product shadow only. Whole assembly centered, occupying about 80 percent of square canvas, generous clean margins, slight three-quarter perspective and detailed real textile texture. No people, hands, body parts, logos including TRX lettering, text, labels, watermark, room, visible floor, wall mount, gym scenery, extra equipment or props.",
+            "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-edb588d3-313a-4844-be5f-5e88f7fa426a.png",
+            "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\trx-generated.png",
+            "visualReview": "Accepted: single anchor splits into two adjustable straps, each ending in a padded hand grip and a clearly visible foot loop; no branding."
+          },
+          {
+            "name": "wrist-roller",
+            "prompt": "Use case: product-mockup. Asset type: square equipment catalog photograph for a fitness app. Create a realistic professional product photograph of a simple handheld wrist roller exercise tool. It consists of one short straight horizontal steel bar with two textured knurled black handgrip sections, a narrow center spool, one cord wound around the center spool and hanging straight down, and exactly one round dark iron weight plate attached at the bottom of that cord using a small secure metal attachment through its center opening. Show the complete bar across the upper part and the entire cord and weight plate below, with ample margins and clear mechanical connection from spool to cord to weight. This is a small portable forearm wrist roller, not a forearm machine, pulley station, barbell, fishing reel or resistance band. Pure white seamless studio background, only subtle soft product shadow, no visible environment. Whole product centered within about 80 percent of square canvas, clean three-quarter catalog perspective, realistic knurled metal and rope texture, premium sharp studio light. No people, hands, logos, text, labels, watermarks, room, visible floor surface, stand, machinery or extra props.",
+            "generatedOriginal": "C:\\Users\\v_gow\\.codex\\generated_images\\01a21a5e-8cd7-7a21-881e-25fdf6447f26\\exec-950cda5e-dcfc-4c8b-b11f-8b39e4e9f602.png",
+            "savedPath": "C:\\Users\\v_gow\\SpiceStrong\\assets\\images\\workouts\\equipment\\wrist-roller-generated.png",
+            "visualReview": "Accepted: portable knurled hand bar with center spool, one hanging rope and attached round plate; no stand or forearm machine."
+          }
+        ]
+      }
+    }
+  ]
+}
