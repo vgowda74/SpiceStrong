@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppTheme } from '@/src/theme/AppTheme';
 /**
  * FitnessProfileScreen.tsx — SpiceStrong
  * Collects user fitness data to calculate daily calorie/macro targets.
@@ -91,7 +91,6 @@ function imperialHeight(cm: number) {
 export default function FitnessProfileScreen() {
   const { theme } = useAppTheme();
   const performanceTheme = theme === 'performance';
-  const themeColor = useAppThemeColor();
   const themedStyles = useThemedStyles(baseStyles);
   const router = useRouter();
   const owner = useAuth().session?.user.id ?? null;
@@ -362,9 +361,9 @@ export default function FitnessProfileScreen() {
     { fill: '#A14726', ink: performanceTheme ? '#8E3D21' : '#FFC7AC', soft: performanceTheme ? '#FFF2EA' : '#38251C', border: performanceTheme ? '#F0D1BF' : '#6A4936' },
   ];
   const tone = tones[stepIndex % tones.length];
-  // These final overrides are deliberately outside useThemedStyles: onboarding
-  // accents keep their contrast and never recolor the normal Fitness Profile.
-  const styles = isOnboardingReplay ? {
+  // Keep the shared question colors outside useThemedStyles so both profile
+  // flows retain the same contrast in each theme.
+  const styles = {
     ...themedStyles,
     container: { ...themedStyles.container, backgroundColor: palette.background },
     header: { ...themedStyles.header, borderBottomColor: tone.border },
@@ -401,10 +400,12 @@ export default function FitnessProfileScreen() {
     resultsDetailText: { ...themedStyles.resultsDetailText, color: palette.muted },
     resultsNote: { ...themedStyles.resultsNote, color: palette.muted },
     doneBtn: { ...themedStyles.doneBtn, backgroundColor: tone.fill },
+    doneBtnText: { ...themedStyles.doneBtnText, color: '#FFFFFF' },
     footer: { ...themedStyles.footer, backgroundColor: palette.background, borderTopColor: tone.border },
     nextBtn: { ...themedStyles.nextBtn, backgroundColor: tone.fill },
-  } : themedStyles;
-  const inputPlaceholder = isOnboardingReplay ? performanceTheme ? '#6A7B90' : '#B7C7D5' : themeColor('rgba(255,255,255,0.20)');
+    nextBtnText: { ...themedStyles.nextBtnText, color: '#FFFFFF' },
+  };
+  const inputPlaceholder = performanceTheme ? '#6A7B90' : '#B7C7D5';
 
   // ── Option card component ──
   const OptionCard = ({ label, desc, selected, onPress, icon, colorIndex = stepIndex }: {
@@ -413,19 +414,19 @@ export default function FitnessProfileScreen() {
   }) => {
     const optionTone = tones[colorIndex % tones.length];
     return <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: selected }}
-      style={[styles.optionCard, selected && styles.optionCardActive, isOnboardingReplay && {
+      style={[styles.optionCard, selected && styles.optionCardActive, {
         backgroundColor: selected ? optionTone.soft : palette.card,
         borderColor: selected ? optionTone.fill : optionTone.border, borderWidth: selected ? 2 : 1,
       }]} onPress={onPress} activeOpacity={0.75}>
-      {isOnboardingReplay && <View style={[visual.optionIcon, { backgroundColor: optionTone.soft }]}>
+      <View style={[visual.optionIcon, { backgroundColor: optionTone.soft }]}>
         <Ionicons name={icon ?? STEP_VISUALS[step].icon} size={25} color={optionTone.ink} />
-      </View>}
+      </View>
       <View style={styles.optionTextBlock}>
         <Text style={[styles.optionLabel, selected && styles.optionLabelActive]}>{label}</Text>
         {desc && <Text style={styles.optionDesc}>{desc}</Text>}
       </View>
-      <View style={[styles.optionRadio, selected && styles.optionRadioActive, isOnboardingReplay && { borderColor: optionTone.fill }]}>
-        {selected && <View style={[styles.optionRadioDot, isOnboardingReplay && { backgroundColor: optionTone.fill }]} />}
+      <View style={[styles.optionRadio, selected && styles.optionRadioActive, { borderColor: optionTone.fill }]}>
+        {selected && <View style={[styles.optionRadioDot, { backgroundColor: optionTone.fill }]} />}
       </View>
     </TouchableOpacity>;
   };
@@ -476,14 +477,14 @@ export default function FitnessProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
         >
-          {isOnboardingReplay && <View style={[visual.stepBanner, { backgroundColor: tone.soft, borderColor: tone.border }]}>
+          <View style={[visual.stepBanner, { backgroundColor: tone.soft, borderColor: tone.border }]}>
             <View style={[visual.stepIcon, { backgroundColor: tone.fill }]}><Ionicons name={STEP_VISUALS[step].icon} size={25} color="#FFFFFF" /></View>
             <View style={visual.stepCopy}>
               <Text style={[visual.stepLabel, { color: tone.ink }]}>{STEP_VISUALS[step].label}</Text>
               <Text style={[visual.stepCount, { color: palette.muted }]}>Step {stepIndex + 1} of {STEPS.length}</Text>
             </View>
             <View style={visual.stepDots}>{STEPS.map((item, index) => <View key={item} style={[visual.stepDot, { backgroundColor: index <= stepIndex ? tone.fill : tone.border }]} />)}</View>
-          </View>}
+          </View>
 
           {/* STEP 1: Goal */}
           {step === 'goal' && (
@@ -553,17 +554,17 @@ export default function FitnessProfileScreen() {
               </View> : <OnboardingNumberWheel values={heightCmValues} value={Number(heightCm)} onChange={changeHeightCm} label="Height" suffix="cm" accent={tone.ink} /> : useImperial ? (
                 <View style={styles.dualInput}>
                   <View style={styles.dualInputField}>
-                    <TextInput style={styles.bigInput} value={heightFt} onChangeText={setHeightFt} keyboardType="numeric" returnKeyType="done" placeholder="5" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={1} />
+                    <TextInput style={styles.bigInput} value={heightFt} onChangeText={setHeightFt} keyboardType="numeric" returnKeyType="done" placeholder="5" placeholderTextColor={inputPlaceholder} maxLength={1} />
                     <Text style={styles.inputUnit}>feet</Text>
                   </View>
                   <View style={styles.dualInputField}>
-                    <TextInput style={styles.bigInput} value={heightIn} onChangeText={setHeightIn} keyboardType="numeric" returnKeyType="done" placeholder="10" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={2} />
+                    <TextInput style={styles.bigInput} value={heightIn} onChangeText={setHeightIn} keyboardType="numeric" returnKeyType="done" placeholder="10" placeholderTextColor={inputPlaceholder} maxLength={2} />
                     <Text style={styles.inputUnit}>inches</Text>
                   </View>
                 </View>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" returnKeyType="done" placeholder="178" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
+                  <TextInput style={styles.bigInput} value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" returnKeyType="done" placeholder="178" placeholderTextColor={inputPlaceholder} maxLength={3} />
                   <Text style={styles.inputUnit}>centimeters</Text>
                 </>
               )}
@@ -587,12 +588,12 @@ export default function FitnessProfileScreen() {
                 value={Number(useImperial ? weightLbs : weightKg)} onChange={useImperial ? changeWeightLb : changeWeightKg}
                 label="Current weight" suffix={useImperial ? 'lb' : 'kg'} accent={tone.ink} /> : useImperial ? (
                 <>
-                  <TextInput style={styles.bigInput} value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="170" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
+                  <TextInput style={styles.bigInput} value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="170" placeholderTextColor={inputPlaceholder} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
                 </>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="77" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
+                  <TextInput style={styles.bigInput} value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="77" placeholderTextColor={inputPlaceholder} maxLength={3} />
                   <Text style={styles.inputUnit}>kilograms</Text>
                 </>
               )}
@@ -624,12 +625,12 @@ export default function FitnessProfileScreen() {
                 </TouchableOpacity>}
               </> : useImperial ? (
                 <>
-                  <TextInput style={styles.bigInput} value={targetWeightLbs} onChangeText={setTargetWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="160" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
+                  <TextInput style={styles.bigInput} value={targetWeightLbs} onChangeText={setTargetWeightLbs} keyboardType="numeric" returnKeyType="done" placeholder="160" placeholderTextColor={inputPlaceholder} maxLength={3} />
                   <Text style={styles.inputUnit}>pounds</Text>
                 </>
               ) : (
                 <>
-                  <TextInput style={styles.bigInput} value={targetWeightKg} onChangeText={setTargetWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="73" placeholderTextColor={themeColor("rgba(255,255,255,0.20)")} maxLength={3} />
+                  <TextInput style={styles.bigInput} value={targetWeightKg} onChangeText={setTargetWeightKg} keyboardType="numeric" returnKeyType="done" placeholder="73" placeholderTextColor={inputPlaceholder} maxLength={3} />
                   <Text style={styles.inputUnit}>kilograms</Text>
                 </>
               )}
@@ -707,17 +708,17 @@ export default function FitnessProfileScreen() {
 
                 <View style={styles.resultsRow}>
                   <View style={styles.resultsItem}>
-                  <Text style={[styles.resultsValue, { color: isOnboardingReplay ? tones[1].ink : themeColor(ORANGE) }]}>{macros.proteinG}g</Text>
+                  <Text style={[styles.resultsValue, { color: tones[1].ink }]}>{macros.proteinG}g</Text>
                     <Text style={styles.resultsLabel}>Protein</Text>
                   </View>
                   <View style={styles.resultsDivider} />
                   <View style={styles.resultsItem}>
-                    <Text style={[styles.resultsValue, isOnboardingReplay && { color: tones[2].ink }]}>{macros.carbsG}g</Text>
+                    <Text style={[styles.resultsValue, { color: tones[2].ink }]}>{macros.carbsG}g</Text>
                     <Text style={styles.resultsLabel}>Carbs</Text>
                   </View>
                   <View style={styles.resultsDivider} />
                   <View style={styles.resultsItem}>
-                    <Text style={[styles.resultsValue, isOnboardingReplay && { color: tones[3].ink }]}>{macros.fatG}g</Text>
+                    <Text style={[styles.resultsValue, { color: tones[3].ink }]}>{macros.fatG}g</Text>
                     <Text style={styles.resultsLabel}>Fat</Text>
                   </View>
                 </View>
