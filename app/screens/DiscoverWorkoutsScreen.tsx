@@ -272,12 +272,22 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         {!onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="SpiceStrong Packages"
           accessibilityHint="Browse built-in workout programs and add their routines to your schedule"
           onPress={() => { setPackagesOpen(true); setSearch(''); setCategory(null); setFilters({}); }}
-          style={[categoryStyles.card, { width: cardWidth, backgroundColor: '#382013', borderColor: p.border }]}>
-          <View pointerEvents="none" style={categoryStyles.packageEmblem}>
+          style={[categoryStyles.card, categoryStyles.packageCard, { width: cardWidth }]}>
+          <LinearGradient pointerEvents="none" accessible={false} colors={['#DF7834', '#B64D26', '#70321F']}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+          <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={categoryStyles.packageTealAccent} />
+          <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={categoryStyles.packageDumbbell}>
+            <Ionicons accessible={false} name="barbell-outline" size={96} color="#FFE3A8" />
+          </View>
+          <LinearGradient pointerEvents="none" accessible={false} colors={['rgba(22,11,10,0)', 'rgba(22,11,10,0.25)', 'rgba(22,11,10,0.94)']}
+            locations={[0, 0.4, 1]} style={StyleSheet.absoluteFillObject} />
+          <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={categoryStyles.packageEmblem}>
             <Image source={require('@/assets/images/home-hub/optimized/header-logo.png')} contentFit="contain"
               accessible={false} style={categoryStyles.packageEmblemImage} />
           </View>
-          <LinearGradient pointerEvents="none" colors={['rgba(24,8,3,0)', 'rgba(24,8,3,0.9)']} style={StyleSheet.absoluteFillObject} />
+          <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={categoryStyles.packageArrow}>
+            <MaterialCommunityIcons accessible={false} name="arrow-top-right" size={16} color="#FFFFFF" />
+          </View>
           <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[categoryStyles.label, categoryStyles.packageLabel]}>SpiceStrong Packages</Text>
         </TouchableOpacity>}
         {EXPLORE_WORKOUT_CATEGORIES.filter(item => onSelectVideo || item.id !== 'zumba').map(item => {
@@ -375,9 +385,14 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   </View>;
 }
 const categoryStyles = StyleSheet.create({
-  packageEmblem: { position: 'absolute', top: 2, alignSelf: 'center', width: 78, height: 78, borderRadius: 22, overflow: 'hidden' },
-  packageEmblemImage: { width: 78, height: 78, transform: [{ scale: 1.4 }] },
-  packageLabel: { fontSize: 14, lineHeight: 18, paddingHorizontal: 10, paddingBottom: 10 },
+  packageCard: { backgroundColor: '#B64D26', borderColor: '#E7B976', borderWidth: 1.5 },
+  packageTealAccent: { position: 'absolute', top: -28, right: -24, width: 112, height: 112, borderRadius: 56, backgroundColor: '#237E78', opacity: 0.72 },
+  packageDumbbell: { position: 'absolute', top: 20, right: -17, width: 96, height: 96, opacity: 0.17, transform: [{ rotate: '-28deg' }] },
+  packageEmblem: { position: 'absolute', top: 2, left: 12, width: 70, height: 70, borderRadius: 20, overflow: 'hidden' },
+  packageEmblemImage: { width: 70, height: 70, transform: [{ scale: 1.4 }] },
+  packageArrow: { position: 'absolute', top: 9, right: 9, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,239,211,0.16)', borderWidth: 1, borderColor: 'rgba(255,226,168,0.5)' },
+  packageLabel: { fontSize: 14, lineHeight: 18, fontWeight: '700', paddingHorizontal: 10, paddingBottom: 10 },
   card: { flexGrow: 0, flexShrink: 0, height: 120, borderWidth: 1, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
   label: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '600', paddingHorizontal: 12, paddingBottom: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 });
