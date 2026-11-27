@@ -1,0 +1,6 @@
+{
+  "mode": "built-in image_gen",
+  "styleReference": "Approved detailed chest, biceps, quadriceps sample",
+  "asset": "assets/images/muscle-groups-v2/chest.png",
+  "prompt": "Use case: scientific-educational. Asset type: SINGLE final square anatomy illustration for a fitness app muscle thumbnail. Use the attached APPROVED sample board as style reference only. Produce only the CHEST illustration, no other panels, no title/text/labels/card border/header or watermark. White background. Original polished anatomy, crisp dark navy outlines, curved realistic anatomical muscle shapes, fine restrained muscle-fiber details and light dimensional shading. Non-target muscles pale cool blue-gray; pectoralis major on both sides vivid royal blue (#355CFF), all shoulder/arm/abdominal muscles gray. Complete regional silhouette: anterior torso from base of neck through waist, with shoulder caps and upper arms framing it, no face/head/legs. Pectoral muscles and neighboring anatomy fully visible, no clipping; composition centered within a square and fills approximately90% with5% white margin. No whole-body mannequin, no photoreal skin, no genital detail. Keep chest muscle proportions natural and readable at60-100pixel thumbnail size. Closely match the refined anatomical drawing quality in the approved reference, not simplified geometric blobs."
+}

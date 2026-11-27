@@ -1,5 +1,7 @@
 import React from 'react';
+import { Image } from 'expo-image';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
+import { regionalMuscleArtwork } from '@/src/workouts/muscleArtwork';
 
 export type MuscleFocusIconProps = {
   muscle: string;
@@ -203,6 +205,14 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
   const regions = backView ? BACK_REGIONS : FRONT_REGIONS;
   const focusedViewBox = focused && selectedMuscles === undefined && primaryMuscle !== 'full_body'
     ? FOCUSED_VIEW_BOXES[primaryMuscle] : undefined;
+
+  // Individual targets use detailed regional artwork. The SVG remains the
+  // overview for multiple muscles and explicit alternate front/back views.
+  const artwork = focused && selected && selectedMuscles === undefined && backView === BACK_VIEW.has(primaryMuscle)
+    ? regionalMuscleArtwork(primaryMuscle) : undefined;
+  if (artwork) return <Image source={artwork} contentFit="contain" transition={0}
+    style={{ width: size, height: size }} accessible={false}
+    accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" />;
 
   return (
     <Svg
