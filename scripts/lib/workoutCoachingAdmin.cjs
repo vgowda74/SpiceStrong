@@ -49,7 +49,8 @@ async function coachingAdmin() {
   if (!serviceKey) throw new Error('Administrator storage access is unavailable.');
   const client = createClient(endpoint.origin, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(60000) }) },
+    global: { fetch: (input, init) => fetch(input, { ...init,
+      signal: AbortSignal.any([init?.signal, AbortSignal.timeout(60000)].filter(Boolean)) }) },
   });
   return { client, query: query => management(`/projects/${reference}/database/query`, { query }) };
 }

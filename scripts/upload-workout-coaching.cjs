@@ -38,19 +38,45 @@ async function main() {
   };
   const remote = await inspect();
   const known = new Map(remote.map(item => [item.name, Number(item.metadata?.size)]));
-  let completed = 0;
-  for (const item of expected.entries) {
+  let completed = 0, uploadCursor = 0, uploadStopped = false;
+  const uploadOne = async item => {
     const saved = byId.get(item.id), filename = `${item.id}.mp3`;
     if (known.has(filename) && known.get(filename) !== saved.bytes) throw new Error('Existing immutable audio differs; refusing overwrite.');
     if (!known.has(filename)) {
-      const { error } = await storage.upload(item.file, fs.readFileSync(item.local), {
-        contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false,
-      });
-      if (error) throw new Error('Audio upload stopped. Re-run to resume; credentials were not printed.');
+      let lastStatus = 0, uploaded = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { error } = await storage.upload(item.file, fs.readFileSync(item.local), {
+          contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false,
+        });
+        if (!error) { uploaded = true; break; }
+        lastStatus = Number(error.statusCode ?? error.status);
+        // A response can be lost after an upload commits. Confirm the exact
+        // existing object before a retry; immutable media is never overwritten.
+        const existing = await storage.download(item.file);
+        if (existing.data && !existing.error) {
+          const bytes = Buffer.from(await existing.data.arrayBuffer());
+          if (bytes.length !== saved.bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== saved.sha256) {
+            throw new Error('Existing audio content differs; refusing overwrite.');
+          }
+          uploaded = true; break;
+        }
+        if (lastStatus >= 400 && lastStatus < 500 && ![408, 409, 429].includes(lastStatus)) break;
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+      }
+      if (!uploaded) throw new Error(`Audio upload stopped${Number.isFinite(lastStatus) && lastStatus > 0 ? ` (HTTP ${lastStatus})` : ' (connection failure)'}. Existing files are retained for resume.`);
     }
     completed++;
     if (completed % 25 === 0 || completed === expected.entries.length) console.log(`Uploaded/present ${completed}/${expected.entries.length} recordings; content verification follows.`);
-  }
+  };
+  const uploadWorker = async () => {
+    while (!uploadStopped && uploadCursor < expected.entries.length) {
+      try { await uploadOne(expected.entries[uploadCursor++]); }
+      catch (error) { uploadStopped = true; throw error; }
+    }
+  };
+  const uploadResults = await Promise.allSettled([uploadWorker(), uploadWorker()]);
+  const uploadFailure = uploadResults.find(result => result.status === 'rejected');
+  if (uploadFailure) throw uploadFailure.reason;
   const final = new Map((await inspect()).map(item => [item.name, Number(item.metadata?.size)]));
   if (expected.entries.some(item => final.get(`${item.id}.mp3`) !== byId.get(item.id).bytes)) throw new Error('Hosted audio verification is incomplete.');
 
@@ -63,8 +89,15 @@ async function main() {
       const item = expected.entries[verificationCursor++];
       const saved = byId.get(item.id);
       try {
-        const { data, error } = await storage.download(item.file);
-        if (error || !data) throw new Error('Could not retrieve hosted audio for content verification.');
+        let data;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const result = await storage.download(item.file);
+          if (!result.error && result.data) { data = result.data; break; }
+          const status = Number(result.error?.statusCode ?? result.error?.status);
+          if (status >= 400 && status < 500 && ![408, 429].includes(status)) break;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+        if (!data) throw new Error('Could not retrieve hosted audio for content verification.');
         const bytes = Buffer.from(await data.arrayBuffer());
         if (!validMp3(bytes) || bytes.length !== saved.bytes
           || crypto.createHash('sha256').update(bytes).digest('hex') !== saved.sha256) {
@@ -84,7 +117,10 @@ async function main() {
   if (verified !== expected.entries.length) throw new Error('Hosted audio content verification is incomplete.');
 
   const manifest = { revision: expected.revision, bucket: 'workout-coaching', entries: inventory.entries };
-  fs.writeFileSync(path.join(ROOT, 'src/workouts/workoutCoachingManifest.json'), JSON.stringify(manifest, null, 2));
+  const manifestPath = path.join(ROOT, 'src/workouts/workoutCoachingManifest.json');
+  const pendingManifest = `${manifestPath}.next`;
+  fs.writeFileSync(pendingManifest, JSON.stringify(manifest, null, 2));
+  fs.renameSync(pendingManifest, manifestPath);
   console.log(`Complete: all ${expected.entries.length} recordings are hosted and SHA-256 content verified. App manifest enabled; no MP3s are bundled.`);
 }
 
