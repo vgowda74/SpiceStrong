@@ -110,7 +110,7 @@ async function boundedCapture<T>(promise: Promise<T>, milliseconds: number, onLa
   } finally { if (timeout) clearTimeout(timeout); }
 }
 
-function BodyScanProcessingVisual({ gender }: { gender: 'male' | 'female' | 'other' }) {
+function BodyScanProcessingVisual({ gender, saving = false }: { gender: 'male' | 'female' | 'other'; saving?: boolean }) {
   const sweepProgress = useRef(new Animated.Value(0)).current;
   const orbitProgress = useRef(new Animated.Value(0)).current;
 
@@ -130,7 +130,7 @@ function BodyScanProcessingVisual({ gender }: { gender: 'male' | 'female' | 'oth
 
   return (
     <View style={styles.scanVisualCard} accessibilityLiveRegion="polite">
-      <Text style={styles.scanVisualEyebrow}>PREPARING A VISUAL ESTIMATE</Text>
+      <Text style={styles.scanVisualEyebrow}>{saving ? 'SAVING YOUR ESTIMATE' : 'PREPARING A VISUAL ESTIMATE'}</Text>
       <View style={styles.scanVisualStage}>
         <Animated.View style={[styles.scanOrbit, { transform: [{ rotate: orbitRotation }] }]}>
           <View style={styles.scanOrbitDot} />
@@ -140,8 +140,8 @@ function BodyScanProcessingVisual({ gender }: { gender: 'male' | 'female' | 'oth
           <Animated.View pointerEvents="none" style={[styles.scanSweep, { transform: [{ translateY: sweepY }] }]} />
         </View>
       </View>
-      <Text style={styles.scanVisualTitle}>Reviewing your captured views</Text>
-      <Text style={styles.scanVisualCaption}>Preparing a visual estimate. This animation is an illustration, not a reconstruction of your body.</Text>
+      <Text style={styles.scanVisualTitle}>{saving ? 'Saving your result and updating your profile' : 'Reviewing your captured views'}</Text>
+      <Text style={styles.scanVisualCaption}>{saving ? 'Keep this screen open until saving finishes.' : 'Preparing a visual estimate. This animation is an illustration, not a reconstruction of your body.'}</Text>
     </View>
   );
 }
@@ -223,7 +223,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const cameraRef = useRef<CameraView>(null);
   const poseCameraRef = useRef<NativePoseCameraHandle>(null);
   const [nativePoseUnavailable, setNativePoseUnavailable] = useState(false);
-  const [guidedCapability, setGuidedCapability] = useState<'unchecked' | 'checking' | 'ready' | 'updateRequired'>('unchecked');
+  const [guidedCapability, setGuidedCapability] = useState<'unchecked' | 'checking' | 'ready' | 'updateRequired' | 'checkFailed'>('unchecked');
   const [guidedNotice, setGuidedNotice] = useState('Follow the setup video, then let the camera guide your four photos.');
   const hasNativePoseCamera = Platform.OS === 'ios' && NativePoseCameraView !== null && !nativePoseUnavailable;
   const PoseCameraView = NativePoseCameraView as ComponentType<NativePoseCameraProps & React.RefAttributes<NativePoseCameraHandle>>;
@@ -320,6 +320,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const startingRotationRef = useRef(false);
   const cancelRotationRef = useRef<(message?: string) => void>(() => {});
   const [scanning, setScanning] = useState(false);
+  const [savingEstimate, setSavingEstimate] = useState(false);
   const [previousResult, setPreviousResult] = useState<ScanResult | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [imageUnusable, setImageUnusable] = useState(false);
@@ -568,22 +569,42 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setScreen('start');
     analysisAttempt.current = null;
   };
-  const checkGuidedCapabilities = async (operation: number): Promise<boolean> => {
+  const checkGuidedCapabilities = async (operation: number, showFeedback = false): Promise<boolean> => {
     if (ENABLE_LEGACY_BODY_SCAN) return true;
+    if (operation !== operationRef.current || !mountedRef.current || !photoConsent.current) return false;
+    setGuidedCapability('checking');
     const unavailable = () => {
       if (operation !== operationRef.current || !mountedRef.current) return;
       setGuidedCapability('updateRequired'); setNativePoseUnavailable(true);
-      setGuidedNotice('This installed app needs the updated four-photo camera. Install the latest compatible iOS build to continue.');
+      setGuidedNotice('This installed app does not include the four-photo camera needed for AI Body Scan 360. A compatible iPhone build must be installed; reloading the app will not add it.');
       setScreen('start');
+      if (showFeedback && captureContext.current.isFocused && captureContext.current.appActive) {
+        Alert.alert('Compatible app build needed', 'This installed app still does not support the four-photo camera. This button only checks support; it does not install an update. Install a compatible iPhone build before trying the scan again.');
+      }
     };
     if (!NativePoseCameraView || typeof NativePoseCameraApi?.getGuidedCaptureCapabilities !== 'function') { unavailable(); return false; }
     try {
-      setGuidedCapability('checking');
       const capabilities = await boundedCapture(NativePoseCameraApi.getGuidedCaptureCapabilities(), 5000, () => {});
       if (operation !== operationRef.current || !mountedRef.current || !photoConsent.current) return false;
       if (!capabilities || typeof capabilities.version !== 'number' || !Number.isFinite(capabilities.version) || capabilities.version < 2) { unavailable(); return false; }
       setGuidedCapability('ready'); setNativePoseUnavailable(false); return true;
-    } catch { unavailable(); return false; }
+    } catch {
+      if (operation !== operationRef.current || !mountedRef.current || !photoConsent.current) return false;
+      setGuidedCapability('checkFailed'); setNativePoseUnavailable(true); setScreen('start');
+      setGuidedNotice('The camera support check did not finish. Try checking again. This does not necessarily mean your app needs an update.');
+      if (showFeedback && captureContext.current.isFocused && captureContext.current.appActive) {
+        Alert.alert('Could not check camera support', 'The check did not finish. Please try again.');
+      }
+      return false;
+    }
+  };
+  const recheckInstalledCamera = async () => {
+    if (!photoConsent.current || !owner || !captureContext.current.isFocused || !captureContext.current.appActive || guidedCapability === 'checking') return;
+    const operation = ++operationRef.current;
+    if (await checkGuidedCapabilities(operation, true) && operation === operationRef.current && mountedRef.current) {
+      setGuidedNotice('Camera support is ready. Continue with the guided photos below.');
+      setScreen('start');
+    }
   };
   const restartGuidedCapture = (resumeTurn = false, acceptedViewCount = rotationFramesUri.length) => {
     if (ENABLE_LEGACY_BODY_SCAN || !photoConsent.current) return;
@@ -982,10 +1003,14 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   </ScrollView>;
 
   const renderGuidedRestart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
-    <Text style={styles.reviewTitle}>{guidedCapability === 'updateRequired' ? 'Update required' : 'Continue your scan'}</Text>
+    <Text style={styles.reviewTitle}>{guidedCapability === 'updateRequired' ? 'App update needed' : guidedCapability === 'checkFailed' ? 'Camera check incomplete' : guidedCapability === 'checking' ? 'Checking camera support' : 'Continue your scan'}</Text>
     <Text style={styles.guideLine}>{guidedNotice}</Text>
-    {guidedCapability === 'checking' ? <ActivityIndicator color={themeColor(ORANGE)} /> : guidedCapability === 'updateRequired' ?
-      <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void startCamera('front'); }}><Text style={styles.analyseBtnText}>Check Installed Build</Text></TouchableOpacity> : <>
+    {guidedCapability === 'checking' ? <View accessible accessibilityLiveRegion="polite" accessibilityLabel="Checking installed camera support" style={{ alignItems: 'center', gap: 10 }}>
+      <ActivityIndicator color={themeColor(ORANGE)} /><Text style={styles.guideLine}>Checking installed camera support…</Text>
+    </View> : guidedCapability === 'updateRequired' || guidedCapability === 'checkFailed' ? <>
+      <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void recheckInstalledCamera(); }}><Text style={styles.analyseBtnText}>Recheck camera support</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }}><Text style={styles.secondaryActionText}>Return to app</Text></TouchableOpacity>
+    </> : <>
         {frontUri && rotationFramesUri.length < 3 && <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => restartGuidedCapture(true)}><Text style={styles.analyseBtnText}>Continue Guided Photos</Text></TouchableOpacity>}
         {frontUri && rotationFramesUri.length === 3 && <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { if (automaticAnalysisStarted.current && !scanResult) setAnalysisError('Your accepted photos are ready. Retry analysis when you are ready.'); setScreen('review'); }}><Text style={styles.analyseBtnText}>{scanResult ? 'View Result' : 'Continue Analysis'}</Text></TouchableOpacity>}
         <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => restartGuidedCapture()}><Text style={styles.secondaryActionText}>{frontUri ? 'Start a New 360 Scan' : 'Start AI Body Scan 360'}</Text></TouchableOpacity>
@@ -1000,7 +1025,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         source={require('../../assets/videos/body-scan-clothing-guide.mp4')}
         style={[styles.clothingGuideVideo, { height: Math.max(220, Math.min(380, height * 0.44)) }]}
         resizeMode={ResizeMode.CONTAIN}
-        shouldPlay={!showHistory}
+        shouldPlay={!showHistory && isFocused && appActive && !guideCameraStarted.current}
         isLooping={false}
         useNativeControls
         onPlaybackStatusUpdate={status => {
@@ -1008,11 +1033,10 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         }}
         onError={() => setGuideFinished(true)}
       />
-      {guideFinished && screen === 'clothingGuide' && (
-        <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={() => { void startCamera('front'); }}>
-          <Text style={styles.analyseBtnText}>Continue to scan</Text>
-        </TouchableOpacity>
-      )}
+      <Text style={styles.clothingGuideCaption}>Four guided photos: front, side, back, then the other side. Capture and analysis are automatic.</Text>
+      <TouchableOpacity accessibilityRole="button" style={styles.analyseBtn} onPress={finishClothingGuide}>
+        <Text style={styles.analyseBtnText}>{guideFinished ? 'Continue to scan' : 'Skip video & start scan'}</Text>
+      </TouchableOpacity>
       <Text style={styles.privacyNote}>Wear fitted activewear or fitted shorts in good light. Avoid baggy clothing.{profile?.gender === 'male' ? ' Shirtless is optional if comfortable; fitted activewear works too.' : ''} Your four photos are analyzed automatically after capture.</Text>
       <TouchableOpacity accessibilityRole="button" style={styles.secondaryAction} onPress={() => setShowHistory(value => !value)}><Text style={styles.secondaryActionText}>{showHistory ? 'Hide Scan History' : 'Scan History'}</Text></TouchableOpacity>
       {showHistory && <BodyScanHistory owner={owner} refreshKey={historyRefresh} />}
@@ -1210,6 +1234,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     setUnusableReason(''); setUnusableRetake('all');
     setAnalysisError(null);
     setScanResult(null);
+    setSavingEstimate(!!attempt.result);
     setScanning(true);
     let handledOutcome = false;
     try {
@@ -1234,6 +1259,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         attempt.result = result;
       }
       if (!await sameAccount()) return;
+      setSavingEstimate(true);
       const latestProfile = await readRecord<FitnessProfile>(owner, 'profile', 'fitness');
       if (!await sameAccount()) return;
       // A persistence retry reuses the accepted estimate and known usage success.
@@ -1249,17 +1275,16 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         attempt.recordSaved = true;
       }
       if (!await sameAccount()) return;
-      setPreviousResult(result);
-      setScanResult(result);
-      setHistoryRefresh(scannedAt);
-      handledOutcome = true;
-
       // Persist body fat into the fitness profile
       if (latestProfile) {
         const updated: FitnessProfile = { ...latestProfile, bodyFatPercent: result.bodyFat, updatedAt: Date.now() };
         await saveFitnessProfile(updated, owner);
       }
       if (!await sameAccount()) return;
+      setPreviousResult(result);
+      setScanResult(result);
+      setHistoryRefresh(scannedAt);
+      handledOutcome = true;
       trackEvent('body_scan_completed', { screen: 'BodyScanScreen', metadata: { confidence: result.confidence, gender } });
     } catch (err: any) {
       if (current()) {
@@ -1277,7 +1302,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   runAnalysisLatest.current = () => { void runAnalysis(); };
 
   const renderAutomaticOutcome = () => <ScrollView contentContainerStyle={[styles.reviewScroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
-    {scanning ? <BodyScanProcessingVisual gender={profile?.gender ?? 'other'} /> : scanResult ? <>
+    {scanning ? <BodyScanProcessingVisual gender={profile?.gender ?? 'other'} saving={savingEstimate} /> : scanResult ? <>
       <View style={styles.compactEstimateCard}>
         <Text style={styles.compactEstimateValue}>{Math.round(scanResult.bodyFat)}%</Text>
         <Text style={styles.compactEstimateLabel}>Estimated body fat</Text>
@@ -1289,9 +1314,11 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       <Text style={styles.badMsg}>{unusableReason || 'We could not use all four photos for a visual estimate.'}</Text>
       <TouchableOpacity accessibilityRole="button" style={styles.tryAgainBtn} onPress={() => { if (unusableRetake === 'turn' && frontUri) retakeTurn(); else restartGuidedCapture(); }}><Text style={styles.tryAgainText}>{unusableRetake === 'turn' && frontUri ? 'Retake Other Views · Keep Front' : 'Retake Scan'}</Text></TouchableOpacity>
     </View> : analysisError ? <View style={styles.warnBox}>
-      <Text style={styles.warnTitle}>Analysis paused</Text>
-      <Text style={styles.warnMsg}>{analysisError}</Text>
-      <TouchableOpacity accessibilityRole="button" style={styles.tryAgainBtn} onPress={() => { void runAnalysis(); }}><Text style={styles.tryAgainText}>Retry Analysis</Text></TouchableOpacity>
+      <Text style={[styles.warnTitle, { color: theme === 'performance' ? '#7A4B00' : '#FFD60A' }]}>{analysisAttempt.current?.result ? 'Saving paused' : 'Analysis paused'}</Text>
+      <Text style={[styles.warnMsg, { color: theme === 'performance' ? '#46566B' : '#D8C8B8' }]}>{analysisAttempt.current?.result
+        ? analysisAttempt.current.recordSaved ? 'Your result is in history, but your profile update did not finish. Retry saving to complete it.' : 'Your estimate is ready but saving did not finish. Retry saving to keep this result.'
+        : analysisError}</Text>
+      <TouchableOpacity accessibilityRole="button" style={styles.tryAgainBtn} onPress={() => { void runAnalysis(); }}><Text style={styles.tryAgainText}>{analysisAttempt.current?.result ? 'Retry saving' : 'Retry analysis'}</Text></TouchableOpacity>
     </View> : <ActivityIndicator color={themeColor(ORANGE)} style={{ marginVertical: 28 }} />}
     {!scanning && <>
       <BodyScanHistory owner={owner} refreshKey={historyRefresh} />
@@ -1444,10 +1471,25 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const liveStage = screen === 'camera' || screen === 'rotation';
   const showGuidedRecovery = !ENABLE_LEGACY_BODY_SCAN && (screen === 'start' || screen === 'photo' || ((liveStage || screen === 'review') && !guidedCameraAvailable));
 
-  if (!hasPhotoConsent) return <BodyScanConsent flowName={BODY_SCAN_FLOW_NAME} automaticAnalysis={!ENABLE_LEGACY_BODY_SCAN} onAccept={() => {
+  if (!hasPhotoConsent && showHistory) return <PremiumScreen>
+    <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to scan setup" style={styles.backBtn} onPress={() => setShowHistory(false)}><Text style={styles.back}>←</Text></TouchableOpacity>
+      <Text style={styles.headerTitle}>Scan history</Text>
+    </View>
+    <ScrollView contentContainerStyle={[styles.reviewScroll, { paddingBottom: insets.bottom + 24 }]}><BodyScanHistory owner={owner} refreshKey={historyRefresh} /></ScrollView>
+  </PremiumScreen>;
+  if (!hasPhotoConsent) return <BodyScanConsent flowName={BODY_SCAN_FLOW_NAME} automaticAnalysis={!ENABLE_LEGACY_BODY_SCAN}
+    onViewHistory={owner ? () => setShowHistory(true) : undefined} onAccept={() => {
     if (!owner) { Alert.alert('Sign in required', 'Sign in before starting a private body scan.'); return; }
-    photoConsent.current = true; setHasPhotoConsent(true);
-    if (!ENABLE_LEGACY_BODY_SCAN) { guideCameraStarted.current = false; setGuideFinished(false); setScreen('clothingGuide'); }
+    photoConsent.current = true; setHasPhotoConsent(true); setShowHistory(false);
+    if (!ENABLE_LEGACY_BODY_SCAN) {
+      const operation = ++operationRef.current;
+      setGuidedNotice('Checking camera support…'); setScreen('start');
+      void checkGuidedCapabilities(operation).then(ready => {
+        if (!ready || operation !== operationRef.current || !captureContext.current.isFocused || !captureContext.current.appActive) return;
+        guideCameraStarted.current = false; setGuideFinished(false); setScreen('clothingGuide');
+      });
+    }
   }} onDecline={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />;
 
   return <PremiumScreen>
