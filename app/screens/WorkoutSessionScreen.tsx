@@ -823,18 +823,18 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name} fill />
         </View>
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
-          <View style={{ alignSelf: 'center', flexShrink: 0, maxWidth: '100%', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
-            gap: 4, backgroundColor: color(Colors.surface) }}>
-            <Text style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
-            {activeSet && <Text style={[s.label, { fontSize: 15, textAlign: 'center' }]}>
-              {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
-            </Text>}
+          <View style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
+            flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[s.heading, { fontSize: 17 }]}>{activeExercise.name}</Text>
+              {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
+                {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
+              </Text>}
+            </View>
+            <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
           </View>
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
-            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-              <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>{renderHeartRate(false, true)}</View>
-              <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
-            </View>
+            <View pointerEvents="box-none" style={{ alignSelf: 'flex-start' }}>{renderHeartRate(false, true)}</View>
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
               <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
             </View>}
