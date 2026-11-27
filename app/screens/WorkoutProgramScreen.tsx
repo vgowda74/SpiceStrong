@@ -212,15 +212,23 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
             </View>}
             {routine.exercises.map((entry, exerciseIndex) => {
               const exercise = exercises[exerciseIndex];
-              const range = entry.reps.min === entry.reps.max ? String(entry.reps.min) : `${entry.reps.min}–${entry.reps.max}`;
+              const range = entry.reps !== undefined
+                ? entry.reps.min === entry.reps.max ? String(entry.reps.min) : `${entry.reps.min}–${entry.reps.max}` : null;
+              const seconds = entry.reps === undefined ? entry.seconds ?? exercise.sets[0]?.seconds : null;
+              const editableDefault = entry.reps === undefined && entry.seconds === null;
+              const validSeconds = typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0;
+              const target = range !== null ? `${entry.sets} sets × ${range} reps`
+                : validSeconds ? `${entry.sets} sets × ${seconds}s${editableDefault ? ' · editable default' : ''}` : `${entry.sets} timed sets · choose duration`;
+              const spokenTarget = range !== null ? `${entry.sets} sets of ${range} reps`
+                : validSeconds ? `${entry.sets} sets of ${seconds} seconds${editableDefault ? ', editable default duration' : ''}` : `${entry.sets} timed sets, choose duration`;
               return <View key={`${entry.libraryId}:${exerciseIndex}`} style={styles.exerciseBlock}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${entry.sourceName}, ${entry.sets} sets of ${range} reps. Open form guide.`}
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${entry.sourceName}, ${spokenTarget}. Open form guide.`}
                   accessibilityState={{ disabled: busy }} disabled={busy} activeOpacity={0.8} onPress={() => { if (!saveLock.current) setGuide(exercise); }} style={styles.exercise}>
                   <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={76} decorative style={{ borderRadius: 13 }} />
                   <View style={styles.exerciseCopy}>
                     <Text style={[styles.exerciseName, { color: colors.text }]}>{entry.sourceName}</Text>
                     <Text style={[styles.small, { color: colors.muted }]}>{exercise.muscle}</Text>
-                    <Text style={[styles.target, { color: colors.primary }]}>{entry.sets} sets × {range} reps</Text>
+                    <Text style={[styles.target, { color: colors.primary }]}>{target}</Text>
                   </View>
                   <Ionicons name="information-circle-outline" size={21} color={colors.primary} />
                 </TouchableOpacity>

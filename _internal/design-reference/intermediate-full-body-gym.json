@@ -1,0 +1,67 @@
+{
+  "purpose": "Source transcription for the second SpiceStrong workout program adaptation",
+  "programId": "intermediate-full-body-gym",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "77E63F4E-0E65-42E4-9A0B-AFFBFBAF539F",
+  "title": "Intermediate Full-Body (Gym Equipment)",
+  "weeklyRoutines": 3,
+  "level": "intermediate",
+  "location": "gym",
+  "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Full Body 1",
+      "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Squat (Barbell)", "sets": 6, "reps": { "min": 5, "max": 15 } },
+        { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lying Leg Curl (Machine)", "sets": 4, "reps": { "min": 12, "max": 15 } },
+        { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Triceps Rope Pushdown", "sets": 3, "reps": { "min": 12, "max": 15 } }
+      ]
+    },
+    {
+      "name": "Full Body 2",
+      "sourceFile": "4-Photo-4.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bent Over Row (Barbell)", "sets": 6, "reps": { "min": 5, "max": 15 } },
+        { "name": "Leg Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Chest Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "EZ Bar Biceps Curl", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    },
+    {
+      "name": "Full Body 3",
+      "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": { "min": 10, "max": 12 } },
+        { "name": "Hip Thrust (Machine)", "sets": 5, "reps": { "min": 10, "max": 12 } },
+        { "name": "Shrug (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Leg Extension (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Cable Fly Crossovers", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Face Pull", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Training weekdays", "Per-set loads", "Individual targets inside each rep range", "Rest duration",
+    "Progression rules", "Warm-up movements and duration", "Plank hold duration", "Barbell row grip", "Cable fly pulley height",
+    "The alternatives mentioned in the overview but not visible in the screenshots"
+  ],
+  "adaptation": [
+    "Retain all 17 main exercise entries in routine order with their supplied set counts and rep ranges.",
+    "The user approved replacing the standing EZ-bar curl with the existing straight-bar biceps curl demonstration; label the actual variant.",
+    "The user delegated the remaining variant choices: use the explicit overhand barbell row and chest-height standing cable fly demonstrations.",
+    "Keep the plank source duration unspecified; materialize three editable 30-second holds as a clearly labelled app default.",
+    "Use the shared 30-second bodyweight guided warm-up and cool-down sections, each targeting 4–5 minutes, with all movement restrictions retained.",
+    "List a squat rack in addition to the vendor's barbell equipment metadata; the catalog's squat instructions explicitly use a rack.",
+    "Use one weekday multi-select requiring three distinct days, with Full Body 1, 2 and 3 assigned in day order.",
+    "Use original SpiceStrong artwork and layout; the latest requested card layout is an even 50 percent image and 50 percent details split."
+  ]
+}

@@ -8,7 +8,8 @@ import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, type HealthRestrictionId } from '@/src/workouts/preferences';
-import { getWorkoutProgram, type WorkoutProgram } from '@/src/workouts/programs';
+import { getWorkoutProgram, getWorkoutProgramExerciseTemplate, type WorkoutProgram } from '@/src/workouts/programs';
+import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 
 /** Existing strength-editor default, not a rest prescription from the program. */
@@ -17,6 +18,8 @@ const GUIDED_SLOT_LIMIT = 10;
 const PROGRAM_GUIDED_SLOT_SECONDS = 30;
 const MIN_PROGRAM_GUIDED_SLOTS = 8;
 const LEGACY_GUIDED_SLOT_SECONDS = 20;
+/** Editable starting value when the source lists a hold without prescribing time. */
+const DEFAULT_STRENGTH_HOLD_SECONDS = 30;
 
 export interface WorkoutProgramPlanOptions {
   healthRestrictions?: readonly HealthRestrictionId[];
@@ -63,8 +66,7 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
   const avoidedTags = avoidedMovementTags(preferences.healthRestrictions);
   const id = workoutProgramPlanId(program.id, routine.id);
   const templates = routine.exercises.map(specification => {
-    const template = getMoveKitExercise(specification.libraryId);
-    if (!template || template.stage !== 'strength' || template.timed) throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+    const template = getWorkoutProgramExerciseTemplate(specification);
     if (!movementProfileAllows(getMovementProfile(template.id), avoidedTags)) {
       throw new Error(`${template.name} does not match your saved movement filters or has not been reviewed against them. Choose another program or review your workout settings.`);
     }
@@ -76,11 +78,14 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
   const cooldown = packageGuidedSlots('cooldown', muscles, equipment, preferences.healthRestrictions);
   const strength: WorkoutExercise[] = templates.map(({ specification, template }, index) => {
     const exerciseId = `${id}:strength:${index}`;
+    const weighted = exerciseTracksWeight({ libraryId: template.id, name: template.name, equipment: template.equipment, stage: 'strength' });
     return {
       id: exerciseId, libraryId: template.id, name: template.name, description: template.shortDescription,
       stage: 'strength', muscle: template.muscle, equipment: template.equipment, video: null, restSeconds: DEFAULT_REST_SECONDS,
       sets: Array.from({ length: specification.sets }, (_, setIndex) => ({
-        id: `${exerciseId}:set:${setIndex}`, reps: specification.reps.min, seconds: null, weight: null, unit: 'lb' as const, basis: 'unspecified' as const,
+        id: `${exerciseId}:set:${setIndex}`, reps: specification.reps?.min ?? null,
+        seconds: specification.reps !== undefined ? null : specification.seconds ?? DEFAULT_STRENGTH_HOLD_SECONDS,
+        weight: null, unit: 'lb' as const, basis: weighted ? 'unspecified' as const : 'bodyweight' as const,
       })),
     };
   });

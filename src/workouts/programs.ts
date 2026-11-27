@@ -1,16 +1,16 @@
-import { canonicalMoveKitEquipment, getMoveKitExercise, type MoveKitExerciseId } from './moveKitCatalog';
+import { canonicalMoveKitEquipment, getMoveKitExercise, type MoveKitExercise, type MoveKitExerciseId } from './moveKitCatalog';
 
 export type WorkoutProgramLevel = 'beginner' | 'intermediate' | 'advanced';
 export type WorkoutProgramLocation = 'home' | 'gym';
 
-export interface WorkoutProgramExercise {
+export type WorkoutProgramExercise = {
   /** Friendly program label remains separate from the exact demonstration name. */
   readonly sourceName: string;
   readonly libraryId: MoveKitExerciseId;
   readonly sets: number;
-  readonly reps: { readonly min: number; readonly max: number };
   readonly variantNote?: string;
-}
+} & ({ readonly reps: { readonly min: number; readonly max: number }; readonly seconds?: never }
+  | { readonly reps?: never; readonly seconds: number | null });
 
 export interface WorkoutProgramRoutine {
   readonly id: string;
@@ -80,15 +80,71 @@ const ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
-/** No alias fallback: an unavailable catalog identity blocks the package. */
-function requiredEquipment(routines: readonly WorkoutProgramRoutine[]): readonly string[] {
-  return [...new Set(routines.flatMap(routine => routine.exercises.flatMap(specification => {
-    const exercise = getMoveKitExercise(specification.libraryId);
-    if (!exercise || exercise.stage !== 'strength' || exercise.timed) {
-      throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+const INTERMEDIATE_FULL_BODY_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Squats, incline presses and upper-body pulls.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell squat', libraryId: 'movekit:barbell-squat', sets: 6, reps: { min: 5, max: 15 } },
+      { sourceName: 'Dumbbell incline bench press', libraryId: 'movekit:dumbbell-incline-bench-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Rope triceps pushdown', libraryId: 'movekit:cable-rope-pushdown', sets: 3, reps: { min: 12, max: 15 } },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Rows, machine presses and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Overhand barbell bent-over row', libraryId: 'movekit:barbell-bent-over-row-overhand', sets: 6, reps: { min: 5, max: 15 } },
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Machine chest press', libraryId: 'movekit:machine-chest-press', sets: 4, reps: { min: 10, max: 12 } },
+      {
+        sourceName: 'Barbell biceps curl', libraryId: 'movekit:barbell-curl', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Straight-bar demonstration, adapted from the reference EZ-bar curl.',
+      },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Shoulders, hips and full-body accessories.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Machine hip thrust', libraryId: 'movekit:machine-hip-thrust', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Chest-height cable fly', libraryId: 'movekit:cable-pec-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Cable face pull', libraryId: 'movekit:machine-face-pulls', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+];
+
+/** No alias fallback; target kind and bounds must match the exact strength demo. */
+export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
+  const exercise = getMoveKitExercise(specification.libraryId);
+  if (!exercise || exercise.stage !== 'strength') throw new Error(`Program exercise is unavailable: ${specification.sourceName}.`);
+  if (!Number.isInteger(specification.sets) || specification.sets < 1 || specification.sets > 20) {
+    throw new Error(`Use between 1 and 20 sets for ${specification.sourceName}.`);
+  }
+  if (specification.reps !== undefined) {
+    const range = specification.reps;
+    if (exercise.timed || specification.seconds !== undefined || !range
+      || !Number.isInteger(range.min) || !Number.isInteger(range.max)
+      || range.min < 1 || range.max > 1000 || range.min > range.max) {
+      throw new Error(`Review the repetition range for ${specification.sourceName}.`);
     }
-    return [...exercise.requiredEquipment];
-  })))].sort();
+  } else if (!exercise.timed || specification.seconds !== null && (typeof specification.seconds !== 'number'
+    || !Number.isInteger(specification.seconds) || specification.seconds < 1 || specification.seconds > 7200)) {
+    throw new Error(`Review the hold duration for ${specification.sourceName}.`);
+  }
+  return exercise;
+}
+
+function requiredEquipment(routines: readonly WorkoutProgramRoutine[], additionalEquipment: readonly string[] = []): readonly string[] {
+  return [...new Set([...routines.flatMap(routine => routine.exercises.flatMap(specification =>
+    [...getWorkoutProgramExerciseTemplate(specification).requiredEquipment])), ...additionalEquipment])].sort();
 }
 
 /** Only implemented, source-mapped packages appear here. */
@@ -106,6 +162,18 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     ],
     notes: [],
     routines: ROUTINES,
+  },
+  {
+    id: 'intermediate-full-body-gym', name: 'Intermediate Full Body',
+    description: 'Three full-body gym routines for gaining muscle. Choose a separate day for each routine.',
+    level: 'intermediate', location: 'gym', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(INTERMEDIATE_FULL_BODY_ROUTINES, ['Squat Rack']),
+    equipmentNotes: [
+      'Barbell and squat rack, an adjustable back-supported bench, and dumbbells.',
+      'Cable stations with a pulldown bar, rope and chest-height single handles.',
+      'Leg press, lying leg curl, chest press, hip thrust, leg extension and standing calf machines.',
+    ],
+    notes: [], routines: INTERMEDIATE_FULL_BODY_ROUTINES,
   },
 ];
 
