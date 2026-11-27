@@ -1,0 +1,8 @@
+{
+  "slug": "dumbbell-bench-press",
+  "version": 1,
+  "provider": "fal / ElevenLabs",
+  "model": "elevenlabs/tts/eleven-v4-turbo",
+  "voice": "Aria",
+  "text": "Keep your feet flat on the floor and your shoulder blades pulled back and down against the bench. Lower slowly to chest level, with your elbows at about 45 to 60 degrees. When you're done with your reps, tap Set completed below."
+}

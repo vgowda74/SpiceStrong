@@ -1,4 +1,6 @@
 import * as Speech from 'expo-speech';
+import { Audio, type AVPlaybackStatus } from 'expo-av';
+import { getWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
 
 type SpeechRequest = {
   owner: symbol;
@@ -14,6 +16,16 @@ type SpeechRequest = {
 let revision = 0;
 let request: SpeechRequest | null = null;
 let nativeOwner: symbol | null = null;
+type RecordedPlayback = {
+  owner: symbol;
+  token: number;
+  sound: Audio.Sound;
+  loaded: boolean;
+  cancelled: boolean;
+  loadTask: Promise<AVPlaybackStatus> | null;
+  disposeTask?: Promise<void>;
+};
+let recordedPlayback: RecordedPlayback | null = null;
 let pendingStop: Promise<void> = Promise.resolve();
 const narrated = new Set<string>();
 const MAX_NARRATED_KEYS = 256;
@@ -33,6 +45,28 @@ function remember(key?: string) {
   while (narrated.size > MAX_NARRATED_KEYS) narrated.delete(narrated.values().next().value!);
 }
 
+function releaseRecorded(playback: RecordedPlayback): Promise<void> {
+  playback.cancelled = true;
+  playback.sound.setOnPlaybackStatusUpdate(null);
+  if (!playback.disposeTask) {
+    playback.disposeTask = (playback.loadTask ?? Promise.resolve()).catch(() => {}).then(async () => {
+      if (playback.loaded) await playback.sound.stopAsync().catch(() => {});
+      await playback.sound.unloadAsync().catch(() => {});
+    });
+  }
+  return playback.disposeTask;
+}
+
+function stopRecorded(playback: RecordedPlayback) {
+  if (recordedPlayback === playback) recordedPlayback = null;
+  const wasLoaded = playback.loaded;
+  const disposal = releaseRecorded(playback);
+  // Pending loads cannot play (shouldPlay:false). Do not block the next guide on
+  // an old asset download; that old Sound unloads as soon as its load settles.
+  if (wasLoaded) pendingStop = pendingStop.then(() => disposal).catch(() => {});
+  else void disposal;
+}
+
 /** Stop only this feature's owned utterance; old cleanup cannot stop a newer guide. */
 export function stopWorkoutFormSpeech(owner: symbol): Promise<void> {
   if (request?.owner === owner) {
@@ -44,6 +78,7 @@ export function stopWorkoutFormSpeech(owner: symbol): Promise<void> {
     // A later request awaits this stop before it can send a new utterance.
     pendingStop = pendingStop.then(() => Speech.stop()).catch(() => {});
   }
+  if (recordedPlayback?.owner === owner) stopRecorded(recordedPlayback);
   return pendingStop;
 }
 
@@ -61,11 +96,12 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
     if (!owned()) return;
     request = null;
     if (nativeOwner === owner) nativeOwner = null;
+    if (recordedPlayback?.owner === owner && recordedPlayback.token === token) stopRecorded(recordedPlayback);
     if (kind === 'done') { remember(current.onceKey); current.onDone?.(); }
     else if (kind === 'stopped') current.onStopped?.();
     else current.onError?.();
   };
-  try {
+  const speakUsingDevice = async () => {
     await pendingStop;
     if (!valid()) { finish('stopped'); return; }
     const voice = await availableVoice();
@@ -80,5 +116,50 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
       onStart: () => { if (valid()) { remember(current.onceKey); current.onStart?.(); } },
       onDone: () => finish('done'), onStopped: () => finish('stopped'), onError: () => finish('error'),
     });
+  };
+  try {
+    await pendingStop;
+    if (!valid()) { finish('stopped'); return; }
+    let source: number | undefined;
+    try { source = getWorkoutCoachingAudio(text.trim()); } catch { /* Keep the device voice available. */ }
+    if (source !== undefined) {
+      const speakingElsewhere = await Speech.isSpeakingAsync();
+      if (!valid()) { finish('stopped'); return; }
+      if (speakingElsewhere) { finish('error'); return; }
+      const playback: RecordedPlayback = { owner, token, sound: new Audio.Sound(),
+        loaded: false, cancelled: false, loadTask: null };
+      recordedPlayback = playback;
+      let started = false;
+      let fallingBack = false;
+      const fallback = () => {
+        if (fallingBack || playback.cancelled) return;
+        fallingBack = true;
+        stopRecorded(playback);
+        if (valid()) void speakUsingDevice().catch(() => finish('error'));
+      };
+      playback.sound.setOnPlaybackStatusUpdate(status => {
+        if (!valid() || playback.cancelled) { stopRecorded(playback); return; }
+        if (!status.isLoaded) { if (status.error) fallback(); return; }
+        if (status.isPlaying && !started) {
+          started = true; remember(current.onceKey); current.onStart?.();
+        }
+        if (status.didJustFinish) finish('done');
+      });
+      try {
+        playback.loadTask = playback.sound.loadAsync(source, { shouldPlay: false, isLooping: false, volume: 1 });
+        const status = await playback.loadTask;
+        playback.loaded = status.isLoaded;
+        if (!valid() || playback.cancelled) { stopRecorded(playback); if (!fallingBack) finish('stopped'); return; }
+        if (!status.isLoaded) { fallback(); return; }
+        const playing = await playback.sound.playAsync();
+        if (!valid() || playback.cancelled) { stopRecorded(playback); if (!fallingBack) finish('stopped'); return; }
+        if (!playing.isLoaded) { fallback(); return; }
+        if (playing.isPlaying && !started) {
+          started = true; remember(current.onceKey); current.onStart?.();
+        }
+      } catch { fallback(); }
+      return;
+    }
+    await speakUsingDevice();
   } catch { finish('error'); }
 }
