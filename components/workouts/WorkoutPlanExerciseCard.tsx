@@ -50,7 +50,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       <View style={[s.setRows, !durationOnly && !stacked && exercise.sets.length === 3 && { minHeight: posterHeight, justifyContent: 'space-between' }, stacked && s.fullWidthRows]}>
         {renderActions()}
         {durationOnly ? durationSeconds > 0 && <View style={s.setRow}>
-          <Text style={s.setText}>{durationSeconds} {durationSeconds === 1 ? 'second' : 'seconds'}</Text>
+          <Text style={[s.setText, s.durationText]}>{durationSeconds} {durationSeconds === 1 ? 'second' : 'seconds'}</Text>
         </View> : exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
@@ -90,6 +90,7 @@ const styles = StyleSheet.create({
   setRow: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 4,
     borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight },
   setText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 12, fontWeight: '700' },
+  durationText: { flex: 1, textAlign: 'center' },
   setLabel: { width: 34, color: Colors.textSecondary, fontSize: 11 },
   setValue: { flex: 1, minWidth: 0 },
   posterButton: { alignSelf: 'center', position: 'relative' },
