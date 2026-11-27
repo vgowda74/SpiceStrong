@@ -163,7 +163,7 @@ const s = StyleSheet.create({
   equipmentContent: { flex: 1, minHeight: 94, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   thumb: { width: 72, height: 72, flexShrink: 0, borderRadius: 11, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   itemLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 23, fontWeight: '600' },
-  switch: { flexShrink: 0 },
+  switch: { flexShrink: 0, alignSelf: 'center' },
   empty: { paddingHorizontal: 20, paddingVertical: 40, alignItems: 'center', gap: 10 },
   emptyTitle: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptyHint: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, textAlign: 'center' },
