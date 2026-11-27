@@ -132,7 +132,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const originalId = editing?.id ?? exercise.id;
     if (!creating && !plan.exercises.some(value => value.id === originalId)) throw new Error('This exercise is no longer in your plan. Reopen the workout and try again.');
     const next = { ...plan,
-      ...(exercise.stage === 'strength' ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}),
+      ...(exercise.stage === 'strength' && (creating || exercise.id === originalId) ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []), exercise.equipment, ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}),
       exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === originalId ? exercise : value),
     };
     saving.current = true; setBusy(true);
@@ -233,8 +233,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       ]) : undefined}
       onCancel={() => { if (!saving.current) setEditing(null); }} onSave={applyAndSaveExercise} />}
     {swapping && <WorkoutSwapPicker exercise={swapping} availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
+      busy={busy}
       onClose={() => setSwapping(null)} onSelect={replacement => {
-        change({ ...plan, availableEquipment: [...new Set([...(plan.availableEquipment ?? []), replacement.equipment, ...(getMovementProfile(replacement.libraryId)?.requiredEquipment ?? [])])], exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
+        change({ ...plan, exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); setSwapping(null);
       }} />}
     {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment} savedExercises={savedExercises}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}

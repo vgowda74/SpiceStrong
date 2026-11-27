@@ -2,7 +2,8 @@ import { newId, validateValues } from './domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS } from './exercises';
 import { exerciseTracksWeight } from './setRules';
 import { avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, type HealthRestrictionId } from './preferences';
-import { canonicalMoveKitMuscle } from './moveKitCatalog';
+import { canonicalMoveKitEquipment, canonicalMoveKitMuscle } from './moveKitCatalog';
+import { resolveMoveKitExercise } from './moveKitCompatibility';
 import type { PlannedSet, WorkoutExercise } from './types';
 
 export type ExerciseSwapOption = (typeof EXERCISE_TEMPLATES)[number];
@@ -10,11 +11,26 @@ export const ALL_SWAP_EQUIPMENT = 'all';
 
 const TIMED_TEMPLATES = TIMED_EXERCISE_IDS;
 const identityName = (name: string) => name.trim().toLocaleLowerCase().replace(/[\s_-]+/g, ' ');
+const muscleKey = (muscle: string) => {
+  const name = identityName(muscle);
+  return ['obliques', 'abdominals', 'abs'].includes(name) ? 'core'
+    : name === 'quadriceps' ? 'quads' : identityName(canonicalMoveKitMuscle(muscle));
+};
+const equipmentKey = (equipment: string) => equipment.trim().toLowerCase() === 'adjustable bench'
+  ? 'bench' : canonicalMoveKitEquipment(equipment).toLowerCase();
+
+/** Legacy plans expose only equipment already required by the current movement. */
+function availableEquipmentKeys(exercise: WorkoutExercise, equipment: readonly string[] | undefined): ReadonlySet<string> {
+  if (equipment !== undefined) return new Set(equipment.map(equipmentKey));
+  const exact = resolveMoveKitExercise(exercise);
+  return new Set([exercise.equipment, ...(exact?.requiredEquipment ?? []),
+    ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])].map(equipmentKey));
+}
 
 /**
- * Return existing, reviewed strength identities for this exact primary muscle.
- * An absent equipment selection supports legacy plans; an explicit empty list
- * permits no equipment. Unknown movement restrictions fail closed.
+ * Return catalog strength identities for this exact primary muscle.
+ * An absent equipment selection permits only the current movement's known kit;
+ * an explicit empty list permits no choices. Unknown restrictions fail closed.
  */
 export function getSwapOptions(
   exercise: WorkoutExercise,
@@ -26,15 +42,19 @@ export function getSwapOptions(
   const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
   if (preferences.hasUnknownHealthRestrictions) return [];
   const avoided = avoidedMovementTags(preferences.healthRestrictions);
+  const equipment = availableEquipmentKeys(exercise, availableEquipment);
+  if (!equipment.size) return [];
+  const currentIdentity = resolveMoveKitExercise(exercise)?.id;
+  const muscle = muscleKey(exercise.muscle);
   return EXERCISE_TEMPLATES.filter(template => {
-    const muscle = ['Obliques', 'Abdominals'].includes(exercise.muscle) ? 'Core' : canonicalMoveKitMuscle(exercise.muscle);
-    if (!template.primaryMuscles.includes(muscle) || template.id === exercise.libraryId
+    if (!template.primaryMuscles.some(primary => muscleKey(primary) === muscle)
+      || template.id === exercise.libraryId || template.id === currentIdentity
       || identityName(template.name) === identityName(exercise.name)) return false;
-    if (equipmentFilter !== ALL_SWAP_EQUIPMENT && template.equipment !== equipmentFilter) return false;
+    if (equipmentFilter !== ALL_SWAP_EQUIPMENT && equipmentKey(template.equipment) !== equipmentKey(equipmentFilter)) return false;
     const profile = getMovementProfile(template.id);
     if (!movementProfileAllows(profile, avoided)) return false;
-    const required = template.requiredEquipment.filter(item => item !== 'Bodyweight');
-    return availableEquipment === undefined || required.every(item => availableEquipment.includes(item));
+    const required = [template.equipment, ...template.requiredEquipment, ...(profile?.requiredEquipment ?? [])];
+    return required.every(item => equipment.has(equipmentKey(item)));
   });
 }
 
@@ -48,7 +68,7 @@ export function getSwapEquipmentChoices(
 }
 
 /**
- * Replace an exercise with a different reviewed identity in the same muscle
+ * Replace an exercise with a different catalog identity in the same muscle
  * group. Callers choose from getSwapOptions with the plan's current filters.
  * New IDs keep old session results tied to the old exercise. Loads and video
  * references never carry over to a different movement.
@@ -56,9 +76,14 @@ export function getSwapEquipmentChoices(
  * Moving between repetition-based and hold-based exercises uses editable
  * starting targets (10 reps / 20 seconds), never a reps-to-seconds conversion.
  */
-export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string): WorkoutExercise {
-  const template = getSwapOptions(exercise).find(candidate => candidate.id === templateId);
-  if (!template) throw new Error('Choose a different reviewed exercise for this muscle group.');
+export function applyExerciseSwap(
+  exercise: WorkoutExercise,
+  templateId: string,
+  availableEquipment?: readonly string[],
+  healthRestrictions?: readonly HealthRestrictionId[],
+): WorkoutExercise {
+  const template = getSwapOptions(exercise, availableEquipment, healthRestrictions).find(candidate => candidate.id === templateId);
+  if (!template) throw new Error('Choose an alternative that matches this muscle, your equipment and movement restrictions.');
   if (!exercise.sets.length || exercise.sets.length > 20) throw new Error('Use between 1 and 20 sets per exercise.');
   if (!Number.isInteger(exercise.restSeconds) || exercise.restSeconds < 0 || exercise.restSeconds > 1800) {
     throw new Error('Rest must be from 0 to 1,800 seconds.');
@@ -82,7 +107,7 @@ export function applyExerciseSwap(exercise: WorkoutExercise, templateId: string)
   });
   return {
     id: newId(), libraryId: template.id, name: template.name, stage: 'strength',
-    muscle: template.primaryMuscles.includes(exercise.muscle) ? exercise.muscle : template.muscle, equipment: template.equipment,
+    muscle: template.primaryMuscles.find(primary => muscleKey(primary) === muscleKey(exercise.muscle))!, equipment: template.equipment,
     description: 'description' in template ? template.description : '',
     video: null, restSeconds: exercise.restSeconds, sets,
   };

@@ -23,6 +23,8 @@ import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
+import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
+import { canSwapCurrentSessionExercise, swapCurrentSessionExercise, type SessionSwapPosition } from '@/src/workouts/sessionSwaps';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
@@ -131,6 +133,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
   const [moveKitSuppressedKey, setMoveKitSuppressedKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
+  const [swapTarget, setSwapTarget] = useState<SessionSwapPosition | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
   const [setEntry, setSetEntry] = useState<SetEntry | null>(null);
@@ -273,12 +276,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, []);
   useEffect(() => { setLiveHeartRate(null); }, [session?.id]);
   const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }, allowPartial = false,
-    expectedMovement?: GuidedMovementPosition) => {
+    expectedMovement?: GuidedMovementPosition, expectedSwap?: SessionSwapPosition & { templateId: string }) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
     locked.current = true; if (!expectedMovement) setBusy(true); setError('');
     try {
       const active = await getActiveWorkout(owner);
       if (!active || active.id !== next.id) throw new Error('This workout is no longer active. Return to the planner to see your latest session.');
+      if (expectedSwap) {
+        try { next = swapCurrentSessionExercise(active, expectedSwap, expectedSwap.templateId); }
+        catch (failure) { if (alive.current) { sessionRef.current = active; setSession(active); } throw failure; }
+      }
       if (expectedMovement && !expectedMovement.isCurrent()) return;
       if (expectedSet && (active.plan.exercises[active.exerciseIndex]?.id !== expectedSet.exerciseId
         || active.plan.exercises[active.exerciseIndex]?.sets[active.setIndex]?.id !== expectedSet.setId
@@ -725,6 +732,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     && session.plan.exercises[session.exerciseIndex - 1]?.guidedRoutine?.kind === 'warmup'
     && activeExercise?.stage !== 'warmup';
   const activeSet = activeExercise?.sets[session?.setIndex ?? 0];
+  useEffect(() => {
+    if (swapTarget && (!session || session.id !== swapTarget.sessionId || activeExercise?.id !== swapTarget.exerciseId
+      || activeSet?.id !== swapTarget.setId || !canSwapCurrentSessionExercise(session))) setSwapTarget(null);
+  }, [swapTarget, session, activeExercise?.id, activeSet?.id]);
   const activeVideoUrl = activeExercise?.video?.url;
   const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
   const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
@@ -734,7 +745,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const restPosterWidth = Math.max(screenWidth, workoutViewportHeight * 16 / 9) * 0.7;
   const activeMoveKitKey = activeMoveKit ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeMoveKit.slug]) : null;
   const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !loading && !finishedSession
-    && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
+    && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
   const canShowInlineVideo = canOpenFormGuide && !formGuideExerciseId;
   const formGuideExercise = formGuideExerciseId === activeExercise?.id && canOpenFormGuide && !watchVoiceReview ? activeExercise : undefined;
   useEffect(() => {
@@ -753,7 +764,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const guided = useGuidedRoutinePlayback({ owner, session, exercise: activeExercise,
     visible: showMoveKitVideo, playable: showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey,
     screenActive: focused && appState === 'active' && !loading && !finishedSession && !showExerciseList
-      && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest,
+      && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest && !swapTarget,
     disabled: busy, voiceEnabled,
     persist: (next, expected) => save(next, false, undefined, false, expected) });
   const coachingScript = activeExercise ? getExerciseFormCoaching(activeExercise, { context: 'workout' }).narration : '';
@@ -778,6 +789,37 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     <Ionicons name={voiceEnabled ? 'volume-high-outline' : 'volume-mute-outline'} size={24} color={color(Colors.primary)} />
     <Text style={[s.label, { fontSize: 11 }]}>Audio</Text>
   </TouchableOpacity>;
+  const openExerciseSwap = () => {
+    const current = sessionRef.current;
+    const exercise = current?.plan.exercises[current.exerciseIndex];
+    const set = exercise?.sets[current?.setIndex ?? 0];
+    if (!current || !exercise || !set || !canOpenFormGuide || !pagerAtCurrentExercise || watchVoiceReview || locked.current) return;
+    if (!canSwapCurrentSessionExercise(current)) {
+      Alert.alert('Swap before logging sets', current.plan.hasUnknownHealthRestrictions
+        ? 'Review your workout movement preferences before choosing a replacement.'
+        : 'You can swap an exercise before its first set is recorded. Your completed work stays in this session.');
+      return;
+    }
+    void mainNarration.stop();
+    setSwapTarget({ sessionId: current.id, exerciseId: exercise.id, setId: set.id });
+  };
+  const applyLiveSwap = async (replacement: WorkoutExercise) => {
+    const current = sessionRef.current;
+    if (!current || !swapTarget || !replacement.libraryId || locked.current || setEntrySaving.current) {
+      throw new Error('Reopen Swap for the current exercise.');
+    }
+    await save(current, false, undefined, false, undefined, { ...swapTarget, templateId: replacement.libraryId });
+    if (alive.current) { setSwapTarget(null); setInlineVideoKey(null); setMoveKitSuppressedKey(null); setVideoReadyKey(null); }
+  };
+  const renderSwapControl = () => activeExercise?.stage === 'strength' ? <TouchableOpacity accessibilityRole="button"
+    accessibilityLabel="Swap exercise" accessibilityHint="Choose another exercise for this muscle group using your selected equipment"
+    disabled={!canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview}
+    accessibilityState={{ disabled: !canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview }}
+    onPress={openExerciseSwap} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4,
+      borderRadius: 12, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
+    <Ionicons name="swap-horizontal-outline" size={24} color={color(Colors.primary)} />
+    <Text style={[s.label, { fontSize: 11 }]}>Swap</Text>
+  </TouchableOpacity> : null;
   const renderExerciseActions = () => <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise information"
       accessibilityHint="Read exercise form and common mistakes" disabled={!canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview}
@@ -980,12 +1022,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
               flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
+                <Text numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
                 {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
                   {guided.enabled ? `${activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · ${activeSet.seconds} seconds`
                     : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
                 </Text>}
               </View>
+              {renderSwapControl()}
               <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
             </View>
             {renderExerciseActions()}
@@ -1010,11 +1053,14 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, flex: 1 }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
+      {renderSwapControl()}
+      {activeExercise.stage === 'strength' && <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />}
+      </View>
       {key === 'exercise-current' && renderExerciseActions()}
-      {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
@@ -1255,6 +1301,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </Modal>}
     {formGuideExercise && <WorkoutExerciseFormGuide key={`${session?.id}:${formGuideExercise.id}`} exercise={formGuideExercise}
       active={!!formGuideExercise} onClose={() => setFormGuideExerciseId(null)} />}
+    {swapTarget && session?.id === swapTarget.sessionId && activeExercise?.id === swapTarget.exerciseId && <WorkoutSwapPicker
+      key={`${swapTarget.sessionId}:${swapTarget.exerciseId}`} exercise={activeExercise} busy={busy}
+      availableEquipment={session.plan.availableEquipment} healthRestrictions={session.plan.healthRestrictions}
+      onClose={() => { if (!locked.current) setSwapTarget(null); }} onSelect={applyLiveSwap} />}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
       owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
