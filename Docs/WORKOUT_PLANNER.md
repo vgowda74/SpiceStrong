@@ -24,6 +24,16 @@ Exercise identities and empty demo catalog live in `src/workouts/exercises.ts`. 
 
 ## Verification
 
+### Guided workout allowance (November 2026)
+
+Free accounts can complete four app-guided workout sessions in total across blank, custom, automatically created and package plans, including automatically created running plans. Pro accounts retain unlimited access. New sessions check the shared allowance before starting; creating, editing and scheduling plans, resuming an existing session and viewing history do not consume another use. Imported full-session video tracking retains unlimited access and is excluded.
+
+`services/workoutAllowanceService.ts` reads the account's durable completion ledger. Apply `supabase/migrations/202611270003_guided_workout_trial_completions.sql` before rolling out this client change. The migration records completed app-guided sessions with actual activity atomically with their history write and backfills surviving qualifying history, including early-finished and Pro sessions. Empty exits, skipped-only sessions and pending set-navigation markers do not count. Positive logged reps/time, a non-skipped guided completion, or a running finish after at least one elapsed second qualify. Duplicate completion writes count once; later deleting history does not reset the ledger. History deleted before migration cannot be recovered. Pro bypass uses the app's existing subscription check; development and existing admin access remain unlimited. This is the existing client-side subscription enforcement model, not a new server-side entitlement/start authorization system.
+
+The upgrade comparison includes Guided workouts (Free: 4 total; Pro: Unlimited) and Imported video workouts (Unlimited for both). Missing allowance data is an error with retry rather than permission to start or an upgrade claim. Native free-account checks remain required for the fourth completion, blocked fifth start, resume, successful purchase/restore, account switching, imported-video completion and deletion of workout history. Source review does not verify the deployed migration or store entitlement.
+
+### Earlier planner verification
+
 The 13 domain/voice-response tests in `src/__tests__/workoutPlanner.test.ts` pass. They cover planned-versus-actual totals, updating sets without duplication, immutable session snapshots, phase order, load-basis validation, timed movements, finished-session protection, elapsed/pause timers, decimal input, reference-link protocols and missing/invalid voice values.
 
 A scoped TypeScript check reports no diagnostics in the planner's screens, components, domain or services. Five diagnostics remain in imported existing code (`adminService.ts` and `recipeService.ts`); this is not a clean whole-project typecheck.

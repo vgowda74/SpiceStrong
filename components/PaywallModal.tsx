@@ -37,6 +37,8 @@ const BASE_FEATURES = [
   { label: 'Nutrition scans', free: '10 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Eat Out Smart', free: 'Shares 10 scans', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Meal plans', free: '2 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Guided workouts', free: '4 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Imported video workouts', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition IQ', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Protein tier ratings', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
   { label: 'Clean ingredient scan', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
@@ -46,10 +48,11 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   limitCheck: LimitCheck | null;
+  contextMessage?: string;
   onUpgrade: () => void;
 }
 
-export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }: Props) {
+export default function PaywallModal({ visible, onClose, limitCheck, contextMessage, onUpgrade }: Props) {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const [purchasing, setPurchasing] = useState(false);
@@ -115,6 +118,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, onUpgrade }
             <BrandLockup fontSize={26} style={{ alignSelf: 'center' }} />
             <Text style={styles.title}>Premium</Text>
             <Text style={styles.subtitle}>Unlock your full fitness cooking potential</Text>
+            {contextMessage ? <Text accessibilityRole="alert" style={styles.subtitle}>{contextMessage}</Text> : null}
 
             {/* Plan toggle */}
             <View style={styles.planToggle}>

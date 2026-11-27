@@ -29,6 +29,9 @@ import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorko
 import { prepareRunningPlan } from '@/services/runningWorkoutService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
+import PaywallModal from '@/components/PaywallModal';
+import { GuidedWorkoutLimitReached } from '@/services/workoutAllowanceService';
+import type { LimitCheck } from '@/services/subscriptionService';
 
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const AUTO_CREATE_THUMBNAILS = ['movekit:dumbbell-goblet-squat', 'movekit:floor-press', 'movekit:dumbbell-row-bilateral', 'movekit:standing-dumbbell-overhead-press']
@@ -123,6 +126,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const [incompleteHistory, setIncompleteHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history'>('plans'); const [day, setDay] = useState(new Date().getDay());
+  const [guidedPaywall, setGuidedPaywall] = useState<LimitCheck | null>(null);
   const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
   const [videoCompletions, setVideoCompletions] = useState<WorkoutVideoCompletion[]>([]);
   const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>([]);
@@ -205,7 +209,12 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const perform = async (fn: () => Promise<unknown>) => {
     if (locked.current) return;
     locked.current = true; setBusy(true); setError('');
-    try { await fn(); } catch (error) { if (visible.current) setError(error instanceof Error ? error.message : 'Could not update your workouts.'); }
+    try { await fn(); } catch (error) {
+      if (visible.current) {
+        if (error instanceof GuidedWorkoutLimitReached) setGuidedPaywall(error.limitCheck);
+        else setError(error instanceof Error ? error.message : 'Could not update your workouts.');
+      }
+    }
     finally { locked.current = false; if (visible.current) setBusy(false); }
   };
   const requireWeeklyCheckIn = async () => {
@@ -451,6 +460,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       </>}
     </ScrollView>
     <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />
+    <PaywallModal visible={guidedPaywall !== null} limitCheck={guidedPaywall}
+      contextMessage="Your four free guided workouts are complete. Upgrade to Pro to start another. Imported video workouts stay unlimited."
+      onClose={() => setGuidedPaywall(null)} onUpgrade={() => setGuidedPaywall(null)} />
   </View>;
 }
 

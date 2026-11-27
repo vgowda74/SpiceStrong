@@ -5,6 +5,7 @@ import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { supabase } from './supabase';
 import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
 import { isWorkoutDate, isWorkoutScheduledOn } from '@/src/workouts/calendar';
+import { requireGuidedWorkoutAccess } from './workoutAllowanceService';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
@@ -164,6 +165,9 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   if (latestPlan.excludedDates?.includes(localDay(new Date().toISOString()))) {
     throw new Error('This workout was removed from today’s schedule. Refresh your workouts.');
   }
+  // All app-created workout paths share this start boundary. Imported full-session
+  // videos use their own tracking service and remain outside this allowance.
+  await requireGuidedWorkoutAccess(owner);
   return persistWorkout(owner, createSession(latestPlan));
 }
 export async function finishWorkout(owner: string, session: WorkoutSession, options: { allowPartial?: boolean } = {}) {
