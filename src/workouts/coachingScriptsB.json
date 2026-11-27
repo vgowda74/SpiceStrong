@@ -1,0 +1,2355 @@
+{
+  "dumbbell-chest-fly": {
+    "instructions": [
+      "Press the dumbbells up over your chest with palms facing each other and a soft bend in the elbows.",
+      "Lower the dumbbells out to the sides in a wide arc, keeping that elbow bend locked the whole time.",
+      "Stop when you feel a deep stretch across the chest and the elbows are roughly level with the bench.",
+      "Squeeze the chest to bring the dumbbells back together over your chest in the same wide arc."
+    ],
+    "cues": [
+      "Keep a soft bend in your elbows as the weights open out in a wide arc.",
+      "Stop around bench level, then squeeze your chest to bring them together."
+    ]
+  },
+  "dumbbell-close-grip-push-up": {
+    "instructions": [
+      "Brace the trunk so the body is a straight line from head to heels.",
+      "Lower the chest toward the dumbbell with the elbows tracking close to the ribs.",
+      "Keep the dumbbell still; if it rocks, reset your hands and the plank before the next rep."
+    ],
+    "cues": [
+      "Brace into a straight line from head to heels, and lower with your elbows close to your ribs.",
+      "If the dumbbell rocks, reset before continuing."
+    ]
+  },
+  "dumbbell-concentration-curl": {
+    "instructions": [
+      "Lean forward slightly and brace the back of your working arm against the inside of your thigh.",
+      "Curl the dumbbell up toward your shoulder by bending only at the elbow, keeping the upper arm pinned.",
+      "Lower the dumbbell slowly to full extension over 2 to 3 seconds, then repeat before switching arms."
+    ],
+    "cues": [
+      "Rest your upper arm firmly against your inner thigh and let your elbow do the curling.",
+      "Bring the weight down slowly until your arm is straight."
+    ]
+  },
+  "dumbbell-cossack-squat": {
+    "instructions": [
+      "Shift your weight over one leg and sit the hips back and down over that foot.",
+      "Keep the other leg straight with the foot rolled onto its heel and the toes up.",
+      "Push through the bent leg to return to center, then repeat on the other side."
+    ],
+    "cues": [
+      "Sit back over one foot while the other leg stays straight, toes lifted.",
+      "Push through your bent leg to return to the middle, then change sides."
+    ]
+  },
+  "dumbbell-cross-body-romanian-deadlift": {
+    "instructions": [
+      "Keep a small bend in your knees and brace your trunk before lowering.",
+      "Move your hips back while guiding the dumbbell diagonally toward the opposite foot.",
+      "Keep both feet grounded throughout the descent.",
+      "Lower within a comfortable hip-hinge range while keeping the weight controlled."
+    ],
+    "cues": [
+      "Soften your knees and send your hips back, guiding the weight toward the opposite foot.",
+      "Keep both feet grounded and stay within a comfortable hinge."
+    ]
+  },
+  "dumbbell-curl": {
+    "instructions": [
+      "Curl both dumbbells up toward your shoulders by bending at the elbows, keeping the upper arms pinned to your sides.",
+      "Lower the dumbbells slowly to full arm extension over 2 to 3 seconds."
+    ],
+    "cues": [
+      "Let your elbows bend while your upper arms stay close to your sides.",
+      "Take the weights back down slowly, finishing with straight arms."
+    ]
+  },
+  "dumbbell-deadlift": {
+    "instructions": [
+      "Set your chest up, shoulders back and abdominals braced.",
+      "Keep a slight bend in your knees and push your hips backward.",
+      "Let the weights track close along your thighs and shins while your back stays flat.",
+      "Stop when you feel the stretch in your hamstrings, keeping the weights close."
+    ],
+    "cues": [
+      "Keep your chest up and back flat as your hips move backward.",
+      "Let the dumbbells stay close to your legs, stopping at a hamstring stretch."
+    ]
+  },
+  "dumbbell-decline-bench-press": {
+    "instructions": [
+      "Set the bench to a slight decline and lock your feet under the foot pads at the bottom.",
+      "Lower the dumbbells slowly to chest level with the elbows tracked at about 45 to 60 degrees.",
+      "Pause briefly when the dumbbells reach the side of your lower chest, holding upper-back tension."
+    ],
+    "cues": [
+      "Anchor your feet under the pads, then lower the weights toward your lower chest.",
+      "Keep upper-back tension and your elbows about forty-five to sixty degrees out."
+    ]
+  },
+  "dumbbell-decline-chest-fly": {
+    "instructions": [
+      "Set the bench to a slight decline and lock your feet under the foot pads to anchor your position.",
+      "Hold a dumbbell in each hand above your chest with a soft bend in both elbows.",
+      "Lower the dumbbells out to the sides in a wide arc, keeping the elbow bend locked the whole way.",
+      "Stop when you feel a deep stretch across the lower chest and the elbows are roughly level with the bench."
+    ],
+    "cues": [
+      "Secure your feet and hold a gentle elbow bend as the weights open wide.",
+      "Finish the lowering around bench level without changing that elbow angle."
+    ]
+  },
+  "dumbbell-decline-crunch-behind-head": {
+    "instructions": [
+      "Support a manageable dumbbell with both hands behind the head.",
+      "Keep the pelvis settled on the pad and the neck aligned with the trunk.",
+      "Curl the upper back away from the bench by shortening the abdominal wall.",
+      "Pause within the small crunch range without sitting fully upright.",
+      "Lower under control while keeping the dumbbell steady."
+    ],
+    "cues": [
+      "Hold a manageable weight steady behind your head, with your neck aligned.",
+      "Curl just your upper back off the pad, keeping your pelvis settled."
+    ]
+  },
+  "dumbbell-decline-skullcrusher": {
+    "instructions": [
+      "Tilt your upper arms slightly back toward your head so the dumbbells sit just past vertical.",
+      "Bend at the elbows to lower the dumbbells slowly toward the sides of your head.",
+      "Extend the arms back to the start by driving through the triceps, keeping the upper arms in place."
+    ],
+    "cues": [
+      "Angle your upper arms slightly toward your head and keep them there.",
+      "Bend your elbows to lower beside your head, then straighten them through your triceps."
+    ]
+  },
+  "dumbbell-farmer-carry": {
+    "instructions": [
+      "Stand tall, brace the midsection, and pull the shoulders down and back.",
+      "Walk forward with short, even steps, looking ahead rather than down.",
+      "Keep the dumbbells close to the thighs and the ribs stacked over the pelvis.",
+      "Breathe while you walk; do not hold a locked breath the whole distance."
+    ],
+    "cues": [
+      "Stand tall with your shoulders set and your ribs over your pelvis.",
+      "Take short, even steps while the weights stay near your thighs, breathing as you go."
+    ]
+  },
+  "dumbbell-feet-elevated-glute-bridge": {
+    "instructions": [
+      "Place your heels on the platform with your knees bent, holding the dumbbell steady with both hands.",
+      "Brace your trunk and keep your upper back resting on the floor.",
+      "Press through your heels and lift your hips into the bridge position.",
+      "Keep the dumbbell secure and avoid arching your lower back at the top.",
+      "Lower your hips under control and repeat the movement."
+    ],
+    "cues": [
+      "Hold the dumbbell securely across your hips and keep your upper back grounded.",
+      "Drive through your elevated heels, lifting without arching your lower back."
+    ]
+  },
+  "dumbbell-figure-four-heels-elevated-hip-thrust": {
+    "instructions": [
+      "Cross your free ankle over the working knee in a figure-four shape, then lift the dumbbell across your hips.",
+      "Lower your hips toward the floor while keeping the figure-four leg position locked in place.",
+      "Drive the working heel into the weight plates and push your hips up until they're in line with your shoulders."
+    ],
+    "cues": [
+      "Keep your free ankle crossed over your working knee as you lower.",
+      "Press your working heel into the raised plates to bring your hips level with your shoulders."
+    ]
+  },
+  "dumbbell-front-raise": {
+    "instructions": [
+      "Raise both dumbbells together in a forward arc, allowing your elbows to bend as the weights rise.",
+      "Stop the lift when the dumbbells reach roughly head height, with your upper arms near shoulder height.",
+      "Lower the dumbbells slowly back to the sides of your thighs, then repeat for reps."
+    ],
+    "cues": [
+      "Raise the weights in front, allowing your elbows to bend naturally.",
+      "Stop around head height with upper arms near shoulder level, then lower slowly."
+    ]
+  },
+  "dumbbell-front-squat": {
+    "instructions": [
+      "Hold a dumbbell at each shoulder with the palms facing inward and elbows pointing down.",
+      "Lift your chest, brace your abdominals and take a deep breath.",
+      "Push your hips back and bend your knees, keeping the dumbbells stable.",
+      "Lower until your thighs are at least parallel with the floor."
+    ],
+    "cues": [
+      "Keep the dumbbells steady at your shoulders and your chest lifted.",
+      "Sit your hips back as your knees bend, bringing your thighs at least parallel."
+    ]
+  },
+  "dumbbell-front-squat-tempo": {
+    "instructions": [
+      "Hold a dumbbell at each shoulder with the palms facing inward and the elbows high.",
+      "Lower over a slow count of three to four seconds, pushing the hips back.",
+      "Reach a depth of at least parallel without letting the elbows drop.",
+      "Pause briefly at the bottom without bouncing or losing your brace.",
+      "Stand back up at a controlled speed and reset before the next repetition."
+    ],
+    "cues": [
+      "Keep your elbows high and your trunk braced throughout the slow descent.",
+      "Reach at least parallel, pause without bouncing, then stand with control."
+    ]
+  },
+  "dumbbell-goblet-alternating-curtsy-lunge": {
+    "instructions": [
+      "Step one foot diagonally behind and across the other, lowering into a curtsy lunge.",
+      "Drop your back knee toward the floor while keeping your front foot flat and front knee tracking out.",
+      "Drive through the front-foot heel to push back to a tall standing position.",
+      "Repeat the lunge with the opposite leg crossing behind, alternating sides for the prescribed reps."
+    ],
+    "cues": [
+      "Step diagonally behind into the curtsy, keeping your front foot flat and its knee tracking outward.",
+      "Drive back up through that heel and alternate sides."
+    ]
+  },
+  "dumbbell-goblet-bulgarian-split-squat": {
+    "instructions": [
+      "Set the front foot flat with the knee tracking over the middle toes and your torso slightly forward.",
+      "Lower straight down by bending the front knee until the back knee hovers just above the floor.",
+      "Drive through the front heel and mid-foot to stand back up, keeping the back leg relaxed and along for the ride."
+    ],
+    "cues": [
+      "Keep your front foot planted, with the knee tracking over your middle toes.",
+      "Lower straight down, then rise through the front heel and midfoot."
+    ]
+  },
+  "dumbbell-goblet-forward-lunge": {
+    "instructions": [
+      "Hold a single dumbbell vertically at chest height with both hands cupping the top, elbows tucked in.",
+      "Take a long, controlled step forward with one leg, landing softly on the full foot.",
+      "Lower straight down by bending both knees until the back knee hovers just above the floor.",
+      "Push off the front foot to step back to the start position, then repeat on the same side before switching legs."
+    ],
+    "cues": [
+      "Keep the dumbbell close to your chest as you take a controlled step forward.",
+      "Lower your back knee toward the floor, then push back through your front foot."
+    ]
+  },
+  "dumbbell-goblet-reverse-lunge": {
+    "instructions": [
+      "Step one leg straight back into a long stride, landing softly on the ball of the back foot.",
+      "Lower straight down until the back knee hovers just above the floor and the front shin is near vertical.",
+      "Pause briefly at the bottom, keeping the chest tall and the front foot fully planted into the floor.",
+      "Drive through the front foot to step the back foot forward to the start, then repeat on the same side before switching legs."
+    ],
+    "cues": [
+      "Step straight back and lower until your back knee hovers, keeping the front foot flat.",
+      "With your chest tall, drive through that front foot to return."
+    ]
+  },
+  "dumbbell-goblet-split-squat": {
+    "instructions": [
+      "Set the front foot flat, knee tracking over the middle toes, and brace the core to stack the ribs over hips.",
+      "Lower straight down by bending both knees until the back knee hovers just above the floor.",
+      "Pause briefly at the bottom with the chest tall and the front heel planted firmly into the floor.",
+      "Drive through the front heel and mid-foot to stand back up, finishing each rep with the hips fully extended."
+    ],
+    "cues": [
+      "Let your front knee follow your middle toes as you lower straight down.",
+      "Keep the front heel planted, then rise through your heel and midfoot."
+    ]
+  },
+  "dumbbell-goblet-squat": {
+    "instructions": [
+      "Stand with feet shoulder-width apart, toes turned slightly out, holding a dumbbell vertically at the chest.",
+      "Cup the top head of the dumbbell with both hands, elbows tucked down under the weight.",
+      "Sit back and down at the same time, pushing the knees out in line with your toes as you descend.",
+      "Reach the bottom with thighs at or below parallel, chest tall, and elbows tracking inside the knees."
+    ],
+    "cues": [
+      "Hold the dumbbell upright at your chest, with elbows tucked underneath.",
+      "Sit back and down to parallel or lower, keeping your knees aligned with your toes."
+    ]
+  },
+  "dumbbell-good-morning": {
+    "instructions": [
+      "Grip the dumbbell by the handle and rack it front to back at shoulder level beside your head, with your elbow bent and forward.",
+      "Brace the trunk and keep the spine long from the head to the tailbone.",
+      "Push the hips back and lower the torso toward the floor, allowing the knees to bend while keeping the shins nearly upright.",
+      "Stop where the hamstrings stretch without the lower back rounding."
+    ],
+    "cues": [
+      "Keep the weight racked beside your head and your spine long.",
+      "Send your hips back, stopping at a hamstring stretch before your lower back rounds."
+    ]
+  },
+  "dumbbell-halo": {
+    "instructions": [
+      "Brace the trunk and keep the ribs stacked over the pelvis.",
+      "Move the dumbbell in a tight circle around the head, passing it behind the crown.",
+      "Support the dumbbell at both ends, letting your hands adjust as it circles.",
+      "Repeat slow, even circles without leaning the torso to make range."
+    ],
+    "cues": [
+      "Brace your trunk and support both ends of the dumbbell as it circles your head.",
+      "Keep the circle smooth and your torso upright rather than leaning."
+    ]
+  },
+  "dumbbell-hammer-curl": {
+    "instructions": [
+      "Keep the elbows pinned to the ribs and the shoulders pulled back and down throughout the set.",
+      "Curl both dumbbells up by bending only at the elbow, keeping palms facing each other the whole time.",
+      "Squeeze hard at the top with the dumbbells just below shoulder height and the wrists locked straight.",
+      "Lower the weights under control over 2 to 3 seconds back to a fully straight-arm position."
+    ],
+    "cues": [
+      "Keep your palms facing each other and your elbows close to your ribs as you curl.",
+      "Maintain straight wrists, then lower with control to straight arms."
+    ]
+  },
+  "dumbbell-hammer-preacher-curl": {
+    "instructions": [
+      "Set the preacher seat so the upper arms lie flat on the pad from armpit to elbow.",
+      "Sit with the chest against the support and a dumbbell in each hand, palms facing each other.",
+      "Let the arms extend until the elbows are almost straight, wrists neutral.",
+      "Curl both dumbbells toward the shoulders by bending only at the elbows.",
+      "Squeeze at the top without lifting the upper arms off the pad."
+    ],
+    "cues": [
+      "Set your upper arms flat on the pad, palms facing each other.",
+      "Curl without lifting your arms from the support, then return toward almost-straight elbows."
+    ]
+  },
+  "dumbbell-heels-elevated-hip-thrust": {
+    "instructions": [
+      "Place both feet flat on low stacks of plates about hip-width apart, with the toes supported.",
+      "Roll the dumbbell into the hip crease and steady it with both hands throughout the set.",
+      "Drive through the heels to lift the hips up until the torso and thighs form one straight line at the top.",
+      "Squeeze the glutes hard at the top with the ribs down and the chin lightly tucked toward the chest."
+    ],
+    "cues": [
+      "Keep both feet supported on the plates and steady the dumbbell across your hips.",
+      "Drive through your heels, finishing with ribs down and hips in line."
+    ]
+  },
+  "dumbbell-incline-bench-press": {
+    "instructions": [
+      "Pull your shoulder blades back and down into the bench with feet planted flat on the floor.",
+      "Press both dumbbells up until the arms are nearly straight, keeping the weights separated.",
+      "Lower under control to chest level with elbows tracked at about 45 to 60 degrees from the torso."
+    ],
+    "cues": [
+      "Settle your shoulder blades back into the bench and plant your feet.",
+      "Lower with control, elbows about forty-five to sixty degrees out, and keep the weights apart."
+    ]
+  },
+  "dumbbell-incline-chest-fly": {
+    "instructions": [
+      "Keep the elbows soft, bending them more as you lower the dumbbells and extending them as you lift.",
+      "Lower the dumbbells out to the sides in a wide arc until you feel a deep stretch across the upper chest.",
+      "Pause briefly at the bottom with the chest open and the shoulder blades pinned back into the bench.",
+      "Squeeze the chest to bring the dumbbells back together overhead, stopping just short of touching."
+    ],
+    "cues": [
+      "Open your arms in a wide arc, bending your elbows more as the weights lower.",
+      "Keep your shoulder blades against the bench, then squeeze back together."
+    ]
+  },
+  "dumbbell-incline-curl": {
+    "instructions": [
+      "Let the arms fully extend straight down, palms facing forward, and pull the shoulder blades back into the bench.",
+      "Keep the elbows pinned at your sides and resist letting them swing forward as you start the rep.",
+      "Curl both dumbbells up by bending at the elbow only, squeezing the biceps as the weights rise.",
+      "Lower the dumbbells under control over 2 to 3 seconds back to the fully stretched bottom position."
+    ],
+    "cues": [
+      "Let your arms hang with palms forward and shoulders against the bench.",
+      "Curl with your elbows staying beside you, then lower smoothly into the stretched position."
+    ]
+  },
+  "dumbbell-incline-front-raise": {
+    "instructions": [
+      "Brace the core, plant both feet flat on the floor, and pull the shoulder blades back and down.",
+      "Raise both dumbbells out in front of you in a controlled arc until the arms are above shoulder height and the dumbbells are above your head.",
+      "Pause briefly at the top with the front delts engaged and the wrists in line with the forearms.",
+      "Lower the dumbbells under control over 2 to 3 seconds back to the hanging start position."
+    ],
+    "cues": [
+      "Keep your feet planted and shoulder blades down as you raise the weights above shoulder height.",
+      "Hold your wrists in line, then lower under control."
+    ]
+  },
+  "dumbbell-incline-hammer-curl": {
+    "instructions": [
+      "Start with the dumbbells beside your hips and a slight bend in your elbows, palms facing each other, with your shoulder blades against the bench.",
+      "Keep the elbows pinned at your sides and resist any urge to swing them forward as you curl.",
+      "Curl both dumbbells up by bending only at the elbow, palms staying in the neutral hammer position.",
+      "Lower the dumbbells under control over 2 to 3 seconds until they are beside your hips with a slight bend in your elbows."
+    ],
+    "cues": [
+      "Keep your palms facing each other and your elbows beside you as you curl.",
+      "Lower to your hips under control, retaining a slight elbow bend."
+    ]
+  },
+  "dumbbell-incline-row": {
+    "instructions": [
+      "Lie face down on the pad with the chest supported and the arms hanging.",
+      "Retract the shoulder blades and pull the elbows toward the hips.",
+      "Pause when the elbows reach or just pass the line of the torso.",
+      "Lower the dumbbells slowly to a full hang and repeat."
+    ],
+    "cues": [
+      "Rest your chest on the pad and pull your elbows toward your hips.",
+      "Pause around the line of your torso, then lower to a full hang."
+    ]
+  },
+  "dumbbell-lateral-lunge": {
+    "instructions": [
+      "Step wide to one side and plant that foot with the toes pointing forward.",
+      "Sit down and back into the stepping hip, keeping the other leg straight.",
+      "Drive through the heel of the stepping leg back to the start, then switch sides."
+    ],
+    "cues": [
+      "Plant your stepping foot with toes forward, then sit back into that hip while the other leg stays straight.",
+      "Drive through the stepping heel to return."
+    ]
+  },
+  "dumbbell-lateral-raise": {
+    "instructions": [
+      "Set a slight bend in the elbows and lock that bend in place for the rest of the set.",
+      "Brace the core, pull the shoulders back and down, and resist any urge to swing the torso.",
+      "Raise both dumbbells out to the sides in a wide arc until the arms reach shoulder height.",
+      "Lower the dumbbells under control over 2 to 3 seconds back to the start, fighting tension the whole way."
+    ],
+    "cues": [
+      "Hold a small, steady elbow bend and keep your torso still.",
+      "Lift out to shoulder height, then bring the weights down under control."
+    ]
+  },
+  "dumbbell-laying-reverse-fly": {
+    "instructions": [
+      "Brace the core, plant the toes on the floor, and keep the chest supported on the bench for the set.",
+      "Raise the elbows out to the sides, bending them to bring the dumbbells up toward the shoulders.",
+      "Squeeze the rear delts and the middle of the back together at the top of the lift, pausing briefly.",
+      "Lower the dumbbells under control over 2 to 3 seconds back to the hanging start position."
+    ],
+    "cues": [
+      "Keep your chest supported as your elbows rise out to the sides and the dumbbells approach your shoulders.",
+      "Squeeze your upper back, then lower smoothly."
+    ]
+  },
+  "dumbbell-leg-curl": {
+    "instructions": [
+      "Squeeze the feet together hard around the dumbbell to lock it in place for the full set.",
+      "Curl both heels up toward your glutes by bending only at the knees, keeping the hips pressed down.",
+      "Lower the dumbbell under control over 2 to 3 seconds back to a fully straight-leg position."
+    ],
+    "cues": [
+      "Keep the dumbbell firmly secured between your feet and your hips pressed down.",
+      "Bend your knees to bring your heels up, then lower slowly to straight legs."
+    ]
+  },
+  "dumbbell-lying-single-arm-rear-lateral-raise": {
+    "instructions": [
+      "Set an incline bench and rest your chest on the upper pad with both feet planted wide.",
+      "Brace the free forearm across the top of the pad so the torso stays still.",
+      "Keep a slight bend in the working elbow and raise the dumbbell out to the side.",
+      "Stop when the upper arm reaches about shoulder height without shrugging."
+    ],
+    "cues": [
+      "Support your chest and free forearm on the pad to keep your torso still.",
+      "Raise the working arm to shoulder height with a soft elbow and relaxed shoulder."
+    ]
+  },
+  "dumbbell-neutral-grip-bent-over-row": {
+    "instructions": [
+      "Hinge at the hips with a slight knee bend until the torso sits just above horizontal.",
+      "Let the dumbbells hang below the shoulders with a flat back and braced abs.",
+      "Pull both elbows back and up until the weights reach the sides of the waist.",
+      "Squeeze the shoulder blades together at the top without shrugging the neck.",
+      "Lower the dumbbells under control to full arm extension and repeat."
+    ],
+    "cues": [
+      "Maintain your hinge with a flat back and braced abs.",
+      "Draw your elbows toward your waist, squeeze your shoulder blades without shrugging, then lower fully."
+    ]
+  },
+  "dumbbell-neutral-high-incline-bench-press": {
+    "instructions": [
+      "Lie back with feet planted and press the dumbbells to lockout with palms facing in.",
+      "Keep the shoulder blades against the pad and the ribs down.",
+      "Lower the weights under control until the handles sit about level with the chest.",
+      "Press back to extension without letting the dumbbells bang together at the top.",
+      "Keep the elbows slightly tucked and repeat for the set."
+    ],
+    "cues": [
+      "Keep palms facing inward, shoulder blades on the pad and ribs down.",
+      "Lower to chest level with elbows slightly tucked, then press without clashing the weights."
+    ]
+  },
+  "dumbbell-overhead-squat": {
+    "instructions": [
+      "Press a dumbbell overhead in each hand and lock the elbows straight.",
+      "Stack the dumbbells over your midfoot and brace your abdominals.",
+      "Push your hips back and bend your knees, keeping the weights overhead.",
+      "Lower until your thighs reach parallel with the floor without the chest dropping."
+    ],
+    "cues": [
+      "Hold straight elbows and keep the weights stacked over your midfoot.",
+      "Sit into the squat to parallel while your chest stays lifted and your trunk braced."
+    ]
+  },
+  "dumbbell-preacher-curl": {
+    "instructions": [
+      "Sit down and press the backs of both upper arms flat against the angled pad, gripping a dumbbell in each hand with palms facing up.",
+      "Let both arms extend almost fully together at the bottom, stopping just shy of full lockout to keep tension on the biceps.",
+      "Curl both dumbbells up together by bending only at the elbows, keeping both upper arms glued to the pad.",
+      "Lower both dumbbells together under control over 2 to 3 seconds back to the near-extended start position."
+    ],
+    "cues": [
+      "Keep both upper arms against the pad as you curl the weights together.",
+      "Lower smoothly and stop just before your elbows fully lock out."
+    ]
+  },
+  "dumbbell-pullover": {
+    "instructions": [
+      "Keep a slight bend in the elbows and brace the abs so the ribs stay down.",
+      "Lower the dumbbell behind the head until the upper arms sit beside the ears.",
+      "Pull the weight back over the chest by extending the shoulders, not by bending the elbows.",
+      "Stop above the chest and repeat without letting the lower back arch off the bench."
+    ],
+    "cues": [
+      "Keep your ribs down and a small bend in your elbows as the weight passes behind your head.",
+      "Bring it over your chest without bending your elbows further."
+    ]
+  },
+  "dumbbell-push-press": {
+    "instructions": [
+      "Brace your abdominals and glutes and keep the torso vertical.",
+      "Dip a few inches by bending the knees while keeping the chest tall and the elbows up.",
+      "Reverse the dip explosively by extending the ankles, knees and hips.",
+      "Let the leg drive carry the dumbbells up, then finish the lockout with the shoulders and triceps.",
+      "Lower the dumbbells back to the shoulders and absorb the load with soft knees."
+    ],
+    "cues": [
+      "Stay upright through a shallow knee dip, then drive strongly through your legs into the press.",
+      "Bring the weights back to your shoulders with soft knees."
+    ]
+  },
+  "dumbbell-rear-delt-fly": {
+    "instructions": [
+      "Brace the core, set a flat back, and lock the slight elbow bend in place for the rest of the set.",
+      "Open the arms out to the sides in a wide arc, leading with the elbows toward the ceiling.",
+      "Squeeze the rear delts and the middle of the back together at the top of the lift, pausing briefly.",
+      "Lower the dumbbells under control over 2 to 3 seconds back to the hanging start position."
+    ],
+    "cues": [
+      "Hold your back flat and keep the elbow bend steady.",
+      "Sweep the arms wide, leading with your elbows, then lower with control after squeezing your upper back."
+    ]
+  },
+  "dumbbell-reverse-lunge": {
+    "instructions": [
+      "Step one foot straight back, landing on the ball of that foot with the heel lifted.",
+      "Bend both knees until the rear knee is just above the floor and both sit near 90 degrees.",
+      "Push through the front foot to return to standing without leaning the torso back.",
+      "Reset your stance and finish your reps on the same side, then switch legs."
+    ],
+    "cues": [
+      "Step straight back onto the ball of your foot and lower until your rear knee hovers.",
+      "Push through your front foot to stand, keeping your torso steady."
+    ]
+  },
+  "dumbbell-row-bilateral": {
+    "instructions": [
+      "Hinge at the hips until your torso is nearly parallel to the floor, keeping the back flat and the knees slightly bent.",
+      "Pull both dumbbells up to the ribs at the same time, driving the elbows back toward the ceiling.",
+      "Squeeze the shoulder blades together at the top with the dumbbells touching the lower-rib line.",
+      "Lower both dumbbells under control over 2 to 3 seconds back to the fully extended hanging position."
+    ],
+    "cues": [
+      "Keep your back flat in the hinge while both elbows pull back toward your ribs.",
+      "Squeeze your shoulder blades, then return the weights to a full hang."
+    ]
+  },
+  "dumbbell-row-unilateral": {
+    "instructions": [
+      "Place one knee and one hand on a flat bench, with the free foot planted out to the side for balance.",
+      "Set the back flat and parallel to the floor, with the hips and shoulders square to the bench.",
+      "Pull the dumbbell up to the ribs by driving the elbow back toward the ceiling, keeping the elbow tucked.",
+      "Lower the dumbbell under control over 2 to 3 seconds back to the fully extended hanging position."
+    ],
+    "cues": [
+      "Use the bench support to keep your back flat and hips square.",
+      "Draw your tucked elbow toward your ribs, then lower the dumbbell to a full hang."
+    ]
+  },
+  "dumbbell-russian-twist": {
+    "instructions": [
+      "Brace the core hard and stack the ribs over the hips, with the chest lifted and the back flat.",
+      "Rotate your torso to one side, keeping the dumbbell elevated in front of your chest.",
+      "Pause briefly at the side with the obliques engaged, then rotate to the other side under control.",
+      "Continue alternating side to side for the full set, keeping the feet lifted and the core braced."
+    ],
+    "cues": [
+      "Keep your chest lifted and back flat with your feet raised.",
+      "Turn your torso from side to side under control, keeping the dumbbell in front of your chest."
+    ]
+  },
+  "dumbbell-seated-full-lateral-raise": {
+    "instructions": [
+      "Plant your feet and keep a slight bend in both elbows.",
+      "Brace the abs so the torso does not lean back as the arms rise.",
+      "Raise both dumbbells out to the sides, passing shoulder height until the arms reach overhead in a high V.",
+      "Pause briefly without shrugging the shoulders toward the ears.",
+      "Lower under control to the hang and repeat."
+    ],
+    "cues": [
+      "Plant your feet and keep your torso from leaning back.",
+      "Lift the arms through shoulder height into a high V, avoiding a shrug, then lower smoothly."
+    ]
+  },
+  "dumbbell-seated-lateral-raises": {
+    "instructions": [
+      "Sit on a bench with the backrest supporting your torso and a dumbbell in each hand.",
+      "Set a slight bend in both elbows and keep the chest tall against the pad.",
+      "Raise both arms out to the sides until they reach about shoulder height.",
+      "Pause without shrugging the shoulders toward the ears."
+    ],
+    "cues": [
+      "Keep your chest tall against the backrest and your elbows softly bent.",
+      "Raise out to shoulder height with your shoulders staying away from your ears."
+    ]
+  },
+  "dumbbell-seated-overhead-press": {
+    "instructions": [
+      "Brace your core, plant your feet, and press your back firmly against the bench pad.",
+      "Press both dumbbells up and slightly inward until your arms reach near-lockout, keeping the bells separated.",
+      "Lower the dumbbells under control to the starting position with elbows out to the sides at about shoulder height."
+    ],
+    "cues": [
+      "Press your back into the pad and keep your feet planted.",
+      "Drive the dumbbells overhead without touching them together, then lower to shoulder height under control."
+    ]
+  },
+  "dumbbell-seated-overhead-tricep-extension": {
+    "instructions": [
+      "Press the dumbbell straight overhead with your elbows slightly bent and close to your ears.",
+      "Brace your core and keep your back upright throughout the set.",
+      "Lower the dumbbell slowly behind your head by bending only at the elbows until you feel a deep triceps stretch.",
+      "Pause briefly in the stretched position, keeping the upper arms still and pointing straight up.",
+      "Extend the elbows to drive the dumbbell back overhead, squeezing the triceps hard at the top."
+    ],
+    "cues": [
+      "Sit upright with your elbows near your ears and upper arms pointing up.",
+      "Bend only your elbows to lower behind your head, then straighten them again."
+    ]
+  },
+  "dumbbell-seated-rear-delt-fly": {
+    "instructions": [
+      "Hinge forward from the hips until your chest is close to your thighs and your arms hang straight down.",
+      "Keep a small bend in the elbows and palms facing each other, with the dumbbells underneath your shoulders.",
+      "Raise both dumbbells out to the sides in a wide arc until your upper arms are parallel to the floor.",
+      "Lower the dumbbells under control along the same arc and reset before the next rep."
+    ],
+    "cues": [
+      "Keep your chest near your thighs and a slight bend in your elbows.",
+      "Open the arms until they're parallel to the floor, then lower along the same arc."
+    ]
+  },
+  "dumbbell-seated-shrug": {
+    "instructions": [
+      "Brace your core and sit tall with your chest up and chin neutral.",
+      "Shrug your shoulders straight up toward your ears, lifting the dumbbells without bending the elbows.",
+      "Lower the dumbbells back down slowly and feel the traps stretch before the next rep."
+    ],
+    "cues": [
+      "Sit tall with a neutral chin and let your elbows stay straight.",
+      "Lift your shoulders toward your ears, then lower slowly into the stretch."
+    ]
+  },
+  "dumbbell-shrug": {
+    "instructions": [
+      "Let your arms hang straight down with palms facing your thighs and core braced.",
+      "Keep your chest up, chin neutral, and shoulders relaxed in the starting position.",
+      "Shrug your shoulders straight up toward your ears as high as they will go without bending the elbows.",
+      "Lower the dumbbells back down under control and feel the stretch before the next rep."
+    ],
+    "cues": [
+      "Keep your chest lifted and chin neutral as your shoulders rise straight upward.",
+      "Let your arms stay long, then bring the weights down with control."
+    ]
+  },
+  "dumbbell-side-bend": {
+    "instructions": [
+      "Keep your chest up and gaze forward through the entire set.",
+      "Bend slowly to the working side, lowering that side's dumbbell along your thigh until you feel a stretch in the opposite-side obliques.",
+      "Pause briefly at the bottom of the bend without rotating the torso forward or back.",
+      "Pull yourself back up to a fully upright position by squeezing the opposite-side obliques, then repeat for reps before switching sides."
+    ],
+    "cues": [
+      "Keep your chest up as the dumbbell slides down beside your thigh.",
+      "Bend sideways without turning your torso, then use the opposite-side waist muscles to return upright."
+    ]
+  },
+  "dumbbell-side-plank": {
+    "instructions": [
+      "Set up on your side with your feet stacked and your bottom palm flat on the floor. Extend your supporting arm with your wrist under your shoulder.",
+      "Raise the dumbbell above your top shoulder and hold it there.",
+      "Keep the shoulders and hips stacked without rotating forward or back.",
+      "Hold the line, breathing steadily, without letting the hips drop."
+    ],
+    "cues": [
+      "Stack your supporting wrist under your shoulder and hold the dumbbell above the top shoulder.",
+      "Keep hips and shoulders aligned in a straight body line, breathing steadily."
+    ]
+  },
+  "dumbbell-single-arm-chest-press": {
+    "instructions": [
+      "Plant your feet firmly on the floor and pull your shoulder blades back and down into the bench.",
+      "Start with your working arm extended over your shoulder. Hold the dumbbell with your palm facing in toward your midline.",
+      "Lower the dumbbell slowly to the side of your chest with your elbow tucked close to your ribcage.",
+      "Pause briefly with the dumbbell beside your chest, fighting any rotation in your torso."
+    ],
+    "cues": [
+      "Plant your feet and settle your shoulder blades into the bench, with your palm facing inward.",
+      "Lower beside your chest with a tucked elbow, resisting torso rotation."
+    ]
+  },
+  "dumbbell-single-arm-clean-and-press": {
+    "instructions": [
+      "Brace your core with a flat back and let the dumbbell hang between your shins, below knee height, with your head in line with your torso.",
+      "Drive through your heels and explode upward, pulling the dumbbell straight up close to your body.",
+      "Catch the dumbbell at shoulder height with the elbow tucked under and your knees softly bent.",
+      "Stand fully tall, then press the dumbbell straight overhead until your arm reaches full lockout.",
+      "Lower the dumbbell back to your shoulder, then into a hang between your legs under control before the next rep."
+    ],
+    "cues": [
+      "Drive upward with the dumbbell close, catching it at your shoulder with soft knees and elbow underneath.",
+      "Stand tall before pressing overhead, then lower under control."
+    ]
+  },
+  "dumbbell-single-arm-incline-bench-preacher-curl": {
+    "instructions": [
+      "Drape the working upper arm over the top edge so the triceps rest flat on the backrest.",
+      "Brace the free hand on the bench and keep the wrist straight.",
+      "Curl the dumbbell by bending only at the elbow, stopping before the forearm goes vertical.",
+      "Lower under control until the arm is nearly straight, then switch arms."
+    ],
+    "cues": [
+      "Keep your upper arm resting on the pad and your wrist straight.",
+      "Curl through your elbow, stopping before your forearm is vertical, then lower to almost straight."
+    ]
+  },
+  "dumbbell-single-arm-neutral-overhead-press": {
+    "instructions": [
+      "Bring the weight to shoulder height with the palm facing in and the elbow under the wrist.",
+      "Place the free hand on your hip and brace your abs and glutes.",
+      "Press the dumbbell overhead until the arm is straight and the biceps sit near the ear.",
+      "Keep the ribs down so the torso does not lean away from the working arm."
+    ],
+    "cues": [
+      "Stack your elbow under your wrist with your palm facing in.",
+      "Brace your abs and glutes as you press, keeping your ribs down and torso upright."
+    ]
+  },
+  "dumbbell-single-arm-row": {
+    "instructions": [
+      "Stand in a staggered stance with both feet on the floor, hinge forward with a flat back, and brace your free hand on a flat bench.",
+      "Set a flat back, brace your core, and keep your hips square to the bench.",
+      "Pull the dumbbell up to the side of your ribs by driving your elbow back along your body.",
+      "Lower the dumbbell slowly until your arm is fully extended again, then repeat for reps before switching sides."
+    ],
+    "cues": [
+      "Keep both feet grounded and your free hand on the bench, with hips square.",
+      "Pull your elbow along your side toward your ribs, then lower slowly."
+    ]
+  },
+  "dumbbell-single-arm-upright-row": {
+    "instructions": [
+      "Keep the torso still and the free arm relaxed at your side.",
+      "Lead with the elbow and pull the dumbbell up along the body.",
+      "Stop when the elbow rises above shoulder height and the dumbbell reaches the upper chest, with the elbow higher than the wrist.",
+      "Lower under control to the hang, finish the set, then switch arms."
+    ],
+    "cues": [
+      "Keep your torso still and lead the upward pull with your elbow.",
+      "Bring the dumbbell toward your upper chest with the elbow higher than your wrist, then lower smoothly."
+    ]
+  },
+  "dumbbell-single-leg-calf-raise": {
+    "instructions": [
+      "Place the ball of one foot on the edge of stacked weight plates with your heel hanging off and a dumbbell in the same-side hand.",
+      "Hold the squat rack upright with your other hand for balance and keep your standing leg slightly bent.",
+      "Lower your heel slowly toward the floor until you feel a deep stretch in the calf.",
+      "Drive up onto the ball of your foot as high as you can go, squeezing the calf hard at the top."
+    ],
+    "cues": [
+      "Use the rack for balance and keep the standing knee slightly bent.",
+      "Lower your heel into a calf stretch, then rise high onto the ball of your foot."
+    ]
+  },
+  "dumbbell-single-leg-hip-thrust": {
+    "instructions": [
+      "Rest a dumbbell across the crease of your hips and hold it in place.",
+      "Plant one foot flat so your shin is vertical under your knee at the top of the thrust.",
+      "Lift the other leg and hold it straight out in front.",
+      "Drive the planted foot into the floor until your torso is parallel with the floor.",
+      "Lower your hips under control without letting them rotate, then repeat."
+    ],
+    "cues": [
+      "Keep the dumbbell secure and the free leg straight in front.",
+      "Drive through your planted foot until your torso is parallel, then lower without rotating your hips."
+    ]
+  },
+  "dumbbell-situp": {
+    "instructions": [
+      "Hold a dumbbell above your chest with both hands, keeping both arms extended toward the ceiling.",
+      "Brace your core and tuck your chin slightly toward your chest before starting the rep.",
+      "Curl your torso up until your upper body is raised but still reclined, keeping your legs straight and arms extended upward.",
+      "Lower yourself back down slowly under control until your shoulder blades touch the floor."
+    ],
+    "cues": [
+      "Keep your legs straight and the dumbbell extended upward as you curl your torso off the floor.",
+      "Lower slowly until your shoulder blades touch down."
+    ]
+  },
+  "dumbbell-skullcrusher": {
+    "instructions": [
+      "Keep your upper arms locked vertical with elbows pointing straight up at the ceiling.",
+      "Lower the dumbbells slowly toward the sides of your forehead by bending only at the elbows.",
+      "Extend the elbows to drive the dumbbells back up to the starting position and squeeze the triceps."
+    ],
+    "cues": [
+      "Hold your upper arms vertical with elbows pointing up.",
+      "Bend only your elbows to lower the dumbbells beside your forehead, then straighten them to press back up."
+    ]
+  },
+  "dumbbell-spinal-jefferson-curl": {
+    "instructions": [
+      "Stand on the floor with feet hip-width apart and a light dumbbell held in each hand.",
+      "Begin rolling your spine down one segment at a time, starting from the top of the neck.",
+      "Hold briefly at the bottom with your knees bent and the dumbbells hanging freely near your ankles, above the floor.",
+      "Roll back up the same way you came down, restacking the spine one segment at a time until standing tall."
+    ],
+    "cues": [
+      "Use light dumbbells and roll downward through your spine, one segment at a time.",
+      "Keep your knees bent at the bottom, then restack your spine to stand."
+    ]
+  },
+  "dumbbell-squat": {
+    "instructions": [
+      "Brace your abs, lift the chest, and keep the weights hanging still.",
+      "Push the hips back and bend the knees to lower into a squat.",
+      "Descend until the thighs are about parallel to the floor, knees tracking over the toes.",
+      "Drive through the heels to stand tall without shrugging the dumbbells."
+    ],
+    "cues": [
+      "Keep your chest lifted and the weights still as your hips move back.",
+      "Let your knees track over your toes to parallel, then stand through your heels."
+    ]
+  },
+  "dumbbell-standing-single-arm-curl": {
+    "instructions": [
+      "Start with the working arm fully extended and palm facing forward.",
+      "Curl the dumbbell up toward your shoulder, keeping an underhand grip as the elbow bends.",
+      "Squeeze the biceps hard at the top with the elbow tucked beside your ribs.",
+      "Lower the dumbbell slowly back down to full extension, then repeat for reps before switching arms."
+    ],
+    "cues": [
+      "Keep your palm facing forward and your elbow tucked beside your ribs as you curl.",
+      "Bring the dumbbell down slowly until your arm is fully extended."
+    ]
+  },
+  "dumbbell-standing-single-arm-hammer-curl": {
+    "instructions": [
+      "Start with the working arm fully extended and palm facing your thigh.",
+      "Curl the dumbbell up toward your shoulder while keeping the palm facing in throughout the rep.",
+      "Squeeze the biceps and brachialis hard at the top with the elbow tucked beside your ribs.",
+      "Lower the dumbbell slowly back down to full extension, then repeat for reps before switching arms."
+    ],
+    "cues": [
+      "Let your palm keep facing inward as the weight rises toward your shoulder.",
+      "Keep your elbow beside your ribs, then lower slowly to a straight arm."
+    ]
+  },
+  "dumbbell-step-up-high": {
+    "instructions": [
+      "Brace your abs and keep the chest tall.",
+      "Place one foot flat on the platform with the knee tracking over the second toe.",
+      "Press through the foot on the box to stand tall, then drive the opposite knee above hip height and balance on the lead leg.",
+      "Step down with the trailing foot first, then the working foot, and repeat."
+    ],
+    "cues": [
+      "Plant your foot fully and keep its knee tracking over your second toe.",
+      "Stand through that leg, drive the opposite knee high, then step down trailing foot first."
+    ]
+  },
+  "dumbbell-step-up-low": {
+    "instructions": [
+      "Pull your shoulders down and back and brace your abdominals.",
+      "Place one foot flat on the box with the knee tracking over the second toe.",
+      "Press through that heel to stand tall on the box and bring the other foot up.",
+      "Step back down with the trailing foot, keeping the working foot planted on the box, and repeat."
+    ],
+    "cues": [
+      "Keep your shoulders set and your lead foot flat on the box.",
+      "Rise through that heel, then lower the trailing foot while the working foot stays planted."
+    ]
+  },
+  "dumbbell-stiff-leg-deadlift": {
+    "instructions": [
+      "Brace the abs, keep the chest up, and unlock the knees only a small amount.",
+      "Hinge at the hips and slide the dumbbells down alongside the legs.",
+      "Lower until you feel a hamstring stretch, without rounding the lower back.",
+      "Reset the brace and repeat, keeping the weights close to the body."
+    ],
+    "cues": [
+      "Keep just a small bend in your knees as your hips hinge back.",
+      "Slide the weights close to your legs, stopping at a hamstring stretch without rounding."
+    ]
+  },
+  "dumbbell-suitcase-carry": {
+    "instructions": [
+      "Brace your abs so the shoulders and hips stay level.",
+      "Keep the free arm relaxed and the eyes forward.",
+      "Walk a set distance with even, controlled steps.",
+      "Do not lean toward the weight or hike the loaded shoulder."
+    ],
+    "cues": [
+      "Brace so your hips and shoulders stay level, with your eyes forward.",
+      "Walk in even steps, keeping the loaded shoulder down rather than leaning toward the weight."
+    ]
+  },
+  "dumbbell-sumo-squat": {
+    "instructions": [
+      "Hold one dumbbell vertically with both hands hanging down between your legs.",
+      "Brace your core, lift your chest, and pull your shoulders back to set a tall posture.",
+      "Squat down by pushing your knees out over your toes and lowering your hips between your legs.",
+      "Descend until your thighs reach at least parallel to the floor with the dumbbell hanging near the floor."
+    ],
+    "cues": [
+      "Let the dumbbell hang between your legs as you squat with your chest tall.",
+      "Guide your knees over your toes and lower to at least parallel."
+    ]
+  },
+  "dumbbell-superman": {
+    "instructions": [
+      "Lie face-down on the floor with your legs straight, your feet against the wall, and arms extended overhead holding a light dumbbell in each hand.",
+      "Keep your head slightly above the floor and gaze straight down to keep the neck in line.",
+      "Lift your chest, arms, and straight legs off the floor together, raising the dumbbells overhead as your feet slide up along the wall.",
+      "Lower your chest, arms, and legs back down to the floor under control with your feet returning to the base of the wall, then reset before the next rep."
+    ],
+    "cues": [
+      "Keep your gaze down and use light dumbbells as your chest, arms and legs lift together.",
+      "Let your feet slide along the wall, then lower with control."
+    ]
+  },
+  "dumbbell-thruster": {
+    "instructions": [
+      "Brace your core, sit your hips back and down, and squat until your thighs are parallel to the floor.",
+      "Drive through your heels and explode up out of the squat, using the leg drive to launch the dumbbells.",
+      "Press the dumbbells straight overhead in one continuous motion until your arms reach full lockout.",
+      "Lower both dumbbells back to your shoulders under control while standing, then sink into the next squat."
+    ],
+    "cues": [
+      "Sit into the squat to parallel, then use your leg drive to carry the weights overhead.",
+      "Link the press smoothly and lower to your shoulders before squatting again."
+    ]
+  },
+  "dumbbell-tibialis-raise": {
+    "instructions": [
+      "Clamp one short dumbbell handle between the inner edges of both forefeet.",
+      "Plant both hands on the bench beside the hips and keep the knees nearly straight.",
+      "Pull the toes toward the shins so the clamped dumbbell rises with both feet.",
+      "Pause at the top, then point the toes down to lower the load under control.",
+      "Keep the torso still and do not let the dumbbell roll off the feet."
+    ],
+    "cues": [
+      "Keep the dumbbell secured between your forefeet and your knees nearly straight.",
+      "Draw your toes toward your shins, then point them down with control, keeping your torso still."
+    ]
+  },
+  "dumbbell-tricep-kickback": {
+    "instructions": [
+      "Hinge forward at the hips until your torso is at about 45 degrees and your back is flat.",
+      "Pin both upper arms against your sides with your elbows bent at 90 degrees.",
+      "Extend both elbows to move the dumbbells straight back until both arms are straight.",
+      "Lower both dumbbells back down to the bent-elbow start, then repeat for reps with both arms together."
+    ],
+    "cues": [
+      "Hold your flat-backed hinge with your upper arms pinned beside your body.",
+      "Straighten both elbows to send the weights backward, then return to the bent-elbow position."
+    ]
+  },
+  "dumbbell-turkish-get-up": {
+    "instructions": [
+      "Roll onto the free elbow, then post onto that hand while the overhead arm stays locked.",
+      "Bridge the hips, sweep the straight leg back to a half-kneeling stance, and lift the posted hand.",
+      "Stand up from the lunge without letting the dumbbell drift off the shoulder stack.",
+      "Reverse every step to the floor, then switch sides on the next set."
+    ],
+    "cues": [
+      "Keep the overhead arm locked and the weight stacked over your shoulder through the rise.",
+      "Move through the elbow, hand and half-kneeling positions, then reverse each step."
+    ]
+  },
+  "dumbbell-upright-row": {
+    "instructions": [
+      "Keep your chest up and your shoulders pulled back and down before starting the pull.",
+      "Pull both dumbbells straight up along the front of your body by leading with your elbows.",
+      "Stop the pull when the dumbbells reach about shoulder height, with your elbows above your shoulders and beside your head.",
+      "Lower the dumbbells slowly back down along the same path until your arms are fully extended."
+    ],
+    "cues": [
+      "Keep your chest up and lead the pull with your elbows as the weights travel close.",
+      "Finish near shoulder height, then lower slowly along the same path."
+    ]
+  },
+  "dumbbell-walking-lunges": {
+    "instructions": [
+      "Keep the front shin roughly vertical and the torso upright over the hips.",
+      "Drive through the front foot to stand, then bring the trail leg through into the next step.",
+      "Alternate legs and keep walking forward for the set.",
+      "Do not let the dumbbells swing or the front knee collapse inward."
+    ],
+    "cues": [
+      "Stay upright with the front shin roughly vertical and your knee tracking steadily.",
+      "Drive through the lead foot and bring the trailing leg into the next step."
+    ]
+  },
+  "dumbbell-windmill": {
+    "instructions": [
+      "Keep both feet planted, with the toes on the loaded side angled outward and the other foot pointing more forward. Set the overhead shoulder.",
+      "Push the hip on the loaded side back and let the free hand slide down the outer edge of the near leg.",
+      "Hinge and rotate only as far as the overhead arm stays stacked and the spine stays long.",
+      "Drive the hip forward to stand while the dumbbell stays over the shoulder."
+    ],
+    "cues": [
+      "Keep both feet planted as the loaded-side hip moves back and your free hand slides down your leg.",
+      "Only hinge and rotate while the overhead weight stays stacked."
+    ]
+  },
+  "dumbbell-wrist-curl": {
+    "instructions": [
+      "Sit on a bench and rest your forearms along your thighs with your palms facing up and wrists hanging just past your knees.",
+      "Hold a dumbbell in each hand with a firm closed grip and let your wrists extend downward at the bottom of the rep.",
+      "Curl the dumbbells back up by flexing only at the wrists, keeping your forearms pinned to your thighs.",
+      "Lower both dumbbells together with control until both wrists extend again."
+    ],
+    "cues": [
+      "Rest your forearms on your thighs with palms up and a closed grip.",
+      "Move only your wrists to curl the weights, then lower them together with control."
+    ]
+  },
+  "dumbbell-wrist-extension": {
+    "instructions": [
+      "Sit on a bench with your forearms resting on your thighs, palms facing down, and your wrists hanging just past your knees.",
+      "Hold a light dumbbell in each hand and let both wrists drop fully so the weights pull your hands down toward the floor.",
+      "Lift the dumbbells by extending your wrists upward, keeping your forearms completely still on your thighs.",
+      "Lower both dumbbells together with control, resisting the weights on the way down."
+    ],
+    "cues": [
+      "Keep your palms down and forearms still on your thighs, using light weights.",
+      "Lift through your wrists, then resist the dumbbells as your hands lower again."
+    ]
+  },
+  "eccentric-calf-lowers": {
+    "instructions": [
+      "Rest one hand lightly on a stable support for balance.",
+      "Rise onto the balls of both feet until the ankles are fully plantarflexed.",
+      "Lift the other foot clear of the step, then slowly lower the working heel to about step level with the working knee nearly straight."
+    ],
+    "cues": [
+      "Rise with both feet, then lift one and lower the working heel slowly to step level.",
+      "Keep your working knee nearly straight and use support for balance."
+    ]
+  },
+  "elbow-side-plank": {
+    "instructions": [
+      "Lie on your side with your forearm flat on the floor and your elbow stacked directly under your shoulder.",
+      "Stack your feet on top of each other and engage your core to create tension through your whole body.",
+      "Lift your hips off the floor until your body forms a straight line from your head to your feet.",
+      "Hold the position with steady breathing, keeping your hips lifted and your shoulders square."
+    ],
+    "cues": [
+      "Set your elbow under your shoulder and stack your feet.",
+      "Lift into a straight line from head to feet, keeping your hips raised and breathing steady."
+    ]
+  },
+  "elliptical": {
+    "instructions": [
+      "Press through the whole foot and keep it in contact with the pedal throughout.",
+      "Push and pull the handlebars in time with your legs and stand tall."
+    ],
+    "cues": [
+      "Keep your whole foot in contact with each pedal as you press.",
+      "Stand tall and coordinate the push and pull of the handles with your legs."
+    ]
+  },
+  "ez-bar-preacher-curl": {
+    "instructions": [
+      "Grip the EZ bar at the outer-angled grips with your palms facing up and arms almost fully extended down the pad.",
+      "Curl the bar up toward your shoulders by bending only at the elbows, keeping your upper arms locked on the pad.",
+      "Lower the bar slowly over 2 to 3 seconds until your arms are almost fully extended at the bottom.",
+      "Stop just short of full lockout to keep tension on the biceps, then curl back up for the next rep."
+    ],
+    "cues": [
+      "Use the outer angled grips with palms up, keeping your upper arms on the pad.",
+      "Curl through your elbows and lower slowly, stopping just before lockout."
+    ]
+  },
+  "ez-bar-reverse-preacher-curl": {
+    "instructions": [
+      "Grip the EZ bar at the inner-angled grips with your palms facing down and arms extended down the pad.",
+      "Curl the bar upward by bending only at the elbows, keeping your wrists straight and your upper arms locked in place.",
+      "Lower the bar slowly over 2 to 3 seconds until your arms are nearly straight at the bottom of the rep.",
+      "Stop just short of full lockout to keep constant tension, then curl the bar back up for the next rep."
+    ],
+    "cues": [
+      "Take the inner angled grips with palms down and keep your wrists straight.",
+      "Curl without moving your upper arms, then lower until your elbows are nearly straight."
+    ]
+  },
+  "ez-bar-skullcrusher": {
+    "instructions": [
+      "Keep your upper arms steady and angled slightly toward your head.",
+      "Bend both elbows and lower the bar in an arc until it is just behind the crown of the head.",
+      "Extend the elbows and return the bar to the position above the shoulder line, slightly toward the head, without slamming lockout.",
+      "Keep the head, back, and hips on the bench for every rep."
+    ],
+    "cues": [
+      "Keep your head, back and hips supported, with upper arms angled slightly toward your head.",
+      "Lower the bar behind your crown, then extend your elbows without snapping lockout."
+    ]
+  },
+  "fire-hydrants": {
+    "instructions": [
+      "Brace the trunk so the back stays flat and the pelvis stays level.",
+      "Keep one knee bent at about 90 degrees and lift that knee out to the side.",
+      "Stop before the hips rotate or the supporting knee slides inward.",
+      "Pause at the top, then lower the knee back under the hip."
+    ],
+    "cues": [
+      "Keep your back flat and pelvis level as the bent knee lifts to the side.",
+      "Stop before your hips turn, then bring the knee back beneath you."
+    ]
+  },
+  "floor-press": {
+    "instructions": [
+      "Bend your knees so your feet sit flat on the floor and your lower back stays down.",
+      "Lower under control until the back of your upper arms touches the floor and pause.",
+      "Press back up without bouncing and repeat for the prescribed reps."
+    ],
+    "cues": [
+      "Plant your feet and keep your lower back down.",
+      "Lower until your upper arms touch the floor, pause there, then press back up without bouncing."
+    ]
+  },
+  "forward-lunge": {
+    "instructions": [
+      "Step forward with one leg into a long stride, landing softly on the heel and rolling onto the foot.",
+      "Lower your back knee straight down toward the floor until both knees form roughly 90-degree angles.",
+      "Keep your torso upright with your front knee tracking over your front foot at the bottom.",
+      "Push through the front heel to drive yourself back up and step the front foot back to the start."
+    ],
+    "cues": [
+      "Take a controlled forward step and lower your back knee, keeping your torso upright.",
+      "Let the front knee track over your foot, then push through that heel to return."
+    ]
+  },
+  "freestyle-swim": {
+    "instructions": [
+      "Pull that hand down and back past your hip while the body rolls toward it.",
+      "Bring your bent recovering arm forward close to the surface as the opposite arm begins its pull.",
+      "Kick continuously from the hips with loose ankles and a small knee bend.",
+      "Let your head follow your body roll with your face angled into the water."
+    ],
+    "cues": [
+      "Pull your hand back past your hip as your body rolls, then recover that arm close to the surface.",
+      "Kick from your hips with loose ankles."
+    ]
+  },
+  "frog-pump": {
+    "instructions": [
+      "Put the soles of your feet together and let your knees fall out to the sides.",
+      "Slide your heels in toward your hips and flatten your lower back into the floor.",
+      "Tuck the pelvis under, then drive through the outer edges of your feet to lift the hips.",
+      "Squeeze the glutes hard at the top without arching the lower back."
+    ],
+    "cues": [
+      "Bring the soles of your feet together with knees open, and tuck your pelvis.",
+      "Lift through the outer edges of your feet, squeezing glutes without arching your back."
+    ]
+  },
+  "frog-rock-backs": {
+    "instructions": [
+      "Kneel on the floor and spread the knees to a comfortable width.",
+      "Keep the knees, inner lower legs and feet supported on the floor.",
+      "Maintain a comfortable back position as you move the hips gently backward.",
+      "Pause within an easy inner-thigh stretch without forcing the range.",
+      "Bring the hips forward to the starting position and repeat slowly."
+    ],
+    "cues": [
+      "Keep your knees comfortably wide, with lower legs and feet supported.",
+      "Rock your hips back gently into an easy inner-thigh stretch, then return without forcing the range."
+    ]
+  },
+  "front-foot-elevated-split-squat": {
+    "instructions": [
+      "Step the working foot onto the riser and the other foot back into a split stance.",
+      "Stand tall with the rear heel lifted and your weight on the front foot.",
+      "Bend both knees together and lower until the rear knee is just above the floor.",
+      "Drive through the front foot and extend the front knee to stand back up."
+    ],
+    "cues": [
+      "Keep your weight over the raised front foot and your rear heel lifted.",
+      "Lower both knees together, then push through your front foot to stand tall."
+    ]
+  },
+  "front-plank": {
+    "instructions": [
+      "Lie face down on the floor with your elbows directly under your shoulders and your palms flat on the floor.",
+      "Brace your abdominals and squeeze your glutes so the trunk becomes one rigid segment.",
+      "Hold the straight head-to-heel line while breathing steadily, keeping the neck long and the ribs down."
+    ],
+    "cues": [
+      "Set your elbows beneath your shoulders and brace your abs and glutes.",
+      "Hold a long line from head to heels, breathing steadily with your ribs down."
+    ]
+  },
+  "front-raise-and-pullover": {
+    "instructions": [
+      "Lie on your back with the knees bent, feet flat, and a dumbbell in each hand beside the hips.",
+      "Keep a slight bend in the elbows and the ribs down.",
+      "Raise both dumbbells from beside your hips in an arc over your chest, then continue lowering them behind your head until your upper arms near the floor.",
+      "Pull the bells back over the chest, then continue the arc toward the thighs.",
+      "Do not bounce the weights off the floor or flare the ribs."
+    ],
+    "cues": [
+      "Keep your feet planted, ribs down and elbows softly bent as the weights arc from your hips to overhead.",
+      "Reverse smoothly without bouncing off the floor."
+    ]
+  },
+  "front-squat": {
+    "instructions": [
+      "Rest the bar across your front delts and keep your elbows bent below the bar.",
+      "Brace your trunk and descend by bending the knees and hips together.",
+      "Lower until your thighs are at least parallel, keeping the chest tall.",
+      "Push through the whole foot and drive the elbows up to stand."
+    ],
+    "cues": [
+      "Keep the bar across your front shoulders and brace before bending hips and knees together.",
+      "Stay tall through at least parallel, then drive your elbows upward as you stand."
+    ]
+  },
+  "glute-bridge": {
+    "instructions": [
+      "Draw your ribs down and flatten your lower back into the floor.",
+      "Press through your heels and lift the hips by squeezing the glutes.",
+      "Stop when knees, hips and shoulders line up, then hold briefly.",
+      "Lower the hips back to the floor under control and repeat."
+    ],
+    "cues": [
+      "Draw your ribs down, then push through your heels and squeeze your glutes.",
+      "Finish with knees, hips and shoulders in line before lowering smoothly."
+    ]
+  },
+  "glute-kickback-machine": {
+    "instructions": [
+      "Rest your nonworking knee on the support pad and place the heel of your working foot against the padded roller.",
+      "Brace your abs and keep your hips square to the frame.",
+      "Drive the leg back by squeezing the glute, stopping before the lower back arches.",
+      "Return under control to the start, finish the set, then swap legs."
+    ],
+    "cues": [
+      "Keep your working heel against the roller and your hips square to the frame.",
+      "Squeeze the glute to drive back, stopping before your lower back arches."
+    ]
+  },
+  "goblet-squat-prying-hold": {
+    "instructions": [
+      "Set the feet wide enough that you can sit between them with both heels down.",
+      "Squat to the deepest position you can keep the torso tall.",
+      "Place the elbows inside the knees and gently press the knees out.",
+      "Shift the hips slightly side to side without standing up.",
+      "Keep the kettlebell against the chest and the heels glued to the floor."
+    ],
+    "cues": [
+      "Keep your heels grounded and chest tall in the bottom position.",
+      "Gently guide your knees outward with your elbows as you shift your hips a little side to side."
+    ]
+  },
+  "good-mornings": {
+    "instructions": [
+      "Brace your core, soften your knees, and let them bend slightly as your hips move back.",
+      "Push your hips backward and bow your torso forward, keeping your back flat from head to tailbone.",
+      "Lower until you feel a deep stretch in the hamstrings or your torso is roughly parallel to the floor.",
+      "Drive your hips forward to lift your torso back up to standing, squeezing your glutes at the top."
+    ],
+    "cues": [
+      "Soften your knees and let your hips travel backward while your back stays flat.",
+      "Stop at a hamstring stretch, then bring your hips forward to stand."
+    ]
+  },
+  "half-kneeling-hip-flexor-rock": {
+    "instructions": [
+      "Keep the torso upright and rest both hands on the hips.",
+      "Squeeze the glute on the kneeling side and tuck the pelvis slightly.",
+      "Shift the hips forward until you feel a stretch in the front of the rear hip.",
+      "Rock back to the stacked start without losing the glute squeeze."
+    ],
+    "cues": [
+      "Stay upright and squeeze the glute on your kneeling side, tucking your pelvis slightly.",
+      "Rock forward into the front-of-hip stretch, keeping that squeeze as you return."
+    ]
+  },
+  "hammer-strength-high-row": {
+    "instructions": [
+      "Sit down, press your chest into the pad and settle your thighs under the pads.",
+      "Depress your shoulder blades before the weight starts moving.",
+      "Pull the handles down and back until your elbows pass your torso.",
+      "Return to full arm extension under control and repeat."
+    ],
+    "cues": [
+      "Keep your chest against the pad and set your shoulder blades down before pulling.",
+      "Draw the handles down and back, then extend your arms fully under control."
+    ]
+  },
+  "hammer-strength-iso-lateral-row": {
+    "instructions": [
+      "Sit with your chest firmly against the pad and your feet braced on the machine's raised foot supports.",
+      "Draw your shoulder blades back and down to start the pull.",
+      "Row both handles toward your ribs until your elbows pass your torso.",
+      "Extend your arms slowly back to the stretched position and repeat."
+    ],
+    "cues": [
+      "Brace your feet on the supports and keep your chest firmly on the pad.",
+      "Set your shoulder blades, pull toward your ribs, then lengthen your arms slowly."
+    ]
+  },
+  "hamstring-curl": {
+    "instructions": [
+      "Set a light dumbbell upright between your feet, or have a partner place it.",
+      "Squeeze the arches of your feet together until the dumbbell is fully secure.",
+      "Rest your forearms on the floor with your hands reaching forward and brace your abs.",
+      "Bend your knees to curl the dumbbell up toward your glutes.",
+      "Pause at the top, lower until the legs are almost straight, and repeat."
+    ],
+    "cues": [
+      "Secure the light dumbbell between your feet and keep your hips flat, with abs braced.",
+      "Curl your heels toward your glutes, then lower to almost-straight legs."
+    ]
+  },
+  "hand-plank": {
+    "instructions": [
+      "Start on all fours with your hands flat on the floor directly under your shoulders.",
+      "Press the floor away to spread your shoulder blades and keep a slight rounding through the upper back.",
+      "Squeeze your glutes and brace your abs to stop your hips from sagging or piking up.",
+      "Hold the position with steady breathing, eyes looking down between your hands to keep a neutral neck."
+    ],
+    "cues": [
+      "Press the floor away with hands beneath your shoulders and brace your abs and glutes.",
+      "Keep your hips in line and your gaze down as you breathe."
+    ]
+  },
+  "hang-clean": {
+    "instructions": [
+      "Bend the hips and knees to lower the bar to around knee level, then drive the floor away and extend the knees and hips violently, keeping the bar close to your body.",
+      "Shrug the traps and pull your elbows up and around the bar as you drop under it.",
+      "Catch the bar racked on the front of the shoulders in a deep squat, stand up, then lower it back to the hang."
+    ],
+    "cues": [
+      "Keep the bar close as you drive up from around knee level.",
+      "Bring your elbows around quickly, catch on your front shoulders in a deep squat, then stand."
+    ]
+  },
+  "hang-power-clean": {
+    "instructions": [
+      "Hinge slightly at the hips with a soft knee bend and a neutral back, sliding the bar down to mid-thigh close to your legs.",
+      "Drive through the whole foot and extend the knees and hips explosively into the bar.",
+      "Shrug and pull your elbows up and out, then whip them around the bar as you drop into a quarter squat.",
+      "Stand out of the partial catch with the bar racked, then return it to the hang under control."
+    ],
+    "cues": [
+      "Keep a neutral back and the bar close as it reaches mid-thigh.",
+      "Drive up, turn your elbows around, and catch in a quarter squat before standing."
+    ]
+  },
+  "hang-snatch": {
+    "instructions": [
+      "Hinge at the hips and lower the bar under control to your chosen hang position above the knees.",
+      "Drive through the whole foot and extend the hips and knees violently, keeping the bar against the legs.",
+      "Shrug, pull your elbows high and outside, and pull yourself down under the bar.",
+      "Receive the bar overhead with locked elbows, stand up, then return it to the hang."
+    ],
+    "cues": [
+      "Keep the bar against your legs as you drive upward from the hang.",
+      "Pull yourself underneath, receive it overhead with straight elbows, then stand before returning."
+    ]
+  },
+  "hanging-knee-raises": {
+    "instructions": [
+      "Engage your shoulders by pulling them slightly down and back to keep your body stable.",
+      "Bend your knees and pull them up toward your chest by curling your hips under, not just lifting the legs.",
+      "Lower your legs slowly back down over 2 to 3 seconds until you reach a dead hang again.",
+      "Repeat without swinging, letting the bar still completely between reps if needed."
+    ],
+    "cues": [
+      "Keep your shoulders engaged and curl your hips under as your knees rise toward your chest.",
+      "Lower slowly to the hang, settling any swing before continuing."
+    ]
+  },
+  "heel-and-toe-walks": {
+    "instructions": [
+      "Rise onto the balls of both feet and walk forward with short steps, heels high.",
+      "Pull both toes up and walk back on the heels only, forefeet off the floor.",
+      "Keep the torso upright and the steps short during both phases."
+    ],
+    "cues": [
+      "Walk forward on your forefeet with heels high, keeping your steps short.",
+      "On the return, lift your toes and walk only on your heels, torso upright."
+    ]
+  },
+  "heel-elevated-dumbbell-front-squat": {
+    "instructions": [
+      "Place a weight plate on the floor and set both heels on its front edge, toes on the ground.",
+      "Keep the elbows up and the torso as vertical as the rack allows.",
+      "Drive through the midfoot to stand without the heels sliding off the plate.",
+      "Do not let the knees cave in or the dumbbells roll off the shoulders."
+    ],
+    "cues": [
+      "Keep your heels on the plate and toes on the floor, with elbows lifted.",
+      "Stay upright and keep your knees from caving as you stand through your midfoot."
+    ]
+  },
+  "hiking": {
+    "instructions": [
+      "Plant the opposite pole as each foot lands to share the load with the arms.",
+      "Shorten your stride and keep the torso upright as the grade steepens.",
+      "Control the descent with bent knees and let the poles take some of the braking."
+    ],
+    "cues": [
+      "Plant the opposite pole as each foot lands, shortening your stride as the slope climbs.",
+      "Keep your torso upright and control descents with soft knees and your poles."
+    ]
+  },
+  "hill-climb-repeats": {
+    "instructions": [
+      "Stay seated with your hips back and your upper body quiet.",
+      "Drive the pedals through the whole circle rather than stamping downward."
+    ],
+    "cues": [
+      "Stay seated with your hips back and your upper body quiet.",
+      "Drive the pedals around the whole circle, keeping the stroke smooth rather than stamping down."
+    ]
+  },
+  "hip-circles": {
+    "instructions": [
+      "Place both hands on the hips and stand tall through the trunk.",
+      "Push the hips forward, then circle them to the side, back, and other side.",
+      "Keep the feet flat and the knees almost straight.",
+      "Make the circle as large as you can without twisting from the waist."
+    ],
+    "cues": [
+      "Stand tall and keep both feet flat with knees nearly straight.",
+      "Circle your hips forward, sideways and back without twisting through your waist."
+    ]
+  },
+  "hip-hinge-drill": {
+    "instructions": [
+      "Soften the knees and brace the trunk so the spine stays long.",
+      "Push the hips straight back and let the torso tip forward as one piece.",
+      "Stop when the torso is nearly parallel to the floor or the hamstrings pull.",
+      "Drive the hips forward and stand tall by squeezing the glutes.",
+      "Repeat slow hinges without rounding the low back or turning the move into a squat."
+    ],
+    "cues": [
+      "Soften your knees and move your hips back while your long spine and torso tip as one.",
+      "Stop at the hamstring stretch, then squeeze your glutes to stand."
+    ]
+  },
+  "hip-hinge-speed-romanian-deadlift": {
+    "instructions": [
+      "Set your shoulders back, brace your trunk and soften the knees.",
+      "Push the hips straight back and let the dumbbells slide down your thighs.",
+      "Stop at mid-shin, or sooner if your hamstrings run out of stretch.",
+      "Snap the hips forward and stand tall without leaning back."
+    ],
+    "cues": [
+      "Brace with soft knees and let the weights slide close down your thighs.",
+      "Stop at mid-shin or sooner at your hamstring limit, then drive upright without leaning back."
+    ]
+  },
+  "horizontal-leg-press-calf-press": {
+    "instructions": [
+      "Load the machine and sit with your back flat against the pad.",
+      "With the carriage at its resting stop, set the balls of both feet low on the footplate with your heels hanging free.",
+      "Keep your knees slightly bent and lower your heels under control while keeping the balls of your feet on the footplate.",
+      "Push the seat carriage back by extending your ankles and squeeze at the top."
+    ],
+    "cues": [
+      "Keep your back against the pad, knees slightly bent and forefeet firmly on the plate.",
+      "Lower your heels with control, then extend your ankles to press away."
+    ]
+  },
+  "incline-dumbbell-fly-with-twist": {
+    "instructions": [
+      "Lie back with the head and back supported and both feet planted.",
+      "Hold the dumbbells above the chest with the palms facing inward and elbows softly bent.",
+      "Open the arms in a wide arc, gradually rotating the hands through the demonstrated grip change.",
+      "Reverse the arc at a comfortable chest stretch and rotate back toward the starting grip.",
+      "Bring the weights above the chest without striking them together, then repeat under control."
+    ],
+    "cues": [
+      "Keep your head and back supported as you open the weights in a wide arc.",
+      "Let the grip rotate with the movement, reversing at a comfortable chest stretch."
+    ]
+  },
+  "incline-machine-chest-press": {
+    "instructions": [
+      "Sit back against the pad with your feet planted and your hips square in the seat.",
+      "Grip the handles with palms facing forward and set your shoulder blades down and back.",
+      "Exhale and press the handles up and forward until your elbows are nearly straight.",
+      "Hold the top position briefly without locking the elbows out hard.",
+      "Lower the handles under control until your chest feels a stretch, then repeat."
+    ],
+    "cues": [
+      "Plant your feet and settle your shoulder blades down against the pad.",
+      "Press up and forward to almost-straight elbows, then lower smoothly into the chest stretch."
+    ]
+  },
+  "incline-push-up": {
+    "instructions": [
+      "Walk your feet back until your body forms a long line from your head to your heels.",
+      "Brace your core and squeeze your glutes so your hips don't sag or lift through the rep.",
+      "Lower your chest toward the box by bending your elbows at about a 45-degree angle from your torso.",
+      "Stop just before your chest touches the box, then press through your palms back to the start."
+    ],
+    "cues": [
+      "Keep your body in a long line, with abs and glutes braced.",
+      "Lower toward the box with elbows about forty-five degrees out, then press through your palms."
+    ]
+  },
+  "incline-push-up-depth-jump": {
+    "instructions": [
+      "Place both feet on the box and both hands on the platforms in a rigid plank.",
+      "Lower into a push-up, then press hard enough that the hands leave the platforms.",
+      "Land the hands on the floor between the platforms with soft elbows.",
+      "Press again and jump the hands back onto the platforms.",
+      "Keep the hips level and the trunk braced through every drop and rebound."
+    ],
+    "cues": [
+      "Keep your trunk braced and hips level with your feet on the box.",
+      "Press off the platforms, land between them with soft elbows, then rebound back up."
+    ]
+  },
+  "incline-treadmill-walk": {
+    "instructions": [
+      "Raise the grade in stages until the effort feels sustained but conversational.",
+      "Stand tall with your hips under your shoulders and take normal length steps.",
+      "Hold the front handrails with both hands, keeping your arms extended forward."
+    ],
+    "cues": [
+      "Stand tall with your hips under your shoulders and take normal-length steps.",
+      "Hold the front rails with both hands, keeping the effort steady enough to stay conversational."
+    ]
+  },
+  "indoor-cycling-spin": {
+    "instructions": [
+      "Adjust the handlebars so you can reach them with a small bend in the elbows.",
+      "Keep your hips quiet in the saddle and your shoulders relaxed.",
+      "Add resistance until your cadence settles at the effort you are targeting."
+    ],
+    "cues": [
+      "Keep a small bend in your elbows, relaxed shoulders and quiet hips in the saddle.",
+      "Use the resistance to settle your cadence at your intended effort."
+    ]
+  },
+  "inverted-row": {
+    "instructions": [
+      "Walk your feet out and lift your hips so your body forms a straight line from your heels to your head.",
+      "Pull your chest up to the bar by driving your elbows down and back, keeping your core braced.",
+      "Touch the bar with your chest and hold for a count, squeezing your shoulder blades together at the top.",
+      "Lower yourself slowly back to a full-arm hang over 2 to 3 seconds, then start the next rep."
+    ],
+    "cues": [
+      "Hold your body straight from heels to head and brace your core.",
+      "Pull your chest to the bar, squeeze your shoulder blades, then lower slowly to long arms."
+    ]
+  },
+  "jm-press": {
+    "instructions": [
+      "Lie back on a flat bench with your shoulder blades pinched down.",
+      "Grip the bar about fifteen to eighteen inches apart with your wrists stacked over your elbows.",
+      "Bend the elbows deeply, letting the upper arms lower beside the torso as the bar descends toward the upper chest.",
+      "Stop when your elbows are deeply bent, then drive the bar back up by extending the elbows hard."
+    ],
+    "cues": [
+      "Keep your shoulder blades settled and wrists stacked over your elbows.",
+      "Let your upper arms lower beside you as the elbows bend deeply, then extend them to press back up."
+    ]
+  },
+  "jump-rope": {
+    "instructions": [
+      "Take an athletic stance with your chest lifted and shoulders back.",
+      "Hold the handles out to either side with your elbows slightly bent.",
+      "Hop straight up with both feet to clear the rope.",
+      "Land through the balls of your feet and keep your knees soft."
+    ],
+    "cues": [
+      "Keep your chest lifted and elbows slightly bent as the rope comes around.",
+      "Hop straight up, landing through your forefeet with soft knees."
+    ]
+  },
+  "jump-squats": {
+    "instructions": [
+      "Drop quickly into a quarter to half squat by bending your knees and pushing your hips back.",
+      "Explode upward by extending the hips, knees, and ankles all at once, sweeping your arms down and slightly behind your body.",
+      "Land softly with bent knees and immediately absorb back into the squat position to cushion the impact."
+    ],
+    "cues": [
+      "Load into a quarter-to-half squat, then extend hips, knees and ankles together to jump.",
+      "Land softly on bent knees and absorb the impact back into your squat."
+    ]
+  },
+  "jumping-jack": {
+    "instructions": [
+      "Jump your feet out past hip width as your arms sweep overhead.",
+      "Land softly with your feet apart and your knees slightly bent, letting the balls of your feet touch first.",
+      "Jump the feet back together and bring your arms down to your sides.",
+      "Keep the rhythm continuous for the prescribed time or repetitions."
+    ],
+    "cues": [
+      "Sweep your arms overhead as your feet jump apart, then bring both back together.",
+      "Land softly through your forefeet with a slight knee bend, keeping a continuous rhythm."
+    ]
+  },
+  "kettlebell-alternating-curtsy-lunge": {
+    "instructions": [
+      "Step one foot diagonally back and across behind your front leg, like you're starting a curtsy.",
+      "Lower your back knee toward the floor by bending both legs, keeping the front knee tracking over the front foot.",
+      "Alternate sides each rep, keeping your torso upright and the kettlebell tight to your chest throughout."
+    ],
+    "cues": [
+      "Step diagonally behind into the curtsy while your front knee follows your foot.",
+      "Keep your torso tall and the kettlebell close as you return and alternate sides."
+    ]
+  },
+  "kettlebell-assisted-bulgarian-split-squat": {
+    "instructions": [
+      "Hold a light kettlebell by its handle in one hand beside your body, and grip a vertical support pole with the other hand.",
+      "Lower straight down by bending both legs until your back knee almost touches the floor.",
+      "Keep the kettlebell hanging beside your body and your torso upright through the full descent.",
+      "Drive through the front heel to stand back up to the starting position and reset for the next rep."
+    ],
+    "cues": [
+      "Use the pole for balance and let the kettlebell hang beside you.",
+      "Stay upright as your back knee lowers near the floor, then rise through your front heel."
+    ]
+  },
+  "kettlebell-bench-press": {
+    "instructions": [
+      "Set your back with your shoulder blades pulled down and squeezed together against the bench.",
+      "Press both kettlebells straight up to full arm extension, rotating the palms slightly inward at the top.",
+      "Lower the kettlebells slowly back to the racked position with the bells resting against your forearms."
+    ],
+    "cues": [
+      "Keep your shoulder blades down and squeezed against the bench as you press.",
+      "Turn your palms slightly inward at the top, then lower slowly with bells resting against your forearms."
+    ]
+  },
+  "kettlebell-calf-raise": {
+    "instructions": [
+      "Brace your core and keep your knees soft but straight throughout the entire rep.",
+      "Press up onto the balls of your feet by squeezing your calves and lifting your heels as high as possible.",
+      "Pause for a count at the top with the calves fully contracted and your weight balanced.",
+      "Lower your heels slowly back to the floor over 2 to 3 seconds for a deep stretch, then drive back up."
+    ],
+    "cues": [
+      "Keep your knees softly straight and your trunk braced as you rise onto your forefeet.",
+      "Balance at the top, then lower your heels slowly to the floor."
+    ]
+  },
+  "kettlebell-curl": {
+    "instructions": [
+      "Let the bells hang naturally below your wrists with your arms fully extended at your sides.",
+      "Brace your core and keep your elbows pinned to your ribs throughout the rep.",
+      "Curl both kettlebells up toward your shoulders by bending only at the elbows.",
+      "Lower the kettlebells slowly back to full arm extension over 2 to 3 seconds, then start the next rep."
+    ],
+    "cues": [
+      "Let the bells hang beneath your wrists and keep your elbows by your ribs.",
+      "Curl through your elbows, then return slowly to fully extended arms."
+    ]
+  },
+  "kettlebell-farmers-carry": {
+    "instructions": [
+      "Pull your shoulders down and back to stand tall with the kettlebells hanging at your sides.",
+      "Walk forward with short, controlled steps, keeping your core braced and ribs stacked over hips.",
+      "Walk for the target distance or time, then hinge to set the kettlebells down with control."
+    ],
+    "cues": [
+      "Stand tall with shoulders down and ribs stacked over your hips.",
+      "Walk in short, controlled steps with your core braced, then hinge to set the bells down."
+    ]
+  },
+  "kettlebell-front-raise": {
+    "instructions": [
+      "Brace your core to lock the torso in place so it can't swing or arch through the rep.",
+      "Raise the kettlebell in an arc in front of you, letting your elbows bend as the bell rises.",
+      "Continue lifting until your hands are above your head, with your elbows slightly bent and angled outward.",
+      "Lower the kettlebell slowly back to the start over 2 to 3 seconds, then begin the next rep."
+    ],
+    "cues": [
+      "Keep your torso braced as the kettlebell rises in front, allowing your elbows to bend.",
+      "Lift until your hands are overhead, then lower slowly without swinging."
+    ]
+  },
+  "kettlebell-goblet-curl": {
+    "instructions": [
+      "Let the kettlebell hang in front of your hips with your arms straight and elbows pinned to your ribs.",
+      "Brace your core to lock your torso so it doesn't swing or rock through the rep.",
+      "Curl the kettlebell up toward your chest by bending both elbows together in a smooth motion.",
+      "Lower the kettlebell slowly back to full arm extension over 2 to 3 seconds, then start the next rep."
+    ],
+    "cues": [
+      "Keep your elbows close to your ribs and your torso still.",
+      "Curl the kettlebell toward your chest in one smooth movement, then lower slowly to straight arms."
+    ]
+  },
+  "kettlebell-goblet-squat": {
+    "instructions": [
+      "Hold a kettlebell by the horns with both hands at chest height.",
+      "Keep the elbows tucked close to your ribs and brace your trunk.",
+      "Push the hips back and bend the knees together to descend.",
+      "Lower into a partial squat, stopping with your hips above your knees.",
+      "Drive through the whole foot to stand and reset at the top."
+    ],
+    "cues": [
+      "Hold the horns at your chest with elbows tucked and trunk braced.",
+      "Sit back into a partial squat, keeping your hips above your knees, then stand through your whole foot."
+    ]
+  },
+  "kettlebell-gorilla-row": {
+    "instructions": [
+      "Hinge at the hips and grip both handles with a flat back, chest proud, and arms hanging straight down.",
+      "Brace your core and row the working hand's kettlebell to your hip, keeping the elbow close to the ribs.",
+      "Lower the working hand's bell back to the floor under control while keeping the other arm extended on the grounded bell.",
+      "Row the other kettlebell toward your hip, allowing your upper torso to turn with the pull while keeping your hips steady and your core braced.",
+      "Continue alternating sides for the full set, keeping the hips square and the back flat throughout."
+    ],
+    "cues": [
+      "Keep a flat-backed hinge and brace your hips square.",
+      "Row each bell toward your hip, letting your upper torso turn with the pull while the other bell stays grounded."
+    ]
+  },
+  "kettlebell-halo": {
+    "instructions": [
+      "Brace the trunk and keep the ribs stacked over the pelvis.",
+      "Circle the kettlebell around your head, letting the bell turn as it passes behind the crown.",
+      "Keep both hands on the same horns for the whole circle.",
+      "Repeat slow, even circles without leaning the torso to make range."
+    ],
+    "cues": [
+      "Keep your ribs over your pelvis and both hands on the same horns.",
+      "Circle around your head slowly, letting the bell turn without leaning your torso."
+    ]
+  },
+  "kettlebell-hip-thrust": {
+    "instructions": [
+      "Plant your feet shoulder-width apart, knees bent, with your shins close to vertical at the top of the rep.",
+      "Brace your core and drive through your heels to lift your hips up toward the ceiling.",
+      "Squeeze your glutes hard at the top, with your torso and thighs forming a straight line.",
+      "Reverse direction with your hips still above the floor and drive back up for the next rep without losing position."
+    ],
+    "cues": [
+      "Plant your feet so your shins are nearly vertical at the top.",
+      "Drive through your heels to line up torso and thighs, then lower without touching down."
+    ]
+  },
+  "kettlebell-incline-bench-press": {
+    "instructions": [
+      "Pull your shoulder blades back and down into the bench and brace your core before pressing.",
+      "Press both kettlebells up and slightly together until the arms are extended over the upper chest.",
+      "Lower the bells slowly back to the rack position with elbows tracking at about 45 degrees from the torso."
+    ],
+    "cues": [
+      "Set your shoulder blades back into the bench and brace your trunk.",
+      "Press over your upper chest, then lower slowly with elbows about forty-five degrees from your body."
+    ]
+  },
+  "kettlebell-push-press": {
+    "instructions": [
+      "Brace your core and dip slightly at the knees and hips, keeping your torso vertical.",
+      "Drive explosively through your heels to extend the legs and launch both kettlebells upward.",
+      "Press both bells to full lockout overhead with your biceps alongside your ears and your wrists stacked.",
+      "Lower both kettlebells back to the rack position under control while standing tall."
+    ],
+    "cues": [
+      "Keep your torso vertical through the small dip, then use your leg drive to launch the bells.",
+      "Finish overhead with wrists stacked and lower to the rack under control."
+    ]
+  },
+  "kettlebell-renegade-rows": {
+    "instructions": [
+      "Walk the feet back and wide into a rigid high plank, wrists stacked under the shoulders.",
+      "Brace the trunk so the hips stay level and do not pike or sag.",
+      "Row one kettlebell to the lower ribs without rotating the pelvis.",
+      "Lower that bell under control, then row the other side.",
+      "Keep the supporting arm straight and the head looking slightly ahead of the bells."
+    ],
+    "cues": [
+      "Hold a wide-footed plank with wrists beneath your shoulders and hips level.",
+      "Row one bell to your lower ribs while the other arm stays straight, then alternate without rotating."
+    ]
+  },
+  "kettlebell-romanian-deadlift": {
+    "instructions": [
+      "Pull your shoulder blades back and brace your core to lock the spine in a neutral position.",
+      "Push your hips back and let the kettlebell travel down the front of your legs with a slight knee bend.",
+      "Lower the bell until you feel a deep stretch in the hamstrings, usually around mid-shin.",
+      "Drive your hips forward to stand back up, keeping the kettlebell close to your body the whole way."
+    ],
+    "cues": [
+      "Brace your spine neutral and send your hips back with soft knees.",
+      "Keep the bell close, stopping at your hamstring stretch before driving your hips forward."
+    ]
+  },
+  "kettlebell-row": {
+    "instructions": [
+      "Hinge at the hips with a flat back and grip both handles, letting the bells hang from straight arms.",
+      "Brace your core and drive both elbows back to row the kettlebells toward the sides of your hips.",
+      "Squeeze your shoulder blades together at the top and keep the elbows tucked close to your sides.",
+      "Lower the bells slowly back toward the floor, fighting the descent for the full range.",
+      "Repeat for the full set without losing the hinge position or rocking the torso for momentum."
+    ],
+    "cues": [
+      "Hold your flat-backed hinge as both elbows draw toward your hips.",
+      "Keep them close to your sides, squeeze your shoulder blades, then lower slowly without rocking."
+    ]
+  },
+  "kettlebell-row-single": {
+    "instructions": [
+      "Stand in a staggered stance beside a flat bench, hinge forward with a flat back and brace your free hand on the bench.",
+      "Brace your core and keep your hips and shoulders square to the floor.",
+      "Row the kettlebell up to the side of your ribs, driving the elbow back close to your body.",
+      "Squeeze your shoulder blade toward your spine at the top, then lower the bell slowly until the arm is straight again."
+    ],
+    "cues": [
+      "Keep your free hand supported on the bench and your hips and shoulders square.",
+      "Draw your elbow toward your ribs, then return the bell slowly to a straight arm."
+    ]
+  },
+  "kettlebell-seated-overhead-press": {
+    "instructions": [
+      "Plant your feet flat on the floor and brace your core to lock the torso in place.",
+      "Press both kettlebells straight up overhead until the arms are fully extended.",
+      "Finish with the wrists stacked over the elbows and the bells resting on the back of the forearms.",
+      "Lower both bells slowly under control, letting the elbows bend out to the sides before bringing them into the shoulder rack."
+    ],
+    "cues": [
+      "Plant your feet and brace your torso as you press to straight arms.",
+      "Keep wrists stacked over elbows, then lower the bells slowly into the shoulder rack."
+    ]
+  },
+  "kettlebell-shrug": {
+    "instructions": [
+      "Lift both shoulders straight up toward your ears without bending the elbows.",
+      "Pause briefly at the top with the traps fully contracted, keeping the chin neutral.",
+      "Lower the kettlebells slowly back to the start by letting the shoulders drop under control.",
+      "Repeat for the full set, keeping the lift purely vertical without rolling the shoulders."
+    ],
+    "cues": [
+      "Lift your shoulders straight upward with long arms and a neutral chin.",
+      "Pause briefly, then let them lower with control, keeping the movement vertical rather than rolling."
+    ]
+  },
+  "kettlebell-single-arm-row": {
+    "instructions": [
+      "Stand with both feet planted in a wide stance, bend one knee, and brace your free forearm across that thigh near the knee.",
+      "Brace your core and keep your back flat with your torso angled above horizontal.",
+      "Row the kettlebell up to your hip, leading with the elbow and keeping it close to your ribs.",
+      "Squeeze your shoulder blade in toward the spine at the top, then lower the bell slowly back down."
+    ],
+    "cues": [
+      "Brace your free forearm on your thigh and keep your back flat.",
+      "Pull the bell toward your hip with a tucked elbow, then lower it slowly."
+    ]
+  },
+  "kettlebell-spinal-jefferson-curl": {
+    "instructions": [
+      "Stand on the floor holding a light kettlebell with both hands in front of your thighs.",
+      "Tuck your chin to your chest and begin rolling your spine down one vertebra at a time.",
+      "Reach the deepest comfortable stretch with knees mostly straight, not locked out.",
+      "Reverse the motion by stacking the spine back up from the lower back to the head."
+    ],
+    "cues": [
+      "Use a light kettlebell and roll down gradually through your spine.",
+      "Keep your knees mostly straight but unlocked, stop within a comfortable stretch, then restack to stand."
+    ]
+  },
+  "kettlebell-suitcase-carry": {
+    "instructions": [
+      "Brace your abs so the shoulders and hips stay level.",
+      "Keep the free arm relaxed and the eyes forward.",
+      "Walk a set distance with even, controlled steps.",
+      "Do not lean toward the weight or hike the loaded shoulder."
+    ],
+    "cues": [
+      "Keep your shoulders and hips level, with your free arm relaxed and eyes forward.",
+      "Take even steps while staying upright rather than leaning toward the kettlebell."
+    ]
+  },
+  "kettlebell-sumo-deadlift": {
+    "instructions": [
+      "Hinge at the hips, bend the knees, and grip the kettlebell handle with both hands.",
+      "Brace your core, lift your chest, and flatten your back into a strong starting position.",
+      "Drive through your heels to stand up tall, finishing with squeezed glutes and locked-out hips.",
+      "Lower the kettlebell back to the floor under control by hinging the hips back and bending the knees."
+    ],
+    "cues": [
+      "Brace your trunk and lift your chest as you hinge down to the bell.",
+      "Stand through your heels, then lower it with hips moving back and knees bending."
+    ]
+  },
+  "kettlebell-swing": {
+    "instructions": [
+      "Hinge at the hips, keeping both hands on the handle as the bell swings back between your legs.",
+      "Hike the kettlebell back between your legs, keeping your back flat and arms relaxed.",
+      "Snap your hips forward explosively to launch the kettlebell up to chest height with straight arms.",
+      "Let the bell float briefly at the top, then let it fall back down and load the next hinge.",
+      "Catch the bell between your legs with a soft hinge and immediately drive into the next rep."
+    ],
+    "cues": [
+      "Keep your back flat and arms relaxed as the bell swings between your legs.",
+      "Drive your hips forward to float it to chest height, then catch the next hinge."
+    ]
+  },
+  "kettlebell-thruster": {
+    "instructions": [
+      "Brace your core and squat down by pushing your hips back and bending the knees.",
+      "Lower until your hips are below your knees, keeping the chest tall and bells racked.",
+      "Drive explosively through your heels to rise out of the squat.",
+      "As you rise, use the leg drive to launch the kettlebells overhead and lock out at the top with arms extended.",
+      "Lower the bells back to the rack position and immediately squat into the next rep."
+    ],
+    "cues": [
+      "Squat with your chest tall until your hips pass below your knees.",
+      "Use the leg drive to carry the bells overhead, then return to the rack for the next squat."
+    ]
+  },
+  "kettlebell-turkish-get-up": {
+    "instructions": [
+      "Lie on your back and press the kettlebell straight up over the shoulder with a firm grip.",
+      "Drive through the planted foot, roll toward the free side, and press through the planted free hand to raise your torso.",
+      "Lift your hips and sweep the straight leg back underneath you into a half-kneeling position.",
+      "Bring your torso upright in half-kneeling, then drive through the front foot and bring the rear foot forward to stand tall with the kettlebell overhead.",
+      "Reverse every step in order to return to the floor and finish the repetition."
+    ],
+    "cues": [
+      "Keep the kettlebell overhead as you rise through your free hand and sweep into half-kneeling.",
+      "Bring your torso upright before standing, then reverse every step in order."
+    ]
+  },
+  "kettlebell-walking-lunges": {
+    "instructions": [
+      "Brace the trunk and keep the bells still against the thighs.",
+      "Step forward and drop until the front thigh is near parallel and the back knee is close to the floor.",
+      "Drive through the front foot and bring the trailing leg through into the next step.",
+      "Keep the torso upright and the front knee tracking over the second toe."
+    ],
+    "cues": [
+      "Keep the bells still and your torso upright as you lower your back knee.",
+      "Let the front knee follow your second toe, then step through from the front foot."
+    ]
+  },
+  "kettlebell-windmill": {
+    "instructions": [
+      "Turn your front foot out about 45 degrees before you hinge. Keep your gaze on the overhead kettlebell as you lower.",
+      "Push your hips toward the side of the locked-out arm while keeping the bell straight up.",
+      "Hinge sideways and reach the lower hand down the inside of the front leg toward the floor.",
+      "Pause at the deepest position with the bell stacked over the shoulder and the back leg straight.",
+      "Reverse the hinge by driving the hips back under the kettlebell to return to standing."
+    ],
+    "cues": [
+      "Watch the overhead bell as your hips move toward the loaded side and your free hand reaches inside the front leg.",
+      "Keep the bell stacked as you return."
+    ]
+  },
+  "kickstand-dumbbell-romanian-deadlift": {
+    "instructions": [
+      "Lift the rear heel and shift your weight onto the front foot.",
+      "Soften the front knee and push the hips straight back.",
+      "Lower until you feel the front hamstring stretch, keeping the spine long.",
+      "Drive the hips forward to stand, then finish the set and switch sides."
+    ],
+    "cues": [
+      "Keep most of your weight on the front foot, with the rear heel lifted.",
+      "Soften the front knee and hinge until the hamstring stretches, then stand with a long spine."
+    ]
+  },
+  "kneeling-cable-crunch": {
+    "instructions": [
+      "Set your hips over your knees and take the slack out of the cable so the abdominals are under tension.",
+      "Crunch the ribcage down toward the pelvis, rounding the spine and keeping the elbows fixed.",
+      "Return to the start under control without letting the weight stack touch down."
+    ],
+    "cues": [
+      "Set your hips over your knees, then curl your ribs toward your pelvis with elbows fixed.",
+      "Return smoothly while keeping tension so the stack stays lifted."
+    ]
+  },
+  "landmine-press": {
+    "instructions": [
+      "Cup the free end with both hands and bring it to chest height.",
+      "Brace your core, squeeze your glutes and keep your torso upright.",
+      "Press the bar up and away along its arc until both arms are straight.",
+      "Hold briefly, then lower the bar back to your chest under control."
+    ],
+    "cues": [
+      "Hold the bar at your chest with both hands, bracing your core and glutes.",
+      "Press up and away along the arc with your torso upright, then lower smoothly."
+    ]
+  },
+  "landmine-t-bar-rows": {
+    "instructions": [
+      "Hinge at the hips with a flat back and grip the bar with both hands, arms extended.",
+      "Brace your core and row the bar up toward your upper abdomen, leading with the elbows.",
+      "Squeeze your shoulder blades together at the top with your hands close to your upper abdomen.",
+      "Lower the bar slowly back to the start, fighting the descent through the full range."
+    ],
+    "cues": [
+      "Hold your hinge with a flat back and draw the bar toward your upper abdomen.",
+      "Lead with your elbows, squeeze your shoulder blades, then lower slowly."
+    ]
+  },
+  "lat-pulldown": {
+    "instructions": [
+      "Sit tall with a slight backward lean and your arms fully extended.",
+      "Pull your shoulder blades down before you bend your elbows.",
+      "Draw the bar down in front of your head to just below chin height and pause with the lats contracted.",
+      "Let the bar rise slowly to full arm extension and repeat."
+    ],
+    "cues": [
+      "Sit tall with a slight backward lean and pull your shoulder blades down first.",
+      "Bring the bar in front to just below your chin, then return slowly to long arms."
+    ]
+  },
+  "lateral-raise-to-front-raise": {
+    "instructions": [
+      "Brace the trunk and keep a slight bend in both elbows.",
+      "Raise both bells out to the sides until the upper arms are about parallel to the floor.",
+      "Sweep the bells forward at that same height until they are in front of the chest, about shoulder-width apart.",
+      "Lower under control back to the thighs.",
+      "Repeat without shrugging the traps or swinging the torso."
+    ],
+    "cues": [
+      "Keep a small elbow bend and a steady torso as you raise out to shoulder level.",
+      "Sweep the weights forward at that height, then lower without shrugging."
+    ]
+  },
+  "leaning-cable-lateral-raise": {
+    "instructions": [
+      "Stand side-on to the stack and grip the machine upright with your near hand.",
+      "Straighten the supporting arm and lean away from the stack until your torso is angled out.",
+      "Raise the working arm out to the side with a slight elbow bend until it reaches shoulder height.",
+      "Lower slowly back across your body, then finish the set and switch sides."
+    ],
+    "cues": [
+      "Hold the machine upright with a straight supporting arm as you lean away.",
+      "Raise the working arm to shoulder height with a soft elbow, then lower slowly across your body."
+    ]
+  },
+  "leaning-single-arm-dumbbell-lateral-raise": {
+    "instructions": [
+      "Place both feet near the post and lean away until the working arm hangs clear of the hip.",
+      "Hold one dumbbell in the outside hand with a slight elbow bend and the palm facing in.",
+      "Brace the trunk so only the working arm moves.",
+      "Raise the dumbbell out to the side until the working elbow is above shoulder height.",
+      "Lower slowly into the hang, then finish the set and switch sides."
+    ],
+    "cues": [
+      "Brace your trunk in the supported lean so only your working arm moves.",
+      "Raise the dumbbell until your elbow is above shoulder height, then lower slowly."
+    ]
+  },
+  "leg-press-calf-raise": {
+    "instructions": [
+      "Set the seat so your hips stay down and your lower back stays supported against the pad.",
+      "Grip the side handles and press the seat back until your legs are nearly straight, keeping a slight bend in your knees.",
+      "Keep the balls of your feet planted and lower your heels slightly into a comfortable calf stretch without bouncing.",
+      "Press against the fixed platform by extending the ankles to move the seat and backrest away, pause at the top, then repeat for the desired number of repetitions."
+    ],
+    "cues": [
+      "Keep your hips and back supported with a slight knee bend.",
+      "Lower your heels only into a comfortable stretch, then extend your ankles to press away without bouncing."
+    ]
+  },
+  "leg-swings": {
+    "instructions": [
+      "Stand next to a wall and rest the nearer hand on it for balance, about chest to shoulder height.",
+      "Load the planted foot, unlock that knee a little, and keep the ribs stacked.",
+      "Let the free leg pendulum in the sagittal plane, first with a short arc.",
+      "Hold the trunk still so range comes from the hip joint rather than a lumbar rock.",
+      "Lengthen the arc only while the pelvis stays square and the planted foot stays quiet."
+    ],
+    "cues": [
+      "Use the wall for balance and start with a small forward-and-back swing from your hip.",
+      "Increase the arc only while your torso stays still and pelvis square."
+    ]
+  },
+  "leg-swings-front-to-back": {
+    "instructions": [
+      "Shift onto the far stance leg with a soft knee and a quiet torso.",
+      "Swing the near leg forward from the hip, keeping it nearly straight without locking the knee.",
+      "Let the same leg swing back past the stance leg under control.",
+      "Keep the toes pointing forward and the pelvis from twisting."
+    ],
+    "cues": [
+      "Keep your standing knee soft and torso quiet as the free leg swings forward and back.",
+      "Leave that knee unlocked, with toes forward and pelvis steady."
+    ]
+  },
+  "lever-lateral-wide-pulldown": {
+    "instructions": [
+      "Sit on the machine and set the thigh pads so the hips stay planted.",
+      "Sit tall with the chest up and both feet flat.",
+      "Pull the handles down by driving the elbows toward the ribs.",
+      "Pause when the elbows are about in line with the torso.",
+      "Return the arms to full overhead reach without shrugging the traps up."
+    ],
+    "cues": [
+      "Keep your hips planted and chest lifted while your elbows pull toward your ribs.",
+      "Pause around the line of your torso, then reach overhead without shrugging."
+    ]
+  },
+  "loaded-wrist-extensor-eccentric": {
+    "instructions": [
+      "Sit beside a low table and rest the working forearm on it, palm down, wrist past the edge.",
+      "Hold a light dumbbell in the working hand with the wrist starting in flexion.",
+      "Use the free hand to lift the working wrist into extension.",
+      "Lower the dumbbell slowly into wrist flexion, keeping the forearm glued to the table."
+    ],
+    "cues": [
+      "Rest your forearm palm-down and use your free hand to raise the working wrist.",
+      "Then lower the light dumbbell slowly, keeping your forearm firmly supported."
+    ]
+  },
+  "loaded-wrist-flexor-eccentric": {
+    "instructions": [
+      "Sit on a chair and rest the working forearm palm-up on the armrest, wrist just past the edge.",
+      "Hold a light dumbbell in the working hand.",
+      "Use the free hand to curl the working wrist into flexion.",
+      "Lower the dumbbell slowly into wrist extension, keeping the forearm glued to the support."
+    ],
+    "cues": [
+      "Keep your forearm supported palm-up and use your free hand to curl the wrist upward.",
+      "Let the working wrist lower the light dumbbell slowly on its own."
+    ]
+  },
+  "long-run": {
+    "instructions": [
+      "Build gradually to an easy running pace you could hold in conversation.",
+      "Run tall with your hips underneath you and your shoulders relaxed.",
+      "Land under your center of mass rather than reaching the foot out in front.",
+      "Hold the pace steady for the planned duration instead of drifting faster."
+    ],
+    "cues": [
+      "Keep the pace conversational and steady rather than gradually speeding up.",
+      "Run tall with relaxed shoulders, landing beneath your body instead of reaching your foot forward."
+    ]
+  },
+  "lunge-sprint": {
+    "instructions": [
+      "At the bottom of the lunge, keep the back knee close to the floor and the front shin fairly vertical.",
+      "Set the opposite arm forward and the same-side arm back, as in a sprint.",
+      "Brace the trunk so the hips stay square and the torso does not collapse.",
+      "Drive through the front foot to stand tall, bring the rear knee to hip height, then step back into the same lunge."
+    ],
+    "cues": [
+      "Keep your hips square and torso braced in the lunge, with the opposite arm forward.",
+      "Drive through the front foot to bring your rear knee to hip height, then step back."
+    ]
+  },
+  "lunge-walking": {
+    "instructions": [
+      "Take a long step forward with the working foot and plant it flat on the floor.",
+      "Lower your hips straight down until both knees bend to about 90 degrees.",
+      "Drive through the heel of your front foot to push back up to standing.",
+      "Bring your back leg through and step it forward into the next lunge on the other side."
+    ],
+    "cues": [
+      "Plant your forward foot flat and lower straight down until both knees are near right angles.",
+      "Rise through your front heel and bring the back leg into the next step."
+    ]
+  },
+  "lying-cambered-barbell-row": {
+    "instructions": [
+      "Lie face down on a flat bench with the chest on the pad and the arms hanging.",
+      "Start with the plates at floor level and keep a bend in your elbows.",
+      "Row the bar toward the underside of the bench by driving the elbows back.",
+      "Squeeze the shoulder blades together as the bar approaches the pad.",
+      "Lower under control to the starting position at floor level and repeat without lifting the chest."
+    ],
+    "cues": [
+      "Keep your chest on the bench and a bend in your elbows as you row toward the pad.",
+      "Squeeze your shoulder blades, then lower under control without lifting your chest."
+    ]
+  },
+  "lying-leg-curl": {
+    "instructions": [
+      "Set the ankle pad so it rests just above your heels and adjust the machine to your height.",
+      "Brace your abs and press your hips into the bench.",
+      "Curl your heels toward your glutes by contracting the hamstrings.",
+      "Pause at the top, then lower slowly until the knees are almost straight."
+    ],
+    "cues": [
+      "Set the pad just above your heels and press your hips into the bench.",
+      "Curl your heels toward your glutes, then lower slowly to almost-straight knees."
+    ]
+  },
+  "lying-single-arm-lateral-raise": {
+    "instructions": [
+      "Keep the spine long and the neck in line with the torso, eyes facing forward.",
+      "Set the shoulder blade slightly down and back, with a soft bend in the working elbow.",
+      "Raise the dumbbell off the thigh on a slight scaption path, a little in front of the body.",
+      "Stop when the working arm is nearly vertical, with the dumbbell above the shoulder.",
+      "Lower under control without parking the dumbbell on the thigh, then switch sides."
+    ],
+    "cues": [
+      "Keep your neck aligned and a soft bend in your working elbow.",
+      "Raise slightly in front of your body toward vertical, then lower without resting on your thigh."
+    ]
+  },
+  "machine-45-degree-back-extension": {
+    "instructions": [
+      "Brace your core and hold a straight line from head to heels at the starting position.",
+      "Hinge forward at the hips, lowering your torso toward the floor with a flat back.",
+      "Stop when you feel a stretch in the hamstrings and your torso is roughly parallel to the floor.",
+      "Drive your hips into the pad and squeeze your glutes to return to the straight starting line."
+    ],
+    "cues": [
+      "Keep your back flat as you hinge forward at the hips into a hamstring stretch.",
+      "Drive your hips into the pad and squeeze your glutes to regain a straight line."
+    ]
+  },
+  "machine-assisted-pull-up": {
+    "instructions": [
+      "Keep both knees on the assist pad and let your arms straighten.",
+      "Brace your core and pull your shoulder blades down.",
+      "Drive your elbows down and back until your chin clears the handles.",
+      "Lower yourself under control to a full hang and repeat."
+    ],
+    "cues": [
+      "Keep both knees on the assistance pad and draw your shoulder blades down.",
+      "Drive your elbows down and back until your chin clears, then lower under control."
+    ]
+  },
+  "machine-back-extension": {
+    "instructions": [
+      "Start with a slight forward lean, hips heavy on the seat and ribs stacked.",
+      "Press backward into the pad by extending the spine until the torso is upright or just past.",
+      "Pause without cranking into a hard hyperextension at the top.",
+      "Return forward under control and repeat without bouncing the stack."
+    ],
+    "cues": [
+      "Keep your hips heavy on the seat as you press your upper back into the pad.",
+      "Finish upright or just beyond without forcing an arch, then return smoothly."
+    ]
+  },
+  "machine-cable-v-bar-push-downs": {
+    "instructions": [
+      "Grip both sides of the parallel handle with a neutral grip, palms facing each other.",
+      "Tuck your elbows in close to your sides and pull the handle down to chest height as the start.",
+      "Brace your core and press the handle down by extending your elbows, keeping them pinned.",
+      "Lock the arms out fully at the bottom with a brief squeeze of the triceps.",
+      "Let the handle travel slowly back up to chest height under control before the next rep."
+    ],
+    "cues": [
+      "Keep your palms facing each other and elbows pinned beside your ribs.",
+      "Press down to straight arms, then let the handle rise slowly to chest height."
+    ]
+  },
+  "machine-chest-press": {
+    "instructions": [
+      "Adjust the seat height so the handles line up with the middle of your chest.",
+      "Sit with your back against the pad and your feet planted in front of the seat.",
+      "Brace your core and press the handles forward until your arms are nearly locked out.",
+      "Pause briefly at the top with a chest squeeze, then bring the handles back under control.",
+      "Stop when the handles reach a deep stretch at chest height, then press for the next rep."
+    ],
+    "cues": [
+      "Set the handles at mid-chest and keep your feet planted, back supported.",
+      "Press to nearly straight arms, then return with control into your chest stretch."
+    ]
+  },
+  "machine-crunch": {
+    "instructions": [
+      "Grip the overhead handles with both hands and rest your lower legs against the padded roller, keeping your feet off the floor.",
+      "Brace your core and curl your ribcage down toward your hips, keeping the motion in the abs.",
+      "Pause briefly at the bottom of the curl, squeezing the abs hard before reversing the motion.",
+      "Return slowly to the start over 2 to 3 seconds, keeping tension on the abs the entire way up."
+    ],
+    "cues": [
+      "Keep your lower legs on the roller and your feet lifted.",
+      "Curl your ribs toward your hips using your abs, then return slowly while keeping tension."
+    ]
+  },
+  "machine-dips": {
+    "instructions": [
+      "Grip the handles with palms facing each other and press your back firmly into the pad.",
+      "Push the handles down and slightly forward by extending the elbows and engaging the chest and triceps.",
+      "Lock out at the bottom without slamming the joints, holding the squeeze for a beat.",
+      "Let the handles return slowly over 2 to 3 seconds to lower-chest height, letting your elbows travel back and bend past 90 degrees as far as comfortable."
+    ],
+    "cues": [
+      "Keep your back pressed into the pad as the handles move down and slightly forward.",
+      "Straighten your elbows smoothly, then let them bend back only as far as comfortable."
+    ]
+  },
+  "machine-face-pulls": {
+    "instructions": [
+      "Plant your feet shoulder-width apart and brace your core, leaning back only slightly to balance the load.",
+      "Pull the rope toward your face, leading with the elbows and keeping them high and wide.",
+      "Squeeze the rear shoulders and upper back hard at the end of the pull, ears between the rope ends.",
+      "Return slowly to the start over 2 to 3 seconds, keeping the elbows up the entire way back."
+    ],
+    "cues": [
+      "Brace your torso with only a slight backward lean.",
+      "Pull the rope toward your face with elbows high and wide, then return slowly while keeping them lifted."
+    ]
+  },
+  "machine-front-military-press": {
+    "instructions": [
+      "Grip both handles with palms facing forward and press your back firmly into the pad.",
+      "Brace your core and press the handles overhead along the machine’s guided arc, exhaling as you drive.",
+      "Lock out softly at the top with the arms extended, keeping the shoulders down away from the ears.",
+      "Lower the handles slowly over 2 to 3 seconds until they return to shoulder level."
+    ],
+    "cues": [
+      "Keep your back firmly supported as you press along the machine's arc.",
+      "Finish with softly extended elbows and shoulders away from your ears, then lower slowly."
+    ]
+  },
+  "machine-goblet-sissy-squat": {
+    "instructions": [
+      "Hold one dumbbell at the chest in a goblet grip with the elbows tucked.",
+      "Brace your trunk and keep your torso upright throughout the squat.",
+      "Bend your knees and sit your hips back and down while keeping your shins vertical between the pads.",
+      "Descend as far as you can control without losing the upright chest."
+    ],
+    "cues": [
+      "Keep the dumbbell close to your chest and your shins vertical between the pads.",
+      "Sit back and down only as far as you can keep your torso upright."
+    ]
+  },
+  "machine-hack-squat": {
+    "instructions": [
+      "Set your feet at shoulder width with your back flat against the pad.",
+      "Bend your knees and lower the sled as far as you can control while keeping your hips against the pad.",
+      "Drive through the platform and extend the knees just short of lockout."
+    ],
+    "cues": [
+      "Keep your back and hips against the pad as you lower the sled within your control.",
+      "Drive through the platform to stand, stopping just short of knee lockout."
+    ]
+  }
+}

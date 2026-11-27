@@ -1,16 +1,21 @@
 import * as Speech from 'expo-speech';
-import { Audio, type AVPlaybackStatus } from 'expo-av';
+import { Audio, type AVPlaybackSource, type AVPlaybackStatus } from 'expo-av';
 import { getWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
+import { isWorkoutCoachingAudioSourceCurrent, retainWorkoutCoachingAudioSource } from './workoutCoachingAudioCache';
+import { supabase } from './supabase';
 
 type SpeechRequest = {
   owner: symbol;
   token: number;
+  controller: AbortController;
+  pendingSourceRelease?: () => void;
   isCurrent: () => boolean;
   onStart?: () => void;
   onDone?: () => void;
   onStopped?: () => void;
   onError?: () => void;
   onceKey?: string;
+  onlyIfIdle?: boolean;
 };
 
 let revision = 0;
@@ -24,12 +29,25 @@ type RecordedPlayback = {
   cancelled: boolean;
   loadTask: Promise<AVPlaybackStatus> | null;
   disposeTask?: Promise<void>;
+  releaseSource: () => void;
 };
 let recordedPlayback: RecordedPlayback | null = null;
 let pendingStop: Promise<void> = Promise.resolve();
 const narrated = new Set<string>();
 const MAX_NARRATED_KEYS = 256;
 let preferredVoice: Promise<string | undefined> | undefined;
+let observedAccount: string | null | undefined;
+let accountEpoch = 0;
+
+// A timeout must not turn an account change into spoken device-voice fallback.
+// This callback only observes local auth events; it never requests auth data.
+supabase.auth.onAuthStateChange((_event, session) => {
+  const next = session?.user.id ?? null;
+  if (observedAccount !== undefined && observedAccount !== next) accountEpoch += 1;
+  observedAccount = next;
+});
+
+export function isWorkoutFormSpeechBusy(): boolean { return request !== null; }
 
 /** Prefer an enhanced English voice already available on the device. */
 function availableVoice(): Promise<string | undefined> {
@@ -50,8 +68,10 @@ function releaseRecorded(playback: RecordedPlayback): Promise<void> {
   playback.sound.setOnPlaybackStatusUpdate(null);
   if (!playback.disposeTask) {
     playback.disposeTask = (playback.loadTask ?? Promise.resolve()).catch(() => {}).then(async () => {
-      if (playback.loaded) await playback.sound.stopAsync().catch(() => {});
-      await playback.sound.unloadAsync().catch(() => {});
+      try {
+        if (playback.loaded) await playback.sound.stopAsync().catch(() => {});
+        await playback.sound.unloadAsync().catch(() => {});
+      } finally { playback.releaseSource(); }
     });
   }
   return playback.disposeTask;
@@ -71,6 +91,8 @@ function stopRecorded(playback: RecordedPlayback) {
 export function stopWorkoutFormSpeech(owner: symbol): Promise<void> {
   if (request?.owner === owner) {
     const previous = request; request = null; revision += 1;
+    previous.controller.abort();
+    previous.pendingSourceRelease?.(); previous.pendingSourceRelease = undefined;
     previous.onStopped?.();
   }
   if (nativeOwner === owner) {
@@ -82,19 +104,25 @@ export function stopWorkoutFormSpeech(owner: symbol): Promise<void> {
   return pendingStop;
 }
 
-/** Local short coaching shared by the slideshow and its optional form popup. */
+/** Cached balanced coaching with a device-voice fallback for unavailable recordings. */
 export async function speakWorkoutFormSpeech(owner: symbol, text: string,
-  options: Omit<SpeechRequest, 'owner' | 'token'>): Promise<void> {
+  options: Omit<SpeechRequest, 'owner' | 'token' | 'controller' | 'pendingSourceRelease'>): Promise<void> {
   if (!text.trim() || (options.onceKey && narrated.has(options.onceKey))) return;
+  if (options.onlyIfIdle && request) { options.onStopped?.(); return; }
   if (request) void stopWorkoutFormSpeech(request.owner);
   const token = ++revision;
-  const current: SpeechRequest = { owner, token, ...options };
+  const current: SpeechRequest = { owner, token, ...options, controller: new AbortController() };
   request = current;
+  const requestAccountEpoch = accountEpoch;
+  let resolvedSource: AVPlaybackSource | undefined;
   const owned = () => request === current && revision === token;
-  const valid = () => owned() && current.isCurrent();
+  const valid = () => owned() && !current.controller.signal.aborted && requestAccountEpoch === accountEpoch && current.isCurrent()
+    && (resolvedSource === undefined || isWorkoutCoachingAudioSourceCurrent(resolvedSource));
   const finish = (kind: 'done' | 'stopped' | 'error') => {
     if (!owned()) return;
     request = null;
+    current.controller.abort();
+    current.pendingSourceRelease?.(); current.pendingSourceRelease = undefined;
     if (nativeOwner === owner) nativeOwner = null;
     if (recordedPlayback?.owner === owner && recordedPlayback.token === token) stopRecorded(recordedPlayback);
     if (kind === 'done') { remember(current.onceKey); current.onDone?.(); }
@@ -120,14 +148,35 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
   try {
     await pendingStop;
     if (!valid()) { finish('stopped'); return; }
-    let source: number | undefined;
-    try { source = getWorkoutCoachingAudio(text.trim()); } catch { /* Keep the device voice available. */ }
+    let source: AVPlaybackSource | undefined;
+    const resolution = new AbortController();
+    let resolutionTimedOut = false;
+    const stopResolution = () => resolution.abort();
+    current.controller.signal.addEventListener('abort', stopResolution, { once: true });
+    if (current.controller.signal.aborted) resolution.abort();
+    // Short movements cannot wait for a slow sign/download request. Abort just
+    // this consumer; a shared prefetch may continue preparing the cached clip.
+    const resolutionTimer = setTimeout(() => { resolutionTimedOut = true; resolution.abort(); }, 4000);
+    try { source = await getWorkoutCoachingAudio(text.trim(), resolution.signal); }
+    catch (error) {
+      if (!valid() || current.controller.signal.aborted
+        || !resolutionTimedOut && error instanceof Error && error.name === 'AbortError') { finish('stopped'); return; }
+      // Keep the device voice available for an unavailable hosted recording.
+    } finally {
+      clearTimeout(resolutionTimer);
+      current.controller.signal.removeEventListener('abort', stopResolution);
+      resolution.abort();
+    }
+    resolvedSource = source;
+    if (!valid()) { finish('stopped'); return; }
     if (source !== undefined) {
+      current.pendingSourceRelease = retainWorkoutCoachingAudioSource(source);
       const speakingElsewhere = await Speech.isSpeakingAsync();
       if (!valid()) { finish('stopped'); return; }
       if (speakingElsewhere) { finish('error'); return; }
       const playback: RecordedPlayback = { owner, token, sound: new Audio.Sound(),
-        loaded: false, cancelled: false, loadTask: null };
+        loaded: false, cancelled: false, loadTask: null, releaseSource: current.pendingSourceRelease ?? (() => {}) };
+      current.pendingSourceRelease = undefined;
       recordedPlayback = playback;
       let started = false;
       let fallingBack = false;
@@ -138,7 +187,7 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
         if (valid()) void speakUsingDevice().catch(() => finish('error'));
       };
       playback.sound.setOnPlaybackStatusUpdate(status => {
-        if (!valid() || playback.cancelled) { stopRecorded(playback); return; }
+        if (!valid() || playback.cancelled) { stopRecorded(playback); finish('stopped'); return; }
         if (!status.isLoaded) { if (status.error) fallback(); return; }
         if (status.isPlaying && !started) {
           started = true; remember(current.onceKey); current.onStart?.();

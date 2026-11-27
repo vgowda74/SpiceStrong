@@ -1,5 +1,9 @@
 import type { WorkoutExercise } from './types';
 import { resolveMoveKitExercise } from './moveKitCompatibility';
+import coachingA from './coachingScriptsA.json';
+import coachingB from './coachingScriptsB.json';
+import coachingC from './coachingScriptsC.json';
+import shared from './coachingShared.json';
 
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const sentence = (text: string) => /[.!?]$/.test(text) ? text : `${text}.`;
@@ -9,6 +13,10 @@ interface ConversationalCoaching {
   mistakes?: readonly string[];
   cues: readonly string[];
 }
+
+const REVIEWED_COACHING: Readonly<Record<string, ConversationalCoaching>> = {
+  ...coachingA, ...coachingB, ...coachingC,
+};
 
 /** Exact source anchors keep these brief paraphrases tied to the reviewed variant. */
 const CONVERSATIONAL_COACHING: Readonly<Record<string, ConversationalCoaching>> = {
@@ -157,11 +165,11 @@ const spokenSentence = (text: string) => sentence(text.replace(/\bDo not\b/g, "D
 export function getExerciseFormCoaching(exercise: WorkoutExercise, options: { context?: 'workout' | 'guide' } = {}) {
   const movement = resolveMoveKitExercise(exercise);
   const completionReminder = exercise.guidedRoutine
-    ? 'Follow along. The next movement starts automatically.'
+    ? shared.guidedComplete
     : options.context === 'workout'
     ? exercise.stage === 'strength'
-      ? movement?.timed ? "When you're done with this set, tap Set completed below." : "When you're done with your reps, tap Set completed below."
-      : "When you're done, tap Complete below."
+      ? movement?.timed ? shared.timedSetComplete : shared.repsComplete
+      : shared.activityComplete
     : exercise.stage === 'strength'
       ? "When you're done with this set, head back to your workout and tap Set completed below."
       : "When you're done, head back to your workout and tap Complete below.";
@@ -169,10 +177,12 @@ export function getExerciseFormCoaching(exercise: WorkoutExercise, options: { co
   const cues: string[] = [];
   const addCue = (text: string) => {
     const cue = spokenSentence(text);
-    if (cues.length < 2 && !cues.includes(cue) && words([...cues, cue].join(' ')) <= 34) cues.push(cue);
+    if (cues.length < 2 && !cues.includes(cue) && words([...cues, cue].join(' ')) <= 42) cues.push(cue);
   };
-  const conversational = Object.prototype.hasOwnProperty.call(CONVERSATIONAL_COACHING, movement.slug)
-    ? CONVERSATIONAL_COACHING[movement.slug] : undefined;
+  const conversational = Object.prototype.hasOwnProperty.call(REVIEWED_COACHING, movement.slug)
+    ? REVIEWED_COACHING[movement.slug]
+    : Object.prototype.hasOwnProperty.call(CONVERSATIONAL_COACHING, movement.slug)
+      ? CONVERSATIONAL_COACHING[movement.slug] : undefined;
   if (conversational && conversational.instructions.every(text => movement.instructions.includes(text))
     && (conversational.mistakes ?? []).every(text => movement.commonMistakes.includes(text))) {
     conversational.cues.forEach(addCue);

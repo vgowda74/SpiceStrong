@@ -3,6 +3,8 @@ import { useWorkoutFormNarration } from './useWorkoutFormNarration';
 import { advanceGuidedMovement, getGuidedMovementSeconds, pauseGuidedMovement, startGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { isWorkoutExerciseComplete, secondsLeft } from '@/src/workouts/domain';
 import type { WorkoutExercise, WorkoutSession } from '@/src/workouts/types';
+import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
+import shared from '@/src/workouts/coachingShared.json';
 
 export interface GuidedMovementPosition {
   sessionId: string;
@@ -15,7 +17,8 @@ export interface GuidedMovementPosition {
 
 export function guidedMovementLabel(exercise: WorkoutExercise): string {
   const side = exercise.guidedRoutine?.side;
-  return side && !exercise.name.toLowerCase().includes(`${side} side`) ? `${exercise.name}, ${side} side` : exercise.name;
+  const name = exercise.name.replace(/\s+\((left|right) side\)$/i, ', $1 side');
+  return side && !name.toLowerCase().includes(`${side} side`) ? `${name}, ${side} side` : name;
 }
 
 /** Only a visible, actually playing demo consumes movement time. */
@@ -74,7 +77,7 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
       && before.exercise.stage !== exercise?.stage) {
       const warmup = before.exercise.stage === 'warmup';
       setCue({ key: `${owner}:${session.id}:${before.exercise.id}:boundary`, boundary: true,
-        text: warmup ? 'Warm-up complete. Take a rest before your workout starts.' : 'Cool-down complete. Your workout is ready to finish.' });
+        text: warmup ? shared.warmupComplete : shared.cooldownComplete });
     }
     previous.current = session && exercise ? { sessionId: session.id, exercise } : null;
   }, [owner, session?.id, exercise?.id]);
@@ -117,7 +120,8 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
     if (!key || !session || !exercise || !visible || !playable || paused || !bound || session.movementUntil === null) return;
     if (!started.current.has(key)) {
       started.current.add(key);
-      setCue({ key: `${key}:start`, boundary: false, text: `${guidedMovementLabel(exercise)}. Follow along for ${seconds} seconds.` });
+      const formCue = getExerciseFormCoaching(exercise, { context: 'workout' }).cues[0] || shared.guidedFallback;
+      setCue({ key: `${key}:start`, boundary: false, text: `${guidedMovementLabel(exercise)}. ${formCue}` });
     }
     if (remaining > 0 && remaining <= 5 && !announcedNext.current.has(key)) {
       announcedNext.current.add(key);

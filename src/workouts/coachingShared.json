@@ -1,0 +1,10 @@
+{
+  "setReminder": "If you're done, tap Set completed below.",
+  "repsComplete": "When you're done with your reps, tap Set completed below.",
+  "timedSetComplete": "When you're done with this set, tap Set completed below.",
+  "activityComplete": "When you're done, tap Complete below.",
+  "guidedComplete": "Follow along. The next movement starts automatically.",
+  "guidedFallback": "Follow along with the demonstration.",
+  "warmupComplete": "Warm-up complete. Take a rest before your workout starts.",
+  "cooldownComplete": "Cool-down complete. Your workout is ready to finish."
+}

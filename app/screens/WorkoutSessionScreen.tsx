@@ -19,6 +19,9 @@ import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
 import { useWorkoutFormNarration } from '@/hooks/useWorkoutFormNarration';
+import { useWorkoutSetReminder } from '@/hooks/useWorkoutSetReminder';
+import { prefetchWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
+import coachingShared from '@/src/workouts/coachingShared.json';
 import { guidedMovementLabel, useGuidedRoutinePlayback, type GuidedMovementPosition } from '@/hooks/useGuidedRoutinePlayback';
 import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
@@ -788,6 +791,45 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
   const mainNarration = useWorkoutFormNarration({ text: coachingScript, onceKey: narrationKey,
     active: !guided.enabled && voiceEnabled && showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
+  const nextAudioExercise = session?.plan.exercises.find((exercise, index) => index > session.exerciseIndex
+    && !isWorkoutExerciseComplete(session, exercise));
+  const audioStartText = (exercise: WorkoutExercise | undefined) => {
+    if (!exercise) return '';
+    const coaching = getExerciseFormCoaching(exercise, { context: 'workout' });
+    return getGuidedMovementSeconds(exercise) !== null
+      ? `${guidedMovementLabel(exercise)}. ${coaching.cues[0] || coachingShared.guidedFallback}` : coaching.narration;
+  };
+  const currentAudioText = audioStartText(activeExercise);
+  const nextAudioText = audioStartText(nextAudioExercise);
+  const nextAudioAnnouncement = nextAudioExercise?.guidedRoutine ? `Next, ${guidedMovementLabel(nextAudioExercise)}.` : '';
+  useEffect(() => {
+    if (!owner || session?.status !== 'active' || !voiceEnabled || !focused || appState !== 'active') return;
+    const controller = new AbortController();
+    const texts = new Set([currentAudioText, nextAudioText, nextAudioAnnouncement, coachingShared.setReminder,
+      coachingShared.warmupComplete, coachingShared.cooldownComplete].filter(Boolean));
+    for (const text of texts) void prefetchWorkoutCoachingAudio(text, controller.signal);
+    return () => controller.abort();
+  }, [owner, session?.id, session?.status, currentAudioText, nextAudioText, nextAudioAnnouncement, voiceEnabled, focused, appState]);
+  const planAudioTextKey = JSON.stringify(session?.status === 'active' ? [...new Set([
+    ...session.plan.exercises.flatMap(exercise => [audioStartText(exercise),
+      ...(exercise.guidedRoutine ? [`Next, ${guidedMovementLabel(exercise)}.`] : [])]),
+    ...['Warm-up', 'Cool-down'].flatMap(section => [1, 2, 3, 4, 5].map(seconds =>
+      `${section} finishes in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`)),
+  ].filter(Boolean))] : []);
+  useEffect(() => {
+    if (!owner || !session?.id || !voiceEnabled || !focused || appState !== 'active') return;
+    const controller = new AbortController();
+    for (const text of JSON.parse(planAudioTextKey) as string[]) void prefetchWorkoutCoachingAudio(text, controller.signal);
+    return () => controller.abort();
+  }, [owner, session?.id, planAudioTextKey, voiceEnabled, focused, appState]);
+  const reminderSetKey = session?.status === 'active' && activeExercise?.stage === 'strength' && activeSet
+    && !session.completedSets?.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id)
+    && !session.results.some(item => item.exerciseId === activeExercise.id && item.setId === activeSet.id)
+    ? JSON.stringify([owner, session.id, activeExercise.id, activeSet.id]) : undefined;
+  useWorkoutSetReminder({ setKey: reminderSetKey,
+    active: !!reminderSetKey && !guided.enabled && voiceEnabled && canShowInlineVideo
+      && pagerAtCurrentExercise && !watchVoiceReview && !showInlineVideo
+      && (!activeMoveKit || showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey) });
   useEffect(() => {
     setVoiceEnabled(true); setVoiceReplayAttempts({}); setVideoReadyKey(null);
   }, [session?.id]);
