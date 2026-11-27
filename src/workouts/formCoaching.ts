@@ -5,11 +5,15 @@ const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const sentence = (text: string) => /[.!?]$/.test(text) ? text : `${text}.`;
 
 /** Short spoken cues use complete vendor sentences, preserving form qualifiers. */
-export function getExerciseFormCoaching(exercise: WorkoutExercise) {
+export function getExerciseFormCoaching(exercise: WorkoutExercise, options: { context?: 'workout' | 'guide' } = {}) {
   const movement = resolveMoveKitExercise(exercise);
-  const completionReminder = exercise.stage === 'strength'
-    ? 'When you finish your set, return to your workout and tap Set completed below.'
-    : 'When you finish, return to your workout and tap Complete below.';
+  const completionReminder = options.context === 'workout'
+    ? exercise.stage === 'strength'
+      ? movement?.timed ? 'When you finish your set, tap Set completed below.' : 'When you finish your reps, tap Set completed below.'
+      : 'When you finish, tap Complete below.'
+    : exercise.stage === 'strength'
+      ? 'When you finish your set, return to your workout and tap Set completed below.'
+      : 'When you finish, return to your workout and tap Complete below.';
   if (!movement) return { cues: [] as string[], completionReminder, narration: '' };
   const instructions = movement.instructions.flatMap(text => text.split(/\.\s+|[!?]\s+/))
     .map(text => text.trim()).filter(text => words(text) >= 4);

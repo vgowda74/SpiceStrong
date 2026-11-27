@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Speech from 'expo-speech';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
@@ -14,25 +13,11 @@ import { LEGACY_EXERCISE_TEMPLATES } from '@/src/workouts/legacyExercises';
 import { EXERCISE_INSTRUCTIONS } from '@/src/workouts/exercises';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
+import { speakWorkoutFormSpeech, stopWorkoutFormSpeech } from '@/services/workoutFormSpeech';
 import { MoveKitDemoVideo } from './MoveKitDemoVideo';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
 const normalized = (value: string) => value.trim().toLowerCase();
-
-/** Split long saved notes without truncating them or exceeding the native speech limit. */
-function speechChunks(text: string): string[] {
-  const limit = Math.min(3500, Speech.maxSpeechInputLength || 3500);
-  const chunks: string[] = [];
-  let remaining = text.trim();
-  while (remaining.length > limit) {
-    const boundary = remaining.lastIndexOf(' ', limit);
-    const end = boundary > 0 ? boundary : limit;
-    chunks.push(remaining.slice(0, end));
-    remaining = remaining.slice(end).trim();
-  }
-  if (remaining) chunks.push(remaining);
-  return chunks;
-}
 
 /** Saved/vendor instructions with optional, explicitly requested local speech. */
 export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
@@ -46,8 +31,7 @@ export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
   const mounted = useRef(true);
   const generation = useRef(0);
   const running = useRef(false);
-  const ownsSpeech = useRef(false);
-  const pendingStop = useRef<Promise<void> | null>(null);
+  const speechOwner = useRef(Symbol('workout-form-popup'));
   const canPlay = active && focused && appState === 'active';
   const usable = useRef(canPlay); usable.current = canPlay;
   const movement = resolveMoveKitExercise(exercise);
@@ -65,18 +49,12 @@ export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
   const title = movement?.name ?? exercise.name;
   const equipment = movement?.requiredEquipment.join(' · ') || exercise.equipment;
   const muscles = movement?.primaryMuscles.join(' · ') || exercise.muscle;
-  const coaching = getExerciseFormCoaching(exercise);
-  const narration = useMemo(() => speechChunks(coaching.narration), [coaching.narration]);
+  const coaching = getExerciseFormCoaching(exercise, { context: 'guide' });
 
   const stopOwnSpeech = useCallback(() => {
     generation.current += 1; running.current = false;
     if (mounted.current) setListening(false);
-    if (!ownsSpeech.current) return pendingStop.current ?? Promise.resolve();
-    ownsSpeech.current = false;
-    const stopping = Speech.stop().catch(() => {});
-    pendingStop.current = stopping;
-    void stopping.then(() => { if (pendingStop.current === stopping) pendingStop.current = null; });
-    return stopping;
+    return stopWorkoutFormSpeech(speechOwner.current);
   }, []);
   useEffect(() => {
     mounted.current = true;
@@ -102,31 +80,12 @@ export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
     const current = () => mounted.current && usable.current && generation.current === token;
     const finish = (message = '') => {
       if (!current()) return;
-      ownsSpeech.current = false; running.current = false;
-      setListening(false); setSpeechError(message);
+      running.current = false; setListening(false); setSpeechError(message);
     };
-    try {
-      if (pendingStop.current) await pendingStop.current;
-      if (!current()) return;
-      // Do not stop speech owned by another feature to start this optional guide.
-      const anotherGuideIsSpeaking = await Speech.isSpeakingAsync();
-      if (!current()) return;
-      if (anotherGuideIsSpeaking) { finish('Another spoken guide is playing. Stop it before listening here.'); return; }
-      const speakPart = (index: number) => {
-        if (!current()) return;
-        if (index >= narration.length) { finish(); return; }
-        ownsSpeech.current = true;
-        try {
-          Speech.speak(narration[index], {
-            language: 'en-US', rate: 0.88, pitch: 1, useApplicationAudioSession: false,
-            onDone: () => { if (current()) { ownsSpeech.current = false; speakPart(index + 1); } },
-            onStopped: () => finish(),
-            onError: () => finish('The spoken guide could not play. You can still read the steps below.'),
-          });
-        } catch { finish('The spoken guide could not play. You can still read the steps below.'); }
-      };
-      speakPart(0);
-    } catch { finish('The spoken guide is unavailable. You can still read the steps below.'); }
+    await speakWorkoutFormSpeech(speechOwner.current, coaching.narration, {
+      isCurrent: current, onDone: () => finish(), onStopped: () => finish(),
+      onError: () => finish('The spoken guide could not play. You can still read the steps below.'),
+    });
   };
   const close = () => { void stopOwnSpeech(); onClose(); };
   const canNarrate = canPlay && !!coaching.cues.length;

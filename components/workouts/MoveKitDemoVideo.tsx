@@ -9,8 +9,9 @@ import { useMoveKitVideoSource } from '@/hooks/useMoveKitVideoSource';
 import { MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 
 /** One muted demonstration. Playback never changes workout completion or set data. */
-export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKIT_VIDEO_BACKGROUND, height = 280, fill = false, active = true }: {
+export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKIT_VIDEO_BACKGROUND, height = 280, fill = false, active = true, onReadyChange }: {
   slug: string; poster?: ImageSourcePropType; title: string; backgroundColor?: string; height?: number; fill?: boolean; active?: boolean;
+  onReadyChange?: (ready: boolean) => void;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const focused = useIsFocused();
@@ -19,25 +20,35 @@ export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKI
   const [nativeLoading, setNativeLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const readyCallback = useRef(onReadyChange); readyCallback.current = onReadyChange;
+  const mounted = useRef(true);
   const canPlay = active && focused && appState === 'active';
   const { source, loading: downloading, error, retry: retryDownload } = useMoveKitVideoSource(slug, canPlay);
+  const nativeCycle = JSON.stringify([slug, attempt, source]);
+  const latestCycle = useRef(nativeCycle); latestCycle.current = nativeCycle;
   useEffect(() => {
     const nativePlayer = video.current;
-    return () => { void nativePlayer?.unloadAsync().catch(() => {}); };
+    readyCallback.current?.(false);
+    return () => { readyCallback.current?.(false); void nativePlayer?.unloadAsync().catch(() => {}); };
   }, [source, attempt]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
       setAppState(state);
-      if (state !== 'active') void video.current?.pauseAsync().catch(() => {});
+      if (state !== 'active') { readyCallback.current?.(false); void video.current?.pauseAsync().catch(() => {}); }
     });
     return () => listener.remove();
   }, []);
   useEffect(() => {
-    if (!active || !focused) void video.current?.pauseAsync().catch(() => {});
+    if (!active || !focused) { readyCallback.current?.(false); void video.current?.pauseAsync().catch(() => {}); }
   }, [active, focused]);
-  const retry = () => { setFailed(false); setNativeLoading(true); retryDownload(); setAttempt(value => value + 1); };
+  const retry = () => { readyCallback.current?.(false); setFailed(false); setNativeLoading(true); retryDownload(); setAttempt(value => value + 1); };
   const unavailable = failed || !!error;
   const loading = downloading || (!!source && nativeLoading);
+  useEffect(() => { if (unavailable) readyCallback.current?.(false); }, [unavailable]);
   return <View style={[s.container, { backgroundColor }, fill && s.fill]}>
     <View style={[s.frame, { backgroundColor }, fill ? s.fill : { height }]}>
       {source && !unavailable ? <Video key={`${slug}:${attempt}`} ref={video} source={source} style={[StyleSheet.absoluteFill, { backgroundColor }]}
@@ -45,9 +56,14 @@ export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKI
         usePoster={!!poster} posterSource={poster} posterStyle={{ resizeMode: 'contain', backgroundColor }}
         shouldPlay={canPlay}
         accessibilityLabel={`${title}. Muted looping MoveKit demonstration.`}
-        onLoadStart={() => setNativeLoading(true)} onLoad={() => setNativeLoading(false)}
-        onReadyForDisplay={() => setNativeLoading(false)}
-        onError={() => { setNativeLoading(false); setFailed(true); }} />
+        onLoadStart={() => { if (mounted.current && latestCycle.current === nativeCycle) { setNativeLoading(true); readyCallback.current?.(false); } }}
+        onLoad={() => { if (mounted.current && latestCycle.current === nativeCycle) setNativeLoading(false); }}
+        onReadyForDisplay={() => {
+          if (mounted.current && latestCycle.current === nativeCycle && canPlay && AppState.currentState === 'active') {
+            setNativeLoading(false); readyCallback.current?.(true);
+          }
+        }}
+        onError={() => { if (mounted.current && latestCycle.current === nativeCycle) { readyCallback.current?.(false); setNativeLoading(false); setFailed(true); } }} />
         : poster ? <Image source={poster} style={[StyleSheet.absoluteFill, { backgroundColor }]} resizeMode="contain" accessible={false} /> : null}
       {loading && !unavailable && <View pointerEvents="none" style={s.loading}><ActivityIndicator color={color(Colors.primary)} accessibilityLabel="Loading demonstration" /></View>}
     </View>
