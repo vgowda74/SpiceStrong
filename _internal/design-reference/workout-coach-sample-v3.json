@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "style": "Balanced, warm and clear coach; steady conversational delivery with light encouragement, without hype or shouting",
+  "model": "elevenlabs/tts/eleven-v4-turbo",
+  "voice": "Aria",
+  "stability": 0.65,
+  "similarity_boost": 0.65,
+  "phrasingRules": [
+    "Use movement-specific cues rather than one template for every exercise.",
+    "Vary sentence rhythm and openings; start directly with guidance where appropriate.",
+    "Avoid repeating Let's go or another stock opener across the library.",
+    "Keep guidance brief and preserve the exercise's form qualifiers."
+  ],
+  "sample": {
+    "slug": "dumbbell-bench-press",
+    "text": "Keep your feet flat, with your shoulder blades back and down against the bench. Lower the dumbbells slowly to chest level, keeping your elbows at about forty-five to sixty degrees. Press back up. When you finish your reps, tap Set completed.",
+    "deliveryTag": "",
+    "outputFile": "dumbbell-bench-press-balanced-v3.mp3"
+  },
+  "storagePlan": {
+    "generatedOnce": true,
+    "productionStorage": "Private Supabase Storage",
+    "phoneStorage": "Download and cache the selected workout's cues for offline playback",
+    "bundleRecordings": false,
+    "sharedCues": ["Rest", "Next movement", "Warm-up complete", "Cool-down complete", "Set completion reminder"]
+  }
+}

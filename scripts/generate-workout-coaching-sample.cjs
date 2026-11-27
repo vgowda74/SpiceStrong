@@ -7,7 +7,7 @@ const { fal } = require('@fal-ai/client');
 const dotenv = require('dotenv');
 
 const ROOT = path.resolve(__dirname, '..');
-const config = require('../_internal/design-reference/workout-coach-sample-v2.json');
+const config = require('../_internal/design-reference/workout-coach-sample-v3.json');
 const outputFolder = path.join(ROOT, 'output', 'workout-coaching');
 const destination = path.join(outputFolder, config.sample.outputFile);
 
@@ -18,7 +18,7 @@ function validMp3(bytes) {
 
 async function main() {
   if (!process.argv.includes('--generate')) {
-    console.log('One energetic coach preview is prepared. --generate creates it outside the app bundle.');
+    console.log('One coach preview is prepared. --generate creates it outside the app bundle.');
     return;
   }
   if (fs.existsSync(destination)) {
@@ -41,7 +41,7 @@ async function main() {
   fal.config({ credentials: credential });
   const result = await fal.subscribe(config.model, {
     input: {
-      text: `${config.sample.deliveryTag} ${config.sample.text}`,
+      text: [config.sample.deliveryTag, config.sample.text].filter(Boolean).join(' '),
       voice: config.voice, stability: config.stability, similarity_boost: config.similarity_boost,
       language_code: 'en', output_format: 'mp3_44100_128', apply_text_normalization: 'on',
       enable_safety_checker: true,
