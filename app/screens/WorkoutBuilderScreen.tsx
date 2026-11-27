@@ -152,6 +152,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       const saved = await saveWorkoutPlan(owner, plan);
       if (!mounted.current) return;
       setPlan(saved); setHasSaved(true); setDirty(false);
+      allowLeave.current = true;
+      router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(saved.weekdays[0] ?? new Date().getDay()), selection: String(Date.now()) } });
     }
     catch (error) { if (mounted.current) setError(error instanceof Error ? error.message : 'Could not save your workout.'); }
     finally { if (mounted.current) setBusy(false); saving.current = false; }

@@ -806,24 +806,59 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
-  const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>
-    {activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
-      style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10 }}>
+  const renderSetCompletion = () => activeExercise ? <TouchableOpacity accessibilityRole="button"
+    accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
+    accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
+      if (activeExercise.stage === 'strength') completeSet(activeExercise);
+      else completeActivity(activeExercise);
+    }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
+    <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
+    <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
+  </TouchableOpacity> : null;
+  const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1 }}>
+    {showPilotVideo && key === 'exercise-current' && activePilot && activeExercise ? <ScrollView
+      nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: '#FFFFFF' }}>
+        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+          <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name} fill />
+        </View>
+        <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
+          <View style={{ alignSelf: 'center', flexShrink: 0, maxWidth: '100%', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
+            gap: 4, backgroundColor: color(Colors.surface) }}>
+            <Text style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{activeExercise.name}</Text>
+            {activeSet && <Text style={[s.label, { fontSize: 15, textAlign: 'center' }]}>
+              {`Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
+            </Text>}
+          </View>
+          <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
+            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>{renderHeartRate(false, true)}</View>
+              <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
+            </View>
+            {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
+              <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
+            </View>}
+            {activeExercise.video && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>
+              <WorkoutVideoReference key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
+                disabled={busy || !focused || restActive} onBeforeOpen={() => setPilotSuppressedKey(activePilotKey)}
+                onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />
+            </View>}
+            {upcomingExercise && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10, gap: 3 }}>
+              <Text style={[s.label, { fontSize: 12, color: color(Colors.primary) }]}>UP NEXT</Text>
+              <Text style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
+              {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
+            </View>}
+            {renderSetCompletion()}
+          </View>
+        </View>
+      </View>
+    </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
+      style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
-      {showPilotVideo && key === 'exercise-current' && activePilot ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
-        <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name}
-          height={Math.max(180, Math.min(screenHeight * 0.4, 380) - 96)} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
-          {renderHeartRate(false, true)}
-          <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            <Text numberOfLines={2} style={[s.muted, { fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
-            <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={52} />
-          </View>
-        </View>
-      </View> : showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
+      {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
@@ -864,14 +899,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <Text numberOfLines={2} style={[s.heading, { fontSize: 15 }]}>{upcomingExercise.name}</Text>
         {!!upcomingSummary && <Text style={[s.muted, { fontSize: 12 }]}>{upcomingSummary}</Text>}
       </View>}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
-        accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
-          if (activeExercise.stage === 'strength') completeSet(activeExercise);
-          else completeActivity(activeExercise);
-        }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
-        <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
-        <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
-      </TouchableOpacity>
+      {renderSetCompletion()}
     </ScrollView> : session!.plan.customTemplate ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 28, gap: 16 }}>
       <Text style={[s.heading, { textAlign: 'center', fontSize: 22 }]}>{session!.plan.name}</Text>
       <Text style={[s.muted, { textAlign: 'center' }]}>Your workout is ready. Add each activity as you go, and choose muscle groups in any order.</Text>
