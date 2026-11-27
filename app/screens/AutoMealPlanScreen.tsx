@@ -90,10 +90,10 @@ function movePlanDate(key: string, days: number): string {
   return mealPlanDateKey(date);
 }
 
-function planDateLabel(key: string, weekday = false): string {
+function planDateLabel(key: string, weekday: boolean | 'long' = false): string {
   const date = parseMealPlanDate(key);
   if (!date) return key;
-  return date.toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric',
+  return date.toLocaleDateString(undefined, { ...(weekday ? { weekday: weekday === 'long' ? 'long' as const : 'short' as const } : {}), month: weekday === 'long' ? 'long' : 'short', day: 'numeric',
     ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}) });
 }
 
@@ -139,7 +139,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const [checkingPlan, setCheckingPlan] = useState(false);
   const [calendarToday, setCalendarToday] = useState(() => mealPlanDateKey(new Date()));
   const [selectedStartDate, setSelectedStartDate] = useState(() => movePlanDate(mealPlanDateKey(new Date()), 1));
-  const [visibleWeekStart, setVisibleWeekStart] = useState(() => mealPlanDateKey(new Date()));
   const [generatedRange, setGeneratedRange] = useState<string[]>([]);
   const operation = useRef(0);
   useEffect(() => () => { operation.current += 1; confirmReplacement.current?.(false); }, []);
@@ -151,7 +150,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       const now = new Date();
       const today = mealPlanDateKey(now);
       setCalendarToday(today);
-      setVisibleWeekStart(current => current < today ? today : current);
       const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       timer = setTimeout(refreshDay, Math.max(1000, midnight.getTime() - now.getTime() + 100));
     };
@@ -472,7 +470,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     }
   };
 
-  const visibleDates = getMealPlanDates(visibleWeekStart);
+  const visibleDates = getMealPlanDates(calendarToday);
   const selectedDates = getMealPlanDates(selectedStartDate);
   const selectedDateIsPast = selectedStartDate < calendarToday;
 
@@ -603,22 +601,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             </View>
 
             {!isOnboarding && <View style={styles.preferenceCard}>
-              <Text style={styles.stepTitle}>When should your meal plan start?</Text>
-              <View style={styles.calendarNavigation}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Earlier dates"
-                  accessibilityState={{ disabled: checkingPlan || visibleWeekStart <= calendarToday }} disabled={checkingPlan || visibleWeekStart <= calendarToday}
-                  onPress={() => setVisibleWeekStart(current => {
-                    const previous = movePlanDate(current, -7);
-                    return previous < calendarToday ? calendarToday : previous;
-                  })} style={[styles.calendarNavigationButton, visibleWeekStart <= calendarToday && styles.disabled]}>
-                  <Text style={[styles.calendarNavigationText, { color: light ? '#1664D9' : '#E8A87C' }]}>‹ Earlier</Text>
-                </TouchableOpacity>
-                <Text style={[styles.calendarWeekLabel, { color: light ? '#46566B' : '#D8C8B8' }]}>{planDateLabel(visibleDates[0])} – {planDateLabel(visibleDates[6])}</Text>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next seven dates" disabled={checkingPlan}
-                  onPress={() => setVisibleWeekStart(current => movePlanDate(current, 7))} style={styles.calendarNavigationButton}>
-                  <Text style={[styles.calendarNavigationText, { color: light ? '#1664D9' : '#E8A87C' }]}>Later ›</Text>
-                </TouchableOpacity>
-              </View>
+              <Text style={[styles.preferenceTitle, questionLabel(0)]}>Meal plan start date</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel="Meal plan start date" style={styles.calendarDates}>
                 {visibleDates.map(key => {
                   const date = parseMealPlanDate(key)!;
@@ -630,16 +613,13 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                     onPress={() => setSelectedStartDate(key)}
                     style={[styles.calendarDate, { backgroundColor: selected ? themeColor(ORANGE) : light ? '#FFFFFF' : '#231D18', borderColor: selected ? themeColor(ORANGE) : light ? '#D7E0EC' : '#584335', opacity: past ? 0.35 : 1 }]}>
                     <Text style={[styles.calendarWeekday, { color: selected ? '#FFFFFF' : light ? '#172334' : '#F8F1E8' }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
-                    <Text style={[styles.calendarDay, { color: selected ? '#FFFFFF' : light ? '#46566B' : '#D8C8B8' }]}>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
                   </TouchableOpacity>;
                 })}
               </View>
-              <Text accessibilityLiveRegion="polite" style={[styles.calendarRange, { color: light ? '#172334' : '#F8F1E8' }]}>{planDateLabel(selectedDates[0], true)} – {planDateLabel(selectedDates[6], true)}</Text>
-              <Text style={[styles.calendarHint, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#46566B' : '#D8C8B8' }]}>
-                {selectedDateIsPast ? 'That start date has passed. Choose today or a future date.'
-                  : selectedStartDate === calendarToday ? 'Today selected. Replacing existing planned or logged meals requires your confirmation.'
-                  : 'Your plan runs for seven days from the selected date.'}
-              </Text>
+              <Text accessibilityLiveRegion="polite" style={[styles.calendarRange, { color: light ? '#172334' : '#F8F1E8' }]}>{planDateLabel(selectedDates[0], 'long')} – {planDateLabel(selectedDates[6], 'long')}</Text>
+              {selectedDateIsPast && <Text accessibilityRole="alert" style={[styles.calendarHint, { color: light ? '#A51D24' : '#FFB4AB' }]}>
+                That start date has passed. Choose today or a future date.
+              </Text>}
             </View>}
 
             <View style={[styles.preferenceCard, questionCard(1)]}>
@@ -925,14 +905,9 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 24 },
   stepTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 },
   stepHint: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginBottom: 24 },
-  calendarNavigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginBottom: 8 },
-  calendarNavigationButton: { minWidth: 44, minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
-  calendarNavigationText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700' },
-  calendarWeekLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.caption, textAlign: 'center' },
   calendarDates: { flexDirection: 'row', gap: 4 },
-  calendarDate: { flex: 1, minWidth: 0, minHeight: 68, borderRadius: 10, borderWidth: 1, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  calendarDate: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, borderWidth: 1, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   calendarWeekday: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', textAlign: 'center' },
-  calendarDay: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, textAlign: 'center' },
   calendarRange: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24, fontWeight: '700', marginTop: 14 },
   calendarHint: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20, marginTop: 6 },
 
