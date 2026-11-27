@@ -22,6 +22,9 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
   // Match the completed record: 178 x 160 at 414 pt. Small screens keep full-width rows.
   const posterWidth = Math.min(240, Math.max(112, stacked ? width - 50 : Math.floor((width - 58) / 2)));
   const posterHeight = Math.max(144, Math.round(posterWidth * 0.9));
+  const durationOnly = exercise.stage === 'warmup' || exercise.stage === 'cooldown';
+  const durationSeconds = durationOnly ? exercise.sets.reduce((total, set) =>
+    total + (set.seconds !== null && Number.isFinite(set.seconds) && set.seconds > 0 ? set.seconds : 0), 0) : 0;
   const title = exercise.name.trim() || (exercise.stage === 'warmup' ? 'Warm-up' : exercise.stage === 'cooldown' ? 'Cool-down' : exercise.stage === 'cardio' ? 'Cardio' : 'Exercise');
   const renderActions = () => <View style={s.actions}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
@@ -44,9 +47,11 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
-      <View style={[s.setRows, !stacked && exercise.sets.length === 3 && { minHeight: posterHeight, justifyContent: 'space-between' }, stacked && s.fullWidthRows]}>
+      <View style={[s.setRows, !durationOnly && !stacked && exercise.sets.length === 3 && { minHeight: posterHeight, justifyContent: 'space-between' }, stacked && s.fullWidthRows]}>
         {renderActions()}
-        {exercise.sets.map((set, index) => {
+        {durationOnly ? durationSeconds > 0 && <View style={s.setRow}>
+          <Text style={s.setText}>{durationSeconds} {durationSeconds === 1 ? 'second' : 'seconds'}</Text>
+        </View> : exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
             : set.weight !== null ? `${set.weight} ${set.unit}${set.basis === 'per_hand' ? '/hand' : set.basis === 'total' ? ' total' : ''}` : '—';
@@ -56,7 +61,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
             <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setText, s.setValue]}>{load}</Text>
           </View>;
         })}
-        {!exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
+        {!durationOnly && !exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
       </View>
       <View style={[s.posterColumn, { width: posterWidth }, stacked && { alignSelf: 'center' }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form. ${exercise.muscle || 'Full body'} muscle group.`}
