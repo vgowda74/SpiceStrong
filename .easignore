@@ -36,3 +36,14 @@ supabase/.temp/
 spicestrong-website/
 ios-assets/
 ios.jsbundle
+
+# Keep the purchased source packs local. The visual pilot uses one clip only.
+assets/[Mm]etadata/
+assets/[Pp]osters/
+assets/[Pp]rint-[Pp]osters/
+assets/movekit/
+assets/videos/*.mp4
+!assets/videos/body-scan-clothing-guide.mp4
+!assets/videos/import-copy-link.mp4
+!assets/videos/import-share-to-spicestrong.mp4
+!assets/videos/dumbbell-bench-press.mp4

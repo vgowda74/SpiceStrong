@@ -7,6 +7,7 @@ import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppT
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 import { EXERCISE_INSTRUCTIONS, EXERCISE_TEMPLATES } from '@/src/workouts/exercises';
+import { getMoveKitPilotMedia } from '@/src/workouts/moveKitPilot';
 
 function plannedSummary(exercise: WorkoutExercise): string {
   const { sets } = exercise;
@@ -45,7 +46,7 @@ export function WorkoutExerciseHeading({ exercise, number, onSwap, onEdit, onCom
       </View>}
     </View>
     <View style={[s.controls, !!onComplete && s.completionControls]}>
-      <WorkoutMuscleImage muscle={exercise.muscle} exercise={anatomyOnly ? undefined : exercise} size={112} decorative />
+      <WorkoutMuscleImage muscle={exercise.muscle} exercise={anatomyOnly && !getMoveKitPilotMedia(exercise) ? undefined : exercise} size={112} decorative />
       {(onSwap || onEdit) && <View style={s.editActions}>
       {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name || 'exercise'}`}
         accessibilityHint="Choose another exercise for the same muscle group."

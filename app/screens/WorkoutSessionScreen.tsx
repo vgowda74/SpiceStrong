@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -13,6 +13,8 @@ import { WorkoutSetWheelPicker } from '@/components/workouts/WorkoutSetWheelPick
 import { WorkoutSetVoiceDraft } from '@/components/workouts/WorkoutSetVoiceDraft';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutInlineVideo } from '@/components/workouts/WorkoutInlineVideo';
+import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
+import { getMoveKitPilotMedia } from '@/src/workouts/moveKitPilot';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
@@ -108,10 +110,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [workoutViewportHeight, setWorkoutViewportHeight] = useState(0);
+  const [pagerAtCurrentExercise, setPagerAtCurrentExercise] = useState(false);
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
+  const [pilotSuppressedKey, setPilotSuppressedKey] = useState<string | null>(null);
   const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
@@ -132,6 +136,23 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const wasResting = useRef(false); const advancingFromRest = useRef(false);
   const [retry, setRetry] = useState(0); const [, tick] = useState(0);
   const pager = useRef<ScrollView | null>(null);
+  const pagerOffset = useRef(0);
+  const pagerHasLayout = useRef(false);
+  const pagerDragging = useRef(false);
+  const pagerScrollTarget = useRef<number | null>(null);
+  const trackPagerOffset = useCallback((offset: number) => {
+    pagerOffset.current = offset;
+    if (pagerScrollTarget.current !== null && Math.abs(offset - pagerScrollTarget.current) < 1) pagerScrollTarget.current = null;
+    setPagerAtCurrentExercise(pagerHasLayout.current && !pagerDragging.current
+      && pagerScrollTarget.current === null && Math.abs(offset) < 1);
+  }, []);
+  const scrollPagerTo = useCallback((page: number, animated: boolean) => {
+    // A render-page key is not visibility: stop the native player before moving it offscreen.
+    setPagerAtCurrentExercise(false);
+    pagerDragging.current = false;
+    pagerScrollTarget.current = screenWidth * page;
+    requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth * page, animated }));
+  }, [screenWidth]);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
   const watchProcessing = useRef(false); const watchReviewRef = useRef<typeof watchVoiceReview>(null);
   const watchStartRequested = useRef<string | null>(null);
@@ -651,9 +672,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeVideoUrl = activeExercise?.video?.url;
   const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
   const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
+  const activePilot = activeExercise ? getMoveKitPilotMedia(activeExercise) : undefined;
+  const activePilotKey = activePilot ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activePilot.slug]) : null;
   const canShowInlineVideo = focused && appState === 'active' && session?.status === 'active' && !finishedSession
     && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
   const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
+  // The pilot alone starts automatically. Other exercises retain their existing media flow.
+  const showPilotVideo = canShowInlineVideo && pagerAtCurrentExercise && !wasResting.current && !advancingFromRest.current
+    && !watchVoiceReview && !!activePilot
+    && activePilotKey !== pilotSuppressedKey && !showInlineVideo;
   useEffect(() => {
     // Do not resume hidden audio after rest, a modal, leaving the screen, or a
     // different exercise/set. The user explicitly starts each reference again.
@@ -766,15 +793,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   useEffect(() => {
     if (restActive) {
       wasResting.current = true;
-      requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth, animated: true }));
+      scrollPagerTo(1, true);
       return;
     }
     if (wasResting.current) {
       wasResting.current = false;
       advancingFromRest.current = true;
-      requestAnimationFrame(() => pager.current?.scrollTo({ x: screenWidth * 2, animated: true }));
+      scrollPagerTo(2, true);
     }
-  }, [restActive, screenWidth]);
+  }, [restActive, scrollPagerTo]);
   useEffect(() => {
     if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
@@ -786,7 +813,17 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
       {activeExercise.stage === 'strength' && !!activeExercise.muscle && <Text style={[s.muted, { textAlign: 'center' }]}>{activeExercise.muscle}</Text>}
-      {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
+      {showPilotVideo && key === 'exercise-current' && activePilot ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
+        <MoveKitDemoVideo key={activePilotKey} source={activePilot.video} poster={activePilot.poster} title={activePilot.name}
+          height={Math.max(180, Math.min(screenHeight * 0.4, 380) - 96)} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
+          {renderHeartRate(false, true)}
+          <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Text numberOfLines={2} style={[s.muted, { fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
+            <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={52} />
+          </View>
+        </View>
+      </View> : showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
@@ -798,15 +835,23 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </View>
       </View> : <View style={{ alignSelf: 'center', position: 'relative' }}>
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
+          useMoveKitPilot={imageExercise?.id === activeExercise.id}
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
         {renderHeartRate(true)}
       </View>}
+      {!!activePilot && !showPilotVideo && key === 'exercise-current' && <TouchableOpacity accessibilityRole="button"
+        accessibilityLabel="Play MoveKit dumbbell bench press demonstration" disabled={!canShowInlineVideo || !!watchVoiceReview}
+        onPress={() => { setInlineVideoKey(null); setPilotSuppressedKey(null); }}
+        style={[s.button, { minHeight: 44, flexDirection: 'row', gap: 8 }, (!canShowInlineVideo || !!watchVoiceReview) && s.disabled]}>
+        <Ionicons name="play-circle-outline" size={21} color={color(Colors.primary)} /><Text style={s.label}>Play MoveKit demo</Text>
+      </TouchableOpacity>}
       {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: Colors.surface, borderColor: Colors.primary, borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
       {activeExercise.video && !(showInlineVideo && key === 'exercise-current') && <WorkoutVideoReference
         key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
         disabled={busy || key !== 'exercise-current' || !focused || restActive}
+        onBeforeOpen={() => setPilotSuppressedKey(activePilotKey)}
         onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
       <Text style={activeExercise.stage === 'strength' ? [s.label, { fontSize: 17, textAlign: 'center' }] : s.muted}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
@@ -869,7 +914,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app"
           accessibilityState={{ disabled: !owner || busy }} disabled={!owner || busy}
-          onPress={() => { if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
+          onPress={() => { setPilotSuppressedKey(activePilotKey); if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
             Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
           }); }}
           style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5 }, (!owner || busy) && s.disabled]}>
@@ -877,7 +922,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave session"
-          accessibilityState={{ disabled: busy }} disabled={busy} onPress={requestLeaveSession}
+          accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { setPilotSuppressedKey(activePilotKey); requestLeaveSession(); }}
           style={[s.button, s.primary, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
           <Text style={[s.primaryText, { fontSize: 14, textAlign: 'center' }]}>Leave session</Text>
         </TouchableOpacity>
@@ -885,15 +930,26 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
-        onLayout={event => setWorkoutViewportHeight(Math.round(event.nativeEvent.layout.height))}
+        onLayout={event => {
+          setWorkoutViewportHeight(Math.round(event.nativeEvent.layout.height));
+          pagerHasLayout.current = event.nativeEvent.layout.width > 0;
+          trackPagerOffset(pagerOffset.current);
+        }}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => { pagerDragging.current = true; setPagerAtCurrentExercise(false); }}
+        onScrollEndDrag={event => { pagerOffset.current = event.nativeEvent.contentOffset.x; }}
+        onMomentumScrollBegin={() => setPagerAtCurrentExercise(false)}
+        onScroll={event => trackPagerOffset(event.nativeEvent.contentOffset.x)}
         onMomentumScrollEnd={event => {
           const offset = event.nativeEvent.contentOffset.x;
+          pagerDragging.current = false;
           if (restActive && offset < screenWidth * 0.5) skipRest();
-          else if (restActive && offset > screenWidth * 1.5) pager.current?.scrollTo({ x: screenWidth, animated: false });
+          else if (restActive && offset > screenWidth * 1.5) scrollPagerTo(1, false);
           else if (advancingFromRest.current && offset > screenWidth * 1.5) {
             advancingFromRest.current = false;
-            requestAnimationFrame(() => pager.current?.scrollTo({ x: 0, animated: false }));
+            scrollPagerTo(0, false);
           }
+          trackPagerOffset(offset);
         }}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         {renderExercisePage('exercise-current')}

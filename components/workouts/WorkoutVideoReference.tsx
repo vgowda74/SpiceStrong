@@ -21,6 +21,7 @@ export type WorkoutVideoReferenceProps = {
   completionAction?: { onPress: () => void; disabled: boolean; saving: boolean; completed: boolean; error?: string };
   onSaveVideoUrl?: (url: string) => void;
   onOpenInline?: () => void;
+  onBeforeOpen?: () => void;
 };
 
 const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -28,7 +29,7 @@ const PROVIDER_ICON: Record<WorkoutVideoProvider, React.ComponentProps<typeof Io
 };
 
 /** A user-initiated reference that opens the full viewer or a caller's inline player. */
-export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, autoOpen = false, completionAction, onSaveVideoUrl, onOpenInline }: WorkoutVideoReferenceProps) {
+export function WorkoutVideoReference({ url, title, compact = false, disabled = false, unframed = false, autoOpen = false, completionAction, onSaveVideoUrl, onOpenInline, onBeforeOpen }: WorkoutVideoReferenceProps) {
   const s = useThemedStyles(styles);
   const color = useAppThemeColor();
   const { theme } = useAppTheme();
@@ -59,9 +60,11 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   const viewerSource = useMemo(() => ({ uri: preview
     ? instagramEmbedUrl(preview.url) ?? tiktokEmbedPlayerUrl(preview.url) ?? preview.url : '' }), [preview?.url]);
   const autoOpenedUrl = useRef<string | null>(null);
+  const beforeOpen = useRef(onBeforeOpen); beforeOpen.current = onBeforeOpen;
   useEffect(() => {
     if (!autoOpen || disabled || !preview || autoOpenedUrl.current === preview.url) return;
     autoOpenedUrl.current = preview.url;
+    beforeOpen.current?.();
     setOpeningUrl(preview.url);
     setViewerError(false); setViewerLoading(true); setViewerOpen(true);
   }, [autoOpen, disabled, preview?.url]);
@@ -73,6 +76,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
   const opening = !!preview && openingUrl === preview.url;
   const open = () => {
     if (!preview || disabled || opening) return;
+    beforeOpen.current?.();
     if (onOpenInline) { onOpenInline(); return; }
     const target = preview.url;
     setOpeningUrl(target);
