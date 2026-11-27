@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Clipboard, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,8 +9,6 @@ import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors, Spacing } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
 import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
-import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
-import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
@@ -20,7 +18,7 @@ import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHea
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { WorkoutPlanExerciseCard } from '@/components/workouts/WorkoutPlanExerciseCard';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
-import { AREAS, EQUIPMENT, STAGES, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { AREAS, EQUIPMENT, STAGES, emptyPlan, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle } from '@/src/workouts/exercises';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
@@ -186,7 +184,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
       </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
-        <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Fill in one exercise for each selected muscle group. Add your own names, videos, sets and weights.' : 'Here are your suggested workouts.'}</Text>
+        <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Fill in one exercise for each selected muscle group. Add your own names, sets and weights.' : 'Here are your suggested workouts.'}</Text>
         <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
@@ -197,7 +195,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {stage.id === 'strength' && plan.customTemplate && MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
           && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option =>
           <View key={`slot:${option.id}`} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <View style={{ flex: 1, gap: 8 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Add your exercise name, video and set details.</Text>
+            <View style={{ flex: 1, gap: 8 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Add your exercise name and set details.</Text>
               <WorkoutButton title="Add details" disabled={busy} onPress={() => {
                 const exercise = newExercise('strength');
                 openExerciseOverlay('edit', { ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
@@ -258,6 +256,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
   const addingExercise = !exercise.name.trim();
   const [draft, setDraft] = useState<WorkoutExercise>(() => {
     const initial = JSON.parse(JSON.stringify(exercise)) as WorkoutExercise;
+    if (addingExercise) initial.video = null;
     if (!initial.muscle.trim()) initial.muscle = muscles.length === 1 ? muscles[0] : 'Full body';
     if (!initial.name.trim() && !initial.libraryId && availableEquipment?.length) {
       const primary = availableEquipment.filter(item => !['Bench', 'Exercise mat'].includes(item));
@@ -280,30 +279,6 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
     if (!exerciseTracksWeight(initial)) initial.sets = initial.sets.map(set => ({ ...set, weight: null, basis: 'bodyweight' }));
     return initial;
   });
-  const [url, setUrl] = useState(exercise.video?.url ?? '');
-  const clipboardRequest = useRef(0); const readingClipboard = useRef(false); const editorMounted = useRef(true);
-  useEffect(() => () => { editorMounted.current = false; clipboardRequest.current += 1; }, []);
-  const pasteVideoUrl = async (explicit = false) => {
-    if ((!explicit && url.trim()) || readingClipboard.current) return;
-    readingClipboard.current = true;
-    const request = ++clipboardRequest.current;
-    try {
-      const copied = (await Clipboard.getString()).trim();
-      if (!copied) {
-        if (explicit && editorMounted.current) setError('No link found on the clipboard. Copy a video link first, then tap Paste link.');
-        return;
-      }
-      if (copied.length > 2000 || (!explicit && request !== clipboardRequest.current) || !editorMounted.current) return;
-      const link = validReference(copied);
-      setUrl(current => explicit || !current.trim() ? link : current);
-      if (editorMounted.current) setError('');
-    } catch (failure) {
-      // Permission denial, non-URL text and an unavailable clipboard leave
-      // the field untouched; native Paste and manual entry remain available.
-      if (explicit && editorMounted.current) setError(failure instanceof Error ? failure.message : 'Could not paste this link. Copy the video URL and try again.');
-    } finally { readingClipboard.current = false; }
-  };
-
   const preferences = parseWorkoutPreferences(undefined, healthRestrictions);
   const avoided = avoidedMovementTags(preferences.healthRestrictions);
   const stageTemplates = draft.stage === 'cardio' ? CARDIO_EXERCISE_TEMPLATES
@@ -324,10 +299,8 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
     Alert.alert('Discard exercise edits?', 'Return to your workout without applying these edits.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onCancel }]);
   };
   const applyExerciseDraft = async (candidate: WorkoutExercise) => {
-    const video = url.trim() ? {
-      source: candidate.video?.url === url.trim() ? candidate.video.source : 'external' as const,
-      url: validReference(url),
-    } : null;
+    // Editing sets preserves legacy media; new exercises cannot inherit external links.
+    const video = addingExercise ? null : exercise.video;
     const result = { ...candidate, video, name: candidate.name.trim(), description: candidate.description.trim() };
     if (result.guidedRoutine && (result.libraryId !== exercise.libraryId || getGuidedMovementSeconds(result) === null)) result.guidedRoutine = undefined;
     validatePlan({ ...emptyPlan(), name: 'Exercise validation', exercises: [result] }, { requireWeights: false });
@@ -350,13 +323,13 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       {addingExercise && !!reusableExercises.length && <>
         <WorkoutButton title={savedPickerOpen ? 'Hide my saved exercises' : 'Use an exercise from my plans'} onPress={() => setSavedPickerOpen(value => !value)} />
         {savedPickerOpen && <View style={s.card}>
-          <Text style={s.muted}>Choose one to reuse its name, equipment, instructions, video, and set setup. You can edit everything before applying.</Text>
+          <Text style={s.muted}>Choose one to reuse its name, equipment, instructions, and set setup. Review the targets before applying.</Text>
           {reusableExercises.map(item => <WorkoutButton key={`${item.id}:${item.name}`} title={`${item.name} · ${item.equipment}`}
             onPress={() => {
               const nextMuscle = muscles.includes(item.muscle) ? item.muscle : muscles[0] ?? item.muscle;
               const copied = JSON.parse(JSON.stringify(item)) as WorkoutExercise;
-              setDraft({ ...copied, id: draft.id, muscle: nextMuscle, sets: copied.sets.map(set => ({ ...set, id: newId() })) });
-              setUrl(item.video?.url ?? ''); setError(''); setSavedPickerOpen(false); setTemplates(false);
+              setDraft({ ...copied, video: null, id: draft.id, muscle: nextMuscle, sets: copied.sets.map(set => ({ ...set, id: newId() })) });
+              setError(''); setSavedPickerOpen(false); setTemplates(false);
             }} />)}
         </View>}
       </>}
@@ -405,24 +378,6 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
       </>)}
       {addingExercise && !draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
-      <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
-      <Text style={s.label}>Paste your video URL (optional)</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%' }}>
-        <TextInput accessibilityLabel="Video reference URL" keyboardType="url" autoCapitalize="none" autoCorrect={false}
-          value={url} maxLength={2000} placeholder="Paste your chosen video link here"
-          placeholderTextColor={color(Colors.textSecondary)} style={[s.input, { flex: 1, minHeight: 56 }]}
-          onFocus={() => void pasteVideoUrl()} onPressIn={() => void pasteVideoUrl()}
-          onBlur={() => { clipboardRequest.current += 1; }}
-          onChangeText={value => { clipboardRequest.current += 1; setUrl(value); }} />
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Paste video link from clipboard"
-          onPress={() => void pasteVideoUrl(true)} activeOpacity={0.8}
-          style={{ minWidth: 96, minHeight: 56, paddingHorizontal: 12, borderRadius: 12, backgroundColor: color(Colors.primary), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <Ionicons accessible={false} name="clipboard-outline" size={17} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Paste link</Text>
-        </TouchableOpacity>
-      </View>
-      <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact
-        onSaveVideoUrl={value => { setUrl(value); setError(''); }} />
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}<WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying} primary onPress={() => void save()} />
       {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} onPress={onDelete}
         style={[s.button, { flexDirection: 'row', gap: 8, borderColor: color(Colors.primaryLight) }]}>

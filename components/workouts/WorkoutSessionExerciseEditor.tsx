@@ -4,12 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { WorkoutVideoSuggestions } from '@/components/workouts/WorkoutVideoSuggestions';
 import { WorkoutImageSearch } from '@/components/workouts/WorkoutImageSearch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
-import { EQUIPMENT, emptyPlan, newExercise, newId, readNumber, validReference, validatePlan } from '@/src/workouts/domain';
+import { EQUIPMENT, emptyPlan, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import type { WeightUnit, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
@@ -39,7 +38,6 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
   const [weightText, setWeightText] = useState('');
   const [weightUnit, setWeightUnit] = useState<WeightUnit>('lb');
   const [minutesText, setMinutesText] = useState('5');
-  const [videoUrl, setVideoUrl] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
   const [showSavedExercises, setShowSavedExercises] = useState(false);
@@ -51,7 +49,6 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
   const [cameraError, setCameraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [videoExerciseBase] = useState(() => newExercise(stage));
   const [libraryId, setLibraryId] = useState<string | undefined>();
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [librarySearch, setLibrarySearch] = useState('');
@@ -64,7 +61,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
   const timed = exerciseUsesTimedSets({ name, libraryId });
   const selectLibraryExercise = (item: MoveKitExercise) => {
     setLibraryId(item.id); setName(item.name); setDescription(item.description); setEquipment(item.equipment);
-    setPhotoUri(null); setVideoUrl(''); setError(''); setLibraryOpen(false);
+    setPhotoUri(null); setError(''); setLibraryOpen(false);
   };
   useEffect(() => {
     let active = true;
@@ -126,10 +123,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
     exercise.muscle = selectedMovement && muscle && selectedMovement.primaryMuscles.includes(muscle)
       ? muscle : selectedMovement?.muscle ?? (stage === 'warmup' ? 'Full body' : muscle?.trim() || 'Full body');
     exercise.equipment = libraryId ? equipment.trim() : stage === 'warmup' ? 'Bodyweight' : equipment.trim();
-    if (videoUrl.trim()) {
-      try { exercise.video = { source: 'external', url: validReference(videoUrl) }; }
-      catch (failure) { setError(failure instanceof Error ? failure.message : 'Enter a valid HTTPS video link.'); return; }
-    }
+    exercise.video = null;
     if (stage === 'warmup') {
       const minutes = readNumber(minutesText);
       if (minutes === null || !Number.isFinite(minutes) || minutes <= 0 || minutes > 120) { setError('Enter a warm-up duration from 1 to 120 minutes.'); return; }
@@ -169,7 +163,6 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
     setWeightText(saved.sets[0]?.weight == null ? '' : String(saved.sets[0].weight));
     setWeightUnit(saved.sets[0]?.unit ?? 'lb');
     setMinutesText(String(Math.max(1, Math.round((saved.sets[0]?.seconds ?? 300) / 60))));
-    setVideoUrl(saved.video?.url ?? '');
     setPhotoUri(saved.imageUri ?? null);
     setShowSavedExercises(false);
     setError('');
@@ -278,9 +271,6 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
           {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
         </>}
-        <WorkoutVideoSuggestions exercise={{ ...videoExerciseBase, name, muscle: muscle ?? '', equipment }} onSaveVideoUrl={setVideoUrl} />
-        <Text style={s.label}>Or paste a video link (optional)</Text>
-        <TextInput accessibilityLabel="Video link" value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={color(Colors.textSecondary)} style={input} />
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />
       </ScrollView>}
