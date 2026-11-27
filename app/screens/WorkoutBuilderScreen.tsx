@@ -16,7 +16,6 @@ import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
-import { ExerciseVoiceNote } from '@/components/workouts/ExerciseVoiceNote';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { WorkoutPlanExerciseCard } from '@/components/workouts/WorkoutPlanExerciseCard';
@@ -239,7 +238,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         if (saving.current || !loaded || !plan.exercises.some(value => value.id === swapping.id)) throw new Error('This exercise is no longer ready to swap. Reopen the workout and try again.');
         change({ ...plan, exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); closeExerciseOverlay();
       }} />}
-    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} owner={owner} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment} savedExercises={savedExercises}
+    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment} savedExercises={savedExercises}
       healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },
@@ -252,8 +251,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   </View>;
 }
 
-function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExercises, healthRestrictions, swappingDisabled, onSave, onCancel, onDelete }: {
-  owner: string; exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[]; savedExercises: WorkoutExercise[];
+function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises, healthRestrictions, swappingDisabled, onSave, onCancel, onDelete }: {
+  exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[]; savedExercises: WorkoutExercise[];
   healthRestrictions?: HealthRestrictionId[]; swappingDisabled?: boolean; onSave: (exercise: WorkoutExercise) => void | Promise<void>; onCancel: () => void; onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState<WorkoutExercise>(() => {
@@ -318,7 +317,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
   const [error, setError] = useState('');
   const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [savedPickerOpen, setSavedPickerOpen] = useState(false);
-  const [voice, setVoice] = useState(false); const [swapping, setSwapping] = useState(false);
+  const [swapping, setSwapping] = useState(false);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
   const close = () => {
     if (applyLock.current) return;
@@ -395,6 +394,18 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
           </TouchableOpacity>)}
         </ScrollView>
       </>}
+      {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} allowWeight={exerciseTracksWeight(draft)} timed={exerciseUsesTimedSets(draft)} onChange={sets => setDraft({ ...draft, sets })} /> : <>
+      <Text style={s.heading}>Planned sets</Text>
+      {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
+        <Text style={s.label}>Rest after this set (seconds)</Text><TextInput accessibilityLabel={`Set ${index + 1} rest seconds`} keyboardType="number-pad"
+          value={set.restSeconds === undefined || Number.isNaN(set.restSeconds) ? '' : String(set.restSeconds)}
+          placeholder={`${draft.restSeconds} (default)`} placeholderTextColor={color(Colors.textSecondary)} style={s.input}
+          onChangeText={text => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, restSeconds: text.trim() ? readNumber(text) ?? NaN : undefined } : item) })} />
+        <WorkoutButton title="Remove set" disabled={draft.sets.length === 1} onPress={() => setDraft({ ...draft, sets: draft.sets.filter(item => item.id !== set.id) })} />
+      </View>)}
+      <WorkoutButton title="+ Add set" primary disabled={draft.sets.length >= 20} onPress={() => setDraft({ ...draft, sets: [...draft.sets, { ...draft.sets[draft.sets.length - 1], id: newId() }] })} />
+      <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
+      </>)}
       {!draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
       <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
       <Text style={s.label}>Paste your video URL (optional)</Text>
@@ -414,29 +425,6 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       </View>
       <WorkoutVideoReference url={url.trim()} title={draft.name || 'Exercise video'} compact
         onSaveVideoUrl={value => { setUrl(value); setError(''); }} />
-      {draft.stage === 'strength' && !voice && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voice Notes" accessibilityHint="Dictate and review changes to the planned sets."
-        activeOpacity={0.8} onPress={() => setVoice(true)} style={s.voiceNoteButton}>
-        <View style={s.voiceNoteIcon}><Ionicons accessible={false} name="mic" size={30} color="#FFFFFF" /></View>
-        <View style={s.voiceNoteCopy}>
-          <Text style={s.voiceNoteTitle}>Voice Notes</Text>
-          <Text style={s.voiceNoteHint}>Describe your sets, reps and weight</Text>
-        </View>
-        <Ionicons accessible={false} name="chevron-forward" size={22} color="#FFFFFF" />
-      </TouchableOpacity>}
-      {voice && <ExerciseVoiceNote key={`${owner}:${draft.id}`} owner={owner} exercise={draft}
-        onApply={sets => { setDraft(old => ({ ...old, sets })); setError(''); }} onClose={() => setVoice(false)} />}
-      {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} allowWeight={exerciseTracksWeight(draft)} timed={exerciseUsesTimedSets(draft)} onChange={sets => setDraft({ ...draft, sets })} /> : <>
-      <Text style={s.heading}>Planned sets</Text>
-      {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
-        <Text style={s.label}>Rest after this set (seconds)</Text><TextInput accessibilityLabel={`Set ${index + 1} rest seconds`} keyboardType="number-pad"
-          value={set.restSeconds === undefined || Number.isNaN(set.restSeconds) ? '' : String(set.restSeconds)}
-          placeholder={`${draft.restSeconds} (default)`} placeholderTextColor={color(Colors.textSecondary)} style={s.input}
-          onChangeText={text => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, restSeconds: text.trim() ? readNumber(text) ?? NaN : undefined } : item) })} />
-        <WorkoutButton title="Remove set" disabled={draft.sets.length === 1} onPress={() => setDraft({ ...draft, sets: draft.sets.filter(item => item.id !== set.id) })} />
-      </View>)}
-      <WorkoutButton title="+ Add set" primary disabled={draft.sets.length >= 20} onPress={() => setDraft({ ...draft, sets: [...draft.sets, { ...draft.sets[draft.sets.length - 1], id: newId() }] })} />
-      <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
-      </>)}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}<WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying} primary onPress={() => void save()} />
       {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} onPress={onDelete}
         style={[s.button, { flexDirection: 'row', gap: 8, borderColor: color(Colors.primaryLight) }]}>
