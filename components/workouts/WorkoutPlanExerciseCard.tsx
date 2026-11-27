@@ -31,7 +31,6 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
     <Text style={s.details}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
-    <Text style={s.details}>{exercise.sets.length} planned {exercise.sets.length === 1 ? 'set' : 'sets'}</Text>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
       <View style={[s.setRows, stacked && s.fullWidthRows]}>
         {exercise.sets.map((set, index) => {
@@ -46,24 +45,26 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
         })}
         {!exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
       </View>
+      <View style={[s.posterColumn, { width: posterWidth }]}>
+      <View style={s.actions}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
+          disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
+          <Ionicons accessible={false} name="create-outline" size={18} color={color(Colors.text)} />
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Edit</Text>
+        </TouchableOpacity>
+        {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
+          accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
+          style={[s.action, (disabled || swapDisabled) && s.disabled]}>
+          <Ionicons accessible={false} name="swap-horizontal-outline" size={18} color={color(Colors.text)} />
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Swap</Text>
+        </TouchableOpacity>}
+      </View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form`}
         accessibilityState={{ disabled }} disabled={disabled} onPress={onInfo} style={s.posterButton}>
         <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
           width={posterWidth} height={posterHeight} contentFit="contain" decorative />
       </TouchableOpacity>
-    </View>
-    <View style={s.actions}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
-        disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
-        <Ionicons accessible={false} name="create-outline" size={21} color={color(Colors.text)} />
-        <Text style={s.actionLabel}>Edit</Text>
-      </TouchableOpacity>
-      {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
-        accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
-        style={[s.action, (disabled || swapDisabled) && s.disabled]}>
-        <Ionicons accessible={false} name="swap-horizontal-outline" size={21} color={color(Colors.text)} />
-        <Text style={s.actionLabel}>Swap</Text>
-      </TouchableOpacity>}
+      </View>
     </View>
   </View>;
 }
@@ -84,10 +85,11 @@ const styles = StyleSheet.create({
   setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 },
   setValue: { flex: 1, minWidth: 0 },
   posterButton: { alignSelf: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  action: { minWidth: 72, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
+  posterColumn: { alignSelf: 'center', gap: 8 },
+  actions: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12,
     borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 6 },
-  actionLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
+    alignItems: 'center', justifyContent: 'center', gap: 4 },
+  actionLabel: { flexShrink: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
   disabled: { opacity: 0.5 },
 });
