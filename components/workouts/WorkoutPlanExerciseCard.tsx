@@ -43,14 +43,9 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       disabled={disabled} onPress={onInfo} style={s.titleButton}>
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
-    <View style={s.metadataWithActions}>
-      <View style={s.metadata}>
-        <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={64} useMoveKitMedia={false} />
-      </View>
-      {!stacked && <View style={{ width: posterWidth }}>{renderActions()}</View>}
-    </View>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
       <View style={[s.setRows, stacked && s.fullWidthRows]}>
+        {renderActions()}
         {exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
@@ -64,11 +59,13 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
         {!exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
       </View>
       <View style={[s.posterColumn, { width: posterWidth }, stacked && { alignSelf: 'center' }]}>
-        {stacked && renderActions()}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${title} demonstration and form. ${exercise.muscle || 'Full body'} muscle group.`}
           accessibilityState={{ disabled }} disabled={disabled} onPress={onInfo} style={s.posterButton}>
           <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
             width={posterWidth} height={posterHeight} contentFit="contain" decorative />
+          <View pointerEvents="none" style={s.muscleInset}>
+            <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={48} useMoveKitMedia={false} decorative />
+          </View>
         </TouchableOpacity>
       </View>
     </View>
@@ -81,8 +78,6 @@ const styles = StyleSheet.create({
   titleButton: { minHeight: 44, justifyContent: 'center' },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' },
   details: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
-  metadataWithActions: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  metadata: { flex: 1, minWidth: 0 },
   setsWithPoster: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   setRows: { flex: 1, minWidth: 0, gap: 6 },
@@ -92,7 +87,8 @@ const styles = StyleSheet.create({
   setText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 },
   setValue: { flex: 1, minWidth: 0 },
-  posterButton: { alignSelf: 'center' },
+  posterButton: { alignSelf: 'center', position: 'relative' },
+  muscleInset: { position: 'absolute', right: 6, bottom: 6, borderRadius: 18, backgroundColor: Colors.surface },
   posterColumn: { alignSelf: 'flex-start', gap: 8 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12,
