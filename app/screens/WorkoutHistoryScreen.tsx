@@ -203,8 +203,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
                         style={[s.setRowText, s.setLabelText, (up || down) && { color: up ? progressColors.up : progressColors.down }]}>Set {index + 1}</Text>
                     </View>
-                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.repsValue, metricColor(effortTrend) ? { color: metricColor(effortTrend) } : undefined]}>{effortLabel}</Text>
-                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.weightValue, metricColor(change?.weightTrend) ? { color: metricColor(change?.weightTrend) } : undefined]}>{weightLabel}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.repsValue, metricColor(effortTrend) ? { color: metricColor(effortTrend) } : undefined]}>{effortLabel}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setRowText, s.weightValue, metricColor(change?.weightTrend) ? { color: metricColor(change?.weightTrend) } : undefined]}>{weightLabel}</Text>
                   </View>;
                 })}
                 </View>
@@ -259,8 +259,8 @@ const historyStyles = StyleSheet.create({
   stat: { width: 104, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: '#563023', backgroundColor: '#2A1915' }, statValue: { color: Colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }, statLabel: { color: Colors.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textAlign: 'center' },
   setDetailsWithThumb: { flexDirection: 'row', alignItems: 'center', gap: 8 }, setRows: { flex: 1, minWidth: 0, gap: 6 },
   stackedSetDetails: { flexDirection: 'column', alignItems: 'stretch' }, stackedSetRows: { flex: 0, width: '100%' },
-  setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  setLabel: { width: 50, flexDirection: 'row', alignItems: 'center', gap: 2 }, setLabelText: { flexShrink: 1, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 1, minWidth: 0 }, weightValue: { flex: 1, minWidth: 0 },
+  setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
+  setLabel: { width: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 2 }, setLabelText: { flexShrink: 1, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 0.85, minWidth: 0 }, weightValue: { flex: 1.15, minWidth: 0 },
   exerciseThumb: { alignSelf: 'center', position: 'relative' },
   muscleInset: { position: 'absolute', borderRadius: 18, backgroundColor: Colors.surface },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
