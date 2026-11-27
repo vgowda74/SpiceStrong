@@ -26,13 +26,13 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
   const renderActions = () => <View style={s.actions}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
       disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
-      <Ionicons accessible={false} name="create-outline" size={18} color={color(Colors.text)} />
+      <Ionicons accessible={false} name="create-outline" size={16} color={color(Colors.text)} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Edit</Text>
     </TouchableOpacity>
     {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${title}`}
       accessibilityState={{ disabled: disabled || swapDisabled }} disabled={disabled || swapDisabled} onPress={onSwap}
       style={[s.action, (disabled || swapDisabled) && s.disabled]}>
-      <Ionicons accessible={false} name="swap-horizontal-outline" size={18} color={color(Colors.text)} />
+      <Ionicons accessible={false} name="swap-horizontal-outline" size={16} color={color(Colors.text)} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.actionLabel}>Swap</Text>
     </TouchableOpacity>}
   </View>;
@@ -44,7 +44,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
-      <View style={[s.setRows, stacked && s.fullWidthRows]}>
+      <View style={[s.setRows, !stacked && exercise.sets.length === 3 && { minHeight: posterHeight, justifyContent: 'space-between' }, stacked && s.fullWidthRows]}>
         {renderActions()}
         {exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
@@ -80,20 +80,20 @@ const styles = StyleSheet.create({
   details: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   setsWithPoster: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  setRows: { flex: 1, minWidth: 0, gap: 6 },
+  setRows: { flex: 1, minWidth: 0, gap: 4 },
   fullWidthRows: { flex: 0, width: '100%' },
-  setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, paddingVertical: 6,
+  setRow: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 4,
     borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight },
-  setText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
-  setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 },
+  setText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 12, fontWeight: '700' },
+  setLabel: { width: 34, color: Colors.textSecondary, fontSize: 11 },
   setValue: { flex: 1, minWidth: 0 },
   posterButton: { alignSelf: 'center', position: 'relative' },
   muscleInset: { position: 'absolute', right: 6, bottom: 6, borderRadius: 18, backgroundColor: Colors.surface },
   posterColumn: { alignSelf: 'flex-start', gap: 8 },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12,
+  actions: { flexDirection: 'row', gap: 6 },
+  action: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 5, paddingVertical: 6, borderRadius: 10,
     borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 4 },
-  actionLabel: { flexShrink: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '700' },
+  actionLabel: { flexShrink: 1, fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 12, fontWeight: '700' },
   disabled: { opacity: 0.5 },
 });

@@ -239,7 +239,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         change({ ...plan, exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); closeExerciseOverlay();
       }} />}
     {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} exercise={editing} muscles={exerciseMuscles} availableEquipment={plan.availableEquipment} savedExercises={savedExercises}
-      healthRestrictions={plan.healthRestrictions} swappingDisabled={!!plan.hasUnknownHealthRestrictions}
+      healthRestrictions={plan.healthRestrictions}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => {
@@ -251,10 +251,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   </View>;
 }
 
-function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises, healthRestrictions, swappingDisabled, onSave, onCancel, onDelete }: {
+function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises, healthRestrictions, onSave, onCancel, onDelete }: {
   exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[]; savedExercises: WorkoutExercise[];
-  healthRestrictions?: HealthRestrictionId[]; swappingDisabled?: boolean; onSave: (exercise: WorkoutExercise) => void | Promise<void>; onCancel: () => void; onDelete?: () => void;
+  healthRestrictions?: HealthRestrictionId[]; onSave: (exercise: WorkoutExercise) => void | Promise<void>; onCancel: () => void; onDelete?: () => void;
 }) {
+  const addingExercise = !exercise.name.trim();
   const [draft, setDraft] = useState<WorkoutExercise>(() => {
     const initial = JSON.parse(JSON.stringify(exercise)) as WorkoutExercise;
     if (!initial.muscle.trim()) initial.muscle = muscles.length === 1 ? muscles[0] : 'Full body';
@@ -317,11 +318,9 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
   const [error, setError] = useState('');
   const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [savedPickerOpen, setSavedPickerOpen] = useState(false);
-  const [swapping, setSwapping] = useState(false);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
   const close = () => {
     if (applyLock.current) return;
-    if (swapping) { setSwapping(false); return; }
     Alert.alert('Discard exercise edits?', 'Return to your workout without applying these edits.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onCancel }]);
   };
   const applyExerciseDraft = async (candidate: WorkoutExercise) => {
@@ -344,12 +343,11 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
     finally { applyLock.current = false; setApplying(false); }
   };
   return <Modal animationType="slide" onRequestClose={close}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
-    <View pointerEvents={applying ? 'none' : 'auto'} style={{ flex: 1 }} accessibilityElementsHidden={swapping} importantForAccessibility={swapping ? 'no-hide-descendants' : 'auto'}>
+    <View pointerEvents={applying ? 'none' : 'auto'} style={{ flex: 1 }}>
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} disabled={swappingDisabled} showInstructions={false}
-        onSwap={draft.name.trim() ? () => setSwapping(true) : undefined} />}
-      {!!reusableExercises.length && <>
+      {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} showInstructions={false} />}
+      {addingExercise && !!reusableExercises.length && <>
         <WorkoutButton title={savedPickerOpen ? 'Hide my saved exercises' : 'Use an exercise from my plans'} onPress={() => setSavedPickerOpen(value => !value)} />
         {savedPickerOpen && <View style={s.card}>
           <Text style={s.muted}>Choose one to reuse its name, equipment, instructions, video, and set setup. You can edit everything before applying.</Text>
@@ -362,8 +360,8 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
             }} />)}
         </View>}
       </>}
-      {(draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise choices' : draft.stage === 'cardio' ? 'Choose a cardio exercise' : draft.stage === 'cooldown' ? 'Choose a cooldown exercise' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
-      {templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
+      {addingExercise && (draft.stage !== 'strength' || !draft.name.trim()) && <WorkoutButton title={templates ? 'Hide exercise choices' : draft.stage === 'cardio' ? 'Choose a cardio exercise' : draft.stage === 'cooldown' ? 'Choose a cooldown exercise' : 'Choose an exercise template'} onPress={() => setTemplates(!templates)} />}
+      {addingExercise && templates && <View style={s.card}><Text style={s.muted}>Templates provide names and categories. Review and set your own targets.</Text>
         {!exerciseTemplates.length && <Text style={s.muted}>No template matches this focus yet. Enter your exercise below.</Text>}
         {exerciseTemplates.map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
         setDraft(old => ({ ...old, libraryId: item.id, name: item.name, muscle: item.muscle, equipment: item.equipment,
@@ -377,7 +375,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
           reps: nextTimed ? null : set.reps ?? 10, seconds: nextTimed ? set.seconds ?? 30 : null, weight: null, basis: 'bodyweight' })) }));
       }} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
-      {draft.stage === 'strength' && !draft.libraryId && <>
+      {addingExercise && draft.stage === 'strength' && !draft.libraryId && <>
         <Text style={s.label}>Equipment</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
           {[...new Set([...EQUIPMENT, draft.equipment])].filter(Boolean).map(equipment => <TouchableOpacity key={equipment} accessibilityRole="radio"
@@ -406,7 +404,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       <WorkoutButton title="+ Add set" primary disabled={draft.sets.length >= 20} onPress={() => setDraft({ ...draft, sets: [...draft.sets, { ...draft.sets[draft.sets.length - 1], id: newId() }] })} />
       <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
       </>)}
-      {!draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
+      {addingExercise && !draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
       <WorkoutVideoSuggestions exercise={draft} onSaveVideoUrl={value => { clipboardRequest.current += 1; setUrl(value); setError(''); }} />
       <Text style={s.label}>Paste your video URL (optional)</Text>
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%' }}>
@@ -434,10 +432,6 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       <View style={{ height: Spacing.md }} />
     </ScrollView>
     </View>
-    {swapping && <WorkoutSwapPicker embedded exercise={draft} availableEquipment={availableEquipment} healthRestrictions={healthRestrictions}
-      onClose={() => setSwapping(false)} onSelect={replacement => {
-        clipboardRequest.current += 1; setDraft(replacement); setUrl(''); setTemplates(false); setError(''); setSwapping(false);
-      }} />}
   </KeyboardAvoidingView></Modal>;
 }
 
