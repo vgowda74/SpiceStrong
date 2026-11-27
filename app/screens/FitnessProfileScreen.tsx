@@ -477,15 +477,6 @@ export default function FitnessProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
         >
-          <View style={[visual.stepBanner, { backgroundColor: tone.soft, borderColor: tone.border }]}>
-            <View style={[visual.stepIcon, { backgroundColor: tone.fill }]}><Ionicons name={STEP_VISUALS[step].icon} size={25} color="#FFFFFF" /></View>
-            <View style={visual.stepCopy}>
-              <Text style={[visual.stepLabel, { color: tone.ink }]}>{STEP_VISUALS[step].label}</Text>
-              <Text style={[visual.stepCount, { color: palette.muted }]}>Step {stepIndex + 1} of {STEPS.length}</Text>
-            </View>
-            <View style={visual.stepDots}>{STEPS.map((item, index) => <View key={item} style={[visual.stepDot, { backgroundColor: index <= stepIndex ? tone.fill : tone.border }]} />)}</View>
-          </View>
-
           {/* STEP 1: Goal */}
           {step === 'goal' && (
             <>
@@ -767,13 +758,8 @@ export default function FitnessProfileScreen() {
 }
 
 const visual = StyleSheet.create({
-  stepBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 22 },
-  stepIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   stepCopy: { flex: 1, minWidth: 0, gap: 4 },
-  stepLabel: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   stepCount: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17 },
-  stepDots: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, width: 37 },
-  stepDot: { width: 5, height: 5, borderRadius: 3 },
   optionIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   targetChoice: { borderWidth: 1, borderRadius: 20, padding: 24, alignItems: 'center', gap: 12 },
   targetChoiceTitle: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: '700', textAlign: 'center' },
