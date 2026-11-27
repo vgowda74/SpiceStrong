@@ -41,17 +41,19 @@ export function useMoveKitVideoSource(slug: string | undefined, active = true) {
 }
 
 /** A preparation lifecycle with explicit cancellation and real per-clip progress. */
-export function useMoveKitWorkoutPreparation(exercises: readonly WorkoutExercise[], enabled = false) {
+export function useMoveKitWorkoutPreparation(exercises: readonly WorkoutExercise[], enabled = false, autoStart = true) {
   const owner = useAuth().session?.user.id ?? 'guest';
   const key = JSON.stringify([owner, exercises.map(exercise => [exercise.id, exercise.libraryId, exercise.name, exercise.equipment, exercise.video?.url])]);
   const latest = useRef(exercises); latest.current = exercises;
   const [attempt, setAttempt] = useState(0);
   const [progress, setProgress] = useState<MoveKitPreparationProgress | null>(null);
+  const manualKey = useRef<string | null>(null);
   const cancelledKey = useRef<string | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     setProgress(null);
-    if (!enabled || cancelledKey.current === key) return;
+    if (!enabled) { manualKey.current = null; return; }
+    if ((!autoStart && manualKey.current !== key) || cancelledKey.current === key) return;
     const current = new AbortController(); controller.current = current;
     let alive = true;
     void prepareMoveKitWorkoutVideos(latest.current, { signal: current.signal, onProgress: value => {
@@ -62,7 +64,7 @@ export function useMoveKitWorkoutPreparation(exercises: readonly WorkoutExercise
         error: error instanceof Error ? error.message : 'Could not prepare workout videos.' });
     });
     return () => { alive = false; current.abort(); if (controller.current === current) controller.current = null; };
-  }, [key, enabled, attempt]);
+  }, [key, enabled, autoStart, attempt]);
   useEffect(() => {
     if (progress?.status !== 'preparing') return;
     const tag = `movekit-preparation-${Math.random().toString(36).slice(2)}`;
@@ -70,7 +72,7 @@ export function useMoveKitWorkoutPreparation(exercises: readonly WorkoutExercise
     void activateKeepAwakeAsync(tag).then(() => { if (!alive) void deactivateKeepAwake(tag).catch(() => {}); }).catch(() => {});
     return () => { alive = false; void deactivateKeepAwake(tag).catch(() => {}); };
   }, [progress?.status]);
-  const start = useCallback(() => { cancelledKey.current = null; setAttempt(value => value + 1); }, [key]);
+  const start = useCallback(() => { manualKey.current = key; cancelledKey.current = null; setAttempt(value => value + 1); }, [key]);
   const cancel = useCallback(() => {
     cancelledKey.current = key; controller.current?.abort();
     setProgress(current => current ? { ...current, status: 'cancelled', currentName: undefined, error: undefined } : null);

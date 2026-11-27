@@ -14,8 +14,7 @@ import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { useIsFocused } from '@react-navigation/native';
-import { useMoveKitWorkoutPreparation } from '@/hooks/useMoveKitVideoSource';
-import { MoveKitPreparationCard } from '@/components/workouts/MoveKitPreparationCard';
+import { MoveKitWorkoutPreparation } from '@/components/workouts/MoveKitPreparationCard';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import { isWorkoutScheduledOn, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
@@ -272,7 +271,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const selectedDateKey = localDay(selectedDate.toISOString());
   const focused = useIsFocused();
   const preparationExercises = plans.filter(plan => isWorkoutScheduledOn(plan, selectedDateKey)).flatMap(plan => plan.exercises);
-  const preparation = useMoveKitWorkoutPreparation(preparationExercises, !!owner && !loading && tab === 'plans' && focused);
   const dayPlans = plans.filter(plan => isWorkoutScheduledOn(plan, selectedDateKey));
   const completedTodayIds = new Set(isToday ? history.filter(item => item.status === 'completed'
     && localDay(item.finishedAt ?? item.startedAt) === todayKey).map(item => item.plan.id) : []);
@@ -392,8 +390,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       </TouchableOpacity>}
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
-        {tab === 'plans' && preparationExercises.length > 0 && <MoveKitPreparationCard progress={preparation.progress}
-          onPrepare={preparation.start} onRetry={preparation.retry} onCancel={preparation.cancel} />}
+        {tab === 'plans' && preparationExercises.length > 0 && <MoveKitWorkoutPreparation exercises={preparationExercises}
+          active={!!owner && !loading && focused} autoStart={false} />}
         {tab === 'plans' && <>
           <WorkoutWeekdayPicker value={[day]} multiple={false} startFromToday onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>

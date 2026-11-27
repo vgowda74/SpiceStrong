@@ -30,8 +30,7 @@ import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, mov
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import type { HealthRestrictionId } from '@/src/workouts/preferences';
 import { getWorkoutPlan, getWorkoutPlans, saveWorkoutPlan } from '@/services/workoutPlannerService';
-import { useMoveKitWorkoutPreparation } from '@/hooks/useMoveKitVideoSource';
-import { MoveKitPreparationCard } from '@/components/workouts/MoveKitPreparationCard';
+import { MoveKitWorkoutPreparation } from '@/components/workouts/MoveKitPreparationCard';
 
 type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
@@ -66,7 +65,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const [loading, setLoading] = useState(!!id);
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
   const focused = useIsFocused();
-  const preparation = useMoveKitWorkoutPreparation(plan.exercises, loaded && !!owner && focused);
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
   const [editing, setEditing] = useState<WorkoutExercise | null>(null); const [creating, setCreating] = useState(false);
   const [swapping, setSwapping] = useState<WorkoutExercise | null>(null);
@@ -218,7 +216,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       <Text style={s.label}>Repeat on these days</Text>
-      {!!plan.exercises.length && <MoveKitPreparationCard progress={preparation.progress} onPrepare={preparation.start} onRetry={preparation.retry} onCancel={preparation.cancel} />}
+      {!!plan.exercises.length && <MoveKitWorkoutPreparation exercises={plan.exercises} active={loaded && !!owner && focused} autoStart={!id} />}
       <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
