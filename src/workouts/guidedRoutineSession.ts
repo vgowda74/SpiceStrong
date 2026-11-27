@@ -1,5 +1,5 @@
 import { canonicalMoveKitEquipment, getMoveKitExercise } from './moveKitCatalog';
-import { GUIDED_ROUTINE_BOUNDARY_REST_SECONDS, GUIDED_ROUTINE_SLOT_SECONDS } from './guidedRoutineSelection';
+import { GUIDED_ROUTINE_BOUNDARY_REST_SECONDS } from './guidedRoutineSelection';
 import type { WorkoutExercise, WorkoutSession } from './types';
 
 const MAX_DATE_MS = 8_640_000_000_000_000;
@@ -19,7 +19,7 @@ function hasBlockingRest(session: WorkoutSession, now: number): boolean {
     || session.restUntil != null && (!validDeadline(session.restUntil) || session.restUntil > now);
 }
 
-/** Explicit, unmodified guided slots only; ordinary timed exercises stay manual.
+/** Explicit guided slots with validated saved durations only; ordinary timed exercises stay manual.
  * A reviewed Mobility demo may be assigned to cooldown, so vendor stage/timed
  * classification is deliberately not used as proof of the prescribed routine.
  */
@@ -34,9 +34,10 @@ export function getGuidedMovementSeconds(exercise: WorkoutExercise): number | nu
   if (!record || record.id !== exercise.libraryId
     || record.equipment.toLowerCase() !== canonicalMoveKitEquipment(exercise.equipment).toLowerCase()) return null;
   const set = exercise.sets[0];
-  if (!set || typeof set.id !== 'string' || !set.id.trim() || set.seconds !== GUIDED_ROUTINE_SLOT_SECONDS || set.reps !== null || set.weight !== null
+  if (!set || typeof set.id !== 'string' || !set.id.trim() || typeof set.seconds !== 'number'
+    || !Number.isInteger(set.seconds) || set.seconds < 1 || set.seconds > 7200 || set.reps !== null || set.weight !== null
     || set.basis !== 'bodyweight' || (set.unit !== 'lb' && set.unit !== 'kg') || (set.restSeconds ?? 0) !== 0) return null;
-  return GUIDED_ROUTINE_SLOT_SECONDS;
+  return set.seconds;
 }
 
 function currentGuidedExercise(session: WorkoutSession, exerciseId: string, now: number): WorkoutExercise | null {

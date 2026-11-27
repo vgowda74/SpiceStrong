@@ -1,9 +1,9 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemedStyles } from '@/src/theme/AppTheme';
-import { emptyPlan, validatePlan } from '@/src/workouts/domain';
+import { emptyPlan, newId, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
@@ -19,20 +19,34 @@ export type WarmupExerciseEditorProps = {
   onDelete?: () => void;
   availableEquipment?: readonly string[];
   healthRestrictions?: readonly HealthRestrictionId[];
+  startWithLibraryOpen?: boolean;
 };
 
-/** Mount for one warm-up bundle. Library replacements preserve its existing targets. */
-export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDelete, availableEquipment, healthRestrictions }: WarmupExerciseEditorProps) {
+/** Edit one movement's duration or replace it with a compatible library movement. */
+export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDelete, availableEquipment, healthRestrictions, startWithLibraryOpen = false }: WarmupExerciseEditorProps) {
   const [original] = useState(exercise);
   const stage = exercise.stage === 'cardio' ? 'cardio' : exercise.stage === 'cooldown' ? 'cooldown' : 'warmup';
   const title = stage === 'cardio' ? 'Cardio' : stage === 'cooldown' ? 'Cool-down' : 'Warm-up';
+  const creating = !original.name.trim();
+  const [durationText, setDurationText] = useState(() => {
+    const savedSeconds = original.sets.reduce((total, set) => total
+      + (set.seconds !== null && Number.isFinite(set.seconds) && set.seconds > 0 ? set.seconds : 0), 0);
+    return String(creating && stage === 'warmup' ? 20 : savedSeconds || 30);
+  });
+  const [durationChanged, setDurationChanged] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(startWithLibraryOpen || creating);
   const [movement, setMovement] = useState(() => resolveMoveKitExercise(exercise));
   const [replacementChosen, setReplacementChosen] = useState(false);
   const avoided = avoidedMovementTags(healthRestrictions ?? []);
-  const choices = getMoveKitStageTemplates(stage).filter(item => movementProfileAllows(getMovementProfile(item.id), avoided)
-    && (availableEquipment === undefined || item.requiredEquipment.every(required => required === 'Bodyweight' || availableEquipment.includes(required))));
+  const compatibleChoices = getMoveKitStageTemplates(stage).filter(item => {
+    const profile = getMovementProfile(item.id);
+    const requiredEquipment = [...item.requiredEquipment, ...(profile?.requiredEquipment ?? [])];
+    return movementProfileAllows(profile, avoided)
+      && (availableEquipment === undefined || requiredEquipment.every(required => required === 'Bodyweight' || availableEquipment.includes(required)));
+  });
+  const originalMovement = resolveMoveKitExercise(original);
+  const choices = startWithLibraryOpen ? compatibleChoices.filter(item => item.id !== originalMovement?.id) : compatibleChoices;
   const [error, setError] = useState('');
   const submitted = useRef(false);
   const [applying, setApplying] = useState(false);
@@ -51,14 +65,34 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
   const save = async () => {
     if (submitted.current) return;
     try {
-      const video = replacementChosen || !original.name.trim() ? null : original.video;
+      const seconds = Number(durationText.trim());
+      if (!/^\d+$/.test(durationText.trim()) || !Number.isInteger(seconds) || seconds < 1 || seconds > 7200) {
+        throw new Error('Enter a duration from 1 to 7,200 whole seconds.');
+      }
+      if (creating && stage !== 'cardio' && (!replacementChosen || !movement)) throw new Error(`Choose a ${title.toLowerCase()} movement from the library.`);
+      if (replacementChosen && (!movement || !compatibleChoices.some(item => item.id === movement.id))) {
+        throw new Error('This movement no longer matches your equipment and movement restrictions. Choose another movement.');
+      }
+      const video = replacementChosen || creating ? null : original.video;
+      const guided = stage !== 'cardio' && video?.source !== 'external'
+        && (!!original.guidedRoutine || (replacementChosen && !!movement));
+      const sets = guided || durationChanged ? [{
+        id: original.sets[0]?.id || newId(), reps: null, seconds, weight: null,
+        unit: original.sets[0]?.unit ?? 'lb', basis: 'bodyweight' as const,
+        ...(guided ? { restSeconds: 0 } : {}),
+      }] : original.sets;
       const result: WorkoutExercise = {
         ...original,
-        ...(!original.name.trim() ? { name: title } : {}),
+        ...(creating ? { name: title } : {}),
         ...(replacementChosen && movement ? { name: movement.name, stage, muscle: movement.muscle, equipment: movement.equipment,
           libraryId: movement.id, description: movement.description, warmupExerciseIds: undefined } : {}),
-        guidedRoutine: replacementChosen || video?.source === 'external' ? undefined : original.guidedRoutine,
-        video,
+        ...(!replacementChosen && original.guidedRoutine ? { description: original.description.replace(
+          /Follow the demonstration at a comfortable pace for \d+ seconds\./g,
+          `Follow the demonstration at a comfortable pace for ${seconds} seconds.`) } : {}),
+        guidedRoutine: guided ? { kind: stage as 'warmup' | 'cooldown',
+          ...(!replacementChosen && original.guidedRoutine?.side ? { side: original.guidedRoutine.side } : {}) } : undefined,
+        ...(guided ? { restSeconds: 0, warmupExerciseIds: undefined } : {}),
+        sets, video,
       };
       validatePlan({ ...emptyPlan(), name: `${title} validation`, exercises: [result] });
       submitted.current = true; setApplying(true);
@@ -77,13 +111,17 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         <Text accessibilityRole="header" style={[s.title, local.title]}>{title}</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
+        <Text style={s.label}>Duration (seconds)</Text>
+        <TextInput accessibilityLabel={`${title} duration in seconds`} keyboardType="number-pad" maxLength={4}
+          value={durationText} style={s.input} editable={!applying}
+          onChangeText={value => { setDurationText(value); setDurationChanged(true); setDirty(true); setError(''); }} />
         <WorkoutButton title={libraryOpen ? 'Hide exercise library' : movement ? `Change ${movement.name}` : 'Choose from exercise library'} onPress={() => setLibraryOpen(value => !value)} />
         {libraryOpen && choices.map(item => <View key={item.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
           <WorkoutMuscleImage muscle={item.muscle} exercise={item} size={64} decorative />
           <View style={{ flex: 1 }}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.requiredEquipment.join(' + ')}</Text></View>
           <WorkoutButton title="Select" onPress={() => { setMovement(item); setReplacementChosen(true); setDirty(true); setLibraryOpen(false); }} />
         </View>)}
-        {libraryOpen && !choices.length && <Text style={s.muted}>No library exercises match your equipment and movement restrictions.</Text>}
+        {libraryOpen && !choices.length && <Text style={s.muted}>No {startWithLibraryOpen ? 'other ' : ''}library exercises match your equipment and movement restrictions.</Text>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
         <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}

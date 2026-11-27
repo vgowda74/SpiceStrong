@@ -35,7 +35,7 @@ type WorkoutBuilderParams = {
   id?: string; location?: string; minutes?: string; intensity?: string; equipment?: string; cardio?: string; restrictions?: string; day?: string;
   recommend?: string; template?: string; fromSetup?: string; area?: string; muscles?: string;
 };
-type BuilderExerciseOverlay = { kind: 'edit' | 'swap' | 'info'; exercise: WorkoutExercise; creating: boolean };
+type BuilderExerciseOverlay = { kind: 'edit' | 'swap' | 'warmup-swap' | 'info'; exercise: WorkoutExercise; creating: boolean };
 
 export default function WorkoutBuilderScreen() {
   const params = useLocalSearchParams<WorkoutBuilderParams>();
@@ -68,7 +68,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
   const [exerciseOverlay, setExerciseOverlay] = useState<BuilderExerciseOverlay | null>(null);
   const overlayRef = useRef<BuilderExerciseOverlay | null>(null);
-  const editing = exerciseOverlay?.kind === 'edit' ? exerciseOverlay.exercise : null;
+  const editing = exerciseOverlay?.kind === 'edit' || exerciseOverlay?.kind === 'warmup-swap' ? exerciseOverlay.exercise : null;
   const swapping = exerciseOverlay?.kind === 'swap' ? exerciseOverlay.exercise : null;
   const infoExercise = exerciseOverlay?.kind === 'info' ? exerciseOverlay.exercise : null;
   const creating = exerciseOverlay?.kind === 'edit' && exerciseOverlay.creating;
@@ -79,7 +79,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const closeExerciseOverlay = () => { overlayRef.current = null; setExerciseOverlay(null); };
   const openExerciseOverlay = (kind: BuilderExerciseOverlay['kind'], exercise: WorkoutExercise, isNew = false) => {
     if (overlayRef.current || busy || saving.current || !focused || !loaded || !owner) return;
-    if (kind === 'swap' && plan.hasUnknownHealthRestrictions) return;
+    if ((kind === 'swap' || kind === 'warmup-swap') && plan.hasUnknownHealthRestrictions) return;
     if (!isNew && !plan.exercises.some(item => item.id === exercise.id)) return;
     const next = { kind, exercise, creating: isNew };
     overlayRef.current = next; setExerciseOverlay(next);
@@ -206,9 +206,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => <WorkoutPlanExerciseCard key={exercise.id}
           exercise={exercise} disabled={busy} swapDisabled={!!plan.hasUnknownHealthRestrictions}
           onInfo={() => openExerciseOverlay('info', exercise)} onEdit={() => openExerciseOverlay('edit', exercise)}
-          onSwap={stage.id === 'strength' ? () => openExerciseOverlay('swap', exercise) : undefined} />)}
-        {(!['warmup', 'cooldown', 'cardio'].includes(stage.id) || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
-          <WorkoutButton title={`Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => openExerciseOverlay('edit', newExercise(stage.id), true)} />}
+          onSwap={stage.id === 'strength' ? () => openExerciseOverlay('swap', exercise)
+            : stage.id === 'warmup' ? () => openExerciseOverlay('warmup-swap', exercise) : undefined} />)}
+        {(stage.id === 'strength' || stage.id === 'warmup' || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
+          <WorkoutButton title={stage.id === 'warmup' ? 'Add warm-up movement' : `Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => openExerciseOverlay('edit', newExercise(stage.id), true)} />}
       </View>)}
       {!!preferenceConflicts.length && <View style={s.card}>
         {preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
@@ -222,6 +223,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
     </ScrollView>}
     {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={`${owner}:${editing.id}`} owner={owner} exercise={editing}
+      startWithLibraryOpen={exerciseOverlay?.kind === 'warmup-swap'}
       availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
       onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'cardio' ? 'cardio' : editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
         { text: 'Cancel', style: 'cancel' },

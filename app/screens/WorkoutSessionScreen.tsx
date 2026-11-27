@@ -230,9 +230,13 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         // conservatively resumes the full current movement after a tap.
         const currentMovement = value.plan.exercises[value.exerciseIndex];
         const movementSeconds = currentMovement ? getGuidedMovementSeconds(currentMovement) : null;
+        const savedMovementSeconds = value.movementPausedSeconds;
+        const resumeSeconds = movementSeconds !== null && typeof savedMovementSeconds === 'number'
+          && Number.isInteger(savedMovementSeconds) && savedMovementSeconds > 0
+          ? Math.min(savedMovementSeconds, movementSeconds) : movementSeconds;
         value = { ...value, movementUntil: null,
           movementPausedSeconds: movementSeconds !== null && value.movementExerciseId === currentMovement?.id
-            ? value.movementPausedSeconds ?? movementSeconds : null,
+            ? resumeSeconds : null,
           movementExerciseId: movementSeconds !== null && value.movementExerciseId === currentMovement?.id ? currentMovement?.id ?? null : null };
         if (loadedSession && ((loadedSession.movementUntil ?? null) !== value.movementUntil
           || (loadedSession.movementPausedSeconds ?? null) !== value.movementPausedSeconds

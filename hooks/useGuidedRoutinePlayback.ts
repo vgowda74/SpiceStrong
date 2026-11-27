@@ -123,7 +123,8 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
       announcedNext.current.add(key);
       const next = session.plan.exercises.find((item, index) => index > session.exerciseIndex && !isWorkoutExerciseComplete(session, item));
       setCue({ key: `${key}:next`, boundary: false, text: next?.guidedRoutine?.kind === exercise.guidedRoutine?.kind
-        ? `Next, ${guidedMovementLabel(next)}.` : exercise.stage === 'warmup' ? 'Warm-up finishes in five seconds.' : 'Cool-down finishes in five seconds.' });
+        ? `Next, ${guidedMovementLabel(next)}.`
+        : `${exercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} finishes in ${remaining} ${remaining === 1 ? 'second' : 'seconds'}.` });
     }
   }, [key, session, exercise, visible, playable, paused, bound, remaining, seconds]);
   const narration = useWorkoutFormNarration({ text: cue?.text ?? '', onceKey: cue?.key,

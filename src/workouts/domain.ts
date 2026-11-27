@@ -8,7 +8,6 @@ import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
 import { isWorkoutDate } from './calendar';
 import { getMoveKitExercise } from './moveKitCatalog';
-import { GUIDED_ROUTINE_SLOT_SECONDS } from './guidedRoutineSelection';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -113,9 +112,10 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
         || (routine.side !== undefined && routine.side !== 'left' && routine.side !== 'right')
         || !movement || movement.id !== exercise.libraryId || movement.equipment !== exercise.equipment
         || exercise.warmupExerciseIds !== undefined || exercise.sets.length !== 1
-        || timed.seconds !== GUIDED_ROUTINE_SLOT_SECONDS || timed.reps !== null || timed.weight !== null || timed.basis !== 'bodyweight'
+        || typeof timed.seconds !== 'number' || !Number.isInteger(timed.seconds) || timed.seconds < 1 || timed.seconds > 7200
+        || timed.reps !== null || timed.weight !== null || timed.basis !== 'bodyweight'
         || exercise.restSeconds !== 0 || (timed.restSeconds !== undefined && timed.restSeconds !== 0)) {
-        throw new Error('Guided warm-up and cool-down segments need one 20-second MoveKit movement with no added load or between-movement rest.');
+        throw new Error('Guided warm-up and cool-down segments need one timed MoveKit movement (1 to 7,200 seconds) with no added load or between-movement rest.');
       }
     }
     if (options.requireWeights !== false && exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null || !Number.isFinite(set.weight) || set.weight <= 0)) {
