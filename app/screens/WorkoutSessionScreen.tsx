@@ -932,7 +932,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   // Give the landscape poster room to show the exercise, without cropping it.
   const upcomingPosterStyle = { width: Math.min(152, Math.round((screenWidth - 48) * 0.44)),
     aspectRatio: 16 / 9, flexShrink: 0, borderRadius: 12 };
-  const renderUpcomingExercise = () => upcomingExercise ? <View accessible
+  const renderUpcomingExercise = () => upcomingExercise && !guided.enabled ? <View accessible
     accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
     style={{ borderRadius: 14, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
       borderLeftColor: color(Colors.primary), backgroundColor: color(Colors.surface), padding: 10,
@@ -988,9 +988,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [session, restRemaining]);
   const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={{ borderRadius: 16,
     padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
-    <Text style={s.label}>{activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · Follow along</Text>
+    <Text style={[s.label, { textAlign: 'center' }]}>Follow along for {activeSet?.seconds} seconds</Text>
     <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={[s.heading, { fontSize: 40,
       fontVariant: ['tabular-nums'] }]}>{clock(guided.remaining)}</Text>
+    {upcomingExercise && <Text numberOfLines={2} style={[s.label, { textAlign: 'center', fontSize: 13 }]}>
+      Next: {guidedMovementLabel(upcomingExercise)}
+    </Text>}
     <Text style={[s.muted, { textAlign: 'center' }]}>{guided.paused ? 'Paused · resume when ready'
       : guided.waitingForVideo ? 'Preparing demonstration · timer is paused' : 'Next movement starts automatically'}</Text>
     {!!guided.failure && <Text accessibilityRole="alert" style={{ color: '#B42318' }}>{guided.failure}</Text>}
