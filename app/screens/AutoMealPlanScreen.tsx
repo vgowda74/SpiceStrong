@@ -643,10 +643,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             </View>}
 
             <View style={[styles.preferenceCard, questionCard(1)]}>
-              <Text style={[styles.stepTitle, questionLabel(1)]}>Which proteins would you like?</Text>
-              <Text style={[styles.stepHint, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>
-                {isOnboarding && onboardingDietaryEnabled !== true ? 'Choose one or more proteins for your seven-day preview.' : 'Choose one or more proteins that match your dietary preferences.'}
-              </Text>
+              <Text style={[styles.stepTitle, questionLabel(1)]}>Protein selection</Text>
               <View style={styles.proteinActions}>
                 <Text accessibilityLiveRegion="polite" style={[styles.preferenceChipText, questionLabel(1)]}>{selectedProteinIds.length} of {proteinOptions.length} selected</Text>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Select all available proteins" style={styles.proteinAction}
