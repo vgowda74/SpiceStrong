@@ -1,0 +1,16 @@
+{
+  "tool": "built-in image_gen",
+  "purpose": "Detailed full-body anatomy bases for dynamically highlighted workout summaries",
+  "assets": [
+    {
+      "view": "front",
+      "path": "assets/images/muscle-groups-v2/body-front.png",
+      "prompt": "Use case: scientific-educational. Asset: one ORIGINAL full-body FRONT-VIEW neutral anatomy base for a fitness-app workout summary, matching the refined navy-outline anatomy illustration style of the supplied CHEST reference. Reference is STYLE only, not an edit target. Single square white canvas; one complete adult human muscular figure centered, straight-on symmetric anterior view, entire head and both feet fully visible with5% white margin top/bottom, about90%canvasheight. Relaxed anatomical stance: arms straight slightly away from torso, open relaxed hands with palms forward; legs slightly separated so inner thighs and shins clearly visible, feet pointed forward. Realistic proportional athletic build, not exaggerated bodybuilder. All muscles in pale cool blue-gray, fine restrained fiber strokes, dark navy contours with clear curved individual muscle divisions, light dimensional shading. EVERY muscle neutral gray: NO BLUE HIGHLIGHTS, red regions, colored targets or heatmaps. Clear deltoids, pectorals, biceps, forearms, abdominals/obliques, quadriceps, adductors, tibialis. No labels, letters, numbers, arrows, header, frame, logo, watermark or background objects. Educational stylized muscle anatomy, NOT photoreal skin. Face unobtrusive neutral gray, no identifying features needed. Pelvic center a smooth neutral unmarked anatomical transition, NO genital detail. Whole body exactly head-to-toe without cropping. Compose for a small overview thumbnail: strong crisp silhouette and readable muscle boundaries."
+    },
+    {
+      "view": "back",
+      "path": "assets/images/muscle-groups-v2/body-back.png",
+      "prompt": "Use case: scientific-educational. Asset: one ORIGINAL full-body BACK-VIEW neutral anatomy base for a fitness-app workout summary. Image1 is the FRONT-VIEW companion whose whole-body proportions, pose, square framing, anatomy richness and placement should match. Image2 supplies the approved posterior anatomy STYLE. Generate a true symmetric posterior view of the same neutral athletic figure: back of head, back torso, arms, glutes, hamstrings, calves and heels; no front face, chest or kneecaps. Single square pure white canvas, complete head to both feet fully visible, centered and filling about94%height with white margins; frontcompanion silhouettewidth/proportion and handheight matched. Arms relaxed and straight slightly away from torso, hands relaxed, legs slightly separated, feet planted. Pale cool blue-gray muscles throughout, fine restrained fiber strokes, crisp dark navy contours and recognizable curved muscle divisions with light dimensional shading. Clear separate trapezius, deltoids, triceps, lats, lumbar paraspinals, forearms, glutes, hamstrings and gastrocnemius. ALL muscles neutral gray: NO BLUE target coloring, no colored heatmap. No text, labels, numbers, arrows, header, frame, logo, watermark, clothing or background objects. Nonsexual educational anatomy without genital detail, not photoreal skin. Body must be complete without clipping head/fingers/feet. One posterior figure only, not a pair/collage."
+    }
+  ]
+}

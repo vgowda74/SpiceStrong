@@ -7,7 +7,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
-import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
+import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
@@ -121,7 +121,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={s.heading}>Workout summary</Text>
           {!!targetedMuscles.length && <View style={[s.bodyMapRow, { width: '100%', flexWrap: 'nowrap', gap: 10 }]}>
             {(['front', 'back'] as const).map(view => <View key={view} style={[s.bodyMapFigure, { flex: 1, backgroundColor: darkTheme ? '#222D3B' : '#EEF3F8', borderColor: darkTheme ? '#405064' : '#CCD7E4', borderWidth: 1, borderRadius: 16, paddingVertical: 10 }]}>
-              <MuscleFocusIcon muscle="full_body" selected={false} selectedMuscles={targetedMuscles} view={view} accent={darkTheme ? '#48B5FF' : '#1664D9'} bodyFill={darkTheme ? '#F4F7FA' : '#D5DEE9'} bodyLine={darkTheme ? '#647589' : '#718197'} muscleFill={darkTheme ? '#AAB7C5' : '#A1AEC0'} size={142} />
+              <DetailedMuscleOverview selectedMuscles={targetedMuscles} view={view} accent={darkTheme ? '#48B5FF' : '#1664D9'} size={142} />
               <Text style={[s.bodyMapLabel, { backgroundColor: darkTheme ? '#34475C' : '#1664D9', borderColor: darkTheme ? '#69809A' : '#1664D9' }]}>{view.toUpperCase()}</Text>
             </View>)}
           </View>}
@@ -157,7 +157,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                 || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
               return <View key={exercise.id} style={s.card}>
                 <View style={s.exerciseHeader}>
-                  <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} width={68} height={68} contentFit="cover" decorative />
+                  <HistoryExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
                   <View style={s.exerciseHeaderCopy}>
                     <Text style={s.heading}>{exercise.name || (stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down')}</Text>
                     <Text style={s.muted}>{stage.label} · {exercise.muscle || 'Full body'}</Text>
@@ -208,7 +208,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                   </View>;
                 })}
                 </View>
-                <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} contentFit="contain" decorative style={s.exerciseThumb} />
+                <HistoryExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} />
               </View> : exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
                 return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
@@ -222,6 +222,25 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
         </View>)}
       </>}
     </ScrollView>
+  </View>;
+}
+
+/** The saved exercise supplies both images; adding a badge never rewrites history. */
+function HistoryExerciseThumbnail({ exercise, width, height, contentFit = 'contain' }: {
+  exercise: WorkoutSession['plan']['exercises'][number];
+  width: number;
+  height: number;
+  contentFit?: 'contain' | 'cover';
+}) {
+  const s = useThemedStyles(historyStyles);
+  const badgeSize = Math.min(48, Math.max(28, Math.round(Math.min(width, height) * 0.3)));
+  const inset = badgeSize < 40 ? 3 : 6;
+  return <View style={[s.exerciseThumb, { width, height }]}>
+    <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
+      width={width} height={height} contentFit={contentFit} decorative />
+    <View pointerEvents="none" style={[s.muscleInset, { right: inset, bottom: inset }]}>
+      <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={badgeSize} useMoveKitMedia={false} decorative />
+    </View>
   </View>;
 }
 
@@ -242,6 +261,7 @@ const historyStyles = StyleSheet.create({
   stackedSetDetails: { flexDirection: 'column', alignItems: 'stretch' }, stackedSetRows: { flex: 0, width: '100%' },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 50, flexDirection: 'row', alignItems: 'center', gap: 2 }, setLabelText: { flexShrink: 1, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 1, minWidth: 0 }, weightValue: { flex: 1, minWidth: 0 },
-  exerciseThumb: { alignSelf: 'center' },
+  exerciseThumb: { alignSelf: 'center', position: 'relative' },
+  muscleInset: { position: 'absolute', borderRadius: 18, backgroundColor: Colors.surface },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
 });
