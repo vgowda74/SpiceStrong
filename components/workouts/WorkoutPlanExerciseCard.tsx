@@ -30,9 +30,9 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       disabled={disabled} onPress={onInfo} style={s.titleButton}>
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
-    <Text style={s.details}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
       <View style={[s.setRows, stacked && s.fullWidthRows]}>
+        <Text style={s.details}>{exercise.muscle || 'Muscle group not specified'}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</Text>
         {exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
@@ -45,7 +45,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
         })}
         {!exercise.sets.length && <Text style={s.details}>No sets planned. Tap Edit to add them.</Text>}
       </View>
-      <View style={[s.posterColumn, { width: posterWidth }]}>
+      <View style={[s.posterColumn, { width: posterWidth }, stacked && { alignSelf: 'center' }]}>
       <View style={s.actions}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${title}`} accessibilityState={{ disabled }}
           disabled={disabled} onPress={onEdit} style={[s.action, disabled && s.disabled]}>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   titleButton: { minHeight: 44, justifyContent: 'center' },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' },
   details: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
-  setsWithPoster: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  setsWithPoster: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   setRows: { flex: 1, minWidth: 0, gap: 6 },
   fullWidthRows: { flex: 0, width: '100%' },
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   setLabel: { width: 38, color: Colors.textSecondary, fontSize: 11 },
   setValue: { flex: 1, minWidth: 0 },
   posterButton: { alignSelf: 'center' },
-  posterColumn: { alignSelf: 'center', gap: 8 },
+  posterColumn: { alignSelf: 'flex-start', gap: 8 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12,
     borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight, flexDirection: 'row',
