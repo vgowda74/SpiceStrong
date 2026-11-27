@@ -90,10 +90,10 @@ function movePlanDate(key: string, days: number): string {
   return mealPlanDateKey(date);
 }
 
-function planDateLabel(key: string, weekday: boolean | 'long' = false): string {
+function planDateLabel(key: string, weekday = false): string {
   const date = parseMealPlanDate(key);
   if (!date) return key;
-  return date.toLocaleDateString(undefined, { ...(weekday ? { weekday: weekday === 'long' ? 'long' as const : 'short' as const } : {}), month: weekday === 'long' ? 'long' : 'short', day: 'numeric',
+  return date.toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric',
     ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}) });
 }
 
@@ -616,7 +616,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                   </TouchableOpacity>;
                 })}
               </View>
-              <Text accessibilityLiveRegion="polite" style={[styles.calendarRange, { color: light ? '#172334' : '#F8F1E8' }]}>{planDateLabel(selectedDates[0], 'long')} – {planDateLabel(selectedDates[6], 'long')}</Text>
+              <Text accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.calendarRange, { color: light ? '#172334' : '#F8F1E8' }]}>{planDateLabel(selectedDates[0], true)} – {planDateLabel(selectedDates[6], true)}</Text>
               {selectedDateIsPast && <Text accessibilityRole="alert" style={[styles.calendarHint, { color: light ? '#A51D24' : '#FFB4AB' }]}>
                 That start date has passed. Choose today or a future date.
               </Text>}
