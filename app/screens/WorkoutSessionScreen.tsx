@@ -905,6 +905,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const targetSummary = allTargetsMatch
     ? `${activeExercise!.sets.length} sets · ${setTargets[0]}`
     : setTargets.map((target, index) => `Set ${index + 1} · ${target}`).join('   ');
+  const minimalGuidedWarmup = guided.enabled && activeExercise?.stage === 'warmup';
   const onFinalSet = session?.status === 'active' && activeExercise?.stage === 'strength'
     && !!activeSet && session.setIndex === activeExercise.sets.length - 1;
   // Match the phone's next-exercise selection after the final set is saved.
@@ -986,8 +987,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (!session || session.restUntil === null || session.restPausedSeconds !== null || restRemaining > 0) return;
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
-  const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={{ borderRadius: 16,
-    padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
+  const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={minimalGuidedWarmup ? { gap: 8 }
+    : { borderRadius: 16, padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
+    {!minimalGuidedWarmup && <>
     <Text style={[s.label, { textAlign: 'center' }]}>Follow along for {activeSet?.seconds} seconds</Text>
     <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={[s.heading, { fontSize: 40,
       fontVariant: ['tabular-nums'] }]}>{clock(guided.remaining)}</Text>
@@ -996,6 +998,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     </Text>}
     <Text style={[s.muted, { textAlign: 'center' }]}>{guided.paused ? 'Paused · resume when ready'
       : guided.waitingForVideo ? 'Preparing demonstration · timer is paused' : 'Next movement starts automatically'}</Text>
+    </>}
     {!!guided.failure && <Text accessibilityRole="alert" style={{ color: '#B42318' }}>{guided.failure}</Text>}
     <WorkoutButton title={guided.paused ? 'Resume' : 'Pause'} primary disabled={busy} onPress={guided.togglePause} />
   </View> : activeExercise ? <TouchableOpacity accessibilityRole="button"
@@ -1019,8 +1022,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               if (alive.current) setVideoReadyKey(current => ready ? activeMoveKitKey : current === activeMoveKitKey ? null : current);
             }} />
         </TouchableOpacity>
-        <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
-          <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
+        <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: minimalGuidedWarmup ? 'flex-end' : 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
+          {!minimalGuidedWarmup && <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View
               style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
               flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
@@ -1038,8 +1041,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             {mainNarration.error && <Text accessibilityRole="alert" style={{ color: '#9D3324', fontSize: 13 }}>
               Voice could not play. Turn the speaker off and on to retry.
             </Text>}
-          </View>
+          </View>}
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
+            {!minimalGuidedWarmup && <>
             <View pointerEvents="box-none" style={{ alignSelf: 'flex-start' }}>{renderHeartRate(false, true)}</View>
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
               <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
@@ -1050,20 +1054,21 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
                 onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />
             </View>}
             {renderUpcomingExercise()}
+            </>}
             {renderSetCompletion()}
           </View>
         </View>
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {!minimalGuidedWarmup && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, flex: 1 }]}>
         {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
       </Text>
       {renderSwapControl()}
       {activeExercise.stage === 'strength' && <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />}
-      </View>
-      {key === 'exercise-current' && renderExerciseActions()}
+      </View>}
+      {!minimalGuidedWarmup && key === 'exercise-current' && renderExerciseActions()}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => setInlineVideoKey(null)} />
@@ -1078,7 +1083,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
           useMoveKitMedia={imageExercise?.id === activeExercise.id}
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
-        {renderHeartRate(true)}
+        {!minimalGuidedWarmup && renderHeartRate(true)}
       </View>}
       {!!activeMoveKit && !showMoveKitVideo && key === 'exercise-current' && <TouchableOpacity accessibilityRole="button"
         accessibilityLabel={`Play ${activeExercise.name} demonstration`} disabled={!canShowInlineVideo || !!watchVoiceReview}
@@ -1094,9 +1099,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         disabled={busy || key !== 'exercise-current' || !focused || restActive}
         onBeforeOpen={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); }}
         onOpenInline={activeEmbedUrl ? () => setInlineVideoKey(activeVideoKey) : undefined} />}
-      <Text style={activeExercise.stage === 'strength' ? [s.label, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }] : [s.muted, { color: SLIDESHOW_MUTED }]}>{activeExercise.stage === 'strength' && activeSet
+      {!minimalGuidedWarmup && <Text style={activeExercise.stage === 'strength' ? [s.label, { color: SLIDESHOW_TEXT, fontSize: 17, textAlign: 'center' }] : [s.muted, { color: SLIDESHOW_MUTED }]}>{activeExercise.stage === 'strength' && activeSet
         ? `Target · ${targetSummary || targetFor(activeSet) || 'Complete this set'}`
-        : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>
+        : activeExercise.muscle ? `Focus: ${activeExercise.muscle}` : 'Full body'}</Text>}
       <View style={{ flex: 1 }} />
       {renderUpcomingExercise()}
       {renderSetCompletion()}
