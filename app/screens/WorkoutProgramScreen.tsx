@@ -17,6 +17,7 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { createRoutinePlan, saveWorkoutProgram } from '@/services/workoutProgramService';
 
 const weekday = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 type RoutinePreview = { routine: WorkoutProgram['routines'][number]; exercises: WorkoutExercise[] };
 
@@ -43,7 +44,7 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
     ? { background: '#FFFFFF', card: '#F3F6FA', soft: '#EAF2FF', text: '#172334', muted: '#526175', border: '#D7E0EC', primary: '#1664D9', danger: '#B42332' }
     : { background: '#0D0B09', card: '#1D1814', soft: '#302219', text: '#F8F1E8', muted: '#D8C8B8', border: '#49382D', primary: '#A94724', danger: '#F39A9A' };
   const program = programId ? getWorkoutProgram(programId) : undefined;
-  const [days, setDays] = useState<Partial<Record<string, number>>>({});
+  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => Object.fromEntries((program?.routines ?? []).map(routine => [routine.id, true])));
   const [guide, setGuide] = useState<WorkoutExercise | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(openScheduleOnArrival);
@@ -83,23 +84,22 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
       return { routines: [], error: 'This program preview is unavailable. Go back and choose another program.' };
     }
   }, [program]);
-  const selectedDays = program?.routines.map(routine => days[routine.id]) ?? [];
-  const selectedCount = selectedDays.filter(weekday).length;
+  const selectedDays = WEEKDAY_ORDER.filter(day => selectedWeekdays.includes(day));
+  const selectedCount = selectedDays.length;
   const selectionComplete = !!program && program.routines.length > 0 && selectedCount === program.routines.length
     && new Set(selectedDays).size === program.routines.length;
 
-  const chooseDay = (routineId: string, values: number[]) => {
+  const chooseDays = (values: number[]) => {
     if (saveLock.current || !program) return;
-    const day = values[0];
-    if (!weekday(day)) return;
-    const conflict = program.routines.find(routine => routine.id !== routineId && days[routine.id] === day);
-    if (conflict) { setError(`${WEEKDAYS[day]} is already selected for ${conflict.name}. Choose a different day.`); setSaveFailed(false); return; }
-    setDays(previous => ({ ...previous, [routineId]: day })); setError(''); setSaveFailed(false);
+    const next = WEEKDAY_ORDER.filter(day => values.includes(day));
+    if (next.length > program.routines.length) {
+      setError(`Choose exactly ${program.routines.length} days. Deselect a day before choosing another.`); setSaveFailed(false); return;
+    }
+    setSelectedWeekdays(next); setError(''); setSaveFailed(false);
   };
-  const clearDay = (routineId: string) => {
+  const clearDays = () => {
     if (saveLock.current) return;
-    setDays(previous => { const next = { ...previous }; delete next[routineId]; return next; });
-    setError(''); setSaveFailed(false);
+    setSelectedWeekdays([]); setError(''); setSaveFailed(false);
   };
   const openSchedule = () => {
     if (saveLock.current) return;
@@ -113,10 +113,10 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
   };
   const save = async () => {
     if (!owner || !isOwnerCurrent(owner) || !screenFocused.current || !program || saveLock.current || preview.error) return;
-    if (!selectionComplete) { setError('Choose one different weekday for each routine.'); return; }
+    if (!selectionComplete) { setError(`Choose exactly ${program.routines.length} training days.`); return; }
     const schedule: Record<string, number> = {};
-    for (const routine of program.routines) {
-      const day = days[routine.id];
+    for (const [index, routine] of program.routines.entries()) {
+      const day = selectedDays[index];
       if (!weekday(day)) return;
       schedule[routine.id] = day;
     }
@@ -255,21 +255,18 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
               onPress={closeSchedule} style={[styles.back, panel]}><Ionicons name="close" size={23} color={colors.text} /></TouchableOpacity>
           </View>
           <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.scheduleContent} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.small, { color: colors.muted }]}>Choose one different weekday for each routine.</Text>
-            {program.routines.map(routine => {
-              const day = days[routine.id];
-              return <View key={routine.id} style={[styles.scheduleRoutine, panel]}>
-                <View style={styles.dayHeader}>
-                  <View style={styles.routineCopy}>
-                    <Text style={[styles.exerciseName, { color: colors.text }]}>{routine.name}</Text>
-                    <Text style={[styles.small, { color: colors.muted }]}>{weekday(day) ? WEEKDAYS[day] : 'Choose a day'}</Text>
-                  </View>
-                  {weekday(day) && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Clear selected day for ${routine.name}`} disabled={busy}
-                    onPress={() => clearDay(routine.id)} style={styles.clear}><Text style={[styles.clearText, { color: colors.primary }]}>Clear</Text></TouchableOpacity>}
-                </View>
-                <WorkoutWeekdayPicker value={weekday(day) ? [day] : []} multiple={false} disabled={busy} onChange={values => chooseDay(routine.id, values)} />
-              </View>;
-            })}
+            <View style={styles.dayHeader}>
+              <Text style={[styles.exerciseName, { color: colors.text }]}>Select {program.routines.length} days</Text>
+              {!!selectedCount && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear selected training days" disabled={busy}
+                onPress={clearDays} style={styles.clear}><Text style={[styles.clearText, { color: colors.primary }]}>Clear</Text></TouchableOpacity>}
+            </View>
+            <WorkoutWeekdayPicker value={selectedDays} multiple disabled={busy} onChange={chooseDays} />
+            <Text style={[styles.small, { color: colors.muted }]}>Routines follow the selected days in Monday-to-Sunday order.</Text>
+            {!!selectedCount && <View style={styles.assignmentPreview}>
+              {selectedDays.map((day, index) => <Text key={day} style={[styles.assignment, { color: colors.text }]}>
+                {WEEKDAYS[day].slice(0, 3)} — {program.routines[index].name}
+              </Text>)}
+            </View>}
             <Text style={[styles.small, { color: colors.muted }]}>Existing saved routines keep their schedules and edits.</Text>
           </ScrollView>
           <View style={[styles.sheetFooter, { borderTopColor: colors.border, paddingBottom: insets.bottom + 12 }]}>
@@ -335,6 +332,7 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1 },
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
   scheduleContent: { padding: 16, gap: 12 },
-  scheduleRoutine: { paddingHorizontal: 12, paddingBottom: 12, gap: 8, borderWidth: 1, borderRadius: 16 },
+  assignmentPreview: { gap: 6 },
+  assignment: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21, fontWeight: '600' },
   sheetFooter: { paddingTop: 12, paddingHorizontal: 16, gap: 8, borderTopWidth: 1 },
 });
