@@ -11,6 +11,10 @@ export const WORKOUTS = [
   { id: 'imported', name: 'Imported Workouts', icon: '🎬', description: 'Your saved full-workout videos', groups: {} },
 ] as const;
 export type WorkoutCategory = typeof WORKOUTS[number];
+export type ExploreWorkoutCategory = Exclude<WorkoutCategory, { id: 'running' | 'imported' }>;
+export const EXPLORE_WORKOUT_CATEGORIES: readonly ExploreWorkoutCategory[] = WORKOUTS.filter(
+  (category): category is ExploreWorkoutCategory => category.id !== 'running' && category.id !== 'imported',
+);
 export type WorkoutFilters = Record<string, string[]>;
 export const DURATION_OPTIONS = ['Under 10 min', '10–20 min', '20–30 min', '30–45 min', '45+ min'];
 export const DURATION_RANGES = [[0, 600], [600, 1200], [1200, 1800], [1800, 2700], [2700, Infinity]];

@@ -19,7 +19,8 @@ import type { SavedRecipe } from '@/src/store/recipes';
 import { getCompletionStats } from '@/src/store/recipes';
 import { filterRecipesForPreference, getDietPreference } from '@/src/utils/dietPreference';
 import { RecipeImportTutorial, type ImportTutorialKind } from '@/components/RecipeImportTutorial';
-import { exploreCategoryForVideo, getSavedWorkoutVideos, IMPORTED_WORKOUT_VIDEO_CATEGORY, saveWorkoutVideo, workoutVideoPlatform } from '@/services/workoutVideoLibraryService';
+import { exploreCategoryForVideo, getSavedWorkoutVideos, WORKOUT_IMPORT_CATEGORIES, saveWorkoutVideo, workoutVideoPlatform, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
+import { WorkoutCategoryDropdown } from '@/components/workouts/WorkoutCategoryDropdown';
 
 const CERTIFICATION_LABEL = { certified: 'SpiceStrong Approved', not_certified: 'SpiceStrong Rejected', unverified: 'SpiceStrong Not Verified' };
 
@@ -38,17 +39,27 @@ export default function SocialRecipeImportScreen() {
   const [tutorial, setTutorial] = useState<ImportTutorialKind | null>(null);
   const [importMode, setImportMode] = useState<'recipe' | 'workout'>(mode === 'workout' ? 'workout' : 'recipe');
   const [workoutTitle, setWorkoutTitle] = useState('');
+  const [workoutCategory, setWorkoutCategory] = useState<WorkoutVideoCategory | null>(null);
   const [savingWorkout, setSavingWorkout] = useState(false);
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
+  const workoutSavingRef = useRef(false);
+  const workoutSaveRevision = useRef(0);
+  const workoutFocused = useRef(focused);
+  useEffect(() => {
+    workoutFocused.current = focused;
+    if (!focused) workoutSaveRevision.current += 1;
+  }, [focused]);
   useEffect(() => {
     if (typeof sharedUrl !== 'string' || savingRef.current) return;
+    workoutSaveRevision.current += 1;
     try {
       const link = normalizeRecipeUrl(sharedUrl);
       if (request.current) { setCancelling(true); request.current.abort(); }
       setDraft(null);
       setUrl(link);
+      setWorkoutCategory(null);
       setImportMode('recipe');
     } catch {}
   }, [sharedUrl, shareId]);
@@ -115,26 +126,37 @@ export default function SocialRecipeImportScreen() {
     } finally { savingRef.current = false; if (active.current) setSaving(false); }
   };
   const importWorkout = async () => {
-    if (savingWorkout) return;
+    if (workoutSavingRef.current) return;
     if (!url.trim()) { Alert.alert('Video link needed', 'Share or paste a public workout video link first.'); return; }
     if (!workoutTitle.trim()) { Alert.alert('Workout name needed', 'Add a short name so you can find this video in Explore Workouts.'); return; }
+    const selectedCategory = WORKOUT_IMPORT_CATEGORIES.find(option => option.category === workoutCategory)?.category;
+    if (!selectedCategory) { Alert.alert('Workout group needed', 'Choose a group for this video in Explore Workouts.'); return; }
     const platform = workoutVideoPlatform(url);
     if (!platform) { Alert.alert('Supported video link needed', 'Use a direct YouTube, Instagram, TikTok, or Facebook video link.'); return; }
+    workoutSavingRef.current = true;
+    const revision = ++workoutSaveRevision.current;
+    const isCurrent = () => active.current && workoutFocused.current && revision === workoutSaveRevision.current;
     setSavingWorkout(true);
     try {
       const owner = await accountId();
+      if (!isCurrent()) return;
       const existing = await getSavedWorkoutVideos(owner);
+      if (!isCurrent()) return;
       const duplicate = existing.find(item => item.url === url.trim());
       if (duplicate) { Alert.alert('Already saved', 'This video is already in Explore Workouts.'); return; }
       await saveWorkoutVideo(owner, {
         id: `workout-video-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         title: workoutTitle.trim().slice(0, 100), url: url.trim(), platform,
-        category: IMPORTED_WORKOUT_VIDEO_CATEGORY, coverage: 'Full workout',
+        category: selectedCategory, coverage: 'Full workout',
       });
-      router.replace({ pathname: '/screens/DiscoverWorkoutsScreen', params: { category: exploreCategoryForVideo(IMPORTED_WORKOUT_VIDEO_CATEGORY) } });
+      if (!isCurrent()) return;
+      router.replace({ pathname: '/screens/DiscoverWorkoutsScreen', params: { category: exploreCategoryForVideo(selectedCategory) } });
     } catch (error) {
-      Alert.alert('Could not import workout', error instanceof Error ? error.message : 'Please check the link and try again.');
-    } finally { setSavingWorkout(false); }
+      if (isCurrent()) Alert.alert('Could not import workout', error instanceof Error ? error.message : 'Please check the link and try again.');
+    } finally {
+      workoutSavingRef.current = false;
+      if (active.current) setSavingWorkout(false);
+    }
   };
   const approved = draft?.certification.status === 'certified';
   const statusColor = approved ? '#248044' : '#C83232';
@@ -157,7 +179,7 @@ export default function SocialRecipeImportScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {!draft && <View accessibilityRole="tablist" style={[styles.importTabs, { borderColor: color.border, backgroundColor: color.card }]}>
         {(['recipe', 'workout'] as const).map(mode => <TouchableOpacity key={mode} accessibilityRole="tab" accessibilityState={{ selected: importMode === mode }}
-          onPress={() => setImportMode(mode)} style={[styles.importTab, importMode === mode && { backgroundColor: color.primary }]}>
+          onPress={() => { if (mode !== importMode) workoutSaveRevision.current += 1; setImportMode(mode); }} style={[styles.importTab, importMode === mode && { backgroundColor: color.primary }]}>
           <Ionicons name={mode === 'recipe' ? 'restaurant-outline' : 'barbell-outline'} size={19} color={importMode === mode ? '#FFFFFF' : color.secondary} />
           <Text style={[styles.importTabText, { color: importMode === mode ? '#FFFFFF' : color.secondary }]}>{mode === 'recipe' ? 'Recipe' : 'Workout'}</Text>
         </TouchableOpacity>)}
@@ -201,9 +223,10 @@ export default function SocialRecipeImportScreen() {
             </View>
           </View>
           <Text style={[styles.linkLabel, { color: color.primary }]}>VIDEO LINK</Text>
-          <TextInput accessibilityLabel="Workout video link" style={fieldStyle} value={url} onChangeText={setUrl} placeholder="Paste a public workout video link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" />
+          <TextInput accessibilityLabel="Workout video link" style={fieldStyle} value={url} onChangeText={setUrl} editable={!savingWorkout} placeholder="Paste a public workout video link" placeholderTextColor={color.secondary} autoCapitalize="none" autoCorrect={false} maxLength={2048} keyboardType="url" />
           <Text style={[styles.label, { color: color.text }]}>Workout title</Text>
-          <TextInput accessibilityLabel="Workout video title" style={fieldStyle} value={workoutTitle} onChangeText={setWorkoutTitle} placeholder="For example, morning yoga" placeholderTextColor={color.secondary} maxLength={100} />
+          <TextInput accessibilityLabel="Workout video title" style={fieldStyle} value={workoutTitle} onChangeText={setWorkoutTitle} editable={!savingWorkout} placeholder="For example, morning yoga" placeholderTextColor={color.secondary} maxLength={100} />
+          <WorkoutCategoryDropdown value={workoutCategory} onChange={setWorkoutCategory} disabled={savingWorkout} colors={color} />
           <TouchableOpacity accessibilityRole="button" onPress={() => void importWorkout()} disabled={savingWorkout} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: savingWorkout ? 0.6 : 1 }]}>
             {savingWorkout ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="bookmark-outline" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Save workout</Text></>}
           </TouchableOpacity>

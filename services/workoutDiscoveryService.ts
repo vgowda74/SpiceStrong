@@ -10,6 +10,7 @@ export interface ExploreWorkoutVideo extends CuratedWorkout {
   platform: SavedWorkoutVideo['platform'];
   thumbnailUrl: string | null;
   libraryId?: string;
+  needsCategory?: boolean;
 }
 
 export function curatedExploreVideos(): ExploreWorkoutVideo[] {
@@ -22,7 +23,7 @@ function importedVideo(video: SavedWorkoutVideo): ExploreWorkoutVideo {
   const area = video.category === 'Abs' || video.category === 'Core / Abs' ? 'Core' : video.category;
   const tags = titleOnly ? [] : [area, video.muscle, video.category === 'Warm-up' ? 'Warm up' : video.category === 'Cool-down' ? 'Cool down' : undefined]
     .filter((tag): tag is string => !!tag);
-  return { id: `library:${video.id}`, libraryId: video.id, title: video.title, creator: video.platform,
+  return { id: `library:${video.id}`, libraryId: video.id, needsCategory: titleOnly, title: video.title, creator: video.platform,
     category: exploreCategoryForVideo(video.category), minutes: video.durationMinutes ?? null, tags,
     description: titleOnly ? 'Imported workout' : [video.category, video.muscle].filter(Boolean).join(' · '), url: video.url, platform: video.platform,
     thumbnailUrl: describeWorkoutVideoReference(video.url)?.thumbnailUrl ?? null };

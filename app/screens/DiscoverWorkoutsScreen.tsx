@@ -8,14 +8,16 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { WORKOUTS, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
+import { EXPLORE_WORKOUT_CATEGORIES, workoutGroups, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
 import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
 import { WorkoutButton } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
+import { WorkoutCategoryDropdown } from '@/components/workouts/WorkoutCategoryDropdown';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { getScheduledWorkoutVideos, removeWorkoutVideoFromExplore, scheduleWorkoutVideo } from '@/services/workoutCalendarService';
 import { curatedExploreVideos, filterExploreWorkoutVideos, getExploreWorkoutVideo, getExploreWorkoutVideos, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
 import type { ScheduledWorkoutVideo } from '@/src/workouts/calendar';
+import { exploreCategoryForVideo, recategorizeSavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
 
 export default function DiscoverWorkoutsScreen() {
   return <WorkoutDiscovery />;
@@ -28,15 +30,13 @@ export function WorkoutDiscovery({ title = 'Explore Workouts', onSelectVideo, on
   return <WorkoutDiscoveryContent key={owner ?? 'signed-out'} owner={owner} title={title} onSelectVideo={onSelectVideo} onClose={onClose} />;
 }
 
-const EXPLORE_WORKOUT_CARDS = WORKOUTS.filter(item => item.id !== 'running');
-
 function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: DiscoveryProps & { owner: string | undefined; title: string }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
   const { day, category: initialCategory } = useLocalSearchParams<{ day?: string; category?: string }>();
   const requestedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : null;
   const light = theme === 'performance';
   const p = { bg: light ? '#FFFFFF' : '#0D0B09', card: light ? '#F3F6FA' : '#1D1814', ink: light ? '#172334' : '#F8F1E8', muted: light ? '#65758A' : '#D8C8B8', accent: light ? '#1664D9' : '#A94724', border: light ? '#D7E0EC' : '#49382D' };
-  const [category, setCategory] = useState<WorkoutCategory | null>(() => !onSelectVideo ? WORKOUTS.find(item => item.id === initialCategory) ?? null : null);
+  const [category, setCategory] = useState<WorkoutCategory | null>(() => !onSelectVideo ? EXPLORE_WORKOUT_CATEGORIES.find(item => item.id === initialCategory) ?? null : null);
   const [search, setSearch] = useState(''); const [filters, setFilters] = useState<WorkoutFilters>({});
   const [draft, setDraft] = useState<WorkoutFilters>({}); const [filterOpen, setFilterOpen] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +51,11 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
+  const [groupVideo, setGroupVideo] = useState<ExploreWorkoutVideo | null>(null);
+  const [groupChoice, setGroupChoice] = useState<WorkoutVideoCategory | null>(null);
+  const [savingGroup, setSavingGroup] = useState(false);
+  const [groupError, setGroupError] = useState('');
+  const groupLock = useRef(false);
   const scheduleLock = useRef(false);
   const removeLock = useRef(false);
   const loadRevision = useRef(0);
@@ -185,6 +190,28 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       releaseRemoval();
     }
   };
+  const openGroupPicker = (video: ExploreWorkoutVideo) => {
+    if (!owner || !video.libraryId || !video.needsCategory || loadingSchedules || scheduleLock.current || removeLock.current || groupLock.current) return;
+    Keyboard.dismiss(); setGroupChoice(null); setGroupError(''); setGroupVideo(video);
+  };
+  const closeGroupPicker = () => { if (!groupLock.current) setGroupVideo(null); };
+  const saveGroup = async () => {
+    if (!owner || !groupVideo?.libraryId || !groupChoice || groupLock.current) return;
+    groupLock.current = true; setSavingGroup(true); setGroupError('');
+    try {
+      const saved = await recategorizeSavedWorkoutVideo(owner, groupVideo.libraryId, groupChoice);
+      if (!mounted.current) return;
+      await loadExplore();
+      if (!mounted.current) return;
+      setCategory(EXPLORE_WORKOUT_CATEGORIES.find(item => item.id === exploreCategoryForVideo(saved.category)) ?? null);
+      setSearch(''); setFilters({}); setGroupVideo(null);
+    } catch (failure) {
+      if (mounted.current) setGroupError(failure instanceof Error ? failure.message : 'Could not save this workout group. Please try again.');
+    } finally {
+      groupLock.current = false;
+      if (mounted.current) setSavingGroup(false);
+    }
+  };
   // Keep the eight discovery tiles in equal-width columns.
   const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
@@ -193,7 +220,8 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
     filterExploreWorkoutVideos(videos ?? [], categoryId, query, choices);
   const shown = filterExploreWorkoutVideos(videos ?? [], category?.id ?? null, search, category ? filters : {});
   const showVideos = !!category || !!search.trim();
-  const actionsDisabled = !owner || loadingSchedules || savingSchedule || removingVideo !== null || videos === null;
+  const actionsDisabled = !owner || loadingSchedules || savingSchedule || savingGroup || removingVideo !== null || videos === null;
+  const videosNeedingGroup = (videos ?? []).filter(video => video.needsCategory);
   const availableGroups = category ? Object.entries(workoutGroups(category)).reduce<Record<string, readonly string[]>>((groups, [group, options]) => {
     const available = options.filter(option => filterCuratedWorkouts(category.id, '', { [group]: [option] }).length > 0);
     if (available.length) groups[group] = available;
@@ -223,7 +251,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
     {onSelectVideo && <Text style={[s.helper, { color: p.muted }]}>Find a video, then tap + to use it for your exercise.</Text>}
     {!showVideos ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <View style={s.grid} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
-        {EXPLORE_WORKOUT_CARDS.map(item => {
+        {EXPLORE_WORKOUT_CATEGORIES.map(item => {
         const cover = CURATED_WORKOUTS.find(video => video.category === item.id);
         return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={item.description} activeOpacity={0.8} onPress={() => { setCategory(item); setSearch(''); setFilters({}); }} style={[categoryStyles.card, { width: cardWidth, borderColor: p.border, backgroundColor: p.card }]}>
           {cover && !failedImages.has(cover.id) && <Image source={{ uri: `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg` }} contentFit="cover" cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} onError={() => setFailedImages(old => new Set(old).add(cover.id))} />}
@@ -231,6 +259,11 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
           <Text style={categoryStyles.label} numberOfLines={2}>{item.name}</Text>
         </TouchableOpacity>;
       })}</View>
+      {!onSelectVideo && videosNeedingGroup.map(video => <TouchableOpacity key={video.id} accessibilityRole="button"
+        accessibilityLabel={`Choose a group for ${video.title}`} disabled={actionsDisabled} onPress={() => openGroupPicker(video)}
+        style={{ minHeight: 44, justifyContent: 'center', marginTop: 8, opacity: actionsDisabled ? 0.5 : 1 }}>
+        <Text style={{ fontFamily: Typography.fontFamily, color: p.accent }}>Choose a group: {video.title}</Text>
+      </TouchableOpacity>)}
     </ScrollView> : <>
       <Text style={[s.helper, { color: p.muted }]}>{videos === null ? (loadingSchedules ? 'Loading your collection…' : 'Collection unavailable') : `${shown.length} video${shown.length === 1 ? '' : 's'}${category ? ` · ${category.name}` : ' · All categories'}`}</Text>
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
@@ -256,6 +289,10 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         style={[s.schedulePlus, { backgroundColor: p.accent, opacity: actionsDisabled ? 0.5 : 1 }]}>
         <Ionicons name="add" size={26} color="#FFFFFF" />
       </TouchableOpacity>{onSelectVideo ? <Text style={[s.scheduledDays, { color: p.accent }]}>Use video</Text> : scheduled.has(item.id) && <Text style={[s.scheduledDays, { color: p.muted }]}>{scheduled.get(item.id)!.weekdays.length} {scheduled.get(item.id)!.weekdays.length === 1 ? 'day' : 'days'}</Text>}
+      {!onSelectVideo && item.needsCategory && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Choose a group for ${item.title}`}
+        disabled={actionsDisabled} onPress={() => openGroupPicker(item)} style={s.icon}>
+        <Ionicons name="folder-open-outline" size={21} color={p.accent} />
+      </TouchableOpacity>}
       {item.sourceUrl && <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Read ${item.creator} practice guidance`}
         onPress={() => { void openUrl(item.sourceUrl!); }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
         <Ionicons name="book-outline" size={18} color={p.accent} />
@@ -273,6 +310,22 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
           : <View><Text style={[s.empty, text]}>No videos to show. Try fewer filters or another category.</Text><TouchableOpacity style={[s.action, panel]} onPress={() => { setSearch(''); setFilters({}); }}><Text style={{ fontFamily: Typography.fontFamily, color: p.accent, fontWeight: '700' }}>Clear search and filters</Text></TouchableOpacity></View>}
         ListFooterComponent={<Text style={[s.helper, { color: p.muted }]}>Session lengths are approximate. Videos remain hosted by their original platform, where availability can change.</Text>} />
     </>}
+    <Modal visible={!!groupVideo} transparent animationType="slide" onRequestClose={closeGroupPicker}>
+      <View style={s.scheduleBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close workout group picker" disabled={savingGroup} onPress={closeGroupPicker} style={StyleSheet.absoluteFillObject} />
+        <View accessibilityViewIsModal style={[s.scheduleSheet, { backgroundColor: p.bg, paddingBottom: insets.bottom + 20 }]}>
+          <View style={s.scheduleHeader}><Text style={[s.heading, text, { flex: 1, marginBottom: 0 }]}>Choose a workout group</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close workout group picker" disabled={savingGroup} onPress={closeGroupPicker} style={s.icon}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
+            <Text style={[s.videoTitle, text]}>{groupVideo?.title}</Text>
+            <WorkoutCategoryDropdown key={groupVideo?.id} value={groupChoice} onChange={setGroupChoice} disabled={savingGroup}
+              colors={{ text: p.ink, secondary: p.muted, primary: p.accent, border: p.border, card: p.card }} />
+            {!!groupError && <Text accessibilityRole="alert" style={{ color: p.accent }}>{groupError}</Text>}
+            <WorkoutButton title={savingGroup ? 'Saving…' : 'Save group'} primary disabled={savingGroup || !groupChoice} onPress={() => { void saveGroup(); }} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
     <Modal visible={!!scheduleVideo} transparent animationType="slide" onRequestClose={closeSchedule}>
       <View style={s.scheduleBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close day picker" disabled={savingSchedule} onPress={closeSchedule} style={StyleSheet.absoluteFillObject} />
         <View style={[s.scheduleSheet, { backgroundColor: p.bg, paddingBottom: insets.bottom + 20 }]}>

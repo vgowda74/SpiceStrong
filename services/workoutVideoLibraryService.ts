@@ -1,13 +1,19 @@
 import { assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
 import { selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
-import type { WorkoutCategory } from '@/src/data/workouts';
+import { EXPLORE_WORKOUT_CATEGORIES, type ExploreWorkoutCategory, type WorkoutCategory } from '@/src/data/workouts';
+import { supabase } from './supabase';
 
 export const WORKOUT_VIDEO_BODY_AREAS = ['Full body', 'Upper body', 'Lower body', 'Core', 'Abs'] as const;
 export const WORKOUT_VIDEO_TYPES = ['Strength Training', 'Warm-up', 'Cool-down', 'Meditation', 'Yoga', 'Stretch & Flex', 'Pilates', 'Zumba', 'Calisthenics', 'Cardio & HIIT'] as const;
 export const IMPORTED_WORKOUT_VIDEO_CATEGORY = 'Imported workout' as const;
-export const WORKOUT_VIDEO_CATEGORIES = [...WORKOUT_VIDEO_BODY_AREAS, 'Warm-up', 'Cool-down', 'Meditation', 'Yoga', 'Stretch & Flex', 'Pilates', 'Zumba', 'Calisthenics', 'Cardio & HIIT', IMPORTED_WORKOUT_VIDEO_CATEGORY] as const;
+export const WORKOUT_VIDEO_CATEGORIES = [...WORKOUT_VIDEO_BODY_AREAS, ...WORKOUT_VIDEO_TYPES, IMPORTED_WORKOUT_VIDEO_CATEGORY] as const;
 export type WorkoutVideoCategory = typeof WORKOUT_VIDEO_CATEGORIES[number];
+export const WORKOUT_IMPORT_CATEGORIES: readonly {
+  id: ExploreWorkoutCategory['id'];
+  name: string;
+  category: WorkoutVideoCategory;
+}[] = EXPLORE_WORKOUT_CATEGORIES.map(({ id, name }) => ({ id, name, category: name }));
 export type LegacyWorkoutVideoCategory = 'Core / Abs';
 export const WORKOUT_VIDEO_COVERAGES = ['Full workout', 'Specific muscle group'] as const;
 export type WorkoutVideoCoverage = typeof WORKOUT_VIDEO_COVERAGES[number];
@@ -18,13 +24,9 @@ export function isNonMuscleWorkoutVideoCategory(category: string): boolean {
 
 export function exploreCategoryForVideo(category: string): WorkoutCategory['id'] {
   if (category === IMPORTED_WORKOUT_VIDEO_CATEGORY) return 'imported';
-  if (category === 'Meditation') return 'meditation';
-  if (category === 'Yoga') return 'yoga';
+  const group = WORKOUT_IMPORT_CATEGORIES.find(option => option.category === category);
+  if (group) return group.id;
   if (['Warm-up', 'Cool-down', 'Stretch & Flex'].includes(category)) return 'stretching';
-  if (category === 'Pilates') return 'pilates';
-  if (category === 'Zumba') return 'zumba';
-  if (category === 'Calisthenics') return 'calisthenics';
-  if (category === 'Cardio & HIIT') return 'cardio';
   return 'strength';
 }
 
@@ -105,6 +107,31 @@ export async function saveWorkoutVideo(owner: string, video: Omit<SavedWorkoutVi
   await saveRecords(owner, [{ kind: KIND, id: saved.id, value: saved }]);
   await assertAccount(owner);
   return saved;
+}
+
+export async function recategorizeSavedWorkoutVideo(owner: string, id: string, category: WorkoutVideoCategory): Promise<SavedWorkoutVideo> {
+  if (!WORKOUT_IMPORT_CATEGORIES.some(option => option.category === category)) throw new Error('Choose a workout category.');
+  await assertAccount(owner);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const raw = await readRecord<unknown>(owner, KIND, id);
+    if (!parseSavedVideo(raw, id)) throw new Error('This saved workout is no longer available.');
+    const updated: SavedWorkoutVideo = { ...(raw as SavedWorkoutVideo), category, coverage: 'Full workout' };
+    delete updated.muscle;
+    await assertAccount(owner);
+    // Update the latest existing record only; a concurrent edit is reread and a
+    // deleted video is never recreated. Calendar entries and history stay separate.
+    const { data, error } = await supabase.from('account_records').update({ value: updated })
+      .eq('user_id', owner).eq('kind', KIND).eq('id', id)
+      .eq('value', JSON.stringify(raw)).select('value').maybeSingle();
+    await assertAccount(owner);
+    if (error) throw new Error(error.message);
+    if (data) {
+      const saved = parseSavedVideo(data.value, id);
+      if (saved) return saved;
+      throw new Error('This saved workout is no longer available.');
+    }
+  }
+  throw new Error('This workout changed. Reopen it and choose its category again.');
 }
 
 export async function removeSavedWorkoutVideo(owner: string, id: string): Promise<void> {
