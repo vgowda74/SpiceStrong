@@ -685,6 +685,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const activeEmbedUrl = activeVideoUrl ? workoutVideoEmbedUrl(activeVideoUrl) : null;
   const activeVideoKey = activeVideoUrl ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeVideoUrl]) : null;
   const activeMoveKit = activeExercise ? getMoveKitMedia(activeExercise) : undefined;
+  // The session advances before rest, so this is the exercise that resumes next.
+  // Scale the fill-size poster down by 30%, leaving the neutral canvas around it.
+  const restPosterWidth = Math.max(screenWidth, workoutViewportHeight * 16 / 9) * 0.7;
   const activeMoveKitKey = activeMoveKit ? JSON.stringify([session?.id, activeExercise?.id, activeSet?.id, activeMoveKit.slug]) : null;
   const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !loading && !finishedSession
     && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && setVoicePhase === 'none';
@@ -1071,9 +1074,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <View key="rest-screen" style={{ width: screenWidth, height: workoutViewportHeight || undefined, alignSelf: 'stretch',
           overflow: 'hidden', backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
           {activeMoveKit && <View pointerEvents="none" accessible={false} accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
-            <Image key={activeMoveKit.slug} source={activeMoveKit.poster} contentFit="cover" cachePolicy="memory-disk" accessible={false}
-              style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+            importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
+              alignItems: 'center', justifyContent: 'center' }}>
+            <Image key={activeMoveKit.slug} source={activeMoveKit.poster} contentFit="contain" cachePolicy="memory-disk" accessible={false}
+              style={{ width: restPosterWidth, aspectRatio: 16 / 9 }} />
             <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(236,236,233,0.6)' }} />
           </View>}
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}
