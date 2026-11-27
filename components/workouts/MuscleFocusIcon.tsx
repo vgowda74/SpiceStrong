@@ -11,6 +11,7 @@ export type MuscleFocusIconProps = {
   bodyFill?: string;
   bodyLine?: string;
   muscleFill?: string;
+  focused?: boolean;
 };
 
 type MuscleRegion = { muscle: string; paths: string[] };
@@ -20,6 +21,11 @@ const MUSCLE_ALIASES: Readonly<Record<string, string>> = {
   traps: 'trapezius', upper_traps: 'trapezius',
   adductor: 'adductors', inner_thigh: 'adductors', inner_thighs: 'adductors',
   tibialis_anterior: 'tibialis', shin: 'tibialis', shins: 'tibialis',
+  quadriceps: 'quads', quadricep: 'quads', quad: 'quads',
+  shoulder: 'shoulders', deltoids: 'shoulders', bicep: 'biceps', tricep: 'triceps',
+  forearm: 'forearms', hamstring: 'hamstrings', calf: 'calves', glute: 'glutes',
+  core: 'abs', abdominals: 'abs', abdomen: 'abs', abdominal: 'abs',
+  fullbody: 'full_body', whole_body: 'full_body',
 };
 const muscleKey = (value: string) => {
   const key = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -28,6 +34,17 @@ const muscleKey = (value: string) => {
 const BODY_FILL = '#E3E6EA';
 const BODY_LINE = '#9EA6B1';
 const MUSCLE_FILL = '#B5BDC7';
+
+// Tight views show the highlighted area at thumbnail size. Arms use one side;
+// torso and leg views keep nearby landmarks for orientation.
+const FOCUSED_VIEW_BOXES: Readonly<Record<string, string>> = {
+  shoulders: '30 27 23 27', biceps: '26 42 23 29', triceps: '26 42 23 29',
+  forearms: '17 60 26 39', chest: '40 29 40 29', back: '40 25 40 48',
+  abs: '44 48 32 35', lower_back: '42 61 36 30', glutes: '40 78 40 28',
+  quads: '40 82 40 44', hamstrings: '40 94 40 34', calves: '40 116 40 42',
+  trapezius: '40 23 40 27', adductors: '43 82 34 37', tibialis: '40 116 40 42',
+  neck: '45 13 30 27',
+};
 
 // Original schematic, viewed straight on: relaxed arms, distinct upper/lower
 // limbs, and a narrow gap between the legs. These are selection cues, not a
@@ -179,17 +196,21 @@ const BACK_REGIONS: MuscleRegion[] = [
 ];
 
 /** Decorative anatomy cue; the parent tile supplies the accessible label. */
-export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles, bodyFill = BODY_FILL, bodyLine = BODY_LINE, muscleFill = MUSCLE_FILL }: MuscleFocusIconProps) {
+export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, selectedMuscles, bodyFill = BODY_FILL, bodyLine = BODY_LINE, muscleFill = MUSCLE_FILL, focused = true }: MuscleFocusIconProps) {
   const primaryMuscle = muscleKey(muscle);
   const highlightedMuscles = selectedMuscles?.map(muscleKey);
   const backView = view ? view === 'back' : BACK_VIEW.has(primaryMuscle);
   const regions = backView ? BACK_REGIONS : FRONT_REGIONS;
+  const focusedViewBox = focused && selectedMuscles === undefined && primaryMuscle !== 'full_body'
+    ? FOCUSED_VIEW_BOXES[primaryMuscle] : undefined;
 
   return (
     <Svg
       width={size}
       height={size}
-      viewBox="0 0 120 160"
+      viewBox={focusedViewBox ?? '0 0 120 160'}
+      preserveAspectRatio="xMidYMid meet"
+      style={{ overflow: 'hidden' }}
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -197,7 +218,7 @@ export function MuscleFocusIcon({ muscle, selected, accent, size = 86, view, sel
     >
       <G stroke={bodyLine} strokeWidth={1.1} strokeLinejoin="round" strokeLinecap="round">
         <Path d={BODY} fill={bodyFill} />
-        <Ellipse cx={60} cy={13} rx={8} ry={10} fill={bodyFill} />
+        {(!focusedViewBox || primaryMuscle === 'neck') && <Ellipse cx={60} cy={13} rx={8} ry={10} fill={bodyFill} />}
       </G>
 
       {regions.map(region => {
