@@ -1004,6 +1004,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [session, restRemaining]);
   const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={minimalGuidedWarmup ? { gap: 8 }
     : { borderRadius: 16, padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
+    {minimalGuidedWarmup && <Text accessibilityLabel={`${guided.remaining} seconds remaining`}
+      style={{ fontFamily: Typography.fontFamily, fontSize: 48, lineHeight: 56, fontWeight: '800',
+        fontVariant: ['tabular-nums'], color: SLIDESHOW_TEXT, textAlign: 'center' }}>
+      {guided.remaining}
+    </Text>}
     {!minimalGuidedWarmup && <>
     <Text style={[s.label, { textAlign: 'center' }]}>Follow along for {activeSet?.seconds} seconds</Text>
     <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={[s.heading, { fontSize: 40,
@@ -1037,12 +1042,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               if (alive.current) setVideoReadyKey(current => ready ? activeMoveKitKey : current === activeMoveKitKey ? null : current);
             }} />
         </TouchableOpacity>
-        {minimalGuidedWarmup && <View pointerEvents="none" style={{ position: 'absolute', top: 20, right: 20 }}>
-          <Text accessibilityLabel={`${guided.remaining} seconds remaining`} style={{ fontFamily: Typography.fontFamily,
-            fontSize: 72, lineHeight: 84, fontWeight: '800', fontVariant: ['tabular-nums'], color: SLIDESHOW_TEXT }}>
-            {guided.remaining}
-          </Text>
-        </View>}
         <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: minimalGuidedWarmup ? 'flex-end' : 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
           {!minimalGuidedWarmup && <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View
