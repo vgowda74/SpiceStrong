@@ -1,0 +1,33 @@
+Asset: assets/images/workout-programs/beginner-upper-lower-gym-graphite-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen safe-framing and hand/equipment refinement. No CLI or Fal generation.
+Style: original premium realistic athletic poster in the established program-cover family, with a new staggered two-scene layout.
+Pose/equipment references viewed locally before generation: assets/images/workouts/movekit/barbell-bench-press.jpg and assets/images/workouts/movekit/machine-leg-extension.jpg. Used for authentic exercise setup; no direct image input in initial generation.
+Palette: dominant graphite/slate, bright neon-lime accents, white UPPER / LOWER typography, steel/charcoal gym equipment.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-0891d7e9-8dbb-45c0-bef2-e4a0f3ffcccc.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-35502313-67f9-4a34-b846-0e5006e81105.png
+Refinement reasons: initial rack/left shoe/bar and lower lettering needed more edge clearance; both leg-extension hands needed explicit visible grips; multiple projecting selector pins simplified to one.
+Visual review: exactly two complete separate adult athletes with normal anatomy; flat barbell bench press with the full bar and both plate ends, planted feet and supported bench; seated leg extension with visible hands on both handles, shins against padded roller and complete machine base; no intersecting frames or limbs through equipment; exact two-line white UPPER / LOWER text and generous safe margins; opaque graphite/slate background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Beginner Upper/Lower Gym workout-program cover, portrait 4:5 opaque raster.
+Create a NEW staggered two-vignette composition in a premium realistic athletic poster family: photographic athletic rendering, fit adult humans with normal anatomy, authentic simplified gym equipment, clean sculpted studio lighting, convincing charcoal fabric and steel. The poster must differ from prior copper, blue, violet, forest, ivory, gold, aqua and rose covers.
+Color palette: dominant GRAPHITE and SLATE GRAY, bright NEON LIME accents and huge WHITE typography. The dominant canvas reads graphite/slate, with a few clean neon-lime diagonal slashes and controlled lime rim-light accents. Natural skin tones, crisp light-gray/steel equipment details, high contrast. Premium and polished, not dense or cluttered.
+Exactly TWO separate complete adult athletes, with their own authentic equipment, in staggered distinct vignettes above the bottom title region:
+UPPER LEFT scene: fit adult man doing a BARBELL BENCH PRESS on a flat padded bench with a simple two-upright support rack. He lies face up with head and upper back supported, both feet planted on the floor, a normal overhand grip slightly wider than shoulder width, arms pressing the bar above his chest. The whole barbell and BOTH weight-plate ends, full bench, rack supports, head, hands and both feet must be visible. Show believable wrists and bar position, no bar through the body or unsupported heavy plates.
+LOWER RIGHT scene, still ABOVE the title: fit adult woman seated at a recognizable LEG-EXTENSION MACHINE, back against its pad, hands holding seat-side handles, both knees aligned with the machine pivot and a padded roller against the lower shins above the ankles. Both legs extend forward naturally, both shoes visible, normal knees/feet. Show a simple credible seated frame, padded backrest, shin-roller arm and small weight-stack housing, with all machine base feet visible. No limbs or weight pins passing through the frame.
+The two athlete/equipment scenes must NOT overlap or share machine parts. Keep visible graphite negative space between them; simplify credible equipment silhouettes rather than adding complex gym clutter. Both complete scenes belong above the lower 28–32 percent text zone.
+MANDATORY SAFE AREA: compose every head, hand, foot, barbell end, weight plate, bench support, machine frame and letter inside an inner rectangle spanning approximately 10% to 90% of canvas width and 10% to 90% of canvas height, giving more than the requested 7% safe inset. Use a wide enough camera, not close cropping. No part touches a canvas border.
+Reserve the lower 28–32 percent for huge bold slightly italic WHITE uppercase text, exactly TWO lines:
+UPPER
+LOWER
+Those are the ONLY words. Correct spelling, very readable at mobile-thumbnail size, full letters with ample side and bottom padding, no type crossing a body or machine.
+Opaque graphite/slate background with minimal lime geometry and subtle studio shadows. No logos, level badges, extra text, watermarks, panels or border. Exactly two full adult figures; no extra people, malformed limbs, intersecting machines, cropped barbell or cropped feet. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine this graphite/slate, neon-lime and white Upper/Lower cover only for safe framing and a small equipment/hand-visibility correction. Preserve the same realistic premium style, two separate complete adult athletes, staggered flat barbell bench-press scene upper-left and seated leg-extension scene lower-right, and exact two-line WHITE UPPER / LOWER text.
+The current rack top, far-left shoe/bar and bottom LOWER letters are too close to the canvas edges. Uniformly scale and reposition the complete athlete/equipment scenes AND the typography so EVERY head, both hands, both feet, full barbell with both plate ends, rack support, machine base and letter fits inside the inner 10%–90% rectangle in BOTH width and height. Leave obvious graphite breathing space around all four edges. Do not crop or shorten the rack, bar, bench or machine supports.
+For the leg-extension athlete, show BOTH hands visibly gripping the two seat-side handles just outside the hips/thighs rather than hiding a hand behind the thigh. Keep her back against the pad, normal anatomy and both lower shins against the padded roller, feet visible. Show only ONE credible weight-selector pin on the stack rather than several projecting pins.
+Keep both independent scenes above the title with no intersecting frames, objects or limbs. Maintain the graphite/slate dominant palette, restrained neon-lime accents, huge white type, exact words only, opaque near-4:5 portrait canvas. No new people, words, logos, badges, borders or extra equipment. This is a restrained correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.
