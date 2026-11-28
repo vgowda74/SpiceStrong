@@ -14,7 +14,7 @@ import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
 export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equipment, cardioPreferences, healthRestrictions,
-  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, showEquipment = true }: {
+  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, showEquipment = true, hasTimeTarget = true }: {
   area: WorkoutArea;
   selectedMuscles: readonly MuscleFocusId[];
   intensity: WorkoutIntensity;
@@ -22,6 +22,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   cardioPreferences: readonly CardioPreferenceId[];
   healthRestrictions: readonly HealthRestrictionId[];
   showEquipment?: boolean;
+  hasTimeTarget?: boolean;
   onIntensityChange: (value: WorkoutIntensity) => void;
   onEquipmentChange: (values: string[]) => void;
   onCardioChange: (values: CardioPreferenceId[]) => void;
@@ -105,7 +106,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
             </TouchableOpacity>;
           })}
         </View>
-        <Text style={[s.intensityHelp, { color: colors.muted }]}>Suggested reps and hold times change with intensity. Sets adapt to your time; choose your own weight.</Text>
+        <Text style={[s.intensityHelp, { color: colors.muted }]}>{`Suggested reps and hold times change with intensity. ${hasTimeTarget ? 'Sets adapt to your time; choose your own weight.' : 'Choose your own weight.'}`}</Text>
       </View>
       <View style={s.preferences}>
         {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
