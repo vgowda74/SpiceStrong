@@ -11,10 +11,10 @@ env.EXPO_ASC_KEY_ID = env.ASC_KEY_ID;
 env.EXPO_ASC_ISSUER_ID = env.ASC_ISSUER_ID;
 env.EXPO_APPLE_TEAM_ID = require('../app.json').expo.ios.appleTeamId;
 env.EXPO_APPLE_TEAM_TYPE = 'COMPANY_OR_ORGANIZATION';
-const cli = path.join(path.dirname(process.execPath), 'node_modules/eas-cli/bin/run');
+const cli = process.env.SPICESTRONG_EAS_CLI || path.join(path.dirname(process.execPath), 'node_modules/eas-cli/bin/run');
 if (!fs.existsSync(cli)) throw new Error('Installed build command is unavailable.');
 const child = spawn(process.execPath, [cli, 'build', '--platform', 'ios', '--profile', 'testflight-admin',
-  '--non-interactive', '--json', '--no-wait', '--message', 'AI Body Scan 360 and compact Watch workout controls'],
+  '--non-interactive', '--json', '--no-wait', '--message', 'Latest scan guidance, dated history and muscle-specific exercise choices'],
   { cwd: root, env, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
 let output = '';
 child.stdout.on('data', data => { output += data.toString(); });
