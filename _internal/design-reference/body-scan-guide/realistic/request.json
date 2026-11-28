@@ -1,0 +1,28 @@
+{
+  "status": "Reference prepared; motion generation awaits explicit 90-credit approval.",
+  "referenceImage": "original-outfit-reference.png",
+  "sourceReference": "output/body-scan-person-reference.jpg",
+  "imageGenerationMode": "Built-in image_gen",
+  "referencePrompt": "Generate one photorealistic full-body first-frame reference for extending the supplied fitness instruction video. Depict the same adult blonde woman as the opening reference, matching facial appearance, blonde bun and fitted opaque gray sleeveless sports crop top with matching high-waisted full-length gray leggings. Preserve the outfit and bright neutral studio, add plain white training shoes. Entire person, head, hands and feet visible with generous margins and raised-hand clearance, front facing upright with arms lowered slightly away from torso. Natural adult proportions and photographic realism; no skeleton, holograms, glow, captions, extra people or cartoon styling.",
+  "videoPrompt": "A single locked-off full-body portrait instructional fitness demonstration with the SAME adult woman, same face, blonde bun, fitted gray sleeveless sports top, matching gray leggings and white shoes from the first frame. Preserve her appearance, outfit, neutral studio and lighting in every frame. Entire head, both hands and both shoes remain visible with generous margins. Eight seconds, continuous fixed camera, no cuts. Movement sequence: seconds 0-1 she faces camera and raises BOTH hands above shoulder height; seconds 1-2 she lowers BOTH arms leaving a small gap from her torso. Seconds 2-3 she turns her WHOLE body a quarter turn toward her own left so HER RIGHT SIDE faces the camera; her nose points to screen-right and she looks straight ahead along that direction, never back at camera. Seconds 3-4 hold that exact right profile still. Seconds 4-5 turn another quarter turn IN THE SAME DIRECTION to show her COMPLETE BACK. Seconds 5-6 hold the full back view still, arms relaxed slightly away from her sides. Seconds 6-7 turn another quarter turn IN THE SAME DIRECTION so HER LEFT SIDE faces camera; her nose now points to screen-left, eyes straight along that direction. Seconds 7-8 hold that left profile. Maintain upright natural stance and realistic anatomy. Small natural steps during turns only. Instructional, calm photographic realism. No text, no skeleton overlay, no music or speech. The video editor will add instructional labels, longer pose holds and the existing recorded voice afterwards.",
+  "negativePrompt": "cartoon, illustration, mannequin, 3D character, different person, clothing change, baggy clothes, hoodie, nudity, transparent clothing, camera motion, zoom, close-up, feet outside frame, extra limbs, distorted hands, head twisting toward camera in side views, wrong direction, reversing direction, skipping back view, spinning continuously, dance, text, captions, hologram, glow, soundtrack, dialogue",
+  "videoParameters": {
+    "model": "Fast",
+    "version": "3.1",
+    "duration": "8s",
+    "resolution": "720p",
+    "aspect_ratio": "9:16",
+    "generate_audio": false,
+    "enhance_prompt": false,
+    "auto_fix": false
+  },
+  "quotedCredits": 90,
+  "renderApprovalRequired": true,
+  "provider": "Weave Veo 3.1",
+  "reviewRequirements": [
+    "Keep appearance and original fitted outfit consistent through front, right, back and left views.",
+    "Verify anatomical right profile points screen-right, then back, then anatomical left profile points screen-left with same-direction quarter turns.",
+    "Front raise/lower gesture and all poses must remain entirely in frame.",
+    "Review generated motion before replacing the existing guide; current guide has only received the encoding fix."
+  ]
+}

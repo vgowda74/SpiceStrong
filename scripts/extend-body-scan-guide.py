@@ -196,8 +196,17 @@ def main() -> None:
     concat.write_text("".join(f"file '{path.as_posix()}'\n" for path in [normalized, demo]), encoding="utf-8")
     destination = options.output.resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Independently encoded clips can carry different H.264 parameter sets even
+    # at the same size/rate. Encode the entire result once so hardware players
+    # receive one consistent stream across the intro/demonstration boundary.
     run([encoder, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(concat),
-         "-c", "copy", "-movflags", "+faststart", str(destination)])
+         "-map", "0:v:0", "-map", "0:a:0",
+         "-vf", f"setsar=1,fps={FPS},format=yuv420p,setpts=PTS-STARTPTS",
+         "-af", "aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS",
+         "-c:v", "libx264", "-preset", "fast", "-crf", "22", "-profile:v", "main", "-level:v", "3.1",
+         "-g", str(FPS * 2), "-keyint_min", str(FPS * 2), "-sc_threshold", "0", "-maxrate", "4M", "-bufsize", "8M",
+         "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+         "-video_track_timescale", "24000", "-movflags", "+faststart", str(destination)])
     run([encoder, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"])
     plan["outputSeconds"] = duration(encoder, destination)
     plan["outputBytes"] = destination.stat().st_size

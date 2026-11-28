@@ -275,15 +275,17 @@
       "duration": 4.05
     }
   ],
-  "outputSeconds": 71.52,
-  "outputBytes": 4736489,
-  "outputSha256": "d53ef6e741c31763093a289f076dbcaf3d106297a3c8296013b169112fdddfeb",
+  "outputSeconds": 71.56,
+  "outputBytes": 5877570,
+  "outputSha256": "076a0437301d8f22e094b8979ceb8a7ca6f60edf95be4797b1a5f49bf1103e78",
   "bundledAsset": "assets/videos/body-scan-clothing-guide.mp4",
   "notes": [
     "Original 15-second clothing intro retained before the new animated section.",
     "Unmirrored instructional camera view; anatomical right side, back, then left side via same-direction quarter turns.",
     "Front arm lift/lower and tracking skeleton shown; no foot placement targets.",
     "Existing prerecorded cues and four automatic countdowns; captions include profile gaze and hold still.",
-    "Video decoded successfully; phone playback and live capture have not been tested."
-  ]
+    "Video decoded successfully; phone playback and live capture have not been tested.",
+    "Re-encoded entire sequence for consistent iPhone decoder parameters. Full decode passed; phone playback still needs user testing."
+  ],
+  "encoding": "Unified H.264 Main level 3.1; square pixels; 24 fps; AAC 48 kHz stereo; faststart"
 }
