@@ -275,17 +275,21 @@
       "duration": 4.05
     }
   ],
-  "outputSeconds": 71.56,
-  "outputBytes": 5877570,
-  "outputSha256": "076a0437301d8f22e094b8979ceb8a7ca6f60edf95be4797b1a5f49bf1103e78",
+  "demoStyle": "Photorealistic generated footage with instructional front-pose photographs",
+  "personVideo": "_internal\\design-reference\\body-scan-guide\\realistic\\source-motion.mp4",
+  "raisedHandsPhoto": "_internal\\design-reference\\body-scan-guide\\realistic\\raised-hands-reference.png",
+  "frontPhoto": "_internal\\design-reference\\body-scan-guide\\realistic\\original-outfit-reference.png",
+  "outputSeconds": 71.52,
+  "outputBytes": 6596913,
+  "outputSha256": "fefbd43c088b68fa385e0feb1af6a685ed240062668f51c6e39abb9e98402a6f",
   "bundledAsset": "assets/videos/body-scan-clothing-guide.mp4",
+  "encoding": "Unified H.264 Main level 3.1; square pixels; 24 fps; AAC 48 kHz stereo; faststart",
   "notes": [
-    "Original 15-second clothing intro retained before the new animated section.",
-    "Unmirrored instructional camera view; anatomical right side, back, then left side via same-direction quarter turns.",
-    "Front arm lift/lower and tracking skeleton shown; no foot placement targets.",
-    "Existing prerecorded cues and four automatic countdowns; captions include profile gaze and hold still.",
-    "Video decoded successfully; phone playback and live capture have not been tested.",
-    "Re-encoded entire sequence for consistent iPhone decoder parameters. Full decode passed; phone playback still needs user testing."
-  ],
-  "encoding": "Unified H.264 Main level 3.1; square pixels; 24 fps; AAC 48 kHz stereo; faststart"
+    "Original 15-second clothing introduction retained.",
+    "Photorealistic continuation uses the original woman and fitted gray activewear as its appearance reference.",
+    "Front tracking gesture uses matching arms-up and arms-down pose photographs; quarter turns use generated footage with longer still holds for narration.",
+    "Reviewed same-direction right-side, back and left-side source poses; gaze follows body in profile.",
+    "No foot placement targets. Captions and four automatic countdowns retained.",
+    "Full output decoded successfully; actual iPhone playback and app capture remain untested."
+  ]
 }

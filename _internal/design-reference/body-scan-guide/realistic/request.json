@@ -1,5 +1,5 @@
 {
-  "status": "Reference prepared; motion generation awaits explicit 90-credit approval.",
+  "status": "Final realistic narrated guide exported, reviewed and installed as bundled asset.",
   "referenceImage": "original-outfit-reference.png",
   "sourceReference": "output/body-scan-person-reference.jpg",
   "imageGenerationMode": "Built-in image_gen",
@@ -24,5 +24,31 @@
     "Verify anatomical right profile points screen-right, then back, then anatomical left profile points screen-left with same-direction quarter turns.",
     "Front raise/lower gesture and all poses must remain entirely in frame.",
     "Review generated motion before replacing the existing guide; current guide has only received the encoding fix."
-  ]
+  ],
+  "creditsSpent": 90,
+  "remainingWeaveCredits": 60,
+  "subscriptionPurchased": false,
+  "falVideoCharges": 0,
+  "sourceMotion": "source-motion.mp4",
+  "raisedHandsPhoto": "raised-hands-reference.png",
+  "raisedHandsImageGenerationMode": "Built-in image_gen",
+  "raisedHandsPrompt": "Edit the matching front photograph with only a pose change: same adult woman, outfit, studio, framing and body proportions. Raise both arms so wrists and open hands are above the head, natural fingers, elbows comfortably apart. Full head, both elevated hands and both shoes remain inside the image with generous margins. No clothing change, cartoon, UI or new people.",
+  "reviewNotes": [
+    "Generated source includes the three required turns and holds, with matching gray activewear.",
+    "Generated arm lift was too low; a matching photorealistic arms-up pose replaces that instruction.",
+    "Longer still holds and recorded countdowns are added in the editor, preserving original 15-second clothing intro.",
+    "Only the single structured-approved Weave render was run; no additional paid video retry."
+  ],
+  "budget": {
+    "requestedUSDMax": 5,
+    "approvedPaidVideoRenders": 1,
+    "actualWeaveCreditsConsumed": 90,
+    "newSubscriptionsPurchased": 0,
+    "creditTopUpsPurchased": 0,
+    "falVideoInferenceRequests": 0,
+    "additionalPaidRenderRequiresApproval": true
+  },
+  "outputSeconds": 71.52,
+  "outputBytes": 6596913,
+  "outputSha256": "fefbd43c088b68fa385e0feb1af6a685ed240062668f51c6e39abb9e98402a6f"
 }

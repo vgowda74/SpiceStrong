@@ -121,8 +121,10 @@ def make_timeline(encoder: str) -> tuple[list[dict], list[dict], float]:
     return timeline, sounds, math.ceil(cursor * FPS) / FPS
 
 
-def render_video(encoder: str, timeline: list[dict], seconds: float, destination: Path) -> None:
-    from body_scan_demo import render_demo_frame
+def render_video(encoder: str, timeline: list[dict], seconds: float, destination: Path, frame_renderer=None) -> None:
+    if frame_renderer is None:
+        from body_scan_demo import render_demo_frame
+        frame_renderer = render_demo_frame
 
     command = [encoder, "-y", "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{WIDTH}x{HEIGHT}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
@@ -130,7 +132,7 @@ def render_video(encoder: str, timeline: list[dict], seconds: float, destination
     process = subprocess.Popen(command, stdin=subprocess.PIPE)
     try:
         for index in range(math.ceil(seconds * FPS)):
-            frame = render_demo_frame(index / FPS, timeline)
+            frame = frame_renderer(index / FPS, timeline)
             if frame.size != (WIDTH, HEIGHT):
                 raise RuntimeError("Unexpected demo frame size")
             process.stdin.write(frame.convert("RGB").tobytes())
@@ -162,6 +164,9 @@ def main() -> None:
     parser.add_argument("--intro", type=Path, default=ORIGINAL)
     parser.add_argument("--output", type=Path, default=DESTINATION)
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--person-video", type=Path, help="Reviewed realistic four-view source clip")
+    parser.add_argument("--raised-photo", type=Path, help="Matching arms-up instructional pose")
+    parser.add_argument("--front-photo", type=Path, help="Matching front-facing arms-down pose")
     options = parser.parse_args()
     encoder = encoder_path()
     work = ROOT / "output/body-scan-guide-render"
@@ -177,12 +182,26 @@ def main() -> None:
             "introSeconds": intro_length, "demoSeconds": seconds, "width": WIDTH, "height": HEIGHT,
             "fps": FPS, "orientation": "unmirrored camera view; anatomical right then back then left; same turn direction",
             "timeline": timeline, "audio": [{**sound, "path": str(Path(sound["path"]).relative_to(ROOT))} for sound in sounds]}
+    if options.person_video:
+        if not options.raised_photo or not options.front_photo:
+            raise RuntimeError("The realistic source needs both reviewed front pose photos.")
+        for item in (options.person_video, options.raised_photo, options.front_photo):
+            if not item.is_file():
+                raise RuntimeError("A realistic demonstration source is missing.")
+        plan.update(demoStyle="Photorealistic generated footage with instructional front-pose photographs",
+                    personVideo=str(options.person_video.resolve().relative_to(ROOT)),
+                    raisedHandsPhoto=str(options.raised_photo.resolve().relative_to(ROOT)),
+                    frontPhoto=str(options.front_photo.resolve().relative_to(ROOT)))
     (work / "timeline.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     print(f"Original intro: {intro_length:.2f}s. Demonstration: {seconds:.2f}s. Combined: {intro_length + seconds:.2f}s.", flush=True)
     if options.plan_only:
         return
+    frame_renderer = None
+    if options.person_video:
+        from body_scan_person_demo import PersonDemoRenderer
+        frame_renderer = PersonDemoRenderer(encoder, options.person_video, options.raised_photo, options.front_photo)
     silent, audio, normalized = work / "demo-silent.mp4", work / "demo-audio.m4a", work / "intro-normalized.mp4"
-    render_video(encoder, timeline, seconds, silent)
+    render_video(encoder, timeline, seconds, silent, frame_renderer)
     render_audio(encoder, sounds, seconds, audio, work)
     # The intro content and narration are retained; only codecs/rate are normalized
     # for a single seamless H.264/AAC stream compatible with the existing player.
