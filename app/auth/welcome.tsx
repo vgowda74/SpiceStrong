@@ -79,6 +79,19 @@ const SCREENSHOT_FEATURES: readonly TourFeature[] = [
         description: 'SpiceStrong workout package library with beginner and intermediate programs, training days, and gym options.' },
     ],
   },
+  {
+    title: 'See your progress in one place.',
+    body: 'Easily track your nutrition, training, and body measurements. Review clear summaries and trends over time.',
+    label: 'PROGRESS', image: require('@/assets/images/onboarding/progress-nutrition-v1.jpg'),
+    screenshots: [
+      { source: require('@/assets/images/onboarding/progress-nutrition-v1.jpg'), label: 'Nutrition',
+        description: 'Nutrition progress report with logging consistency, protein goal adherence, daily macro averages, and an optional AI assessment.' },
+      { source: require('@/assets/images/onboarding/progress-training-v1.jpg'), label: 'Training',
+        description: 'Training progress report with completed sessions, calories burned, workout time, load volume, completion, and exercise graphs.' },
+      { source: require('@/assets/images/onboarding/progress-body-v1.jpg'), label: 'Body',
+        description: 'Body progress report with weight and body fat trends, weight goal progress, and body measurements.' },
+    ],
+  },
 ];
 
 export default function FeatureWelcome() {
@@ -87,11 +100,12 @@ export default function FeatureWelcome() {
   const FEATURES: readonly TourFeature[] = [
     { ...INTRO_FEATURE, image: getDietaryFeatureImage('recipes', HOME_FEATURES[0].image, artworkDiet), screenImage: undefined },
     ...SCREENSHOT_FEATURES,
-    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes' && feature.id !== 'tracker' && feature.id !== 'workouts').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet) })),
   ];
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const isPreview = preview === 'true';
-  const [step, setStep] = useState(0); const [busy, setBusy] = useState(false); const scroll = useRef<ScrollView>(null);
+  const [stepIndex, setStep] = useState(0); const [busy, setBusy] = useState(false); const scroll = useRef<ScrollView>(null);
+  // Keep an open tour in bounds when a development reload shortens the sequence.
+  const step = Math.max(0, Math.min(stepIndex, FEATURES.length - 1));
   const [contentHeight, setContentHeight] = useState(0);
   const { height, width } = useWindowDimensions();
   const heroHeight = Math.max(128, Math.min(190, height * 0.21));
@@ -168,8 +182,8 @@ export default function FeatureWelcome() {
     <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8, borderTopColor: light ? '#E8EDF5' : '#2E241D' }]}>
       <View accessibilityLabel={`Feature ${step + 1} of ${FEATURES.length}`} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>{FEATURES.map((item, index) => <View key={item.label} style={{ width: index === step ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: index === step ? accent : light ? '#D7E0EC' : '#49382D' }} />)}</View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setStep(value => value - 1); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={[styles.button, { borderWidth: 1, borderColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>Back</Text></TouchableOpacity>}
-        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { if (step === FEATURES.length - 1) void finish(); else { setStep(value => value + 1); scroll.current?.scrollTo({ y: 0, animated: false }); } }} style={[styles.button, { flex: 1, backgroundColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{busy ? 'Saving…' : step === FEATURES.length - 1 ? isPreview ? 'Done' : 'Get started' : 'Next'}</Text></TouchableOpacity>
+        {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setStep(step - 1); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={[styles.button, { borderWidth: 1, borderColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>Back</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { if (step === FEATURES.length - 1) void finish(); else { setStep(step + 1); scroll.current?.scrollTo({ y: 0, animated: false }); } }} style={[styles.button, { flex: 1, backgroundColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{busy ? 'Saving…' : step === FEATURES.length - 1 ? isPreview ? 'Done' : 'Get started' : 'Next'}</Text></TouchableOpacity>
       </View>
     </View>
   </View>;
