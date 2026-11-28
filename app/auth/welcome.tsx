@@ -5,13 +5,18 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup } from '@/components/BrandName';
+import { FitnessJourneyHero } from '@/components/onboarding/FitnessJourneyHero';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
 import { getDietaryFeatureImage } from '@/src/data/dietaryArtwork';
 import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 
-const INTRO_FEATURE = { title: 'Your fitness starts in the kitchen.', body: 'Choose high-protein recipes around your calorie and macro goals. Make every meal easier to plan, cook, and enjoy.', label: 'ONE APP. EIGHT SUPERPOWERS.' };
+const INTRO_FEATURE = {
+  title: 'One app for your fitness journey.',
+  body: 'High-protein recipes, meal planning, calorie tracking, Body Scan 360, guided workout plans and packages, Eat Out Smart, and more.',
+  label: 'ONE APP',
+};
 
 export default function FeatureWelcome() {
   const auth = useAuth(); const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
@@ -24,8 +29,15 @@ export default function FeatureWelcome() {
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const isPreview = preview === 'true';
   const [step, setStep] = useState(0); const [busy, setBusy] = useState(false); const scroll = useRef<ScrollView>(null);
-  const { height } = useWindowDimensions();
+  const [contentHeight, setContentHeight] = useState(0);
+  const { height, width } = useWindowDimensions();
   const heroHeight = Math.max(128, Math.min(190, height * 0.21));
+  // Split the usable card after reserving the header, footer, padding, and border.
+  // Short screens and enlarged text can scroll without hiding the Next button.
+  const introCardHeight = Math.max(440, (contentHeight || height - insets.top - insets.bottom - 160) - 18);
+  const journeyHeroHeight = introCardHeight * 0.6;
+  const introCopyHeight = introCardHeight * 0.4;
+  const compactIntro = width < 375 || introCopyHeight < 210;
   const light = theme === 'performance'; const ink = light ? '#172334' : '#F8F1E8'; const accent = light ? '#1664D9' : '#A94724';
   if (!auth.ready) return null;
   if (auth.introSeen && !isPreview) return <Redirect href="/auth" />;
@@ -53,8 +65,19 @@ export default function FeatureWelcome() {
   };
   return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
     <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : __DEV__ ? 'Skip development onboarding' : 'Skip tour'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
-    <ScrollView ref={scroll} style={styles.content} contentContainerStyle={styles.contentInner} showsVerticalScrollIndicator>
+    <ScrollView ref={scroll} style={styles.content}
+      onLayout={event => {
+        const next = event.nativeEvent.layout.height;
+        if (next > 0 && Math.abs(next - contentHeight) > 0.5) setContentHeight(next);
+      }} contentContainerStyle={[styles.contentInner, step === 0 && styles.introContentInner]} showsVerticalScrollIndicator>
       <View style={[styles.featureCard, { backgroundColor: light ? '#FFFFFF' : '#1C1713', borderColor: light ? '#DCE4EF' : '#58402C' }]}>
+      {step === 0 ? <>
+        <View style={[styles.introCopy, { minHeight: introCopyHeight }, compactIntro && styles.introCopyCompact]}>
+          <Text accessibilityRole="header" style={[styles.introHeadline, compactIntro && styles.introHeadlineCompact, { color: ink }]}>{feature.title}</Text>
+          <Text style={[styles.introBody, compactIntro && styles.introBodyCompact, { color: light ? '#46566B' : '#E6DACC' }]}>{feature.body}</Text>
+        </View>
+        <FitnessJourneyHero height={journeyHeroHeight} />
+      </> : <>
       <View style={[styles.hero, { height: heroHeight }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
         {feature.screenImage && <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 6 }]}>
@@ -69,6 +92,7 @@ export default function FeatureWelcome() {
         <Text accessibilityRole="header" style={[styles.headline, { color: ink }]}>{feature.title}</Text>
         <Text style={[styles.body, { color: light ? '#46566B' : '#E6DACC' }]}>{feature.body}</Text>
       </View>
+      </>}
       </View>
     </ScrollView>
     <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8, borderTopColor: light ? '#E8EDF5' : '#2E241D' }]}>
@@ -83,11 +107,18 @@ export default function FeatureWelcome() {
 const styles = StyleSheet.create({
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
   content: { flex: 1, minHeight: 0 }, contentInner: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  introContentInner: { paddingTop: 8, paddingBottom: 8 },
   featureCard: { width: '100%', maxWidth: 640, alignSelf: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden' },
   hero: { overflow: 'hidden', padding: 16, justifyContent: 'flex-end' },
   heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
   heroLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, lineHeight: 22, fontWeight: '700', letterSpacing: 0.8 },
   copy: { padding: 20, gap: 14 },
+  introCopy: { paddingHorizontal: 18, paddingVertical: 14, gap: 10, justifyContent: 'center' },
+  introCopyCompact: { paddingVertical: 12, gap: 8 },
+  introHeadline: { fontFamily: Typography.fontFamily, fontSize: 29, lineHeight: 36, fontWeight: '800', textAlign: 'center' },
+  introHeadlineCompact: { fontSize: 25, lineHeight: 30 },
+  introBody: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  introBodyCompact: { fontSize: 14, lineHeight: 20 },
   headline: { fontSize: 34, lineHeight: 42, fontWeight: '700', fontFamily: Typography.fontFamily },
   body: { fontFamily: Typography.fontFamily, fontSize: 20, lineHeight: 30 },
   footer: { flexShrink: 0, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, gap: 12, borderTopWidth: 1 },

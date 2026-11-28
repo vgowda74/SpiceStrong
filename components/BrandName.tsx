@@ -5,10 +5,10 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 // Keep the chili red independent of the app's accent palette.
 export const BRAND_SPICE_RED = '#A51D24';
 
-export function BrandName({ style, theme: themeOverride, numberOfLines }: { style?: StyleProp<TextStyle>; theme?: 'classic' | 'performance'; numberOfLines?: number }) {
+export function BrandName({ style, theme: themeOverride, numberOfLines, maxFontSizeMultiplier }: { style?: StyleProp<TextStyle>; theme?: 'classic' | 'performance'; numberOfLines?: number; maxFontSizeMultiplier?: number }) {
   const { theme } = useAppTheme();
   return (
-    <Text style={style} numberOfLines={numberOfLines} adjustsFontSizeToFit={numberOfLines === 1} minimumFontScale={0.8}>
+    <Text style={style} numberOfLines={numberOfLines} adjustsFontSizeToFit={numberOfLines === 1} minimumFontScale={0.8} maxFontSizeMultiplier={maxFontSizeMultiplier}>
       <Text style={{ color: BRAND_SPICE_RED }}>Spice</Text>
       <Text style={{ color: (themeOverride ?? theme) === 'performance' ? '#747D88' : '#C0C6CE' }}>Strong</Text>
     </Text>
