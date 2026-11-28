@@ -3,17 +3,19 @@ import { getCompletionStats, type SavedRecipe } from '@/src/store/recipes';
 import type { DietPreference } from '@/src/utils/dietPreference';
 import type { AutoPlanPreferences } from './autoMealPlanService';
 import type { DietaryRestrictions } from './dietaryService';
-import { filterMealPlanRecipes, hasKnownMealPlanNutrition, matchesMealPlanDietaryGoals, normalizeMealPlanRestrictions,
+import { filterMealPlanRecipes, hasKnownMealPlanNutrition, matchesMealPlanDietaryGoals,
   registerMealPlanNutritionFields, resolveMealPlanProteinIds } from './mealPlanPreferencesService';
 import type { MealSlot } from './mealPlanService';
-import { getOnboardingDraft, type OnboardingMealPlan } from './onboardingDraftService';
+import { getOnboardingDraft, onboardingMealInputKey, type OnboardingMealPlan } from './onboardingDraftService';
+import { generateOnboardingRecipe } from './onboardingRecipeGenerationService';
+import { normalizeOnboardingMealRestrictions } from './onboardingMealPreferencesService';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 
 export interface OnboardingMealPlanResult {
   mealPlan: OnboardingMealPlan | null;
   totalFilled: number;
   fromLibrary: number;
-  aiGenerated: 0;
+  aiGenerated: number;
   errors: string[];
 }
 
@@ -97,9 +99,12 @@ async function publicLibrary(): Promise<SavedRecipe[]> {
   finally { clearTimeout(timeout); }
 }
 
+function recipeMealType(slot: MealSlot) {
+  return slot === 'lunch' || slot === 'dinner' ? 'lunch_dinner' : slot === 'others' ? 'snack_dessert' : slot;
+}
+
 function matchesSlot(recipe: SavedRecipe, slot: MealSlot) {
-  const type = slot === 'lunch' || slot === 'dinner' ? 'lunch_dinner' : slot === 'others' ? 'snack_dessert' : slot;
-  return recipe.mealType === type;
+  return recipe.mealType === recipeMealType(slot);
 }
 
 function matchesDietaryGoals(recipe: SavedRecipe, restrictions: DietaryRestrictions) {
@@ -129,7 +134,7 @@ function matchesPreferences(recipe: SavedRecipe, prefs: AutoPlanPreferences, pan
 
 function score(recipe: SavedRecipe, slot: MealSlot, prefs: AutoPlanPreferences) {
   const n = getCompletionStats(recipe);
-  const split = SPLIT[slot];
+  const split = SPLIT[slot] / prefs.slots.reduce((total, selected) => total + SPLIT[selected], 0);
   const proximity = (actual: number, target: number) => Math.max(0, 1 - Math.abs(actual - target) / Math.max(target, 1));
   return proximity(n.calories, prefs.dailyCalories * split) * 0.22
     + proximity(n.proteinG, prefs.dailyProteinG * split) * 0.31
@@ -137,7 +142,7 @@ function score(recipe: SavedRecipe, slot: MealSlot, prefs: AutoPlanPreferences) 
     + proximity(n.fatG, prefs.dailyFatG * split) * 0.09;
 }
 
-/** Build a local seven-day preview from actual recipes. No account or paid AI work. */
+/** Build a local preview from library recipes, generating complete recipes for missing meal types. */
 export async function generateOnboardingMealPlan(prefs: AutoPlanPreferences, onProgress?: (message: string) => void): Promise<OnboardingMealPlanResult> {
   const empty = (message: string): OnboardingMealPlanResult => ({ mealPlan: null, totalFilled: 0, fromLibrary: 0, aiGenerated: 0, errors: [message] });
   if (!prefs.slots.length) return empty('Choose at least one meal to preview.');
@@ -147,11 +152,18 @@ export async function generateOnboardingMealPlan(prefs: AutoPlanPreferences, onP
   onProgress?.('Finding recipes for your preview…');
   const draft = await getOnboardingDraft();
   if (!draft?.profile) return empty('Complete your daily targets before previewing meals.');
+  const inputKey = onboardingMealInputKey(draft);
+  const assertDraftUnchanged = async () => {
+    const latest = await getOnboardingDraft();
+    if (!latest || latest.id !== draft.id || onboardingMealInputKey(latest) !== inputKey) {
+      throw new Error('Your meal preferences changed while the preview was being prepared. Please build it again with your current choices.');
+    }
+  };
   // Pre-signup preferences are optional and local. Old saved draft values must
   // not silently restrict the demo after the user chooses Skip.
   const localPreferencesEnabled = draft.onboardingDietaryPreferencesEnabled === true;
   const preference: DietPreference = localPreferencesEnabled ? draft.dietPreference ?? 'nonveg' : 'nonveg';
-  const restrictions = normalizeMealPlanRestrictions(localPreferencesEnabled
+  const restrictions = normalizeOnboardingMealRestrictions(localPreferencesEnabled
     ? draft.dietaryRestrictions ?? { dietaryTags: [], allergenTags: [] } : { dietaryTags: [], allergenTags: [] });
   let proteinIds: string[];
   try { proteinIds = resolveMealPlanProteinIds(prefs.proteinIds, preference, restrictions); }
@@ -160,13 +172,32 @@ export async function generateOnboardingMealPlan(prefs: AutoPlanPreferences, onP
   if (prefs.pantryOnly && !pantryNames.length) return empty('Add pantry ingredients before using the pantry-only filter, or turn that filter off.');
   const recipes = new Map(BUILTIN_RECIPES.map(recipe => [recipe.id, recipe as SavedRecipe]));
   for (const recipe of await publicLibrary()) if (!recipes.has(recipe.id)) recipes.set(recipe.id, recipe);
-  const eligible = filterMealPlanRecipes([...recipes.values()], preference, restrictions, proteinIds)
-    .filter(recipe => recipe.status !== 'building' && recipe.steps.length > 0
-      && matchesPreferences(recipe, prefs, pantryNames) && matchesDietaryGoals(recipe, restrictions));
+  const acceptsRecipe = (recipe: SavedRecipe) => recipe.status !== 'building' && recipe.steps.length > 0
+    && filterMealPlanRecipes([recipe], preference, restrictions, proteinIds).length === 1
+    && matchesPreferences(recipe, prefs, pantryNames) && matchesDietaryGoals(recipe, restrictions);
+  const eligible = [...recipes.values()].filter(acceptsRecipe);
   const pools = prefs.slots.map(slot => eligible.filter(recipe => matchesSlot(recipe, slot)).sort((a, b) => score(b, slot, prefs) - score(a, slot, prefs)));
-  const labels: Record<MealSlot, string> = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', lunch_dinner: 'lunch / dinner', snack_dessert: 'snack / dessert', others: 'other meals' };
-  const missing = prefs.slots.filter((_slot, index) => !pools[index].length);
-  if (missing.length) return empty(`No recipes match ${[...new Set(missing.map(slot => labels[slot]))].join(', ')} with these food preferences. Change your meal choices or filters and try again.`);
+  const generatedIds = new Set<string>();
+  // Lunch and dinner share a recipe type, so one fallback serves both pools.
+  const missing = [...new Set(prefs.slots.filter((_slot, index) => !pools[index].length).map(recipeMealType))];
+  const labels = { breakfast: 'breakfast', lunch_dinner: 'lunch and dinner', snack_dessert: 'snack' };
+  const cacheKey = JSON.stringify([draft.id, inputKey, prefs, proteinIds]);
+  try {
+    for (const mealType of missing) {
+      await assertDraftUnchanged();
+      onProgress?.(`Creating a ${labels[mealType]} recipe for your food preferences…`);
+      const recipe = await generateOnboardingRecipe({ cacheKey, mealType, prefs, proteinIds, preference, restrictions, pantryNames,
+        beforeRequest: assertDraftUnchanged },
+        candidate => candidate.mealType === mealType && acceptsRecipe(candidate));
+      await assertDraftUnchanged();
+      generatedIds.add(recipe.id);
+      prefs.slots.forEach((slot, index) => {
+        if (!pools[index].length && recipeMealType(slot) === mealType) pools[index] = [recipe];
+      });
+    }
+  } catch (error) {
+    return empty(error instanceof Error ? error.message : 'Your recipes could not be prepared right now. Please try again.');
+  }
   const plan: OnboardingMealPlan = { startDate: prefs.startDate, days: [] };
   for (let offset = 0; offset < 7; offset++) {
     const day = new Date(start); day.setDate(start.getDate() + offset);
@@ -184,13 +215,8 @@ export async function generateOnboardingMealPlan(prefs: AutoPlanPreferences, onP
     plan.days.push({ date: dayKey, meals });
   }
   const totalFilled = plan.days.reduce((count, day) => count + day.meals.length, 0);
-  const latest = await getOnboardingDraft();
-  const foodChoices = (value: NonNullable<typeof draft>) => JSON.stringify([value.onboardingDietaryPreferencesEnabled === true,
-    value.onboardingDietaryPreferencesEnabled === true ? value.dietPreference ?? 'nonveg' : 'nonveg',
-    value.onboardingDietaryPreferencesEnabled === true ? normalizeMealPlanRestrictions(value.dietaryRestrictions ?? { dietaryTags: [], allergenTags: [] }) : null,
-    value.mealPlanProteinIds ?? null]);
-  if (!latest || latest.id !== draft.id || foodChoices(latest) !== foodChoices(draft)) {
-    return empty('Your food choices changed while the preview was being prepared. Generate a new preview with your current choices.');
-  }
-  return { mealPlan: plan, totalFilled, fromLibrary: totalFilled, aiGenerated: 0, errors: [] };
+  try { await assertDraftUnchanged(); }
+  catch (error) { return empty(error instanceof Error ? error.message : 'Please rebuild the preview with your current food choices.'); }
+  const aiGenerated = plan.days.reduce((count, day) => count + day.meals.filter(meal => generatedIds.has(meal.recipe.id)).length, 0);
+  return { mealPlan: plan, totalFilled, fromLibrary: totalFilled - aiGenerated, aiGenerated, errors: [] };
 }

@@ -29,6 +29,7 @@ import { generateAutoMealPlan, type AutoPlanPreferences } from '../../services/a
 import { calculateMacroTargets, getSavedMacroTargets, type MacroTargets } from '../../services/fitnessProfileService';
 import { getOnboardingDraft, onboardingMealInputKey, updateOnboardingDraft, type OnboardingDraft } from '../../services/onboardingDraftService';
 import { generateOnboardingMealPlan } from '../../services/onboardingMealPlanService';
+import { normalizeOnboardingMealRestrictions } from '../../services/onboardingMealPreferencesService';
 import { getDietaryRestrictions, type DietaryRestrictions } from '../../services/dietaryService';
 import { getDietPreference, type DietPreference } from '../../src/utils/dietPreference';
 import { getMealPlanProteinOptions } from '@/services/mealPlanPreferencesService';
@@ -79,7 +80,7 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
   { key: '60plus', label: '1 hour+' },
 ];
 // Match Dietary Choices labels without reading or writing an account during onboarding.
-const ONBOARDING_DIETARY_TAGS = ['High protein', 'Low fat', 'Low carb', 'Keto', 'Low calorie', 'Low sodium', 'Low sugar', 'High fiber'];
+const ONBOARDING_DIETARY_TAGS = ['Low fat', 'Low carb', 'Keto', 'Low calorie', 'Low sodium', 'Low sugar', 'High fiber'];
 const ONBOARDING_ALLERGEN_TAGS = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free', 'Paleo', 'Whole30'];
 const ONBOARDING_SLOT_ICONS = ['sunny-outline', 'restaurant-outline', 'moon-outline', 'cafe-outline'] as const;
 
@@ -189,13 +190,20 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     void (async () => {
       let targets: MacroTargets | null;
       if (isOnboarding) {
-        const draft = await getOnboardingDraft();
+        let draft = await getOnboardingDraft();
+        if (!active) return;
+        const restrictions = normalizeOnboardingMealRestrictions(draft?.dietaryRestrictions);
+        if (draft?.dietaryRestrictions && JSON.stringify(restrictions) !== JSON.stringify(draft.dietaryRestrictions)) {
+          // Remove the retired local goal before it can be adopted into an account.
+          await updateOnboardingDraft({ dietaryRestrictions: restrictions }, draft.id, onboardingMealInputKey(draft));
+          draft = { ...draft, dietaryRestrictions: restrictions, mealPlan: undefined };
+        }
         if (!active) return;
         draftRef.current = draft;
         setDraftReady(!!draft);
         setOnboardingDietaryEnabled(draft?.onboardingDietaryPreferencesEnabled);
         setDietPreference(draft?.dietPreference ?? 'nonveg');
-        setDietaryRestrictions(draft?.dietaryRestrictions ?? { dietaryTags: [], allergenTags: [] });
+        setDietaryRestrictions(restrictions);
         setSelectedProteins(draft?.mealPlanProteinIds ?? null);
         if (draft?.onboardingDietaryPreferencesEnabled !== undefined) setStep(current => current === 'dietary-choice' ? 'targets' : current);
         setHasDraftPantry(!!draft?.pantryNames?.length);
@@ -291,14 +299,14 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
   const openDietaryPreferences = () => {
     setFormDietPreference(dietPreference);
-    setFormRestrictions({ dietaryTags: [...dietaryRestrictions.dietaryTags], allergenTags: [...dietaryRestrictions.allergenTags] });
+    setFormRestrictions(normalizeOnboardingMealRestrictions(dietaryRestrictions));
     setStep('dietary-preference');
   };
 
   const toggleFormRestriction = (group: keyof DietaryRestrictions, tag: string) => {
     const adding = !formRestrictions[group].includes(tag);
     if (group === 'allergenTags' && adding && (tag === 'Vegetarian' || tag === 'Vegan')) setFormDietPreference('veg');
-    setFormRestrictions(current => ({ ...current,
+    setFormRestrictions(current => normalizeOnboardingMealRestrictions({ ...current,
       [group]: current[group].includes(tag) ? current[group].filter(value => value !== tag) : [...current[group], tag] }));
   };
 
@@ -307,20 +315,23 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     dietarySaveBusy.current = true;
     setSavingDietary(true);
     const current = ++operation.current;
-    const allowed = enabled ? getMealPlanProteinOptions(formDietPreference, formRestrictions) : PROTEINS;
+    const normalizedFormRestrictions = normalizeOnboardingMealRestrictions(formRestrictions);
+    const allowed = enabled ? getMealPlanProteinOptions(formDietPreference, normalizedFormRestrictions) : PROTEINS;
     const allowedIds = allowed.map(protein => protein.id);
     const nextProteinIds = selectedProteins === null ? allowedIds : selectedProteins.filter(id => allowedIds.includes(id));
     try {
       const draft = await getOnboardingDraft();
       if (current !== operation.current) return;
       if (!draft || draft.id !== draftRef.current?.id) throw new Error('Please reopen onboarding to continue your meal preview.');
+      const restrictions = enabled ? normalizedFormRestrictions : normalizeOnboardingMealRestrictions(draft.dietaryRestrictions);
       await updateOnboardingDraft({ onboardingDietaryPreferencesEnabled: enabled, mealPlanProteinIds: nextProteinIds,
-        ...(enabled ? { dietPreference: formDietPreference, dietaryRestrictions: formRestrictions } : {}) }, draft.id);
+        dietaryRestrictions: restrictions, ...(enabled ? { dietPreference: formDietPreference } : {}) }, draft.id);
       if (current !== operation.current) return;
       if (enabled) {
         setDietPreference(formDietPreference);
-        setDietaryRestrictions(formRestrictions);
       }
+      setDietaryRestrictions(restrictions);
+      setFormRestrictions(normalizedFormRestrictions);
       setOnboardingDietaryEnabled(enabled);
       setSelectedProteins(nextProteinIds);
       setStep('targets');
@@ -361,7 +372,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       if (current !== operation.current) return;
       if (!result.mealPlan || result.totalFilled === 0) {
         setGenResult(null); setStep('slots');
-        Alert.alert('No meal preview created', result.errors[0] || 'Try different meal choices or continue to your workout plan.');
+        Alert.alert('Could not create preview', result.errors[0] || 'Your recipes could not be prepared right now. Please try again.');
         return;
       }
       const latest = await getOnboardingDraft();
@@ -379,7 +390,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   };
 
   const startGeneration = async () => {
-    // Onboarding previews never use account gates, paid generation, or schedules.
+    // Onboarding uses local preferences and drafts; only missing recipe types need AI.
     if (isOnboarding) { await startPreview(); return; }
     if (generationBusy.current) return;
     if (!savedTargets || targetsStatus !== 'ready') {
@@ -518,6 +529,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>
             {step === 'dietary-preference' ? 'Choose the way you eat.' : step === 'dietary-goals' ? 'Select all that fit, or continue without choosing a goal.' : 'Select your dietary requirements, or continue without adding any.'}
           </Text>
+          {step === 'dietary-goals' && <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>Your daily protein target already guides your plan.</Text>}
           {step === 'dietary-preference' ? <View accessibilityRole="radiogroup" accessibilityLabel="Diet preference">
             {([{ key: 'veg', label: 'Vegetarian', icon: 'leaf-outline' }, { key: 'nonveg', label: 'Non-Vegetarian', icon: 'restaurant-outline' }] as const).map(option => {
               const selected = formDietPreference === option.key;
@@ -525,7 +537,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 style={[styles.dietaryOption, questionCard(1), selected && { backgroundColor: questionTones[1].active, borderColor: questionTones[1].active }]}
                 onPress={() => {
                   setFormDietPreference(option.key);
-                  if (option.key === 'nonveg') setFormRestrictions(current => ({ ...current, allergenTags: current.allergenTags.filter(tag => tag !== 'Vegetarian' && tag !== 'Vegan') }));
+                  if (option.key === 'nonveg') setFormRestrictions(current => normalizeOnboardingMealRestrictions({ ...current, allergenTags: current.allergenTags.filter(tag => tag !== 'Vegetarian' && tag !== 'Vegan') }));
                 }}>
                 <Ionicons name={option.icon} size={26} color={selected ? '#FFFFFF' : questionTones[1].ink} />
                 <Text style={[styles.dietaryOptionText, questionChoiceLabel(1, selected)]}>{option.label}</Text>
@@ -735,6 +747,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           >
             <Text style={[styles.stepTitle, questionLabel(0)]}>What meals do you want?</Text>
             <Text style={[styles.stepHint, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Select your daily meal slots and planning preferences</Text>
+            {isOnboarding && <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>We’ll match recipes to your choices and create new ones with AI when needed.</Text>}
             {!isOnboarding && <Text style={[styles.calendarRange, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#172334' : '#F8F1E8', marginTop: 0, marginBottom: 16 }]}>
               {selectedDateIsPast ? 'Your start date has passed. Tap Back to choose a new date.' : `${planDateLabel(selectedDates[0], true)} – ${planDateLabel(selectedDates[6], true)}`}
             </Text>}
@@ -836,7 +849,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       {/* Step 3: Generating */}
       {step === 'generating' && (
         <View style={styles.genWrap}>
-          <ProcessingRing label={genProgress || 'Building your week...'} sublabel={isOnboarding ? 'Matching recipes for your seven-day preview' : 'Creating your personalised meal plan'} expectedMs={15000} size={108} />
+          <ProcessingRing label={genProgress || 'Building your week...'} sublabel={isOnboarding ? 'Matching and creating recipes for your preview' : 'Creating your personalised meal plan'} expectedMs={15000} size={108} />
           <Text style={styles.genEmoji}>📅</Text>
           <Text style={styles.genTitle}>Building Your Week</Text>
         </View>
