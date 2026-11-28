@@ -1,0 +1,52 @@
+{
+  "purpose": "Source transcription for Intermediate Upper/Lower Dumbbells; final Upper A row requires confirmation",
+  "programId": "intermediate-upper-lower-dumbbells-home",
+  "attachmentFolder": "E72891B5-2F1C-481A-A179-D18C0627CAE2",
+  "title": "Intermediate Upper/Lower (Dumbbells)",
+  "level": "intermediate", "location": "home", "goal": "Gain muscle", "weeklyRoutines": 4,
+  "sourceSchedule": "Upper A / Lower A / Upper B / Lower B; source example Monday, Tuesday, Thursday, Friday, with flexible weekday selection",
+  "routines": [
+    { "name": "Upper A", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Floor Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Bent Over Row (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Shrug (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Push Up", "sets": 3, "reps": null }
+    ], "unresolvedContinuation": "Another row begins beneath Save Program; the next photo's blurred top cannot confirm its name or targets. No guessed exercise is added." },
+    { "name": "Lower A", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Goblet Squat", "sets": 3, "reps": [10,12] },
+      { "name": "Nordic Hamstrings Curls", "sets": 3, "reps": null },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Upper B", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 3, "reps": null },
+      { "name": "Decline Push Up", "sets": 3, "reps": null },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Lower B", "sourceFile": "5-Photo-5.jpg", "exercises": [
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 5, "reps": [12,15] },
+      { "name": "Lunge (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Plank", "sets": 3, "seconds": null }
+    ] }
+  ],
+  "knownVisibleMainExercises": 19, "knownVisibleSets": 66,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptationResearch": [
+    "Retain four routines, their order and all confirmed sets/ranges. Optional mat; only Dumbbells and Bodyweight required.",
+    "Exact floor-prone dumbbell hamstring-curl demo movekit:hamstring-curl can replace the unsupported Nordic slot without duplicating the existing Romanian deadlift. Label it as an alternative, not a Nordic curl.",
+    "Floor goblet split squats replace elevated Bulgarian split squats; standing presses replace seated presses, with labelled alternatives.",
+    "A two-arm neutral-grip dumbbell row replaces the inverted row; floor push-ups replace decline push-ups.",
+    "Standing dumbbell kickbacks replace the overhead triceps extension using a different upper-arm position.",
+    "Floor bodyweight single-leg glute bridges replace bench-supported weighted single-leg hip thrusts, with explicit reduced-load alternative wording.",
+    "Flat-floor single-leg dumbbell calf raises and alternating forward dumbbell lunges include per-leg completion instructions.",
+    "Source-unspecified rep and timed targets use shared labelled editable defaults. Explicit per-side notes accompany unilateral movements."
+  ],
+  "preparedDraft": "_internal/design-reference/intermediate-upper-lower-dumbbells-home.draft.ts.txt",
+  "preparedArtwork": "assets/images/workout-programs/intermediate-upper-lower-dumbbells-lavender-v1.png",
+  "status": "Unpublished pending the obscured Upper A row; no invented completion count"
+}

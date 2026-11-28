@@ -1,0 +1,33 @@
+Asset: assets/images/workout-programs/intermediate-upper-lower-dumbbells-lavender-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen safe-margin refinement. No CLI or Fal generation.
+Scope: artwork independent of the pending final Upper A source-entry clarification; no targets/day counts or package-readiness claims are encoded.
+Style: original premium realistic athletic poster, two complete separated dumbbell-only figures.
+Pose references viewed locally: assets/images/workouts/movekit/dumbbell-row-bilateral.jpg and assets/images/workouts/movekit/dumbbell-goblet-squat.jpg. Used for movement setup, not direct reference-image input in initial generation.
+Palette: dominant light lavender/periwinkle, dark ink-purple typography and clothing, restrained vibrant tangerine/coral accents. Distinct from dark-violet gym, gold Upper/Lower, graphite/lime and pearl covers.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-0c5dad3f-74d4-451b-b9ee-129507b8999c.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-41902495-7186-4f84-8b9f-ed6300ea22fa.png
+Refinement reason: initial top head and bottom LOWER lettering needed greater safe-margin clearance. Final full figures, dumbbells and typography are framed with generous approximately 10-percent inset.
+Visual review: two separate complete adult athletes doing standing two-dumbbell bent-over row and a floor-standing goblet squat with one chest-held dumbbell; normal anatomy and grips, complete heads/hands/feet and weights visible; no bench, rack, box, straps, Nordic curl or support equipment; exact two-line UPPER / LOWER type; opaque pastel lavender/periwinkle background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Upper/Lower Dumbbells HOME program-cover artwork, portrait 4:5 opaque raster. No training targets or day counts are represented.
+Create a fresh two-vignette composition in the premium realistic athletic poster family: photographic fit adult humans with normal anatomy, believable dumbbells/grips, detailed professional fabric, clean sculpted studio lighting and bold athletic typography.
+Distinct palette: dominant LIGHT LAVENDER and PALE PERIWINKLE, DARK INK-PURPLE typography, and restrained vibrant TANGERINE / CORAL accent slashes. This must read as a light pastel lavender/periwinkle cover, clearly different from dark-violet gym art, gold Upper/Lower art, graphite/lime art and cool pearl/cobalt Full Body art. Keep coral/tangerine as small intentional accents; the background remains light lavender.
+Exactly TWO clearly separated COMPLETE adult athletes, both doing actual dumbbell-only movements above the text:
+LEFT / slightly higher vignette: fit adult woman performing a STANDING TWO-DUMBBELL BENT-OVER ROW, feet planted hip-width, knees softly bent, hips hinged, flat neutral back and torso inclined forward. A dumbbell in EACH hand with palms facing inward; pull both elbows back toward the ribs, normal arms/wrists and complete grips. Show her whole head, both hands, both dumbbells, both legs and BOTH feet. She is standing on the floor, with no hand or knee resting on any support.
+RIGHT / slightly lower vignette: fit adult man doing a GOBLET SQUAT standing on the FLOOR. ONE dumbbell held vertically against the chest with both hands cupping its top head, torso tall, hips lowered, knees naturally bent, both feet planted on the same floor. Show the whole head, both hands, complete dumbbell, both legs and BOTH feet.
+Keep generous lavender negative space between the two complete figures and all limbs, not touching or overlapping. Only dumbbells and floor. NO bench, box, rack, straps, suspension equipment, bars, machine, chair or other support. Do not depict a Nordic curl or a bodyweight/inverted row. Clothing is professional dark ink-purple/charcoal with small coral details and natural skin tones.
+MANDATORY SAFE AREA: every head, hand, foot, dumbbell and letter must stay fully inside an 8–10 percent inset from ALL outer edges. Aim for an inner rectangle spanning 10% to 90% of canvas width and height, using a wide enough camera. Nothing cropped or touching a border. Both whole athletes remain above the title area and are large enough for a small mobile thumbnail.
+Reserve lower approximately 28–32 percent for huge bold slightly italic DARK INK-PURPLE uppercase text, exactly TWO lines:
+UPPER
+LOWER
+These are the ONLY words, spelled correctly, full letters with ample side and bottom breathing space, very high contrast on light lavender/periwinkle. No text crosses any body or dumbbell.
+Opaque background, premium polished finish, restrained coral graphics, new framing. No extra words, targets, numbers, badges, logos, watermark or border. No duplicate limbs, malformed hands or hidden/cropped feet. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY safe-area framing of this light lavender/periwinkle Upper/Lower dumbbell cover. Preserve the same two complete separate adults, authentic standing two-dumbbell bent-over row on the left and floor-standing one-dumbbell goblet squat on the right, normal anatomy and grips, professional ink-purple clothes/coral details, pastel lavender background and exact dark ink-purple UPPER / LOWER type.
+Current issue: the row athlete's head and bottom LOWER letters are too close to the outer canvas edges. Uniformly scale and reposition the complete athlete/dumbbell groups AND typography so EVERY head, hand, foot, complete dumbbell and letter lies safely inside the inner 10%–90% rectangle in BOTH canvas width and height. Leave obvious light-lavender breathing space above, below and at both sides. Keep all hands/feet/weights visible and both figures large and separate above the title; no overlap or hidden/cropped toes.
+Keep the row's hips hinged and back neutral, both dumbbells pulled toward the ribs; keep the goblet squat upright with one vertical chest-held dumbbell and both feet on the same floor. No bench, rack, box, strap, machine, bar or supporting equipment. No new words, numbers, targets, logos, badges, watermark or border. Retain the opaque near-4:5 portrait, restrained coral/tangerine accents and realistic athletic rendering. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

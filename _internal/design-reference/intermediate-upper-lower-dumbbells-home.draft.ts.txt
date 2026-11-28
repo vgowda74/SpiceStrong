@@ -1,0 +1,80 @@
+/**
+ * PREPARATION ONLY — not imported or listed in WORKOUT_PROGRAMS.
+ * The final Upper A source row is clipped and still needs identification.
+ * Known portion: 19 exercises, 66 sets (Upper A 19, Lower A 17, Upper B 15, Lower B 15).
+ * Source order and future fixed schedule: Upper A, Lower A, Upper B, Lower B; four selected days.
+ * Do not infer the missing row's name, set count or target.
+ */
+import type { WorkoutProgram, WorkoutProgramRoutine } from '@/src/workouts/programs';
+
+/** Unpublished draft: Upper A's final source exercise is still unidentified. */
+export const INTERMEDIATE_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'upper-a', name: 'Upper A', description: 'Floor presses, bent-over rows, standing presses and shrugs.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 3, reps: { min: 10, max: 12 },
+        variantNote: 'Standing, bench-free alternative to the reference seated shoulder press.' },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 3, reps: null },
+      // Final source row is clipped. Do not infer its identity, sets or targets.
+    ],
+  },
+  {
+    id: 'lower-a', name: 'Lower A', description: 'Split squats, hinges, goblet squats, floor curls and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet split squat', libraryId: 'movekit:dumbbell-goblet-split-squat', sets: 5, reps: { min: 10, max: 12 },
+        variantNote: 'Floor-based alternative to the reference Bulgarian split squat. Complete 10–12 repetitions per side before logging one set.' },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell goblet squat', libraryId: 'movekit:dumbbell-goblet-squat', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Prone floor dumbbell hamstring curl', libraryId: 'movekit:hamstring-curl', sets: 3, reps: null,
+        variantNote: 'Floor dumbbell curl alternative to the reference Nordic hamstring curl. Use a light dumbbell securely held between both feet, following the demonstration.' },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+  {
+    id: 'upper-b', name: 'Upper B', description: 'Bench-free rows, push-ups, standing shoulder work and triceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell neutral-grip bent-over row', libraryId: 'movekit:dumbbell-neutral-grip-bent-over-row', sets: 3, reps: null,
+        variantNote: 'Standing two-arm dumbbell row alternative to the reference inverted row.' },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 3, reps: null,
+        variantNote: 'Floor-based, bench-free alternative to the reference decline push-up.' },
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Standing, bench-free alternative to the reference seated shoulder press.' },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Dumbbell triceps kickback', libraryId: 'movekit:dumbbell-tricep-kickback', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Standing, bench-free triceps alternative to the reference overhead extension, using a different upper-arm position.' },
+    ],
+  },
+  {
+    id: 'lower-b', name: 'Lower B', description: 'Single-leg floor bridges, alternating lunges, calves and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Single-leg glute bridge', libraryId: 'movekit:single-leg-glute-bridge', sets: 5, reps: { min: 12, max: 15 },
+        variantNote: 'Floor-based bodyweight alternative to the reference dumbbell single-leg hip thrust. Complete 12–15 repetitions per side before logging one set.' },
+      { sourceName: 'Alternating dumbbell forward lunge', libraryId: 'movekit:dumbbell-alternating-forward-lunge', sets: 4, reps: { min: 12, max: 15 },
+        variantNote: 'Alternate legs and complete 12–15 repetitions per leg (24–30 total) before logging one set.' },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+    ],
+  },
+];
+
+export const INTERMEDIATE_UPPER_LOWER_DUMBBELLS_HOME_DRAFT: WorkoutProgram = {
+  id: 'intermediate-upper-lower-dumbbells-home', name: 'Intermediate Upper/Lower · Dumbbells',
+  description: 'Four intermediate home routines using dumbbells and floor-based bodyweight exercises.',
+  level: 'intermediate', location: 'home', goal: 'Gain muscle',
+  requiredEquipment: ['Bodyweight', 'Dumbbells'],
+  equipmentNotes: [
+    'A single dumbbell for goblet squats, goblet split squats and prone hamstring curls, a pair for the other loaded exercises, and floor space.',
+    'The floor hamstring curl demonstration uses a light dumbbell held securely between both feet. An exercise mat is optional.',
+    'No bench, rack, box or weight plate is needed for the prepared exercises.',
+  ],
+  notes: [], routines: INTERMEDIATE_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES,
+};
