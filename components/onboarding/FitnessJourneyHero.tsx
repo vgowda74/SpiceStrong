@@ -44,7 +44,7 @@ export function FitnessJourneyHero({ height }: { height: number }) {
   const outerPadding = 4;
   const nodeGap = 6;
   // Three complete photo-and-caption rows fit even in the shortest hero.
-  const pictureSize = Math.min(70, Math.max(44, width * 0.21),
+  const pictureSize = Math.min(88, Math.max(44, width * 0.26),
     (canvasHeight - 2 * outerPadding - 2 * nodeGap - 3 * captionSpace) / 3);
   const labelWidth = Math.min(100, Math.max(72, width * 0.29));
   const hubSize = Math.min(118, width * 0.35,
