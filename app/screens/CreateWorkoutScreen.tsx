@@ -8,7 +8,7 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { getSavedWorkoutEquipment, saveWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity, type WorkoutLocation } from '@/src/workouts/setup';
 import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFocusStep';
@@ -31,6 +31,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', selected: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', selected: '#A94724' };
   const [minutes, setMinutes] = useState(DEFAULT_WORKOUT_DURATION);
+  const [location, setLocation] = useState<WorkoutLocation>('home');
   const [createBlank, setCreateBlank] = useState(false);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
@@ -80,7 +81,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Okay', onPress: () => router.push({
           pathname: '/screens/WorkoutBuilderScreen',
-          params: { location: 'home', minutes: String(minutes), intensity, equipment: equipment.join(','),
+          params: { location, minutes: String(minutes), intensity, equipment: equipment.join(','),
             cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
             ...(selectedDay !== undefined ? { day: selectedDay } : {}),
             area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
@@ -118,11 +119,11 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         <Text style={[s.sectionTitle, { color: colors.text }]}>Location</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Workout location" style={s.row}>
           {WORKOUT_LOCATIONS.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio"
-            accessibilityLabel={option.value === 'gym' ? 'Gym, coming soon' : option.label}
-            accessibilityState={{ checked: option.value === 'home', disabled: option.value === 'gym' }}
-            disabled={option.value === 'gym'} activeOpacity={0.8}
-            style={[...choiceStyle(option.value === 'home'), { flex: 1, opacity: option.value === 'gym' ? 0.4 : 1 }]}>
-            <Text style={[s.choiceText, { color: option.value === 'home' ? '#FFFFFF' : colors.text }]}>{option.label}{option.value === 'gym' ? '\nComing soon' : ''}</Text>
+            accessibilityLabel={option.label}
+            accessibilityState={{ checked: location === option.value }}
+            onPress={() => setLocation(option.value)} activeOpacity={0.8}
+            style={[...choiceStyle(location === option.value), { flex: 1 }]}>
+            <Text style={[s.choiceText, { color: location === option.value ? '#FFFFFF' : colors.text }]}>{option.label}</Text>
           </TouchableOpacity>)}
         </View>
       </View>
