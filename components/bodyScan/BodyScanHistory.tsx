@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { accountId, listRecords, type AccountRecord } from '@/services/accountData';
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { accountId, assertAccount, deleteRecord, listRecords, type AccountRecord } from '@/services/accountData';
 import { Colors } from '@/src/theme';
 import { Typography } from '@/src/theme/typography';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
-import { readSavedBodyScanProvenance, type BodyScanAnalysisProvenance } from '@/src/bodyScan/resultValidation';
 
 type Props = { owner?: string; refreshKey?: string | number };
 type SavedDate = { date: Date | null; hasTime: boolean };
-type HistoryRow = SavedDate & BodyScanAnalysisProvenance & { id: string; bodyFat: number };
+type HistoryRow = SavedDate & { id: string; bodyFat: number };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const validPoint = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 100;
 
@@ -36,7 +36,7 @@ function historyRows(records: AccountRecord[]): HistoryRow[] {
     if (!object(record.value)) return [];
     const value = record.value;
     const bodyFat = validPoint(value.bodyFat) ? value.bodyFat : validPoint(value.bodyFatPercent) ? value.bodyFatPercent : null;
-    return bodyFat === null ? [] : [{ id: record.id, ...savedDate(record, value), ...readSavedBodyScanProvenance(value), bodyFat }];
+    return bodyFat === null ? [] : [{ id: record.id, ...savedDate(record, value), bodyFat }];
   }).sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) || b.id.localeCompare(a.id));
 }
 
@@ -45,16 +45,6 @@ function percentLabel(value: number) {
   if (whole <= 0) return '<1%';
   if (whole >= 100) return '>99%';
   return `${whole}%`;
-}
-
-function analysisMethod(row: HistoryRow): string | null {
-  return row.analysisProvider && row.analysisModel && row.analysisVersion
-    ? `${row.analysisProvider}:${row.analysisModel}:${row.analysisVersion}` : null;
-}
-
-function providerLabel(row: HistoryRow): string {
-  if (!analysisMethod(row)) return 'Visual estimate';
-  return row.analysisProvider === 'openai' ? 'OpenAI visual estimate' : 'Anthropic visual estimate';
 }
 
 /** Changing owner discards the previous account's rows before rendering. */
@@ -67,8 +57,13 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
   const accent = theme === 'performance' ? '#1664D9' : '#F2B58F';
   const [rows, setRows] = useState<HistoryRow[]>([]); const [loading, setLoading] = useState(!!owner);
   const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const mounted = useRef(true); const deleting = useRef(false); const confirming = useRef(false);
   const version = useRef(0);
-  const differentMethods = new Set(rows.map(analysisMethod)).size > 1;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   useEffect(() => {
     const request = ++version.current; let alive = true;
     const current = () => alive && version.current === request;
@@ -94,6 +89,40 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
     return () => { alive = false; };
   }, [owner, refreshKey, attempt]);
 
+  const deleteScan = async (id: string) => {
+    if (!owner || !mounted.current || deleting.current) return;
+    deleting.current = true; setDeletingId(id);
+    try {
+      await assertAccount(owner);
+      if (!mounted.current) return;
+      // The shared helper scopes this delete to this owner, kind and ID. Scan
+      // result records contain no photo URIs; scan allowance and profile data
+      // are separate records and must not be removed with a history entry.
+      await deleteRecord(owner, 'body_scan_result', id);
+      await assertAccount(owner);
+      if (!mounted.current) return;
+      // Discard any list response started before deletion, then refresh from
+      // the account so a racing read cannot put the deleted row back.
+      version.current += 1;
+      setRows(previous => previous.filter(row => row.id !== id));
+      setAttempt(previous => previous + 1);
+    } catch {
+      if (mounted.current) Alert.alert('Could not delete scan', 'Please check your connection and signed-in account, then try again.');
+    } finally {
+      deleting.current = false;
+      if (mounted.current) setDeletingId(null);
+    }
+  };
+
+  const confirmDelete = (row: HistoryRow, date: string, time: string) => {
+    if (!owner || !mounted.current || deleting.current || confirming.current) return;
+    confirming.current = true;
+    Alert.alert('Delete this scan?', `Remove the saved scan from ${date}, ${time}? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel', onPress: () => { confirming.current = false; } },
+      { text: 'Delete', style: 'destructive', onPress: () => { confirming.current = false; void deleteScan(row.id); } },
+    ], { cancelable: true, onDismiss: () => { confirming.current = false; } });
+  };
+
   return <View style={s.container}>
     <View style={s.header}>
       <Text accessibilityRole="header" style={s.heading}>History</Text>
@@ -110,13 +139,19 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
               const date = row.date?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ?? 'Date unavailable';
               const time = row.date && row.hasTime ? row.date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable';
               const percent = percentLabel(row.bodyFat);
-              const provider = providerLabel(row);
-              return <View key={row.id} accessible accessibilityLabel={`${date}. ${time}. ${provider}. Estimated body fat ${percent}.`} style={s.row}>
-                <View style={s.timestamp}><Text style={s.date}>{date}</Text><Text style={s.time}>{time}</Text><Text style={s.provider}>{provider}</Text></View>
-                <Text style={[s.percent, { color: accent }]}>{percent}</Text>
+              return <View key={row.id} style={s.row}>
+                <View accessible accessibilityLabel={`${date}. ${time}.`} style={s.timestamp}><Text style={s.date}>{date}</Text><Text style={s.time}>{time}</Text></View>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete body scan from ${date}, ${time}`}
+                  accessibilityHint="Removes only this saved scan after confirmation."
+                  accessibilityState={{ disabled: deletingId !== null, busy: deletingId === row.id }}
+                  disabled={deletingId !== null} onPress={() => confirmDelete(row, date, time)}
+                  style={[s.deleteButton, deletingId !== null && s.deleteDisabled]}>
+                  {deletingId === row.id ? <ActivityIndicator size="small" color={color(Colors.textSecondary)} />
+                    : <Ionicons name="trash-outline" size={19} color={color(Colors.textSecondary)} />}
+                </TouchableOpacity>
+                <Text accessibilityLabel={`Body fat ${percent}`} style={[s.percent, { color: accent }]}>{percent}</Text>
               </View>;
             })}
-    {!loading && !error && differentMethods && <Text style={s.comparisonNote}>Different or unrecorded analysis methods can affect comparisons. Use the same method to track trends.</Text>}
   </View>;
 }
 
@@ -132,7 +167,7 @@ const styles = StyleSheet.create({
   timestamp: { flex: 1 },
   date: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 19 },
   time: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
-  provider: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
-  comparisonNote: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18, paddingTop: 4 },
-  percent: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  deleteButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteDisabled: { opacity: 0.5 },
+  percent: { minWidth: 46, textAlign: 'right', fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });
