@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
@@ -69,6 +69,7 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
   calories: { totalKcal: number | null; recordedWorkouts: number; totalWorkouts: number };
 }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const { width } = useWindowDimensions();
   // The achievement card above already shows completed workouts. Use this slot
   // for recorded workout calories, preserving hours and lifting volume.
   const metrics = useMemo(() => [
@@ -77,37 +78,36 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
   ], [history, range, additionalCompletedWorkouts, additionalTimedSeconds, calories.totalKcal]);
   const fraction = !loading && progress !== null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
   const percent = fraction === null ? null : Math.round(fraction * 100);
-  const size = 52, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
+  // Four columns share the report's width after its outer/card padding and gaps.
+  const size = Math.max(44, Math.min(64, Math.floor((width - 76) / 4) - 6));
+  const valueHeight = 64, stroke = 6, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
   return <View style={[s.card, { padding: 12, gap: 10 }]}>
     <Text style={[s.heading, { fontSize: 15 }]}>Overall training progress</Text>
     <View style={{ flexDirection: 'row', gap: 4, alignItems: 'stretch' }}>
-      {metrics.map((metric, index) => <View key={metric.label} style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderLeftWidth: index ? 1 : 0, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}
-          style={{ color: color(Colors.primaryLight), fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{loading ? '—' : metric.value}</Text>
-        <Text style={[s.muted, { fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>{metric.label}</Text>
+      {metrics.map((metric, index) => <View key={metric.label} style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-start', borderLeftWidth: index ? 1 : 0, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
+        <View style={{ height: valueHeight, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}
+            style={{ color: color(Colors.primaryLight), fontSize: 24, lineHeight: 32, includeFontPadding: false, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{loading ? '—' : metric.value}</Text>
+        </View>
+        <Text style={[s.muted, { minHeight: 30, fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>{metric.label}</Text>
       </View>)}
       <View accessible accessibilityRole={percent === null ? 'text' : 'progressbar'}
         accessibilityLabel={loading ? 'Workout plan completion is loading' : 'Workout plan completion'}
         accessibilityValue={percent === null ? { text: loading ? 'Loading' : 'Progress unavailable' } : { min: 0, max: 100, now: percent, text: `${percent} percent` }}
-        style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
-        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={size} height={size} style={{ position: 'absolute' }} accessible={false}>
-            <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.border)} strokeWidth={stroke} />
-            {fraction !== null && fraction > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.primaryLight)} strokeWidth={stroke}
-              strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - fraction)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
-          </Svg>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: color(Colors.text), fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{percent === null ? '—' : `${percent}%`}</Text>
+        style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-start', borderLeftWidth: 1, borderColor: color(Colors.border), paddingHorizontal: 3, gap: 5 }}>
+        <View style={{ height: valueHeight, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={size} height={size} style={{ position: 'absolute' }} accessible={false}>
+              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.border)} strokeWidth={stroke} />
+              {fraction !== null && fraction > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color(Colors.primaryLight)} strokeWidth={stroke}
+                strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - fraction)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
+            </Svg>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: color(Colors.text), fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{percent === null ? '—' : `${percent}%`}</Text>
+          </View>
         </View>
-        <Text style={[s.muted, { fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>Completion</Text>
+        <Text style={[s.muted, { minHeight: 30, fontSize: 11, textAlign: 'center', lineHeight: 15 }]}>Completion</Text>
       </View>
     </View>
-    {!loading && <Text style={[s.muted, { fontSize: 11, lineHeight: 15 }]}>
-      {calories.totalWorkouts === 0 ? 'No completed workouts in this period.'
-        : calories.recordedWorkouts === 0 ? 'No calorie data recorded for these workouts.'
-        : calories.recordedWorkouts < calories.totalWorkouts
-          ? `Calorie data available for ${calories.recordedWorkouts} of ${calories.totalWorkouts} completed workouts.`
-          : 'Active calories recorded during completed workouts.'}
-    </Text>}
   </View>;
 }
 
