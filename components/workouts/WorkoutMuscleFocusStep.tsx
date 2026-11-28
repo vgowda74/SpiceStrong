@@ -14,15 +14,14 @@ import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
 export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equipment, cardioPreferences, healthRestrictions,
-  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, showEquipment = true, hasTimeTarget = true }: {
+  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, muscleSelectionOnly = false }: {
   area: WorkoutArea;
   selectedMuscles: readonly MuscleFocusId[];
   intensity: WorkoutIntensity;
   equipment: readonly string[];
   cardioPreferences: readonly CardioPreferenceId[];
   healthRestrictions: readonly HealthRestrictionId[];
-  showEquipment?: boolean;
-  hasTimeTarget?: boolean;
+  muscleSelectionOnly?: boolean;
   onIntensityChange: (value: WorkoutIntensity) => void;
   onEquipmentChange: (values: string[]) => void;
   onCardioChange: (values: CardioPreferenceId[]) => void;
@@ -91,6 +90,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
           </View>)}
       </View>
 
+      {!muscleSelectionOnly && <>
       <View style={s.intensitySection}>
         <Text accessibilityRole="header" style={[s.sectionTitle, { color: colors.text }]}>Intensity</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Workout intensity" style={s.choiceRow}>
@@ -106,11 +106,11 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
             </TouchableOpacity>;
           })}
         </View>
-        <Text style={[s.intensityHelp, { color: colors.muted }]}>{`Suggested reps and hold times change with intensity. ${hasTimeTarget ? 'Sets adapt to your time; choose your own weight.' : 'Choose your own weight.'}`}</Text>
+        <Text style={[s.intensityHelp, { color: colors.muted }]}>Suggested reps and hold times change with intensity. Sets adapt to your time; choose your own weight.</Text>
       </View>
       <View style={s.preferences}>
         {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
-        {showEquipment && preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
+        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
         {preferenceRow('restrictions', 'Health Restrictions', restrictionCount ? String(restrictionCount) : 'None')}
       </View>
     {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Training" options={CARDIO_TRAINING_OPTIONS}
@@ -118,7 +118,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       onClose={() => setSelector(null)} onApply={values => {
         onCardioChange(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
       }} />}
-    {showEquipment && selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
+    {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
         const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));
         onEquipmentChange(supported);
@@ -129,6 +129,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       onClose={() => setSelector(null)} onApply={values => {
         onRestrictionsChange(HEALTH_RESTRICTION_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
       }} />}
+      </>}
   </View>;
 }
 

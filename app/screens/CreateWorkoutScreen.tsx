@@ -84,9 +84,9 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Okay', onPress: () => router.push({
           pathname: '/screens/WorkoutBuilderScreen',
-          params: { location, intensity, equipment: selectedEquipment.join(','),
-            ...(!emptyTemplate ? { minutes: String(minutes) } : {}),
-            cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
+          params: { location, equipment: selectedEquipment.join(','),
+            ...(!emptyTemplate ? { minutes: String(minutes), intensity,
+              cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(',') } : {}),
             ...(selectedDay !== undefined ? { day: selectedDay } : {}),
             area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
             ...(emptyTemplate ? { template: '1' } : { recommend: '1' }) },
@@ -136,7 +136,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
       {!createBlank && equipmentLoading && <Text accessibilityLiveRegion="polite" style={[s.helper, { color: colors.muted }]}>Loading your saved equipment...</Text>}
       {!createBlank && !!equipmentError && <Text accessibilityRole="alert" style={[s.helper, { color: colors.text }]}>{equipmentError}</Text>}
       <WorkoutMuscleFocusFields area={focus.area} selectedMuscles={focus.targetMuscles}
-        showEquipment={!createBlank} hasTimeTarget={!createBlank}
+        muscleSelectionOnly={createBlank}
         intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={changeEquipment}
         cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
         healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}

@@ -83,7 +83,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     const selectedDay = typeof day === 'string' && /^[0-6]$/.test(day) ? Number(day) : new Date().getDay();
     const name = `${setup.targetMinutes} min ${setup.location === 'gym' ? 'Gym' : 'Home'} · ${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout`;
     const draft = recommend === '1' ? createRecommendedWorkout(setup).plan : { ...emptyPlan(), ...setup };
-    return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout template` : name, weekdays: [selectedDay] };
+    return { ...draft, ...(template === '1' ? { customTemplate: true, targetMinutes: undefined, intensity: undefined } : {}), name: template === '1' ? `${AREAS.find(option => option.id === setup.area)?.label ?? 'Full body'} workout template` : name, weekdays: [selectedDay] };
   });
   const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
   const [hasSaved, setHasSaved] = useState(false);

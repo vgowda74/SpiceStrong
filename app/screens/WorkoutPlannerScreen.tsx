@@ -427,17 +427,17 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
       </TouchableOpacity>}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
-          accessibilityHint="Create a plan from your training goals, schedule and equipment"
-          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
-          <PlannerEntryGallery kind="auto" />
-          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' }]}>Auto Create My Workout Plan</Text>
-        </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Explore Workouts & Packages"
           accessibilityHint="Browse workout videos and packages"
           onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
           <PlannerEntryGallery kind="explore" />
           <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700' }]}>Explore Workouts &amp; Packages</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
+          accessibilityHint="Create a plan from your training goals, schedule and equipment"
+          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          <PlannerEntryGallery kind="auto" />
+          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' }]}>Auto Create My Workout Plan</Text>
         </TouchableOpacity>
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
