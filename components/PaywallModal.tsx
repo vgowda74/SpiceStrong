@@ -20,6 +20,7 @@ import {
   View,
 } from 'react-native';
 import type { LimitCheck } from '../services/subscriptionService';
+import { FREE_GUIDED_WORKOUT_LIMIT } from '../services/workoutAllowanceService';
 import { trackEvent } from '../services/analyticsService';
 import PartnerReferral from './PartnerReferral';
 
@@ -37,7 +38,7 @@ const BASE_FEATURES = [
   { label: 'Nutrition scans', free: '10 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Eat Out Smart', free: 'Shares 10 scans', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Meal plans', free: '2 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
-  { label: 'Guided workouts', free: '4 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
+  { label: 'Guided workouts', free: `${FREE_GUIDED_WORKOUT_LIMIT} completed total`, pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Imported video workouts', free: 'Unlimited', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Nutrition IQ', free: '5 total', pro: 'Unlimited', freeCheck: true, proCheck: true },
   { label: 'Protein tier ratings', free: 'Not included', pro: 'Unlimited', freeCheck: false, proCheck: true },
@@ -148,7 +149,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
               {/* Table header */}
               <View style={styles.compHeaderRow}>
                 <Text style={styles.compFeatureHeader}>Feature</Text>
-                <Text style={styles.compFreeHeader}>Free (once)</Text>
+                <Text style={styles.compFreeHeader}>Free</Text>
                 <Text style={styles.compProHeader}>Pro</Text>
               </View>
 
@@ -161,6 +162,10 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
                 </View>
               ))}
             </View>
+
+            <Text style={styles.workoutLimitsNote}>
+              Guided workouts include strength and run/walk sessions. Free includes {FREE_GUIDED_WORKOUT_LIMIT} completed guided workouts total per account, with no monthly reset. Pro allows unlimited guided workouts. Imported video workouts are unlimited on both plans.
+            </Text>
 
             {selectedPlan === 'monthly' && <PartnerReferral disabled={purchasing || restoring} onBusyChange={setApplyingReferral} />}
 
@@ -319,6 +324,7 @@ const styles = StyleSheet.create({
   compValDim: { color: 'rgba(255,255,255,0.20)' },
   compProVal: { fontFamily: Typography.fontFamily, width: 75, fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.70)', textAlign: 'center' },
   compValGreen: { color: GREEN },
+  workoutLimitsNote: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.65)', marginBottom: 20 },
 
   // CTA
   upgradeBtn: {
