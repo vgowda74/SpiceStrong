@@ -1,0 +1,35 @@
+4-Day PHUL — Gym: orange original cover
+
+Generation mode: built-in ImageGen only.
+Output: assets/images/workout-programs/four-day-phul-gym-orange-v1.png
+Selected output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-1afe3268-50a5-4f6c-8f11-fdc393f1ecfe.png
+Initial output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-eab9d0b8-1cb8-4e93-b44f-cd0e9c433c2e.png
+
+Reference roles:
+- Existing assets/images/workout-programs/beginner-upper-lower-gym-graphite-v1.png viewed for realistic family styling and the two movement identities; not passed into image generation.
+- Original text-to-image generation; composition deliberately reversed/staggered with a bright orange/apricot palette.
+- One built-in refinement used only the initial generated PNG as an edit reference, increasing safe margins.
+
+Initial exact prompt:
+Use case: ads-marketing.
+Asset type: original premium 4-Day PHUL gym workout-program cover, opaque portrait 4:5 raster.
+Primary request: create a fresh realistic athletic poster in a coordinated premium fitness-cover family, with a vivid BRIGHT ORANGE / APRICOT dominant background, deep navy and white typography, and restrained violet accents. This must feel bright, fresh and saturated rather than dark copper or muted terracotta. Clean studio light, believable athletic skin/fabric, silver/charcoal gym equipment, simple negative space, realistic adult anatomy.
+Exactly TWO separate complete adult athletes in distinct staggered vignettes above the large title. Give both scenes a wide establishing frame, natural three-quarter perspective and independent complete equipment.
+Upper-right scene: an adult woman performing a BARBELL BENCH PRESS on a complete FLAT BENCH STATION. Head, shoulder blades and hips supported on the horizontal padded bench, feet planted on the floor, normal overhand grip and aligned wrists, elbows naturally bent holding the bar over her chest. Show the ENTIRE straight barbell with BOTH complete plate ends and collars, both hands, full head/body/feet, whole flat bench with legs/bases, and two upright bar supports with credible J-hooks. No bar through the head/body, no floating plates, no incline bench.
+Lower-left scene: an adult man using a SEATED LEG-EXTENSION MACHINE, torso supported against the upright back pad, hips/knees positioned plausibly, hands gripping seat-side handles, shins behind the single padded roller just above the ankles, legs lifted toward straight without locking the knees. Show complete head, both hands, both legs/feet, the entire seat/backrest and machine frame/base and a simple credible weight-stack enclosure. No machine parts through limbs; do not confuse leg extension with leg curl.
+The vignettes are separate, no shared apparatus, intersecting machines or overlapping people. Keep all equipment above the title and enough orange space between scenes. Simplify decorative background rather than cropping bodies, barbell ends or equipment frames.
+Typography: exact headline "PHUL", huge bold slightly italic uppercase DEEP NAVY with a crisp thin white edge/shadow if helpful, centered in the lower 22–28% of the cover. Only the four letters PHUL, perfectly legible. NO 4-DAY subtitle, no other words or numbers. Strong small-thumbnail hierarchy.
+SAFE FRAMING IS CRITICAL: all subjects, heads, hands, feet, bars, plates, benches, supports, machine bases, accent marks and title letters entirely within the inner 10%–90% rectangle on ALL four sides. Leave generous uninterrupted orange/apricot background margins outside that rectangle. Do not let the title approach the bottom edge. Everything complete, no crops.
+Restrained small violet accent shapes, deep navy workout clothing with white details. Opaque background, no logo, badges, watermarks, counts, target prescriptions or extra copy. Original composition, not a recolor of an existing cover. Desired aspect ratio exactly 4:5.
+
+Refinement reason: Initial complete equipment and accurate title were too close to the canvas edges. Scale the full foreground inward without changing scenes or palette.
+
+Exact refinement prompt:
+Refine this original PHUL cover only for safe framing. Preserve the exact composition, complete woman flat-bench barbell press and man seated leg-extension scenes, realistic anatomy and equipment, vivid bright orange/apricot, navy/white PHUL lettering and restrained violet accents. Uniformly SCALE DOWN the ENTIRE foreground composition including both athletes, both equipment stations, bars/plates, violet accents and headline to about 80% of current size around the center. Extend only clean orange/apricot background. Every rack top, full bar/plate, machine base, foot, hand, head, accent and full letter must fit within the INNER 10%–90% rectangle on all sides, leaving generous uninterrupted orange margins at top, bottom, left and right. Preserve scene separation and exact sole word PHUL, large navy with white edge; no extra words, numbers, badges or logos. No stretched anatomy or changed camera. Preserve the bench horizontal and feet supported; keep the leg-extension roller just above ankles, not on knees. Opaque 4:5.
+
+Visual review:
+- Bright vivid orange/apricot dominant, navy PHUL with white edge, restrained violet accents.
+- Complete adult woman on flat barbell bench station and separate adult man on seated leg-extension machine; heads, hands, feet, complete bar/plates, bench supports and machine base remain visible.
+- Generous surrounding orange margin on all sides; exact PHUL headline and no other words or numbers.
+- Asset only. No code/mapping, old assets, program prescriptions or commits changed. Parent owns package data review and any mapping decision.
+

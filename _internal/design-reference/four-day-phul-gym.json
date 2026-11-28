@@ -1,0 +1,57 @@
+{
+  "purpose": "Source transcription and user-authorized SpiceStrong suggestions for 4-Day PHUL",
+  "programId": "four-day-phul-gym",
+  "attachmentFolder": "17D93900-EFBE-404B-BD29-20BF696A13B4",
+  "title": "4-Day PHUL (Gym Equipment)",
+  "level": "intermediate", "location": "gym", "weeklyRoutines": 4,
+  "sourceDescription": "Power/hypertrophy upper/lower program with two strength and two hypertrophy sessions",
+  "routines": [
+    { "name": "Upper A (Strength)", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 7, "reps": [3,20] },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [6,8] },
+      { "name": "Bent Over Row (Barbell)", "sets": 4, "reps": [6,8] },
+      { "name": "Overhead Press (Barbell)", "sets": 3, "reps": [6,8] },
+      { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": [8,10] },
+      { "name": "Bicep Curl (Barbell)", "sets": 2, "reps": [8,10] },
+      { "name": "Skullcrusher (Barbell)", "sets": 2, "reps": [8,10] }
+    ], "sourceMarkers": "Purple marks appear beside the curl and skullcrusher; no automated superset behavior is inferred" },
+    { "name": "Lower A (Strength)", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 7, "reps": [3,20] },
+      { "name": "Romanian Deadlift (Barbell)", "sets": 4, "reps": [6,8] },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [10,12] },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [10,12] }
+    ] },
+    { "name": "Upper B (Hypertrophy)", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Dumbbell Row", "sets": 5, "reps": [10,12], "sourceImageSupport": "Hand and knee on bench" },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Seated Cable Row - V Grip (Cable)", "sets": 3, "reps": [12,15] },
+      { "name": "Chest Press (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Lateral Raise (Dumbbell)", "evidence": "Name visible; sets and reps hidden by the Save Program button" }
+    ], "unreadableContinuation": "The next photo's blurred top cannot identify any further source exercise or target" },
+    { "name": "Lower B (Hypertrophy)", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Leg Press (Machine)", "sets": 5, "reps": [10,12] },
+      { "name": "Glute Ham Raise", "sets": 3, "reps": null },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Seated Calf Raise", "sets": 3, "reps": [15,20], "sourceImageEquipment": "Seated calf raise machine" }
+    ] }
+  ],
+  "confirmedTargetedSourceEntries": 21, "confirmedSourceSets": 77,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "userAuthorization": "User replied 'you can suggest' to the question about lateral-raise targets and any following Upper B exercise",
+  "spiceStrongSuggestions": [
+    { "name": "Dumbbell lateral raise", "libraryId": "movekit:dumbbell-lateral-raise", "sets": 3, "reps": [12,15], "role": "Suggested target for the visible movement with unreadable source targets" },
+    { "name": "Rope triceps pushdown", "libraryId": "movekit:cable-rope-pushdown", "sets": 3, "reps": [12,15], "role": "App-authored triceps accessory, not a recovered screenshot exercise" }
+  ],
+  "adaptedMainExercises": 23, "adaptedSets": 83, "adaptedSetsByRoutine": [25,17,24,17],
+  "adaptations": [
+    "Retain the four Strength/Hypertrophy routine names, all confirmed source counts/ranges, and their Upper A / Lower A / Upper B / Lower B order.",
+    "Label the lateral-raise target as a SpiceStrong suggestion and rope pushdown as a SpiceStrong addition. Both remain editable, without claiming hidden source evidence.",
+    "Use the exact straight-barbell skullcrusher on a flat bench, the supported one-arm dumbbell row with knee and hand on the bench, and the V-grip seated cable row station. Complete the one-arm row's 10–12 repetitions per side before logging one set.",
+    "Use the previously approved labelled barbell Romanian deadlift alternative to Glute Ham Raise, retaining three source sets with unspecified reps.",
+    "Use the previously approved labelled seated dumbbell calf raise on a box as the reference machine alternative, completing 15–20 repetitions per side before logging one set.",
+    "List the actual barbell/squat-rack/bench stations, dumbbells, cable attachments including V-grip/rope/pulldown bar, box and leg/chest machines. Run the curl and skullcrusher as separate exercises in this adaptation; do not claim automated superset playback.",
+    "Keep the shared four-day picker, guided warm-up/cool-down and editable rest behavior. Source text gives no exact rest durations, so none are invented as source prescriptions."
+  ]
+}

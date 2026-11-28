@@ -622,6 +622,77 @@ const INTERMEDIATE_UPPER_LOWER_GYM_PROGRAM: WorkoutProgram = {
   notes: [], routines: INTERMEDIATE_UPPER_LOWER_GYM_ROUTINES,
 };
 
+const FOUR_DAY_PHUL_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'upper-a', name: 'Upper A · Strength', description: 'Barbell and incline presses, rows, pulldowns and arm work.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell bench press', libraryId: 'movekit:barbell-bench-press', sets: 7, reps: { min: 3, max: 20 } },
+      { sourceName: 'Dumbbell incline bench press', libraryId: 'movekit:dumbbell-incline-bench-press', sets: 4, reps: { min: 6, max: 8 } },
+      { sourceName: 'Overhand barbell bent-over row', libraryId: 'movekit:barbell-bent-over-row-overhand', sets: 4, reps: { min: 6, max: 8 } },
+      { sourceName: 'Standing barbell overhead press', libraryId: 'movekit:barbell-overhead-press', sets: 3, reps: { min: 6, max: 8 } },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 8, max: 10 } },
+      { sourceName: 'Barbell curl', libraryId: 'movekit:barbell-curl', sets: 2, reps: { min: 8, max: 10 } },
+      { sourceName: 'Barbell skullcrusher', libraryId: 'movekit:barbell-skullcrusher', sets: 2, reps: { min: 8, max: 10 } },
+    ],
+  },
+  {
+    id: 'lower-a', name: 'Lower A · Strength', description: 'Barbell squats and Romanian deadlifts, prone curls and standing calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell squat', libraryId: 'movekit:barbell-squat', sets: 7, reps: { min: 3, max: 20 } },
+      { sourceName: 'Barbell Romanian deadlift', libraryId: 'movekit:barbell-romanian-deadlift', sets: 4, reps: { min: 6, max: 8 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 10, max: 12 } },
+    ],
+  },
+  {
+    id: 'upper-b', name: 'Upper B · Hypertrophy', description: 'Supported rows, incline and machine presses, shoulder raises and arm work.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Bench-supported one-arm dumbbell row', libraryId: 'movekit:dumbbell-row-unilateral', sets: 5, reps: { min: 10, max: 12 },
+        variantNote: 'Support one knee and hand on a flat bench. Complete 10–12 repetitions per side before logging one set.' },
+      { sourceName: 'Dumbbell incline bench press', libraryId: 'movekit:dumbbell-incline-bench-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Seated cable V-grip row', libraryId: 'movekit:machine-seated-cable-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Use a V-grip handle at a seated cable row station with a foot platform.' },
+      { sourceName: 'Machine chest press', libraryId: 'movekit:machine-chest-press', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell curl', libraryId: 'movekit:dumbbell-curl', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'SpiceStrong suggested target.' },
+      { sourceName: 'Rope triceps pushdown', libraryId: 'movekit:cable-rope-pushdown', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'SpiceStrong addition for triceps work.' },
+    ],
+  },
+  {
+    id: 'lower-b', name: 'Lower B · Hypertrophy', description: 'Leg presses, hip hinges, leg extensions, prone curls and seated calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Barbell Romanian deadlift', libraryId: 'movekit:barbell-romanian-deadlift', sets: 3, reps: null,
+        variantNote: 'Hip-hinge alternative to the Glute Ham Raise.' },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Seated dumbbell calf raise', libraryId: 'movekit:seated-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Box-seated dumbbell alternative to the seated calf-raise machine. Complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+];
+
+const FOUR_DAY_PHUL_GYM_PROGRAM: WorkoutProgram = {
+  id: 'four-day-phul-gym', name: '4-Day PHUL · Gym',
+  description: 'Four intermediate gym routines combining upper/lower strength and hypertrophy days.',
+  level: 'intermediate', location: 'gym', goal: 'Gain muscle',
+  requiredEquipment: requiredEquipment(FOUR_DAY_PHUL_GYM_ROUTINES, ['Squat Rack']),
+  equipmentNotes: [
+    'A barbell and squat rack, a flat bench press station with uprights and supports, an adjustable incline bench, and dumbbells.',
+    'A flat bench supports the one-arm dumbbell row and straight-bar skullcrusher. Use a sturdy box seat and one dumbbell for seated calf raises.',
+    'Cable stations with a wide pulldown bar and thigh pad, a V-grip row handle and foot platform, and a high-pulley rope attachment.',
+    'Leg press, chest press, prone leg curl, leg extension and shoulder-loaded standing calf raise machines.',
+  ],
+  notes: ['Barbell curls and skullcrushers are performed as separate exercises.'],
+  routines: FOUR_DAY_PHUL_GYM_ROUTINES,
+};
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -783,6 +854,7 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
   },
   INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM,
   INTERMEDIATE_UPPER_LOWER_GYM_PROGRAM,
+  FOUR_DAY_PHUL_GYM_PROGRAM,
 ];
 
 export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {
