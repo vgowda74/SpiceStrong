@@ -6,7 +6,8 @@ import { Typography } from '@/src/theme/typography';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 
 type Props = { owner?: string; refreshKey?: string | number };
-type HistoryRow = { id: string; date: Date | null; bodyFat: number };
+type SavedDate = { date: Date | null; hasTime: boolean };
+type HistoryRow = SavedDate & { id: string; bodyFat: number };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const validPoint = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 100;
 
@@ -16,17 +17,17 @@ function timestampDate(value: unknown): Date | null {
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
-function savedDate(record: AccountRecord, value: Record<string, unknown>): Date | null {
+function savedDate(record: AccountRecord, value: Record<string, unknown>): SavedDate {
   const scannedAt = timestampDate(value.scannedAt);
-  if (scannedAt) return scannedAt;
+  if (scannedAt) return { date: scannedAt, hasTime: true };
   const fromId = /^\d+$/.test(record.id) ? timestampDate(Number(record.id)) : null;
-  if (fromId) return fromId;
-  if (typeof record.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.day)) return null;
-  // A stored local day must not shift backward through UTC parsing.
+  if (fromId) return { date: fromId, hasTime: true };
+  if (typeof record.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.day)) return { date: null, hasTime: false };
+  // Noon preserves the stored local day for sorting, not a known scan time.
   const date = new Date(`${record.day}T12:00:00`);
-  if (!Number.isFinite(date.getTime())) return null;
+  if (!Number.isFinite(date.getTime())) return { date: null, hasTime: false };
   const roundTrip = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return roundTrip === record.day ? date : null;
+  return { date: roundTrip === record.day ? date : null, hasTime: false };
 }
 
 function historyRows(records: AccountRecord[]): HistoryRow[] {
@@ -34,7 +35,7 @@ function historyRows(records: AccountRecord[]): HistoryRow[] {
     if (!object(record.value)) return [];
     const value = record.value;
     const bodyFat = validPoint(value.bodyFat) ? value.bodyFat : validPoint(value.bodyFatPercent) ? value.bodyFatPercent : null;
-    return bodyFat === null ? [] : [{ id: record.id, date: savedDate(record, value), bodyFat }];
+    return bodyFat === null ? [] : [{ id: record.id, ...savedDate(record, value), bodyFat }];
   }).sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) || b.id.localeCompare(a.id));
 }
 
@@ -95,9 +96,11 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
           : !rows.length ? <Text style={s.status}>No saved body scans yet.</Text>
             : rows.map(row => {
               const date = row.date?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ?? 'Date unavailable';
+              const time = row.date && row.hasTime ? row.date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable';
               const percent = percentLabel(row.bodyFat);
-              return <View key={row.id} accessible accessibilityLabel={`${date}. Estimated body fat ${percent}.`} style={s.row}>
-                <Text style={s.date}>{date}</Text><Text style={[s.percent, { color: accent }]}>{percent}</Text>
+              return <View key={row.id} accessible accessibilityLabel={`${date}. ${time}. Estimated body fat ${percent}.`} style={s.row}>
+                <View style={s.timestamp}><Text style={s.date}>{date}</Text><Text style={s.time}>{time}</Text></View>
+                <Text style={[s.percent, { color: accent }]}>{percent}</Text>
               </View>;
             })}
   </View>;
@@ -112,6 +115,8 @@ const styles = StyleSheet.create({
   retry: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   retryLabel: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600' },
   row: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, paddingVertical: 7 },
-  date: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 19, flex: 1 },
+  timestamp: { flex: 1 },
+  date: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 19 },
+  time: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
   percent: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

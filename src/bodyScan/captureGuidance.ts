@@ -26,20 +26,55 @@ function clearPairPoints(pose: PoseSnapshot, names: string[]): PoseJoint[] {
 }
 
 export type PhoneLevelReadiness = { fresh: boolean; level: boolean; message: string };
+export const PHONE_LEVEL_ROLL_TOLERANCE_DEGREES = 6;
+export const PHONE_LEVEL_PITCH_TOLERANCE_DEGREES = 10;
+export type PhoneLevelCorrection = 'toward' | 'away' | 'left' | 'right' | 'hold' | 'waiting';
+export type PhoneLevelPresentation = PhoneLevelReadiness & {
+  ready: boolean; normalizedPitch: number | null; rotationDegrees: number | null; correction: PhoneLevelCorrection;
+};
 export type PhoneLevelGuideState = { since: number; lastTimestamp: number; lastSampleAt: number; samples: number; ready: boolean };
 export const newPhoneLevelGuide = (): PhoneLevelGuideState => ({ since: 0, lastTimestamp: 0, lastSampleAt: 0, samples: 0, ready: false });
 
-/** The horizon and capture gate share the same real, fresh sensor evidence. */
-export function getPhoneLevelReadiness(pose: PoseSnapshot | null, now: number): PhoneLevelReadiness {
+/** The marker, correction and capture gate share native portrait gravity signs. */
+export function getPhoneLevelPresentation(pose: PoseSnapshot | null, now: number, verification: boolean | PhoneLevelGuideState = false): PhoneLevelPresentation {
   const motion = pose?.motion;
   const fresh = Number.isFinite(now) && !!motion?.available && Number.isFinite(pose?.timestamp)
     && Math.abs(now - pose!.timestamp!) <= 1100 && Number.isFinite(motion.timestamp)
     && Math.abs(now - motion.timestamp!) <= 750 && Number.isFinite(motion.rollDegrees)
     && Number.isFinite(motion.pitchDegrees) && Math.abs(motion.rollDegrees!) <= 180 && Math.abs(motion.pitchDegrees!) <= 90;
-  const level = fresh && motion?.level === true;
-  return { fresh, level, message: !fresh
-    ? 'Waiting for a fresh phone-level reading. Keep the phone upright on a stable support.'
-    : level ? 'Phone level. Keep it still on its support.' : 'Level the phone first. Center the line and keep the phone upright.' };
+  // Check the actual native limits as well as its flag; an inconsistent flag
+  // must never approve a visibly tilted phone. These are not tighter limits.
+  const level = fresh && motion?.level === true && Math.abs(motion.rollDegrees!) <= PHONE_LEVEL_ROLL_TOLERANCE_DEGREES
+    && Math.abs(motion.pitchDegrees!) <= PHONE_LEVEL_PITCH_TOLERANCE_DEGREES;
+  const verified = typeof verification === 'boolean' ? verification : verification.ready
+    && Number.isFinite(verification.lastSampleAt) && Math.abs(now - verification.lastSampleAt) <= 750;
+  let correction: PhoneLevelCorrection = 'waiting';
+  let message = 'Waiting for a fresh phone-level reading. Keep the phone upright on a stable support.';
+  if (fresh) {
+    const roll = motion!.rollDegrees!, pitch = motion!.pitchDegrees!;
+    if (Math.abs(roll) > PHONE_LEVEL_ROLL_TOLERANCE_DEGREES
+      && Math.abs(roll) / PHONE_LEVEL_ROLL_TOLERANCE_DEGREES >= Math.abs(pitch) / PHONE_LEVEL_PITCH_TOLERANCE_DEGREES) {
+      correction = roll > 0 ? 'left' : 'right';
+      message = `Tilt the top of the phone slightly ${correction}. Move the phone marker into the green zone.`;
+    } else if (Math.abs(pitch) > PHONE_LEVEL_PITCH_TOLERANCE_DEGREES) {
+      correction = pitch < 0 ? 'toward' : 'away';
+      message = `Tilt the top of the phone slightly ${correction === 'toward' ? 'toward you' : 'away from you'}. Move the phone marker into the green zone.`;
+    } else {
+      correction = 'hold';
+      message = level ? verified ? 'Phone level. Keep it still on its support.' : 'Phone level. Hold it steady for a moment.'
+        : 'Keep the phone still while the level reading settles.';
+    }
+  }
+  return { fresh, level, ready: level && verified, correction, message,
+    // Positive pitch means the top leans toward the user; positive roll means
+    // the top leans right. The PHONE marker shows that signed device tilt.
+    normalizedPitch: fresh ? Math.max(-1, Math.min(1, motion!.pitchDegrees! / 30)) : null,
+    rotationDegrees: fresh ? Math.max(-30, Math.min(30, motion!.rollDegrees!)) : null };
+}
+
+export function getPhoneLevelReadiness(pose: PoseSnapshot | null, now: number): PhoneLevelReadiness {
+  const { fresh, level, message } = getPhoneLevelPresentation(pose, now, true);
+  return { fresh, level, message };
 }
 
 /** Repeated snapshots and stale/unavailable motion cannot finish this gate. */
@@ -48,13 +83,13 @@ export function advancePhoneLevelGuide(previous: PhoneLevelGuideState, pose: Pos
   if (!reading.level) return { state: newPhoneLevelGuide(), ready: false, message: reading.message };
   const timestamp = pose!.motion!.timestamp!;
   const state = { ...previous };
-  if (timestamp <= state.lastTimestamp) return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the centered line steady for a moment.' };
+  if (timestamp <= state.lastTimestamp) return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the phone marker in the green zone for a moment.' };
   if (!state.samples || now < state.lastSampleAt || now - state.lastSampleAt > 750) {
     state.since = timestamp; state.samples = 0; state.ready = false;
   }
   state.lastTimestamp = timestamp; state.lastSampleAt = now; state.samples += 1;
   state.ready = state.samples >= 3 && timestamp - state.since >= 1000;
-  return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the centered line steady for a moment.' };
+  return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the phone marker in the green zone for a moment.' };
 }
 
 export type CaptureQuality = { ready: boolean; message: string; unsupported?: boolean;
@@ -70,9 +105,9 @@ export function advanceCaptureFraming(previous: CaptureFramingGuideState, qualit
   const timestamp = pose?.timestamp;
   if (typeof timestamp === 'number' && timestamp > state.lastTimestamp) {
     state.lastTimestamp = timestamp; state.samples += 1;
-    if (state.samples >= 3 && now - state.since >= 450) state.announced = true;
+    if (state.samples >= 2 && now - state.since >= 250) state.announced = true;
   }
-  return { state, message: state.announced ? quality.message : 'Keep your feet on the guide while we check the framing.' };
+  return { state, message: state.announced ? quality.message : 'Checking your full-body framing…' };
 }
 
 /** Advisory only: low detail can also come from plain scenery or clothing. */
@@ -105,6 +140,34 @@ export function torsoWidth(pose: PoseSnapshot | null): number | null {
   return Number.isFinite(width) && width >= 0 ? width : null;
 }
 
+export type CapturePoseEvidence = {
+  selectedNames: string[]; sourceOutline: PoseJoint[]; previewOutline: PoseJoint[];
+  previewJoints: Record<string, PoseJoint>; complete: boolean; averageConfidence: number; sourceHeight: number;
+};
+
+/** Native required groups, selected in source space and reused by the overlay. */
+export function getCapturePoseEvidence(pose: PoseSnapshot | null, turning = false): CapturePoseEvidence {
+  const groups = turning ? [['nose', 'neck'], ['leftShoulder', 'rightShoulder'], ['leftHip', 'rightHip'],
+    ['leftKnee', 'rightKnee'], ['leftAnkle', 'rightAnkle']]
+    : [['nose'], ['leftShoulder'], ['rightShoulder'], ['leftHip'], ['rightHip'],
+      ['leftKnee'], ['rightKnee'], ['leftAnkle'], ['rightAnkle']];
+  const selectedNames = pose ? groups.map(group => group.reduce<string | null>((best, name) => {
+    const candidate = point(pose, name);
+    return candidate && (!best || candidate.confidence > pose.joints[best].confidence) ? name : best;
+  }, null)).filter((name): name is string => name !== null) : [];
+  const sourceOutline = pose ? selectedNames.map(name => point(pose, name)!) : [];
+  const previewJoints: Record<string, PoseJoint> = {};
+  if (pose) for (const name of selectedNames) {
+    const value = previewPoint(pose, name);
+    if (value) previewJoints[name] = value;
+  }
+  const previewOutline = selectedNames.flatMap(name => previewJoints[name] ? [previewJoints[name]] : []);
+  return { selectedNames, sourceOutline, previewOutline, previewJoints,
+    complete: selectedNames.length === groups.length && previewOutline.length === groups.length,
+    averageConfidence: sourceOutline.length ? sourceOutline.reduce((sum, value) => sum + value.confidence, 0) / sourceOutline.length : 0,
+    sourceHeight: sourceOutline.length ? Math.max(...sourceOutline.map(value => value.y)) - Math.min(...sourceOutline.map(value => value.y)) : 0 };
+}
+
 export function poseQuality(pose: PoseSnapshot | null, now: number, turning = false, frame?: CaptureFrame | null, raisingHands = false): CaptureQuality {
   if (!pose || !Number.isFinite(pose.timestamp)) return { ready: false, issue: 'tracking', message: 'Waiting for live tracking…', unsupported: !!pose };
   if (!Number.isFinite(now) || Math.abs(now - pose.timestamp!) > 1100) return { ready: false, issue: 'tracking', message: 'Tracking paused. Stay in view while it reconnects.' };
@@ -118,27 +181,18 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
     || bounds.left >= bounds.right || bounds.top >= bounds.bottom) return { ready: false, issue: 'frame', message: 'Preparing the camera frame…' };
   if (pose.personCount !== 1) return { ready: false, issue: 'people', message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : liveClarityCue(pose, now) ?? 'Stand with both feet on the guide so we can find your body.' };
   if (!pose.detected) return { ready: false, issue: 'body', message: liveClarityCue(pose, now) ?? 'Stand on the foot guide with your head and feet in view.' };
-  const groups = turning ? [['nose', 'neck'], ['leftShoulder', 'rightShoulder'], ['leftHip', 'rightHip'],
-    ['leftKnee', 'rightKnee'], ['leftAnkle', 'rightAnkle']]
-    : [['nose'], ['leftShoulder'], ['rightShoulder'], ['leftHip'], ['rightHip'],
-      ['leftKnee'], ['rightKnee'], ['leftAnkle'], ['rightAnkle']];
   // Native usableFrameScore chooses the highest-confidence SOURCE landmark
   // in each group, then checks clipping. Reuse those exact names in preview
   // space so a weaker occluded partner cannot veto an otherwise clear view.
-  const selectedNames = groups.map(group => group.reduce<string | null>((best, name) => {
-    const candidate = point(pose, name);
-    return candidate && (!best || candidate.confidence > pose.joints[best].confidence) ? name : best;
-  }, null)).filter((name): name is string => name !== null);
-  if (selectedNames.length !== groups.length) return { ready: false, issue: 'body', message: liveClarityCue(pose, now) ?? 'Keep your head, hips, knees and feet visible inside the rectangle.' };
-  const sourceOutline = selectedNames.map(name => point(pose, name)!);
-  const previewOutline = selectedNames.map(name => previewPoint(pose, name)).filter((value): value is PoseJoint => value !== null);
-  if (previewOutline.length !== selectedNames.length) return { ready: false, issue: 'body', message: 'Keep your head and a full leg visible from hip to ankle.' };
+  const evidence = getCapturePoseEvidence(pose, turning);
+  if (!evidence.complete) return { ready: false, issue: 'body', message: liveClarityCue(pose, now) ?? 'Keep your head, hips, knees and feet visible inside the rectangle.' };
+  const { sourceOutline, previewOutline } = evidence;
   // Match the native still check in SOURCE space. Preview aspect-fill scaling
   // must not demand an additional 60% guide occupancy or hidden 6% inset.
   if (sourceOutline.some(value => value.x < 0.025 || value.x > 0.975 || value.y < 0.025 || value.y > 0.975)) {
     return { ready: false, issue: 'clipped', message: 'Step back slightly until your head and feet are inside the rectangle.' };
   }
-  if (sourceOutline.reduce((sum, value) => sum + value.confidence, 0) / sourceOutline.length < 0.3) {
+  if (evidence.averageConfidence < 0.3) {
     return { ready: false, issue: 'confidence', message: liveClarityCue(pose, now) ?? 'Hold still in even light so your body outline is clear.' };
   }
   // The hands-up liveness action may extend above the photo guide. Final
@@ -152,14 +206,12 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
   const maxX = Math.max(...outline.map(value => value.x));
   const top = Math.min(...outline.map(value => value.y));
   const bottom = Math.max(...outline.map(value => value.y));
-  const frameWidth = bounds.right - bounds.left;
   if (top < bounds.top || bottom > bounds.bottom || minX < bounds.left || maxX > bounds.right) {
     return { ready: false, issue: 'clipped', message: 'Step back slightly until your whole body fits inside the rectangle.' };
   }
-  const sourceHeight = Math.max(...sourceOutline.map(value => value.y)) - Math.min(...sourceOutline.map(value => value.y));
-  if (sourceHeight < 0.42) return { ready: false, issue: 'distance', message: 'Take one small step closer, keeping your head and feet in the rectangle.' };
-  const center = (minX + maxX) / 2;
-  if (center < bounds.left + frameWidth * 0.24 || center > bounds.left + frameWidth * 0.76) return { ready: false, issue: 'center', message: 'Place your feet on the guide in the middle of the rectangle.' };
+  if (evidence.sourceHeight < 0.42) return { ready: false, issue: 'distance', message: 'Take one small step closer, keeping your head and feet in the rectangle.' };
+  // Full accepted evidence already fits the visible rectangle. The foot marks
+  // are advisory; do not add an invisible, narrower centering requirement.
   return { ready: true, message: 'Your body is in view.' };
 }
 
@@ -294,13 +346,13 @@ export function advanceFrontGuide(previous: FrontGuideState, pose: PoseSnapshot 
   const capture = state.phase === 'countdown' && seconds === 0 && newSample;
   if (capture) state.phase = 'captured';
   const clarityCue = state.phase === 'hold' ? liveClarityCue(pose, now, true) : null;
-  return { state, message: clarityCue ?? (state.phase === 'countdown' ? 'Hold still. Your front photo is about to be taken.' : 'Hold still with your arms slightly apart.'), seconds, capture };
+  return { state, message: clarityCue ?? (state.phase === 'countdown' ? 'Ready to take your front picture. Hold still for automatic capture.' : 'Hold still with your arms slightly apart.'), seconds, capture };
 }
 
 export const TURN_CUES = [
-  { title: 'Right side · about 90°', spoken: 'Make a quarter turn so your right shoulder faces the camera. Stand tall and look ahead.', narrow: true },
+  { title: 'Right side · about 90°', spoken: 'Make a quarter turn with your right arm toward the camera. Stand tall and look ahead.', narrow: true },
   { title: 'Back view · about 180°', spoken: 'Keep turning the same way for another quarter turn. Face away, stand tall and leave a small gap beside your arms.', narrow: false },
-  { title: 'Left side · about 270°', spoken: 'Keep turning the same way for one more quarter turn so your left shoulder faces the camera. Stand tall and look ahead.', narrow: true },
+  { title: 'Left side · about 270°', spoken: 'Keep turning the same way for one more quarter turn with your left arm toward the camera. Stand tall and look ahead.', narrow: true },
   { title: 'Face front again · about 360°', spoken: 'Finish the circle, face the camera, and hold still.', narrow: false },
 ] as const;
 export type TurnGuideState = { stage: number; startedAt: number; stageStartedAt: number; matchedSince: number; lostSince: number; baselineWidth: number; anchor: PoseSnapshot | null; lastTimestamp: number };
