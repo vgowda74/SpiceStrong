@@ -4,10 +4,11 @@ import { accountId, listRecords, type AccountRecord } from '@/services/accountDa
 import { Colors } from '@/src/theme';
 import { Typography } from '@/src/theme/typography';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { readSavedBodyScanProvenance, type BodyScanAnalysisProvenance } from '@/src/bodyScan/resultValidation';
 
 type Props = { owner?: string; refreshKey?: string | number };
 type SavedDate = { date: Date | null; hasTime: boolean };
-type HistoryRow = SavedDate & { id: string; bodyFat: number };
+type HistoryRow = SavedDate & BodyScanAnalysisProvenance & { id: string; bodyFat: number };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const validPoint = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 100;
 
@@ -35,7 +36,7 @@ function historyRows(records: AccountRecord[]): HistoryRow[] {
     if (!object(record.value)) return [];
     const value = record.value;
     const bodyFat = validPoint(value.bodyFat) ? value.bodyFat : validPoint(value.bodyFatPercent) ? value.bodyFatPercent : null;
-    return bodyFat === null ? [] : [{ id: record.id, ...savedDate(record, value), bodyFat }];
+    return bodyFat === null ? [] : [{ id: record.id, ...savedDate(record, value), ...readSavedBodyScanProvenance(value), bodyFat }];
   }).sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) || b.id.localeCompare(a.id));
 }
 
@@ -44,6 +45,16 @@ function percentLabel(value: number) {
   if (whole <= 0) return '<1%';
   if (whole >= 100) return '>99%';
   return `${whole}%`;
+}
+
+function analysisMethod(row: HistoryRow): string | null {
+  return row.analysisProvider && row.analysisModel && row.analysisVersion
+    ? `${row.analysisProvider}:${row.analysisModel}:${row.analysisVersion}` : null;
+}
+
+function providerLabel(row: HistoryRow): string {
+  if (!analysisMethod(row)) return 'Visual estimate';
+  return row.analysisProvider === 'openai' ? 'OpenAI visual estimate' : 'Anthropic visual estimate';
 }
 
 /** Changing owner discards the previous account's rows before rendering. */
@@ -57,6 +68,7 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
   const [rows, setRows] = useState<HistoryRow[]>([]); const [loading, setLoading] = useState(!!owner);
   const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0);
   const version = useRef(0);
+  const differentMethods = new Set(rows.map(analysisMethod)).size > 1;
   useEffect(() => {
     const request = ++version.current; let alive = true;
     const current = () => alive && version.current === request;
@@ -98,11 +110,13 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
               const date = row.date?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ?? 'Date unavailable';
               const time = row.date && row.hasTime ? row.date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable';
               const percent = percentLabel(row.bodyFat);
-              return <View key={row.id} accessible accessibilityLabel={`${date}. ${time}. Estimated body fat ${percent}.`} style={s.row}>
-                <View style={s.timestamp}><Text style={s.date}>{date}</Text><Text style={s.time}>{time}</Text></View>
+              const provider = providerLabel(row);
+              return <View key={row.id} accessible accessibilityLabel={`${date}. ${time}. ${provider}. Estimated body fat ${percent}.`} style={s.row}>
+                <View style={s.timestamp}><Text style={s.date}>{date}</Text><Text style={s.time}>{time}</Text><Text style={s.provider}>{provider}</Text></View>
                 <Text style={[s.percent, { color: accent }]}>{percent}</Text>
               </View>;
             })}
+    {!loading && !error && differentMethods && <Text style={s.comparisonNote}>Different or unrecorded analysis methods can affect comparisons. Use the same method to track trends.</Text>}
   </View>;
 }
 
@@ -118,5 +132,7 @@ const styles = StyleSheet.create({
   timestamp: { flex: 1 },
   date: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 19 },
   time: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  provider: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
+  comparisonNote: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18, paddingTop: 4 },
   percent: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

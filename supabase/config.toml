@@ -3,3 +3,7 @@ verify_jwt = false
 
 [functions.partner-rewards-webhook]
 verify_jwt = false
+
+# This function verifies the user's bearer token with Auth before provider use.
+[functions.body-scan-openai]
+verify_jwt = false

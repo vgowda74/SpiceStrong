@@ -1,4 +1,10 @@
-export interface BodyScanEstimate {
+export interface BodyScanAnalysisProvenance {
+  analysisProvider?: 'openai' | 'anthropic';
+  analysisModel?: string;
+  analysisVersion?: string;
+}
+
+export interface BodyScanEstimate extends BodyScanAnalysisProvenance {
   bodyFat: number;
   bodyFatLow: number;
   bodyFatHigh: number;
@@ -24,15 +30,32 @@ export function validateBodyScanEstimate(input: unknown): BodyScanEstimate {
     typeof value.confidence !== 'string' || !['low', 'medium', 'high'].includes(value.confidence)) throw invalid();
   if (typeof value.assessment !== 'string' || !value.assessment.trim() || value.assessment.length > 800 ||
     typeof value.nutritionFocus !== 'string' || !value.nutritionFocus.trim() || value.nutritionFocus.length > 800) throw invalid();
+  // Return only estimate fields: model-authored provenance is never trusted.
   // The model supplies this range and qualitative confidence. Neither is a
   // calibrated accuracy score or a statistical confidence interval.
   return { bodyFat, bodyFatLow, bodyFatHigh, bodyType: value.bodyType, muscleMass: value.muscleMass,
     confidence: value.confidence, assessment: value.assessment.trim(), nutritionFocus: value.nutritionFocus.trim() };
 }
 
+/** Saved metadata only; never derive provenance from the model's estimate JSON. */
+export function readSavedBodyScanProvenance(input: unknown): BodyScanAnalysisProvenance {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const value = input as Record<string, unknown>;
+  const identifier = (input: unknown): input is string => typeof input === 'string'
+    && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(input);
+  const provenance: BodyScanAnalysisProvenance = {};
+  if (value.analysisProvider === 'openai' || value.analysisProvider === 'anthropic') provenance.analysisProvider = value.analysisProvider;
+  if (identifier(value.analysisModel)) provenance.analysisModel = value.analysisModel;
+  if (identifier(value.analysisVersion)) provenance.analysisVersion = value.analysisVersion;
+  return provenance;
+}
+
 export function readSavedBodyScanEstimate(input: unknown): BodyScanEstimate | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
-  try { return validateBodyScanEstimate({ ...value, imageUsable: true, bodyFatPercent: value.bodyFat }); }
+  try {
+    const estimate = validateBodyScanEstimate({ ...value, imageUsable: true, bodyFatPercent: value.bodyFat });
+    return { ...estimate, ...readSavedBodyScanProvenance(value) };
+  }
   catch { return null; }
 }

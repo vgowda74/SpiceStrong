@@ -1,7 +1,9 @@
 # Body-scan estimator alternatives
-Research date: 2026-11-27. Source review and public primary-source research only. No personal photos uploaded, vendor contacted, account created, SDK installed, application executed or provider changed.
+Research date: 2026-11-27. Source review and public primary-source research only. No personal photos uploaded, vendor contacted, account created, SDK installed or application executed.
 
-## Current SpiceStrong pipeline
+Subsequent user choice: the body-scan source is now prepared for OpenAI through the dedicated `body-scan-openai` backend, pinned to `gpt-5.4-2026-03-05`. Both the first-photo check and final estimate use this route with no Anthropic fallback. Consent and saved-result provenance were updated. This source change has not been deployed or evaluated for accuracy; it does not establish the provider used by an already installed app. The historical findings below describe the initial research snapshot.
+
+## SpiceStrong pipeline at the time of initial research
 
 - `services/bodyScanAnalysisService.ts` sends JPEGs through `services/anthropicService.ts` / Supabase `anthropic-proxy` to **Claude Sonnet 4.6**, a general vision-language model. This is not a dedicated, locally validated body-composition estimator.
 - Active automatic mode assigns four stills: front, first side, back, opposite side. `BodyScanScreen.tsx` resizes each image to width 1000, JPEG quality 0.8, and supplies available age, gender, height and weight. Front-photo preflight separately uses the same model with no profile data.

@@ -761,7 +761,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
           setCheckingFrontPhoto(true);
           setCoachMessage('Checking your front photo for clothing and framing…');
           speakGuidance('Front captured. Checking clothing and framing.', 'front-photo-check', true);
-          const frontCheck = await boundedCapture(checkBodyScanFrontPhoto({ imageBase64: b64, isCurrent: sameAccount }), 15000, () => {});
+          const frontCheck = await boundedCapture(checkBodyScanFrontPhoto({ imageBase64: b64, isCurrent: sameAccount }), 25000, () => {});
           if (!frontCheck || !await sameAccount()) { removeTemporaryPhoto(uri); scanFiles.current.delete(uri); return; }
           if (!frontCheck.clear) throw new Error(frontCheck.message);
           setCheckingFrontPhoto(false);
