@@ -17,7 +17,7 @@ const FEATURES: readonly JourneyFeature[] = [
   { id: 'tracker', title: 'Cal Tracker', caption: 'Cal Tracker', icon: 'calculator-outline',
     image: require('@/assets/images/home-hub/optimized/tracker.jpg') },
   { id: 'body-scan', title: 'Body Scan 360', caption: 'Body Scan\n360', icon: 'scan-outline',
-    image: require('@/assets/images/home-hub/optimized/profile.jpg') },
+    image: require('@/assets/images/onboarding/body-scan-feature-v1.png') },
   { id: 'recipes', title: 'High-Protein Recipes', caption: 'High-Protein\nRecipes', icon: 'restaurant-outline',
     image: require('@/assets/images/home-hub/optimized/recipes.jpg') },
   { id: 'workouts', title: 'Workout Planner', caption: 'Workout\nPlanner', icon: 'barbell-outline',
