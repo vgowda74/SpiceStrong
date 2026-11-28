@@ -14,8 +14,7 @@ import { ACTIVITY_ALLOWANCE_CHANGED, getDailyActivityAllowance, type DailyActivi
 import { dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
 import { dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
-import type { WorkoutExercise } from '@/src/workouts/types';
-import { WorkoutMuscleImage } from './workouts/WorkoutMuscleImage';
+import { WorkoutPlanCover } from './workouts/WorkoutPlanCover';
 import { getMealPlanForDate, isMealConsumed, trackerDateKey } from '@/services/mealPlanService';
 import { createMealCardLoader } from '@/services/trackerMealCards';
 import { getWorkoutHistory, getWorkoutPlans } from '@/services/workoutPlannerService';
@@ -25,6 +24,15 @@ import { localDay } from '@/src/workouts/domain';
 import { isWorkoutScheduledOn } from '@/src/workouts/calendar';
 import { workoutStyles } from './workouts/WorkoutUi';
 import { TrackingDayCounters } from './TrackingDayCounters';
+
+type DashboardWorkout = {
+  id: string;
+  name: string;
+  running?: boolean;
+  video?: boolean;
+  thumbnail?: string | null;
+  programId?: string;
+};
 
 export function TodayOverview() {
   const owner = useAuth().session?.user.id;
@@ -55,7 +63,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [workoutValue, setWorkout] = useState<string>('Loading workouts…');
   const [target, setTarget] = useState<MacroTargets | null>(null);
   const [totalsValue, setTotals] = useState<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> | null>(null);
-  const [workoutNamesValue, setWorkoutNames] = useState<{ id: string; name: string; exercises: WorkoutExercise[]; running?: boolean; thumbnail?: string | null }[]>([]);
+  const [workoutNamesValue, setWorkoutNames] = useState<DashboardWorkout[]>([]);
   const [burnedCaloriesValue, setBurnedCalories] = useState('Loading…');
   const [hasBurnedCaloriesValue, setHasBurnedCalories] = useState(false);
   const [stepsValue, setSteps] = useState('Loading…');
@@ -157,7 +165,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
               id: session.id,
               name: session.plan.name,
               running: session.plan.workoutType === 'running',
-              exercises: session.plan.exercises.filter(exercise => exercise.stage === 'strength'),
+              programId: session.plan.programSource?.programId,
             })));
           }
           return;
@@ -174,10 +182,10 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           setWorkoutNames([
             ...dayPlans.map(plan => ({
               id: plan.id, name: plan.name, running: plan.workoutType === 'running',
-              exercises: plan.exercises.filter(exercise => exercise.stage === 'strength'),
+              programId: plan.programSource?.programId,
             })),
             ...videos.filter(video => video.weekdays.includes(day)).map(video => ({
-              id: video.id, name: video.title, exercises: [], thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl,
+              id: video.id, name: video.title, video: true, thumbnail: describeWorkoutVideoReference(video.url)?.thumbnailUrl,
             })),
           ]);
         }
@@ -261,11 +269,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       <Text style={s.text}>{workout}</Text>
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
-          <View style={{ flexDirection: 'row', gap: 3 }}>
-            {item.running ? <Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" accessible={false} />
-              : item.exercises.length ? item.exercises.slice(0, 2).map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle} size={48} decorative />)
-              : item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" /> : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />}
-          </View><Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
+          {item.video ? item.thumbnail
+            ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" />
+            : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />
+            : <WorkoutPlanCover programId={item.programId} running={item.running} width={80} height={48} />}
+          <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
         </View>)}
       </ScrollView>}
     </TouchableOpacity>

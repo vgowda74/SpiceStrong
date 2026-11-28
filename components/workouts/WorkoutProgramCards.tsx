@@ -1,29 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Typography } from '@/src/theme/typography';
-import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
 import { filterWorkoutPrograms, getWorkoutProgramTrainingDayCount, WORKOUT_PROGRAMS, type WorkoutProgram } from '@/src/workouts/programs';
-import { WorkoutMuscleImage } from './WorkoutMuscleImage';
-
-const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: string }>> = {
-  'beginner-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/push-pull-legs-v1.png'), background: '#382013' },
-  'intermediate-full-body-gym': { source: require('@/assets/images/workout-programs/intermediate-full-body-blue-v2.png'), background: '#061431' },
-  'intermediate-push-pull-legs-gym': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-violet-v1.png'), background: '#26072F' },
-  'beginner-full-body-home': { source: require('@/assets/images/workout-programs/beginner-full-body-home-green-v1.png'), background: '#073C1B' },
-  'beginner-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
-  'beginner-upper-lower-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-upper-lower-dumbbells-gold-v1.png'), background: '#F6B900' },
-  'beginner-push-pull-legs-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-push-pull-legs-dumbbells-aqua-v1.png'), background: '#00DEE5' },
-  'beginner-full-body-gym': { source: require('@/assets/images/workout-programs/beginner-full-body-gym-rose-v1.png'), background: '#F655AF' },
-  'beginner-upper-lower-gym': { source: require('@/assets/images/workout-programs/beginner-upper-lower-gym-graphite-v1.png'), background: '#242A2F' },
-  'intermediate-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-dumbbells-pearl-v1.png'), background: '#EAF1FC' },
-  'intermediate-push-pull-legs-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-home-mint-v1.png'), background: '#B8E9D8' },
-  'intermediate-full-body-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-home-terracotta-v1.png'), background: '#D1815F' },
-  'intermediate-push-pull-legs-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-dumbbells-petrol-v1.png'), background: '#003A45' },
-  'intermediate-upper-lower-gym': { source: require('@/assets/images/workout-programs/intermediate-upper-lower-gym-ice-v1.png'), background: '#A2EFF5' },
-  'four-day-phul-gym': { source: require('@/assets/images/workout-programs/four-day-phul-gym-orange-v1.png'), background: '#FF7E12' },
-};
+import { WorkoutPlanCover } from './WorkoutPlanCover';
 
 const LEVEL_LABEL_COLORS = {
   beginner: { background: '#DCFCE7', text: '#166534' },
@@ -37,17 +17,13 @@ const LOCATION_LABEL_COLORS = {
 
 function ProgramArtwork({ program, onOpen }: { program: WorkoutProgram; onOpen: (id: string) => void }) {
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
-  const first = getMoveKitExercise(program.routines[0]?.exercises[0]?.libraryId ?? '');
-  const cover = PROGRAM_COVERS[program.id];
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name} cover and routines`}
-    onPress={() => onOpen(program.id)} style={[styles.art, cover && { backgroundColor: cover.background }]} onLayout={event => {
+    onPress={() => onOpen(program.id)} style={styles.art} onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
       setBounds(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
-    {bounds.width > 0 && bounds.height > 0 && (cover
-      ? <Image source={cover.source} contentFit="contain" accessible={false} style={{ position: 'absolute', top: 0, left: 0, width: bounds.width, height: bounds.height }} />
-      : first && <WorkoutMuscleImage decorative muscle={first.muscle} exercise={{ name: first.name, equipment: first.equipment, libraryId: first.id }}
-        width={bounds.width} height={bounds.height} style={{ position: 'absolute', top: 0, left: 0, borderRadius: 0, borderWidth: 0 }} />)}
+    {bounds.width > 0 && bounds.height > 0 && <WorkoutPlanCover programId={program.id}
+      width={bounds.width} height={bounds.height} borderRadius={0} />}
   </TouchableOpacity>;
 }
 
