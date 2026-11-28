@@ -33,7 +33,7 @@ const SCREENSHOT_FEATURES: readonly TourFeature[] = [
     title: 'One dashboard covers all stats',
     body: 'Cal Tracker, workouts, calories burned, steps, and sleep in one dashboard. Badges count all-time days with meals logged as eaten or completed workouts—each date once.',
     label: 'DASHBOARD', image: require('@/assets/images/onboarding/dashboard-stats-v1.jpg'),
-    screenshots: [{ source: require('@/assets/images/onboarding/dashboard-stats-v1.jpg'),
+    screenshots: [{ source: require('@/assets/images/onboarding/dashboard-stats-v1.jpg'), cropTop: 0.11,
       description: 'SpiceStrong daily dashboard with nutrition totals, planned workouts, calories burned, steps, sleep, and separate total-day badges for meals and workouts.' }],
   },
   {
