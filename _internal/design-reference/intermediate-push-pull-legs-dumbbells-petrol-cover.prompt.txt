@@ -1,0 +1,35 @@
+Asset: assets/images/workout-programs/intermediate-push-pull-legs-dumbbells-petrol-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen safe-margin refinement. No CLI or Fal generation.
+Scope: original artwork only; no numeric routine/exercise counts, targets or day counts appear.
+Style: premium realistic athletic family with a fresh top floor-press vignette above separate middle row and squat figures.
+Pose setup informed by previously viewed local MoveKit floor-press, dumbbell-row-bilateral and dumbbell-goblet-squat artwork in this same session. No direct reference-image input in initial generation.
+Palette: dominant deep blue-leaning petrol teal, lemon-yellow lettering, restrained coral accents and charcoal workout clothing; distinct from bright-aqua beginner PPL, light-mint bodyweight PPL and dark-violet gym PPL.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-b3e399a7-a77b-4ef4-a6a3-d47b075488fe.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-9906cebd-4128-4007-b391-2e2dec9d5a70.png
+Refinement reason: initial top dumbbells and bottom LEGS lettering were too close to the canvas edges. Final full figures/weights and type have visible safe-area clearance.
+Visual review: exactly three complete separate adults with normal anatomy/grips, two-dumbbell floor press directly on a thin mat, standing two-dumbbell bent-over row and floor-standing single-dumbbell goblet squat. No overlapping limbs or support equipment; only dumbbells/floor/thin mat. Exact high-contrast three-line PUSH / PULL / LEGS type, opaque petrol-teal background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Push/Pull/Legs DUMBBELLS home program-cover artwork, portrait 4:5 opaque raster.
+Create a NEW three-vignette composition in the premium realistic athletic poster family: complete fit adult humans, convincing photographic anatomy, natural grips, professional fabric, detailed dumbbells, clean sculpted studio lighting and bold athletic typography.
+Distinct palette: dominant DEEP PETROL TEAL (dark blue-leaning teal), bright LEMON-YELLOW lettering, and restrained small CORAL accents. Clearly different from the bright-aqua beginner dumbbell PPL, light-mint bodyweight PPL and dark-violet gym PPL covers. Subtle petrol tonal gradients, a few coral diagonal slashes, crisp readable silhouettes. Dark charcoal workout clothing with tiny coral/lemon details and natural skin tones.
+Exactly THREE separate COMPLETE adult athletes doing actual dumbbell-only movements, in a FRESH layout:
+TOP, a separate wide vignette: an adult woman doing a two-dumbbell FLOOR PRESS directly on a thin dark mat. Entire head at left, knees bent and both feet flat at right, normal shoulders/elbows/wrists, a dumbbell in each hand held above the chest, complete hands and both weights. No bench or support.
+MIDDLE LEFT: an adult man performing a STANDING TWO-DUMBBELL BENT-OVER ROW. Feet hip-width and flat, knees softly bent, hips hinged, back neutral, both palms inward and both dumbbells pulled toward the ribs. Full head, both hands, both complete dumbbells, both legs and feet visible. No bracing on any object.
+MIDDLE RIGHT: a separate adult woman doing a FLOOR-STANDING GOBLET SQUAT. One vertical dumbbell held against the chest with both hands cupping the top head, torso upright, hips lowered and knees naturally bent, both feet planted on the same floor. Full head, hands, whole dumbbell, legs and feet visible.
+Keep these THREE vignettes clearly separated by generous petrol negative space with NO overlapping bodies, limbs, hands, feet or weights. All athlete content remains above the title. Only dumbbells, floor and optional thin mat. NO bench, barbell, bar, rack, chair, box, straps, band, gym machine or furniture.
+SAFE AREA: all three complete figures, every head/hand/foot, full dumbbell and mat corner, and all lettering must be inside a generous 8–10 percent safe inset from EVERY canvas edge. Aim for the inner 10%–90% rectangle, wide enough framing, no cropped limbs, no hidden feet or weights.
+Reserve the lower approximately 30–35 percent for huge bold slightly italic LEMON-YELLOW uppercase typography, exactly THREE lines:
+PUSH
+PULL
+LEGS
+These are the ONLY words. Exact spelling, very high contrast against petrol, complete letters, generous blank space below LEGS and on both sides. No text across any body or equipment. No numeric counts, targets, sets, reps, days, level labels, logos, badges or watermark.
+Premium realistic athletic finish, fresh top-floor-press/middle-row-and-squat arrangement, opaque petrol-teal background and minimal coral graphic accents. Normal anatomy, no duplicate limbs, impossible grips, intersecting dumbbells or cropped subjects. No border. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY safe-area framing of this deep petrol-teal, lemon-yellow and coral dumbbell PUSH / PULL / LEGS cover. Preserve the same THREE separate complete adults and fresh composition: full floor dumbbell press on thin mat at top, standing two-dumbbell bent-over row middle-left, floor-standing goblet squat middle-right. Keep normal anatomy/grips, only dumbbells/floor/thin mat, dark workout kit, the deep blue-leaning petrol background, lemon lettering and restrained coral accents.
+Current issue: the top dumbbells and bottom LEGS line are too close to the outer canvas edges. Uniformly scale and reposition the complete three athlete/equipment vignettes AND all typography so EVERY head, hand, foot, full dumbbell, mat corner and letter lies safely inside the inner 10%–90% rectangle in BOTH canvas width and height. Leave clearly visible empty petrol breathing space above the top weights, below LEGS and along both sides. Keep all figures complete, distinct, nonoverlapping and above the three-line title. Do not crop or hide toes, hands or weights.
+Keep the exact three words PUSH then PULL then LEGS on separate lines, no other text or numeric counts. No bench, box, bar, rack, chair, straps, machine, logos, badges, watermark or border. Maintain premium realistic athletic styling, opaque near-4:5 portrait and the new top-floor-press layout. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

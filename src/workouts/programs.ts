@@ -504,6 +504,59 @@ const INTERMEDIATE_FULL_BODY_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
+const INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'push', name: 'Push', description: 'Floor presses, standing shoulder presses, push-ups and triceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 4, reps: { min: 10, max: 12 },
+        variantNote: 'Standing, bench-free alternative to the reference seated shoulder press.' },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 4, reps: null },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell triceps kickback', libraryId: 'movekit:dumbbell-tricep-kickback', sets: 4, reps: { min: 12, max: 15 },
+        variantNote: 'Standing, bench-free triceps alternative to the reference overhead extension, using a different upper-arm position.' },
+    ],
+  },
+  {
+    id: 'pull', name: 'Pull', description: 'Five dumbbell-row sets, shrugs, curls and standing rear-delt flies.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Dumbbell curl', libraryId: 'movekit:dumbbell-curl', sets: 4, reps: { min: 12, max: 15 } },
+      { sourceName: 'Standing bent-over dumbbell reverse fly', libraryId: 'movekit:dumbbell-rear-delt-fly', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'legs', name: 'Legs', description: 'Floor split squats, hinges, hamstring curls, goblet squats and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet split squat', libraryId: 'movekit:dumbbell-goblet-split-squat', sets: 4, reps: { min: 10, max: 12 },
+        variantNote: 'Floor-based alternative to the reference Bulgarian split squat. Complete 10–12 repetitions per side before logging one set.' },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Prone floor dumbbell hamstring curl', libraryId: 'movekit:hamstring-curl', sets: 3, reps: null,
+        variantNote: 'Floor dumbbell curl alternative to the reference Nordic hamstring curl. Use a light dumbbell securely held between both feet, following the demonstration.' },
+      { sourceName: 'Dumbbell goblet squat', libraryId: 'movekit:dumbbell-goblet-squat', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 4, reps: { min: 15, max: 20 },
+        variantNote: 'Flat-floor alternative to the reference supported, raised-base calf raise. Complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+];
+
+const INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM: WorkoutProgram = {
+  id: 'intermediate-push-pull-legs-dumbbells-home', name: 'Intermediate Push / Pull / Legs · Dumbbells',
+  description: 'Three intermediate home routines using dumbbells and floor-based bodyweight exercises.',
+  level: 'intermediate', location: 'home', goal: 'Gain muscle',
+  requiredEquipment: requiredEquipment(INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES),
+  equipmentNotes: [
+    'A single dumbbell for goblet split squats, goblet squats and prone hamstring curls; a pair for the other loaded exercises.',
+    'The floor hamstring curl uses a light dumbbell secured between both feet, as shown. Use floor space with an optional exercise mat; no bench, rack, box or weight plate is needed.',
+  ],
+  notes: ['The reference four-set inverted row is omitted because it needs a secure bar. Pull retains five dumbbell-row sets, with reduced rowing volume.'],
+  routines: INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES,
+};
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -663,6 +716,7 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     ],
     routines: INTERMEDIATE_FULL_BODY_HOME_ROUTINES,
   },
+  INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM,
 ];
 
 export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {

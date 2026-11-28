@@ -1,0 +1,44 @@
+{
+  "purpose": "Source transcription and explicit dumbbell-only adaptations for Intermediate Push/Pull/Legs",
+  "programId": "intermediate-push-pull-legs-dumbbells-home",
+  "attachmentFolder": "38D7E37C-6673-445D-B055-69A1E311D06A",
+  "title": "Intermediate Push/Pull/Legs (Dumbbells)",
+  "level": "intermediate", "location": "home", "goal": "Gain muscle", "weeklyRoutines": 3,
+  "sourceEquipmentDescription": "Dumbbells and home essentials such as a chair; individual reference demonstrations also show a bar and elevated supports",
+  "routines": [
+    { "name": "Push", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Floor Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Push Up", "sets": 4, "reps": null },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 4, "reps": [12,15] }
+    ] },
+    { "name": "Pull", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Bent Over Row (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Shrug (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Legs", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Nordic Hamstrings Curls", "sets": 3, "reps": null },
+      { "name": "Goblet Squat", "sets": 3, "reps": [12,15] },
+      { "name": "Single Leg Standing Calf Raise (Dumbbell)", "sets": 4, "reps": [15,20] }
+    ] }
+  ],
+  "sourceMainExercises": 15, "sourceSets": 59, "sourceSetsByRoutine": [21,20,18],
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptedMainExercises": 14, "adaptedSets": 55, "adaptedSetsByRoutine": [21,16,18],
+  "adaptations": [
+    "Required equipment is only Bodyweight and Dumbbells; an exercise mat is optional.",
+    "Standing dumbbell overhead press replaces the seated shoulder press, and standing triceps kickback replaces the overhead extension with a different upper-arm position. Both alternatives are labelled.",
+    "Omit the four-set inverted row because it requires a secure bar. Available two-arm dumbbell row variants are effectively the same movement; the retained five-set row is not duplicated under another name. Program notes disclose reduced rowing volume.",
+    "Floor goblet split squat replaces elevated Bulgarian split squat, with 10–12 repetitions per leg before logging one set.",
+    "The exact floor-prone dumbbell hamstring curl (movekit:hamstring-curl) replaces the Nordic curl, retaining three sets with an unspecified source target. It is a labelled knee-curl alternative, not a Nordic curl, and uses a light dumbbell securely held between the feet.",
+    "Flat-floor single-leg dumbbell calf raise replaces the supported elevated-base reference; complete 15–20 repetitions per leg before logging one set.",
+    "Keep all other source sets and ranges. Source-unspecified repetition targets remain null in the catalog and use shared labelled editable defaults in saved plans.",
+    "Use the existing exact-three-day picker and shared guided warm-up/cool-down sections. Existing packages and pending drafts remain unchanged."
+  ]
+}

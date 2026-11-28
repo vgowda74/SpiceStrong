@@ -20,6 +20,7 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'intermediate-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-dumbbells-pearl-v1.png'), background: '#EAF1FC' },
   'intermediate-push-pull-legs-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-home-mint-v1.png'), background: '#B8E9D8' },
   'intermediate-full-body-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-home-terracotta-v1.png'), background: '#D1815F' },
+  'intermediate-push-pull-legs-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-dumbbells-petrol-v1.png'), background: '#003A45' },
 };
 
 const LEVEL_LABEL_COLORS = {
