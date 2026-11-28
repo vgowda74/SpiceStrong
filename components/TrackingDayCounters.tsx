@@ -50,21 +50,23 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
           background: '#B3481D', border: '#D87239', shield: '#FFE0B3', iconColor: '#267442' },
         { key: 'workouts', section: 'training', count: workouts, label: 'Workouts', icon: 'barbell', description: 'days with completed workouts',
           background: '#1D5FC2', border: '#4F87E3', shield: '#DDEEFF', iconColor: '#164A9C' },
-      ] as const).map(item => <TouchableOpacity key={item.key} style={[s.badge, { backgroundColor: item.background, borderColor: item.border }]}
+      ] as const).map(item => <TouchableOpacity key={item.key} style={s.touchTarget}
         activeOpacity={0.8} accessibilityRole="button"
         onPress={() => router.push({ pathname: '/screens/ProgressReportScreen', params: { section: item.section, selection: String(Date.now()) } })}
         accessibilityHint={`Opens the ${item.section} section of Progress Report`}
         accessibilityLabel={`${item.label}. ${item.count.status === 'ready'
           ? `${item.count.value} ${item.description}, all time. Each date counts once.`
           : item.count.status === 'loading' ? 'Loading total days.' : 'Total days unavailable.'}`}>
-        <View style={s.emblem}>
-          <Ionicons name="shield" size={28} color={item.shield} />
-          <Ionicons name={item.icon} size={16} color={item.iconColor} style={s.emblemIcon} />
+        <View style={[s.badge, { backgroundColor: item.background, borderColor: item.border }]}>
+          <View style={s.emblem}>
+            <Ionicons name="shield" size={22} color={item.shield} />
+            <Ionicons name={item.icon} size={14} color={item.iconColor} style={s.emblemIcon} />
+          </View>
+          <Text style={s.value}>
+            {item.count.status === 'ready' ? item.count.value?.toLocaleString() : item.count.status === 'loading' ? '…' : '—'}
+            <Text style={s.unit}> {item.count.value === 1 ? 'day' : 'days'}</Text>
+          </Text>
         </View>
-        <Text style={s.value}>
-          {item.count.status === 'ready' ? item.count.value?.toLocaleString() : item.count.status === 'loading' ? '…' : '—'}
-          <Text style={s.unit}> {item.count.value === 1 ? 'day' : 'days'}</Text>
-        </Text>
       </TouchableOpacity>)}
     </View>
   </View>;
@@ -73,10 +75,11 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
 const styles = StyleSheet.create({
   container: { marginLeft: 'auto', maxWidth: '100%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
-  badge: { flexDirection: 'row', minHeight: 44, maxWidth: '100%', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 5,
-    borderRadius: 10, borderWidth: 1 },
-  emblem: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
-  emblemIcon: { position: 'absolute', left: 6, top: 6 },
-  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
-  unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  touchTarget: { minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center' },
+  badge: { flexDirection: 'row', minHeight: 32, maxWidth: '100%', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 3,
+    borderRadius: 8, borderWidth: 1 },
+  emblem: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
+  emblemIcon: { position: 'absolute', left: 4, top: 4 },
+  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
+  unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
 });
