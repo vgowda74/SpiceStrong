@@ -8,7 +8,8 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { getSavedWorkoutEquipment, saveWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, WORKOUT_LOCATIONS, type WorkoutIntensity, type WorkoutLocation } from '@/src/workouts/setup';
+import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
+import { HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
 import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFocusStep';
@@ -31,7 +32,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     ? { background: '#FFFFFF', text: '#172334', muted: '#65758A', surface: '#F0F4FA', border: '#D7E0EC', selected: '#1664D9' }
     : { background: '#0F0F0F', text: '#F8F1E8', muted: '#C5B5A5', surface: '#231D18', border: '#49382D', selected: '#A94724' };
   const [minutes, setMinutes] = useState(DEFAULT_WORKOUT_DURATION);
-  const [location, setLocation] = useState<WorkoutLocation>('home');
   const [createBlank, setCreateBlank] = useState(false);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight']);
@@ -72,6 +72,9 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   // Back from review keeps these choices. Saving dismisses both screens to the calendar.
   const startCreating = (emptyTemplate = false) => {
     if (!canCreate) return;
+    const selectedEquipment = emptyTemplate ? ['Bodyweight'] : equipment;
+    // Retain compatible plan metadata without asking for a separate location.
+    const location = selectedEquipment.some(value => !HOME_EQUIPMENT_OPTIONS.some(option => option.id === value)) ? 'gym' : 'home';
     Alert.alert(
       emptyTemplate ? 'Create Empty Template' : 'Create Custom Workout',
       emptyTemplate
@@ -81,7 +84,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Okay', onPress: () => router.push({
           pathname: '/screens/WorkoutBuilderScreen',
-          params: { location, minutes: String(minutes), intensity, equipment: emptyTemplate ? 'Bodyweight' : equipment.join(','),
+          params: { location, minutes: String(minutes), intensity, equipment: selectedEquipment.join(','),
             cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
             ...(selectedDay !== undefined ? { day: selectedDay } : {}),
             area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
@@ -115,29 +118,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         </View>
       </View>
       <Text style={[s.subtitle, { color: colors.muted }]}>Set up your custom strength workout.</Text>
-      <View style={s.section}>
-        <Text style={[s.sectionTitle, { color: colors.text }]}>Location</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Workout location" style={s.row}>
-          {WORKOUT_LOCATIONS.map(option => <TouchableOpacity key={option.value} accessibilityRole="radio"
-            accessibilityLabel={option.label}
-            accessibilityState={{ checked: location === option.value }}
-            onPress={() => setLocation(option.value)} activeOpacity={0.8}
-            style={[...choiceStyle(location === option.value), { flex: 1 }]}>
-            <Text style={[s.choiceText, { color: location === option.value ? '#FFFFFF' : colors.text }]}>{option.label}</Text>
-          </TouchableOpacity>)}
-        </View>
-      </View>
-
-      <View style={s.section}>
-        <Text style={[s.sectionTitle, { color: colors.text }]}>Workout Type</Text>
-        <View accessibilityRole="text" accessibilityLabel="Workout type: Strength Training" style={choiceStyle(true)}>
-          <Ionicons name="barbell-outline" size={20} color="#FFFFFF" />
-          <Text style={[s.choiceText, { color: '#FFFFFF' }]}>Strength Training</Text>
-          <Ionicons name="checkmark-circle" size={19} color="#FFFFFF" />
-        </View>
-        <Text style={[s.helper, { color: colors.muted }]}>Create custom strength-training workouts.</Text>
-      </View>
-
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.text }]}>Target Time</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Target workout duration" style={s.timeGrid}>
