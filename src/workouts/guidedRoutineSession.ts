@@ -1,6 +1,7 @@
 import { canonicalMoveKitEquipment, getMoveKitExercise } from './moveKitCatalog';
 import { GUIDED_ROUTINE_BOUNDARY_REST_SECONDS } from './guidedRoutineSelection';
 import type { WorkoutExercise, WorkoutSession } from './types';
+import { canStartSessionExercise, nextSessionExerciseIndex } from './sessionStages';
 
 const MAX_DATE_MS = 8_640_000_000_000_000;
 
@@ -45,6 +46,7 @@ function currentGuidedExercise(session: WorkoutSession, exerciseId: string, now:
     || !Number.isInteger(session.exerciseIndex) || session.exerciseIndex < 0 || session.setIndex !== 0) return null;
   const exercise = session.plan.exercises[session.exerciseIndex];
   if (!exercise || !exerciseId || exercise.id !== exerciseId || getGuidedMovementSeconds(exercise) === null
+    || !canStartSessionExercise(session, exercise)
     || isComplete(session, exercise) || session.plan.exercises.filter(item => item.id === exerciseId).length !== 1) return null;
   return exercise;
 }
@@ -106,7 +108,7 @@ export function skipGuidedMovement(current: WorkoutSession, exerciseId: string, 
 function leaveGuidedMovement(current: WorkoutSession, exercise: WorkoutExercise, now: number, skipped: boolean): WorkoutSession {
   const completedAt = new Date(now).toISOString();
   const completedExercises = [...(current.completedExercises ?? []), { exerciseId: exercise.id, completedAt, ...(skipped ? { skipped: true as const } : {}) }];
-  const nextIndex = current.plan.exercises.findIndex((item, index) => index > current.exerciseIndex && !isComplete(current, item));
+  const nextIndex = nextSessionExerciseIndex({ ...current, completedExercises }, current.exerciseIndex);
   const nextExercise = nextIndex >= 0 ? current.plan.exercises[nextIndex] : undefined;
   const boundaryRest = exercise.guidedRoutine!.kind === 'warmup'
     && (nextExercise?.stage === 'strength' || nextExercise?.stage === 'cardio')

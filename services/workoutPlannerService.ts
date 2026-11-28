@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
 import { isWorkoutDate, isWorkoutRepeatCycle, isWorkoutScheduledOn } from '@/src/workouts/calendar';
 import { requireGuidedWorkoutAccess } from './workoutAllowanceService';
+import { assertCooldownEntry, normalizeCooldownPosition } from '@/src/workouts/sessionStages';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
@@ -93,7 +94,7 @@ export async function getActiveWorkout(owner: string) {
     await markWorkoutIncomplete(owner, active);
     return null;
   }
-  return active;
+  return normalizeCooldownPosition(active);
 }
 async function markWorkoutIncomplete(owner: string, session: WorkoutSession) {
   const incomplete: WorkoutSession = { ...session, status: 'incomplete', finishedAt: new Date().toISOString(),
@@ -126,7 +127,8 @@ export async function getWorkoutPlannerHistory(owner: string): Promise<{
 }
 export async function getWorkoutSession(owner: string, id: string) {
   const session = await readRecord<WorkoutSession>(owner, 'workout_session', id);
-  if (!session || session.status !== 'active' || session.plan.workoutType === 'running' || localDay(session.startedAt) === localDay(new Date().toISOString())) return session;
+  if (!session || session.status !== 'active' || session.plan.workoutType === 'running') return session;
+  if (localDay(session.startedAt) === localDay(new Date().toISOString())) return normalizeCooldownPosition(session);
   return markWorkoutIncomplete(owner, session);
 }
 export async function removeCompletedWorkoutSession(owner: string, id: string) {
@@ -153,6 +155,7 @@ export async function saveCompletedWorkoutHealthMetrics(owner: string, id: strin
   return (data?.value as WorkoutSession | undefined) ?? null;
 }
 export async function persistWorkout(owner: string, session: WorkoutSession) {
+  assertCooldownEntry(session);
   await saveRecords(owner, [
     { kind: 'workout_session', id: session.id, day: localDay(session.startedAt), value: session },
     { kind: 'workout_active', id: 'current', value: session },

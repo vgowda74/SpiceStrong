@@ -23,7 +23,7 @@ import { useWorkoutSetReminder } from '@/hooks/useWorkoutSetReminder';
 import { prefetchWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
 import coachingShared from '@/src/workouts/coachingShared.json';
 import { guidedMovementLabel, useGuidedRoutinePlayback, type GuidedMovementPosition } from '@/hooks/useGuidedRoutinePlayback';
-import { getGuidedMovementSeconds, skipGuidedMovement } from '@/src/workouts/guidedRoutineSession';
+import { advanceGuidedMovement, getGuidedMovementSeconds, skipGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
@@ -32,6 +32,8 @@ import { canSwapCurrentSessionExercise, swapCurrentSessionExercise, type Session
 import type { ExerciseSwapTargets } from '@/src/workouts/swaps';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, secondsLeft, sessionTotals } from '@/src/workouts/domain';
+import { assertCooldownEntry, canStartCooldown, canStartSessionExercise, COOLDOWN_LOCK_MESSAGE,
+  isSessionExerciseComplete, isStrengthExerciseComplete, nextSessionExerciseIndex } from '@/src/workouts/sessionStages';
 import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
 import { hasProgressionOpportunity } from '@/src/workouts/progression';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
@@ -57,7 +59,7 @@ function completedSetIdsFor(session: WorkoutSession, exerciseId: string): Set<st
 }
 
 function exerciseAwaitsLog(session: WorkoutSession, exercise: WorkoutExercise): boolean {
-  if (exercise.stage !== 'strength' || !exercise.sets.length || isWorkoutExerciseComplete(session, exercise)) return false;
+  if (exercise.stage !== 'strength' || !exercise.sets.length || isStrengthExerciseComplete(session, exercise)) return false;
   const completed = completedSetIdsFor(session, exercise.id);
   return exercise.sets.every(set => completed.has(set.id));
 }
@@ -102,7 +104,7 @@ function withCompletedSet(current: WorkoutSession, exerciseId: string, setId: st
     { exerciseId, setId, completedAt }] };
   const exerciseDone = exercise.sets.every(item => next.results.some(row => row.exerciseId === exerciseId && row.setId === item.id));
   if (exerciseDone) next = { ...next, completedExercises: [...(next.completedExercises ?? []).filter(row => row.exerciseId !== exerciseId), { exerciseId, completedAt }] };
-  const exerciseIndex = exerciseDone ? next.plan.exercises.findIndex(item => !isWorkoutExerciseComplete(next, item)) : current.exerciseIndex;
+  const exerciseIndex = exerciseDone ? nextSessionExerciseIndex(next) : current.exerciseIndex;
   const nextExercise = exerciseIndex >= 0 ? next.plan.exercises[exerciseIndex] : undefined;
   const setIndex = nextExercise?.stage === 'strength'
     ? Math.max(0, nextExercise.sets.findIndex(item => !next.results.some(row => row.exerciseId === nextExercise.id && row.setId === item.id))) : 0;
@@ -212,12 +214,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               ...(!hasResults ? { sets: latest.sets.map(set => ({ ...set })), restSeconds: latest.restSeconds } : {}) };
           }) } };
         }
-        const firstUnfinishedIndex = value.plan.exercises.findIndex(exercise => {
-          const explicitlyCompleted = value!.completedExercises?.some(item => item.exerciseId === exercise.id);
-          const allSetsLogged = exercise.sets.length > 0 && exercise.sets.every(set =>
-            value!.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
-          return !explicitlyCompleted && !allSetsLogged;
-        });
+        const firstUnfinishedIndex = nextSessionExerciseIndex(value);
         if (firstUnfinishedIndex >= 0) {
           const nextExercise = value.plan.exercises[firstUnfinishedIndex];
           const completedSetIds = completedSetIdsFor(value, nextExercise.id);
@@ -228,6 +225,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           value = { ...value, exerciseIndex: firstUnfinishedIndex,
             setIndex: awaitingLog ? nextExercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0 };
           if (awaitingLog) setLoggingId(nextExercise.id);
+        } else {
+          value = { ...value, exerciseIndex: value.plan.exercises.length, setIndex: 0,
+            restUntil: null, restPausedSeconds: null };
         }
         // An old wall-clock deadline must never count time while the app was
         // closed. A saved pause resumes its remaining time; an interrupted run
@@ -244,7 +244,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           movementExerciseId: movementSeconds !== null && value.movementExerciseId === currentMovement?.id ? currentMovement?.id ?? null : null };
         if (loadedSession && ((loadedSession.movementUntil ?? null) !== value.movementUntil
           || (loadedSession.movementPausedSeconds ?? null) !== value.movementPausedSeconds
-          || (loadedSession.movementExerciseId ?? null) !== value.movementExerciseId)) {
+          || (loadedSession.movementExerciseId ?? null) !== value.movementExerciseId
+          || loadedSession.exerciseIndex !== value.exerciseIndex || loadedSession.setIndex !== value.setIndex
+          || loadedSession.restUntil !== value.restUntil || loadedSession.restPausedSeconds !== value.restPausedSeconds)) {
           if (!current) return;
           await persistWorkout(owner, value);
         }
@@ -326,6 +328,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           // Watch markers instead of advancing a stale phone snapshot.
           next = skipGuidedMovement(active, currentMovement.id);
           if (next === active) throw new Error('This movement can no longer be skipped. Resume the latest workout.');
+        } else if (isWorkoutExerciseComplete(next, currentMovement)) {
+          next = advanceGuidedMovement(active, currentMovement.id);
+          if (next === active) throw new Error('Movement progress changed. Resume the current movement to continue.');
         }
         // Timing never overwrites sets, notes, or HealthKit updates arriving
         // from the Watch while the phone was waiting for storage.
@@ -333,6 +338,20 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           completedSets: active.completedSets, healthMetrics: active.healthMetrics,
           completedExercises: [...new Map([...(active.completedExercises ?? []), ...(next.completedExercises ?? [])]
             .map(item => [item.exerciseId, item] as const)).values()] };
+      }
+      const cooldownIds = new Set(next.plan.exercises.filter(exercise => exercise.stage === 'cooldown').map(exercise => exercise.id));
+      const newCooldownProgress = next.results.some(row => cooldownIds.has(row.exerciseId)
+        && !active.results.some(before => before.exerciseId === row.exerciseId && before.setId === row.setId && before.completedAt === row.completedAt))
+        || next.completedExercises?.some(row => cooldownIds.has(row.exerciseId)
+          && !active.completedExercises?.some(before => before.exerciseId === row.exerciseId && before.completedAt === row.completedAt));
+      if (!finishing && (next.plan.exercises[next.exerciseIndex]?.stage === 'cooldown' || newCooldownProgress)) {
+        assertCooldownEntry(next);
+        // A newly added/set-updated strength exercise from another controller
+        // must not be lost when this phone tries to enter cooldown.
+        if (!canStartCooldown(next) || !canStartCooldown({ ...next, plan: active.plan })) {
+          if (alive.current) { sessionRef.current = active; setSession(active); }
+          throw new Error(COOLDOWN_LOCK_MESSAGE);
+        }
       }
       if (!alive.current) return;
       if (finishing) {
@@ -355,13 +374,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     try { await action(); }
     catch (failure) { if (alive.current) setError(failure instanceof Error ? failure.message : 'Could not save this change. Please try again.'); }
   };
-  const isComplete = (exercise: WorkoutExercise) => !!session && (
-    session.completedExercises?.some(item => item.exerciseId === exercise.id)
-    || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id))
-  );
+  const isComplete = (exercise: WorkoutExercise) => !!session && isSessionExerciseComplete(session, exercise);
   const isSkipped = (exercise: WorkoutExercise) => !!session?.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped === true);
   const resumeAtExercise = (exercise: WorkoutExercise) => {
     if (!session) return;
+    if (!canStartSessionExercise(session, exercise)) { setError(COOLDOWN_LOCK_MESSAGE); return; }
     const exerciseIndex = session.plan.exercises.findIndex(item => item.id === exercise.id);
     const completedSetIds = completedSetIdsFor(session, exercise.id);
     const firstUncompletedSet = exercise.stage === 'strength'
@@ -377,6 +394,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   };
   const completeActivity = (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || isComplete(exercise)) return;
+    if (!canStartSessionExercise(session, exercise)) { setError(COOLDOWN_LOCK_MESSAGE); return; }
     if (getGuidedMovementSeconds(exercise) !== null) return;
     setLoggingId(exercise.id);
   };
@@ -481,6 +499,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     let next: WorkoutSession = { ...session, plan: { ...session.plan,
       exercises: session.plan.exercises.map(exercise => ({ ...exercise, sets: [...exercise.sets] })) } };
     const exercise = next.plan.exercises[index];
+    if (!canStartSessionExercise(next, exercise)) throw new Error(COOLDOWN_LOCK_MESSAGE);
     if (getGuidedMovementSeconds(exercise) !== null) throw new Error('This guided movement advances automatically.');
     const last = rows.length ? Math.max(...rows.map(row => row.setNumber)) : 0;
     while (exercise.sets.length < last) exercise.sets.push({ id: newId(), reps: null, seconds: null,
@@ -496,9 +515,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     next = { ...next, completedExercises: [
       ...(next.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt },
     ], notes: transcript.trim() ? [...next.notes, { exerciseId: exercise.id, transcript: transcript.trim(), recordedAt: completedAt }] : next.notes,
-      completedSets: (next.completedSets ?? []).filter(item => item.exerciseId !== exercise.id),
-      exerciseIndex: index + 1, setIndex: 0,
-      restUntil: index + 1 < next.plan.exercises.length ? Date.now() + 45_000 : null, restPausedSeconds: null };
+      completedSets: (next.completedSets ?? []).filter(item => item.exerciseId !== exercise.id) };
+    const nextIndex = nextSessionExerciseIndex(next, index);
+    next = { ...next, exerciseIndex: nextIndex >= 0 ? nextIndex : next.plan.exercises.length, setIndex: 0,
+      restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null };
     await save(next);
   };
   const addSessionExercise = async (exercise: WorkoutExercise) => {
@@ -651,6 +671,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     } else if (command.type === 'completeActivity') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
       if (!exercise || exercise.stage === 'strength') throw new Error('This activity cannot be completed from the Watch action.');
+      if (!canStartSessionExercise(current, exercise)) throw new Error(COOLDOWN_LOCK_MESSAGE);
       if (getGuidedMovementSeconds(exercise) !== null) throw new Error('This guided movement advances automatically. Pause or resume it on your iPhone.');
       if (isWorkoutExerciseComplete(current, exercise)) {
         await acknowledgeWatchWorkoutCommand(command.id);
@@ -658,9 +679,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       }
       if (current.plan.exercises[current.exerciseIndex]?.id !== exercise.id) throw new Error('This activity has changed. Wait for the Watch to update.');
       const completedAt = new Date().toISOString();
-      const nextIndex = current.plan.exercises.findIndex((item, index) => index > current.exerciseIndex && !isWorkoutExerciseComplete(current, item));
-      await save({ ...current, completedExercises: [...(current.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt }],
-        exerciseIndex: nextIndex >= 0 ? nextIndex : current.exerciseIndex, setIndex: 0,
+      const completedExercises = [...(current.completedExercises ?? []).filter(item => item.exerciseId !== exercise.id), { exerciseId: exercise.id, completedAt }];
+      const nextIndex = nextSessionExerciseIndex({ ...current, completedExercises }, current.exerciseIndex);
+      await save({ ...current, completedExercises,
+        exerciseIndex: nextIndex >= 0 ? nextIndex : current.plan.exercises.length, setIndex: 0,
         restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null });
     } else if (command.type === 'healthSummary') {
       const metrics = watchWorkoutHealthMetrics(command);
@@ -683,6 +705,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       let next: WorkoutSession = { ...current, plan: { ...current.plan,
         exercises: current.plan.exercises.map(item => ({ ...item, sets: [...item.sets] })) } };
       const nextExercise = next.plan.exercises[exerciseIndex];
+      if (!canStartSessionExercise(next, nextExercise)) throw new Error(COOLDOWN_LOCK_MESSAGE);
       if (getGuidedMovementSeconds(nextExercise) !== null) throw new Error('This guided movement advances automatically.');
       const lastSetNumber = Math.max(...review.rows.map(row => row.setNumber));
       while (nextExercise.sets.length < lastSetNumber) nextExercise.sets.push({ id: newId(), reps: null, seconds: null,
@@ -692,10 +715,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         next = logSet(next, nextExercise.id, planned.id, { ...row, unit: row.unit ?? 'lb' }, 'voice');
       }
       const completedAt = new Date().toISOString();
-      const nextIndex = next.plan.exercises.findIndex((item, index) => index > exerciseIndex && !isWorkoutExerciseComplete(next, item));
       next = { ...next, completedExercises: [...(next.completedExercises ?? []).filter(item => item.exerciseId !== nextExercise.id), { exerciseId: nextExercise.id, completedAt }],
-        notes: [...next.notes, { exerciseId: nextExercise.id, transcript: review.transcript, recordedAt: completedAt }],
-        exerciseIndex: nextIndex >= 0 ? nextIndex : exerciseIndex, setIndex: 0,
+        notes: [...next.notes, { exerciseId: nextExercise.id, transcript: review.transcript, recordedAt: completedAt }] };
+      const nextIndex = nextSessionExerciseIndex(next, exerciseIndex);
+      next = { ...next, exerciseIndex: nextIndex >= 0 ? nextIndex : next.plan.exercises.length, setIndex: 0,
         restUntil: nextIndex >= 0 ? Date.now() + 45_000 : null, restPausedSeconds: null };
       await save(next);
       setWatchVoiceReview(null);
@@ -755,6 +778,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     return { status: isSkipped(exercise) ? 'Skipped' : isComplete(exercise) ? 'Completed' : doneSets.size ? 'In progress' : 'Not started', done: doneSets.size };
   };
   const activeExercise = session?.plan.exercises[session.exerciseIndex];
+  const activeCooldownLocked = !!session && !!activeExercise && !canStartSessionExercise(session, activeExercise);
   const afterGuidedWarmup = !!session && session.exerciseIndex > 0
     && session.plan.exercises[session.exerciseIndex - 1]?.guidedRoutine?.kind === 'warmup'
     && activeExercise?.stage !== 'warmup';
@@ -775,7 +799,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     if (alive.current) setMoveKitSuppressedKey(current => current === expectedKey ? null : current);
   }, []);
   const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !loading && !finishedSession
-    && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
+    && !activeCooldownLocked && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
   const canShowInlineVideo = canOpenFormGuide && !formGuideExerciseId;
   const formGuideExercise = formGuideExerciseId === activeExercise?.id && canOpenFormGuide && !watchVoiceReview ? activeExercise : undefined;
   useEffect(() => {
@@ -795,15 +819,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     visible: showMoveKitVideo, playable: showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey,
     screenActive: focused && appState === 'active' && !loading && !finishedSession && !showExerciseList
       && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest && !swapTarget,
-    disabled: busy, voiceEnabled,
+    disabled: busy || activeCooldownLocked, voiceEnabled,
     persist: (next, expected) => save(next, false, undefined, false, expected) });
   const coachingScript = activeExercise ? getExerciseFormCoaching(activeExercise, { context: 'workout' }).narration : '';
   const narrationBaseKey = session && activeExercise ? JSON.stringify([owner, session.id, activeExercise.id]) : undefined;
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
   const mainNarration = useWorkoutFormNarration({ text: coachingScript, onceKey: narrationKey,
     active: !guided.enabled && voiceEnabled && showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
-  const nextAudioExercise = session?.plan.exercises.find((exercise, index) => index > session.exerciseIndex
-    && !isWorkoutExerciseComplete(session, exercise));
+  const nextAudioIndex = session ? nextSessionExerciseIndex(session, session.exerciseIndex) : -1;
+  const nextAudioExercise = session && nextAudioIndex >= 0 ? session.plan.exercises[nextAudioIndex] : undefined;
   const audioStartText = (exercise: WorkoutExercise | undefined) => {
     if (!exercise) return '';
     const coaching = getExerciseFormCoaching(exercise, { context: 'workout' });
@@ -987,9 +1011,9 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   // Match the phone's next-exercise selection after the final set is saved.
   const upcomingExercise = session && (onFinalSet || guided.enabled) ? session.plan.exercises.find((exercise, index) =>
     exercise.id !== activeExercise!.id && (!guided.enabled || index > session.exerciseIndex)
-      && !isWorkoutExerciseComplete(session, exercise)) : undefined;
+      && !isSessionExerciseComplete(session, exercise) && canStartSessionExercise(session, exercise)) : undefined;
   const nextDemoExercise = session?.plan.exercises.find(exercise => exercise.id !== activeExercise?.id
-    && !isWorkoutExerciseComplete(session, exercise));
+    && !isSessionExerciseComplete(session, exercise) && canStartSessionExercise(session, exercise));
   const nextDemoSlug = nextDemoExercise ? getMoveKitMedia(nextDemoExercise)?.slug : undefined;
   useEffect(() => {
     if (!owner || !showMoveKitVideo || !nextDemoSlug) return;
@@ -1362,13 +1386,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={s.muted}>{completedCount} of {session.plan.exercises.length} exercises completed{skippedCount ? ` · ${skippedCount} skipped` : ''}. Choose any unfinished exercise to continue.</Text>
           {session.plan.exercises.filter(exercise => !isComplete(exercise)).map(exercise => {
             const progress = exerciseProgress(exercise);
+            const cooldownLocked = !canStartSessionExercise(session, exercise);
             const count = exercise.stage === 'strength' ? `${progress.done} of ${exercise.sets.length} sets` : progress.status;
-            return <TouchableOpacity key={exercise.id} accessibilityRole="button" accessibilityLabel={`${exercise.name}, ${progress.status}, ${count}`}
-              disabled={busy} onPress={() => { setShowExerciseList(false); resumeAtExercise(exercise); }}
-              style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, busy && s.disabled]}>
+            return <TouchableOpacity key={exercise.id} accessibilityRole="button" accessibilityLabel={`${exercise.name}, ${cooldownLocked ? COOLDOWN_LOCK_MESSAGE : `${progress.status}, ${count}`}`}
+              accessibilityState={{ disabled: busy || cooldownLocked }} disabled={busy || cooldownLocked}
+              onPress={() => { setShowExerciseList(false); resumeAtExercise(exercise); }}
+              style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, (busy || cooldownLocked) && s.disabled]}>
               <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} size={58} decorative />
-              <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{progress.status} · {count}</Text></View>
-              <Ionicons name="chevron-forward" size={20} color={color(Colors.primary)} />
+              <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{exercise.name}</Text><Text style={s.muted}>{cooldownLocked ? COOLDOWN_LOCK_MESSAGE : `${progress.status} · ${count}`}</Text></View>
+              <Ionicons name={cooldownLocked ? 'lock-closed-outline' : 'chevron-forward'} size={20} color={color(Colors.primary)} />
             </TouchableOpacity>;
           })}
           {!!(completedCount + skippedCount) && <>

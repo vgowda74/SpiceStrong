@@ -8,6 +8,7 @@ import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
 import { isWorkoutDate, isWorkoutRepeatCycle } from './calendar';
 import { getMoveKitExercise } from './moveKitCatalog';
+import { canStartSessionExercise, COOLDOWN_LOCK_MESSAGE, normalizeCooldownPosition } from './sessionStages';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
   { id: 'warmup', label: 'Warm-up' }, { id: 'strength', label: 'Strength' }, { id: 'cardio', label: 'Cardio' }, { id: 'cooldown', label: 'Cooldown' },
@@ -154,10 +155,10 @@ export function createSession(plan: WorkoutPlan): WorkoutSession {
   // actual load is still required when logging each weighted strength set.
   const snapshot = JSON.parse(JSON.stringify(validatePlan(plan, { requireWeights: false }))) as WorkoutPlan;
   const startedAt = new Date().toISOString();
-  return { id: newId(), version: 1, plan: snapshot, startedAt, finishedAt: null, status: 'active',
+  return normalizeCooldownPosition({ id: newId(), version: 1, plan: snapshot, startedAt, finishedAt: null, status: 'active',
     ...(plan.workoutType === 'running' ? { runningEvents: [{ id: newId(), at: Date.parse(startedAt), phase: 'run' as const }] } : {}),
     exerciseIndex: 0, setIndex: 0, results: [], notes: [], restUntil: null, restPausedSeconds: null,
-    movementUntil: null, movementPausedSeconds: null, movementExerciseId: null };
+    movementUntil: null, movementPausedSeconds: null, movementExerciseId: null });
 }
 export function isWorkoutExerciseComplete(session: WorkoutSession, exercise: WorkoutExercise): boolean {
   return !!session.completedExercises?.some(item => item.exerciseId === exercise.id)
@@ -168,6 +169,7 @@ export function logSet(session: WorkoutSession, exerciseId: string, setId: strin
   validateValues(normalizedValues, true);
   const exercise = session.plan.exercises.find(item => item.id === exerciseId);
   if (session.status !== 'active' || !exercise?.sets.some(set => set.id === setId)) throw new Error('This set is no longer active.');
+  if (!canStartSessionExercise(session, exercise)) throw new Error(COOLDOWN_LOCK_MESSAGE);
   if (exerciseTracksWeight(exercise) && (normalizedValues.weight === null || normalizedValues.weight <= 0)) {
     throw new Error(`Enter a weight for ${exercise.name} before saving this set.`);
   }

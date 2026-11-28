@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useWorkoutFormNarration } from './useWorkoutFormNarration';
 import { advanceGuidedMovement, getGuidedMovementSeconds, pauseGuidedMovement, skipGuidedMovement, startGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { isWorkoutExerciseComplete, secondsLeft } from '@/src/workouts/domain';
+import { nextSessionExerciseIndex } from '@/src/workouts/sessionStages';
 import type { WorkoutExercise, WorkoutSession } from '@/src/workouts/types';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
 import shared from '@/src/workouts/coachingShared.json';
@@ -134,7 +135,8 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
     }
     if (remaining > 0 && remaining <= 5 && !announcedNext.current.has(key)) {
       announcedNext.current.add(key);
-      const next = session.plan.exercises.find((item, index) => index > session.exerciseIndex && !isWorkoutExerciseComplete(session, item));
+      const nextIndex = nextSessionExerciseIndex(session, session.exerciseIndex);
+      const next = nextIndex >= 0 ? session.plan.exercises[nextIndex] : undefined;
       setCue({ key: `${key}:next`, boundary: false, text: next?.guidedRoutine?.kind === exercise.guidedRoutine?.kind
         ? `Next, ${guidedMovementLabel(next)}.`
         : `${exercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} finishes in ${remaining} ${remaining === 1 ? 'second' : 'seconds'}.` });
