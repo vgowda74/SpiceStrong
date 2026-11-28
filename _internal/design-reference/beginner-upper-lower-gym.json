@@ -1,0 +1,41 @@
+{
+  "purpose": "Source transcription for the ninth SpiceStrong program adaptation",
+  "programId": "beginner-upper-lower-gym",
+  "source": "Three user-provided screenshots, received 2026-11-27",
+  "attachmentFolder": "DCD92553-892F-490A-B090-B346C602488F",
+  "title": "Beginner Upper/Lower (Gym Equipment)",
+  "weeklyRoutines": 2, "level": "beginner", "location": "gym", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Lower", "sourceFile": "2-Photo-2.jpg", "warmup": { "sets": 1, "seconds": null },
+      "exercises": [
+        { "name": "Leg Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Leg Extension (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Glute Kickback (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Plank", "sets": 3, "reps": null, "seconds": null }
+      ]
+    },
+    {
+      "name": "Upper", "sourceFile": "3-Photo-3.jpg", "warmup": { "sets": 1, "seconds": null },
+      "exercises": [
+        { "name": "Bench Press (Barbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 }, "demonstration": "Seated with back support" },
+        { "name": "Seated Cable Row - V Grip (Cable)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Butterfly (Pec Deck)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Face Pull", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    }
+  ],
+  "adaptation": [
+    "Preserve the source overview's LOWER-first order: Day 1 Lower, Day 2 Upper. Retain all 12 slots and 38 sets (19 per day), including exact barbell bench press.",
+    "The overall program is beginner; the exact barbell bench demonstration is catalogued intermediate, as in the already approved beginner gym Push/Pull/Legs package. No false claim that every demonstration is beginner.",
+    "Use exact prone lying curl, seated back-supported dumbbell press, kneeling kickback machine, bilateral standing calf machine, cable V-grip row and rope face pull variants. Complete both legs of kickbacks before logging each set.",
+    "Plank time is unspecified in the source; preserve null and use the labelled editable 30-second app default.",
+    "List the actual machines, barbell bench station with supports, back-supported bench, dumbbells, pulldown bar, V-grip and rope. Source captions mention alternatives but do not add extra exercise slots.",
+    "Use existing four-to-five-minute bodyweight warm-up and cool-down sections, 30 seconds per segment, and the exact-two-day selector.",
+    "Use an original graphite/lime cover in the compact 40 percent image and 60 percent details card."
+  ]
+}

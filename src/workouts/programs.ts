@@ -345,6 +345,36 @@ const BEGINNER_FULL_BODY_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
+const BEGINNER_UPPER_LOWER_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'lower-body', name: 'Lower Body', description: 'Leg machines, kneeling glute kickbacks, calves and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Kneeling machine glute kickback', libraryId: 'movekit:glute-kickback-machine', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Complete 15–20 repetitions on each leg before logging one set.' },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+    ],
+  },
+  {
+    id: 'upper-body', name: 'Upper Body', description: 'Bench presses, seated shoulder presses, cable pulls and chest flies.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      // Exact source variant, also used in beginner PPL; catalog difficulty is intermediate.
+      { sourceName: 'Barbell bench press', libraryId: 'movekit:barbell-bench-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Seated cable V-grip row', libraryId: 'movekit:machine-seated-cable-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Use a V-grip handle at a seated cable row station with a foot platform.' },
+      { sourceName: 'Machine pec fly', libraryId: 'movekit:machine-pec-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Standing cable rope face pull', libraryId: 'movekit:machine-face-pulls', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -458,6 +488,19 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
       'Dumbbells, a back-supported bench for seated presses, and a stable bench for rear-foot-elevated bodyweight split squats.',
     ],
     notes: [], routines: BEGINNER_FULL_BODY_GYM_ROUTINES,
+  },
+  {
+    id: 'beginner-upper-lower-gym', name: 'Beginner Upper/Lower · Gym',
+    description: 'Two beginner gym routines, starting with Lower Body and then Upper Body.',
+    level: 'beginner', location: 'gym', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_UPPER_LOWER_GYM_ROUTINES),
+    equipmentNotes: [
+      'A flat barbell bench press station with uprights and supports, plus dumbbells and a back-supported bench for seated shoulder presses.',
+      'Cable stations with a wide pulldown bar and thigh pad, a V-grip seated row handle and foot platform, and a rope for standing face pulls.',
+      'Leg press, prone leg curl, leg extension, pec fly and shoulder-loaded standing calf raise machines.',
+      'A kneeling glute kickback machine with a torso pad, support for the nonworking knee and a padded heel roller.',
+    ],
+    notes: [], routines: BEGINNER_UPPER_LOWER_GYM_ROUTINES,
   },
 ];
 
