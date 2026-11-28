@@ -1,4 +1,4 @@
-import { clearBodyPhotos } from './bodyPhotoFiles';
+import { clearProgressPhotos } from './progressPhotoService';
 import { AppState } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
@@ -48,7 +48,7 @@ export async function signIn(provider: SignInProvider): Promise<boolean> {
 }
 
 export async function signOut() {
-  await clearBodyPhotos();
+  await clearProgressPhotos();
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw new Error('Could not log out. Please try again.');
 }

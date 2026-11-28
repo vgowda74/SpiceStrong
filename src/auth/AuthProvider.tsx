@@ -1,4 +1,4 @@
-import { clearBodyPhotos } from '@/services/bodyPhotoFiles';
+import { clearProgressPhotos } from '@/services/progressPhotoService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { offerDeviceImport } from '@/services/importDeviceData';
@@ -26,6 +26,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [photoCleanupPending, setPhotoCleanupPending] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [introSeen, setIntroSeen] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -34,20 +35,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [developmentOnboardingSkipped, setDevelopmentOnboardingSkipped] = useState(false);
   useEffect(() => {
     let active = true; let sessionChanged = false; let savedOnboardingComplete = false;
+    let observedOwner: string | null | undefined;
+    let authRevision = 0;
+    let photoCleanup = Promise.resolve();
+    const applySession = (value: Session | null, signedOut = false) => {
+      const nextOwner = value?.user.id ?? null;
+      const ownerChanged = observedOwner != null && observedOwner !== nextOwner;
+      const clearPhotos = signedOut || ownerChanged || (observedOwner === undefined && !nextOwner);
+      observedOwner = nextOwner;
+      const revision = ++authRevision;
+      if (clearPhotos) {
+        // Hide the previous account immediately. Publish the next account only
+        // after cleanup, serialized with any old photo index read/write.
+        if (active) { setSession(null); setPhotoCleanupPending(true); }
+        photoCleanup = photoCleanup.then(() => clearProgressPhotos()).catch(() => {});
+      }
+      void photoCleanup.then(() => {
+        if (active && revision === authRevision) {
+          setSession(value);
+          setPhotoCleanupPending(false);
+        }
+      });
+    };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => {
       sessionChanged = true;
       if (_event === 'SIGNED_OUT' || (_event === 'INITIAL_SESSION' && !value)) {
         void import('@/components/MealReminderPreferences').then(m => m.restoreMealReminders()).catch(() => {});
-        void clearBodyPhotos().catch(() => {});
         void import('@/services/nutritionWidgetService').then(m => m.clearNutritionWidget()).catch(() => {});
       }
       if (_event === 'SIGNED_OUT') {
         setOnboardingStarted(false);
       }
-      if (active) setSession(value);
+      applySession(value, _event === 'SIGNED_OUT');
     });
     void Promise.all([
-      supabase.auth.getSession().then(({ data }) => { if (active && !sessionChanged) setSession(data.session); }).catch(() => { if (active && !sessionChanged) setSession(null); }),
+      supabase.auth.getSession().then(({ data }) => { if (active && !sessionChanged) applySession(data.session); }).catch(() => { if (active && !sessionChanged) applySession(null); }),
       AsyncStorage.multiGet([INTRO_KEY, TERMS_KEY, ONBOARDING_KEY]).then(values => {
         if (active) {
           // Replay the tour once per development reload, without clearing saved data.
@@ -97,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(ONBOARDING_KEY, '1');
     setOnboardingComplete(true);
   }, []);
-  return <AuthContext.Provider value={{ ready: ready && (!userId || prepared === userId), session, introSeen, termsAccepted, onboardingStarted,
+  return <AuthContext.Provider value={{ ready: ready && !photoCleanupPending && (!userId || prepared === userId), session, introSeen, termsAccepted, onboardingStarted,
     onboardingComplete: onboardingComplete || (__DEV__ && developmentOnboardingSkipped), startOnboarding, finishOnboarding, finishIntro,
     skipDevelopmentOnboarding, acceptTerms }}>{children}</AuthContext.Provider>;
 }

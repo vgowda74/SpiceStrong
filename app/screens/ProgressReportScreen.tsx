@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
-import { keepBodyPhoto, removeTemporaryPhoto } from '@/services/bodyPhotoFiles';
-import { accountId, assertAccount, listRecords } from '@/services/accountData';
+import { assertAccount, listRecords } from '@/services/accountData';
+import { captureProgressPhoto, getProgressPhotoThisWeek, readProgressPhotos, type ProgressPhoto } from '@/services/progressPhotoService';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -32,10 +32,8 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import ViewShot from 'react-native-view-shot';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -46,6 +44,7 @@ import { PremiumScreen } from '../../components/PremiumScreen';
 import { HomeButton } from '../../components/HomeButton';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 import { BodyMeasurementsPanel } from '@/components/BodyMeasurementsPanel';
+import { BodyProgressPhotosCard } from '@/components/BodyProgressPhotosCard';
 import { BodyProgressSummary } from '@/components/BodyProgressSummary';
 import { ProgressAchievementCard } from '@/components/ProgressAchievementCard';
 import { getWorkoutVideoCompletions, type WorkoutVideoCompletion } from '@/services/workoutVideoCompletionService';
@@ -59,8 +58,6 @@ const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 const GREEN = '#22C55E';
 const RED = '#EF4444';
-
-const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
 
 type Period = WorkoutProgressRange;
 type ProgressSection = 'nutrition' | 'training' | 'body';
@@ -85,19 +82,6 @@ interface PeriodStats {
   proteinGoalHits: number;
   totalDays: number;
   dailyReports: DailyProgressReport[];
-}
-
-interface ProgressPhoto {
-  uri: string;
-  date: string;
-  label: string;
-}
-
-async function readProgressPhotos(): Promise<ProgressPhoto[]> {
-  const raw = await AsyncStorage.getItem(PROGRESS_PHOTOS_KEY);
-  const photos = raw ? JSON.parse(raw) : [];
-  if (!Array.isArray(photos)) throw new Error('Invalid progress photo history.');
-  return photos.filter(photo => typeof photo?.uri === 'string' && typeof photo.date === 'string');
 }
 
 interface MacroDiff {
@@ -660,6 +644,8 @@ export default function ProgressReportScreen() {
   const photoInProgress = useRef(false);
   const photoRevision = useRef(0);
   const photoScreenActive = useRef(false);
+  const photoOwner = useRef(owner);
+  photoOwner.current = owner;
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [bodyHistory, setBodyHistory] = useState<BodyStatsEntry[]>([]);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>([]);
@@ -775,7 +761,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
     // Local photos never hold the report's data spinner.
     const photosAtRevision = photoRevision.current;
-    void readProgressPhotos().then(async saved => {
+    void readProgressPhotos(owner).then(async saved => {
       await assertAccount(owner);
       if (current() && photoRevision.current === photosAtRevision) setPhotos(saved);
     }).catch(() => {});
@@ -794,7 +780,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       : [];
 
     const [prof, rows, workoutRecords, history, videoCompletions] = await Promise.all([
-      getFitnessProfile(),
+      getFitnessProfile(owner),
       getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
       listRecords<WorkoutSession>(owner, 'workout_session'),
       getBodyStatsHistory(owner),
@@ -941,76 +927,39 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     };
   }
 
-  function hasPhotoThisWeek(items: ProgressPhoto[], now: Date) {
-    const weekStart = new Date(now);
-    weekStart.setDate(now.getDate() - now.getDay());
-    const firstDay = formatDate(weekStart);
-    const today = formatDate(now);
-    const thisWeekPhoto = items.find(photo => photo.date >= firstDay && photo.date <= today);
-    if (thisWeekPhoto) {
-      Alert.alert('One Photo Per Week', `You already added a progress photo this week (${thisWeekPhoto.date}).`);
-    }
-    return !!thisWeekPhoto;
-  }
-
+  const receiveProgressPhotos = (saved: ProgressPhoto[]) => {
+    if (!owner || photoOwner.current !== owner || !photoScreenActive.current || !assessmentMounted.current) return;
+    photoRevision.current += 1;
+    setPhotos(saved.filter(photo => !photo.ownerId || photo.ownerId === owner));
+  };
   const addProgressPhoto = async (source: 'camera' | 'library') => {
-    if (photoInProgress.current) return;
+    if (photoInProgress.current || !owner || photoOwner.current !== owner || !photoScreenActive.current) return;
+    const requestOwner = owner;
+    const current = () => assessmentMounted.current && photoScreenActive.current && photoOwner.current === requestOwner;
     photoInProgress.current = true;
     setAddingPhoto(true);
-    let temporaryUri: string | undefined;
-    let unsavedUri: string | undefined;
-    let failureMessage = 'Please sign in again to add a progress photo.';
     try {
-      const owner = await accountId();
-      if (!photoScreenActive.current) return;
-      failureMessage = 'Could not open your photos. Please try again.';
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: false, quality: 0.5 };
-      if (source === 'camera') {
-        failureMessage = 'Could not open the camera. Try again or choose a photo from your library.';
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!photoScreenActive.current) return;
-        if (!permission.granted) {
-          Alert.alert('Camera access needed', 'Allow camera access in Settings to take a progress photo. You can also choose one from your library.');
-          return;
-        }
-      }
-      const result = source === 'camera'
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
-      if (result.canceled || !result.assets?.[0]?.uri) return;
-      temporaryUri = result.assets[0].uri;
-      if (!photoScreenActive.current) return;
-      failureMessage = 'Could not save the photo on this device. Check your available storage and try again.';
-      const existing = await readProgressPhotos();
-      await assertAccount(owner);
-      if (!photoScreenActive.current) return;
-      const now = new Date();
-      if (hasPhotoThisWeek(existing, now)) return;
-      const today = formatDate(now);
-      unsavedUri = keepBodyPhoto(temporaryUri);
-      temporaryUri = undefined;
-      const newPhoto: ProgressPhoto = { uri: unsavedUri, date: today, label: `Week of ${today}` };
-      const sixMonthsAgo = new Date(now);
-      sixMonthsAgo.setMonth(now.getMonth() - 6);
-      const sixMonthsAgoStr = formatDate(sixMonthsAgo);
-      const updated = [...existing.filter(photo => photo.date >= sixMonthsAgoStr), newPhoto];
-      await AsyncStorage.setItem(PROGRESS_PHOTOS_KEY, JSON.stringify(updated));
-      unsavedUri = undefined;
-      if (photoScreenActive.current) { photoRevision.current += 1; setPhotos(updated); }
-    } catch {
-      if (photoScreenActive.current) Alert.alert('Could not add progress photo', failureMessage);
+      const updated = await captureProgressPhoto(requestOwner, source, current);
+      if (updated && current()) receiveProgressPhotos(updated);
+    } catch (error) {
+      if (current()) Alert.alert('Could not add progress photo', error instanceof Error ? error.message : 'Please try again.');
     } finally {
-      try {
-        if (temporaryUri) removeTemporaryPhoto(temporaryUri);
-        if (unsavedUri) removeTemporaryPhoto(unsavedUri);
-      } catch { /* The local cache file may already have been cleared. */ }
       photoInProgress.current = false;
-      setAddingPhoto(false);
+      if (assessmentMounted.current) setAddingPhoto(false);
     }
   };
 
   const chooseProgressPhoto = () => {
-    if (photoInProgress.current || hasPhotoThisWeek(photos, new Date())) return;
+    if (photoInProgress.current || !photoScreenActive.current) return;
+    if (!owner || photoOwner.current !== owner) {
+      Alert.alert('Sign in to add a photo', 'Please sign in again, then reopen your body progress.');
+      return;
+    }
+    const thisWeekPhoto = getProgressPhotoThisWeek(photos);
+    if (thisWeekPhoto) {
+      Alert.alert('One Photo Per Week', `You already added a progress photo this week (${thisWeekPhoto.date}).`);
+      return;
+    }
     Alert.alert('Add progress photo', 'Choose a photo or take a new one.', [
       { text: 'Take Photo', onPress: () => void addProgressPhoto('camera') },
       { text: 'Choose from Library', onPress: () => void addProgressPhoto('library') },
@@ -1185,35 +1134,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
             </View>
           )}
 
-          {/* Progress Photos */}
-          <View style={styles.photoCard}>
-            <View style={styles.photoHeader}>
-              <Text style={styles.cardTitle}>Progress Photos</Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add progress photo" disabled={addingPhoto} style={styles.photoAddBtn} onPress={chooseProgressPhoto} activeOpacity={0.75}>
-                <Text style={styles.photoAddText}>{addingPhoto ? 'Adding…' : '📸 Add'}</Text>
-              </TouchableOpacity>
-            </View>
-            {photos.length >= 2 ? (
-              <View style={styles.photoCompare}>
-                <View style={styles.photoCol}>
-                  <Image cachePolicy="none" source={{ uri: photos[photos.length - 2].uri }} style={styles.photoImg} contentFit="cover" />
-                  <Text style={styles.photoDate}>{photos[photos.length - 2].date}</Text>
-                </View>
-                <Text style={styles.photoVs}>→</Text>
-                <View style={styles.photoCol}>
-                  <Image cachePolicy="none" source={{ uri: photos[photos.length - 1].uri }} style={styles.photoImg} contentFit="cover" />
-                  <Text style={styles.photoDate}>{photos[photos.length - 1].date}</Text>
-                </View>
-              </View>
-            ) : photos.length === 1 ? (
-              <View style={styles.photoSingle}>
-                <Image cachePolicy="none" source={{ uri: photos[0].uri }} style={styles.photoImg} contentFit="cover" />
-                <Text style={styles.photoHint}>Take another photo later to compare your progress</Text>
-              </View>
-            ) : (
-              <Text style={styles.photoEmpty}>Take your first progress photo to start tracking your transformation</Text>
-            )}
-          </View>
           <View style={styles.shareRow}>
             <TouchableOpacity
               style={[styles.shareBtn, sharingReport && styles.shareBtnDisabled]}
@@ -1240,7 +1160,13 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           <View style={styles.fitnessBodySection}>
             <Text style={styles.cardTitle}>Body Measurements</Text>
             <Text style={styles.bodyIntro}>Add or update your measurements, then review your trends below.</Text>
-            <BodyMeasurementsPanel profile={profile} history={bodyHistory} onSaved={entry => setBodyHistory(current => [entry, ...current])} />
+            <BodyMeasurementsPanel key={owner ?? 'signed-out'} profile={profile} history={bodyHistory}
+              onSaved={entry => {
+                if (owner && photoOwner.current === owner && photoScreenActive.current) setBodyHistory(current => [entry, ...current]);
+              }} onPhotosSaved={receiveProgressPhotos} />
+          </View>
+          <View style={styles.fitnessBodySection}>
+            <BodyProgressPhotosCard photos={photos} addingPhoto={addingPhoto} onAdd={chooseProgressPhoto} />
           </View>
           <View style={styles.fitnessBodySection}>
             <BodyMeasurementTrendCharts history={bodyHistory} period={period} />
@@ -1469,19 +1395,6 @@ const styles = StyleSheet.create({
   bodyCompPrev: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.40)', textAlign: 'center' },
   bodyCompTrend: { fontFamily: Typography.fontFamily, width: 30, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
 
-  // Progress photos
-  photoCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
-  photoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  photoAddBtn: { backgroundColor: 'rgba(143,58,31,0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(143,58,31,0.35)' },
-  photoAddText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: ORANGE },
-  photoCompare: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  photoCol: { flex: 1, alignItems: 'center' },
-  photoImg: { width: '100%', height: 180, borderRadius: 12 },
-  photoDate: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.40)', marginTop: 6 },
-  photoVs: { fontFamily: Typography.fontFamily, fontSize: Typography.pageTitle, color: ORANGE, fontWeight: '700' },
-  photoSingle: { alignItems: 'center' },
-  photoHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginTop: 8, textAlign: 'center' },
-  photoEmpty: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.35)', textAlign: 'center', paddingVertical: 20 },
 });
 
 const baseSlideStyles = StyleSheet.create({

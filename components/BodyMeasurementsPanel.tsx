@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
+import { useAuth } from '@/src/auth/AuthProvider';
+import { assertAccount } from '@/services/accountData';
+import { captureProgressPhoto, type ProgressPhoto } from '@/services/progressPhotoService';
 import { saveBodyCompositionMeasurement, saveTapeMeasurement, type BodyCompositionField, type BodyStatsEntry, type FitnessProfile, type TapeMeasurementField } from '@/services/fitnessProfileService';
 
 type Unit = 'in' | 'cm';
@@ -60,14 +64,39 @@ function TapePlacementIllustration({ measurement, compact = false, instructionCo
   </View>;
 }
 
-export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: FitnessProfile | null; history: BodyStatsEntry[]; onSaved: (entry: BodyStatsEntry) => void }) {
+export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved, offerPhotoAfterSave = true }: {
+  profile: FitnessProfile | null; history: BodyStatsEntry[]; onSaved: (entry: BodyStatsEntry) => void;
+  onPhotosSaved?: (photos: ProgressPhoto[]) => void; offerPhotoAfterSave?: boolean;
+}) {
   const { theme } = useAppTheme();
+  const { session: authSession } = useAuth();
+  const owner = authSession?.user.id;
+  const focused = useIsFocused();
+  const currentScreen = useRef({ mounted: true, owner, focused, visit: 0 });
+  if (currentScreen.current.owner !== owner || currentScreen.current.focused !== focused) currentScreen.current.visit += 1;
+  currentScreen.current.owner = owner; currentScreen.current.focused = focused;
+  const photoOffered = useRef(false);
+  const pendingPhoto = useRef<{ owner: string; visit: number } | null>(null);
+  const photoLaunchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveLock = useRef(false);
+  const current = (expectedOwner: string, expectedVisit: number) => currentScreen.current.mounted && currentScreen.current.focused
+    && currentScreen.current.owner === expectedOwner && currentScreen.current.visit === expectedVisit;
+  useEffect(() => {
+    currentScreen.current.mounted = true;
+    return () => {
+      currentScreen.current.mounted = false;
+      pendingPhoto.current = null;
+      if (photoLaunchTimer.current) clearTimeout(photoLaunchTimer.current);
+    };
+  }, []);
   const light = theme === 'performance';
   const c = light
     ? { bg: '#F3F5F8', card: '#FFFFFF', ink: '#18202B', muted: '#46566B', line: '#CBD5E1', ruler: '#65758A', accent: '#1664D9', sheet: '#FFFFFF', surface: '#E8EEF6' }
     : { bg: '#0F0F0F', card: '#171E27', ink: '#F7F8FA', muted: '#A8B0BA', line: '#313B47', ruler: '#87909B', accent: '#E85D26', sheet: '#17212D', surface: '#222D3B' };
   const [unit, setUnit] = useState<Unit>('in');
   const [selected, setSelected] = useState<Measurement | null>(null);
+  const selectedRef = useRef(selected); selectedRef.current = selected;
+  const measurementVisit = useRef(-1);
   const [numberText, setNumberText] = useState('');
   const [weightUnit, setWeightUnit] = useState<'lb' | 'kg'>('lb');
   const [showHistory, setShowHistory] = useState(false);
@@ -118,6 +147,18 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
     session.revision += 1;
     setRulerRevision(session.revision);
   };
+  useEffect(() => {
+    photoOffered.current = false;
+    pendingPhoto.current = null;
+    if (photoLaunchTimer.current) clearTimeout(photoLaunchTimer.current);
+    photoLaunchTimer.current = null;
+    measurementVisit.current = -1;
+    selectedRef.current = null;
+    resetRuler(0);
+    setSelected(null);
+    setNumberText('');
+    setShowHistory(false);
+  }, [owner, focused]);
   const setValue = (n: number) => {
     const next = n > 0 ? Number(n.toFixed(1)) : 0;
     resetRuler(next);
@@ -130,11 +171,13 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
     setNumberText(clean);
   };
   const closeMeasurement = () => {
-    if (saving) return;
+    if (saveLock.current) return;
     resetRuler();
     setSelected(null);
   };
   const startMeasurement = (measurement: Measurement) => {
+    if (saveLock.current || !owner || !focused) return;
+    measurementVisit.current = currentScreen.current.visit;
     setSelected(measurement); setShowHistory(false);
     const previousEntry = latestSelectedEntry(measurement);
     const previous = selectedValue(previousEntry, measurement);
@@ -204,19 +247,65 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
     else resetRuler();
     setWeightUnit(next);
   };
+  const takeCheckInPhoto = async (expectedOwner: string, expectedVisit: number) => {
+    if (!current(expectedOwner, expectedVisit)) return;
+    try {
+      const photos = await captureProgressPhoto(expectedOwner, 'camera', () => current(expectedOwner, expectedVisit), { allowAdditionalThisWeek: true });
+      if (photos && current(expectedOwner, expectedVisit)) onPhotosSaved?.(photos);
+    } catch (error) {
+      if (current(expectedOwner, expectedVisit)) Alert.alert('Measurement saved', error instanceof Error ? error.message : 'The photo could not be added. You can try again from Body progress.');
+    }
+  };
+  const offerSavedMeasurementPhoto = () => {
+    if (selectedRef.current) return;
+    const pending = pendingPhoto.current;
+    pendingPhoto.current = null;
+    if (!pending || !current(pending.owner, pending.visit)) return;
+    const { owner: expectedOwner, visit: expectedVisit } = pending;
+    void assertAccount(expectedOwner).then(() => {
+      if (!current(expectedOwner, expectedVisit)) return;
+      Alert.alert('Add a progress photo?', 'Your measurement is saved. Would you like to take a photo for your before-and-after comparison?', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Take photo', onPress: () => {
+          // Let the native alert dismiss before presenting the camera.
+          photoLaunchTimer.current = setTimeout(() => { void takeCheckInPhoto(expectedOwner, expectedVisit); }, 350);
+        } },
+      ]);
+    }).catch(() => {});
+  };
+  useEffect(() => {
+    if (Platform.OS === 'ios' || selected || !pendingPhoto.current) return;
+    // iOS uses Modal.onDismiss. Android needs the dismissal animation to settle.
+    const timer = setTimeout(offerSavedMeasurementPhoto, 400);
+    return () => clearTimeout(timer);
+  }, [selected]);
   const save = async () => {
-    if (!selected) return;
+    if (!selected || saveLock.current) return;
+    const expectedOwner = owner;
+    const expectedVisit = currentScreen.current.visit;
+    if (!expectedOwner) { Alert.alert('Sign in needed', 'Sign in to save a measurement.'); return; }
+    if (!current(expectedOwner, expectedVisit) || measurementVisit.current !== expectedVisit) return;
     const value = rulerSession.current.active ? rulerSession.current.value : Number(numberText);
     if (!Number.isFinite(value) || value <= 0) { Alert.alert('Enter a measurement', `Add a valid ${selected.kind === 'composition' ? selected.label.toLowerCase() : 'tape'} value before saving.`); return; }
     resetRuler(value);
+    saveLock.current = true;
     setSaving(true);
     try {
+      await assertAccount(expectedOwner);
+      if (!current(expectedOwner, expectedVisit)) return;
       const entry = selected.kind === 'tape'
-        ? await saveTapeMeasurement(selected.field, unit === 'in' ? value * 2.54 : value)
-        : await saveBodyCompositionMeasurement(selected.field, selected.field === 'weightKg' && weightUnit === 'lb' ? value / 2.20462 : value);
-      onSaved(entry); setSelected(null);
-    } catch (error) { Alert.alert('Could not save measurement', error instanceof Error ? error.message : 'Please try again.'); }
-    finally { setSaving(false); }
+        ? await saveTapeMeasurement(selected.field, unit === 'in' ? value * 2.54 : value, expectedOwner)
+        : await saveBodyCompositionMeasurement(selected.field, selected.field === 'weightKg' && weightUnit === 'lb' ? value / 2.20462 : value, expectedOwner);
+      await assertAccount(expectedOwner);
+      if (!current(expectedOwner, expectedVisit)) return;
+      onSaved(entry);
+      if (offerPhotoAfterSave && !photoOffered.current) {
+        photoOffered.current = true;
+        pendingPhoto.current = { owner: expectedOwner, visit: expectedVisit };
+      }
+      setSelected(null);
+    } catch (error) { if (current(expectedOwner, expectedVisit)) Alert.alert('Could not save measurement', error instanceof Error ? error.message : 'Please try again.'); }
+    finally { saveLock.current = false; if (currentScreen.current.mounted) setSaving(false); }
   };
   const latestWeight = history.filter(entry => entry.weightKg > 0).sort((a, b) => b.timestamp - a.timestamp)[0];
   const weightKg = latestWeight?.weightKg ?? profile?.weightKg;
@@ -256,7 +345,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved }: { profile: 
       </View>
     </View>
 
-    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={closeMeasurement}>
+    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={closeMeasurement} onDismiss={offerSavedMeasurementPhoto}>
       <View style={styles.modalOverlay}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close measurement" onPress={closeMeasurement} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: c.sheet }]}>
