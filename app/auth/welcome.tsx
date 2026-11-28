@@ -1,11 +1,12 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup } from '@/components/BrandName';
 import { FitnessJourneyHero } from '@/components/onboarding/FitnessJourneyHero';
+import { OnboardingScreenshotGallery, type OnboardingScreenshot } from '@/components/onboarding/OnboardingScreenshotGallery';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { HOME_FEATURES } from '@/src/data/homeFeatures';
@@ -18,12 +19,57 @@ const INTRO_FEATURE = {
   label: 'ONE APP',
 };
 
+type TourFeature = {
+  title: string;
+  body: string;
+  label: string;
+  image: ImageSourcePropType;
+  screenImage?: ImageSourcePropType;
+  screenshots?: readonly OnboardingScreenshot[];
+};
+
+const SCREENSHOT_FEATURES: readonly TourFeature[] = [
+  {
+    title: 'One dashboard covers all stats',
+    body: 'Cal Tracker, workouts, calories burned, steps, and sleep in one dashboard. Badges count all-time days with meals logged as eaten or completed workouts—each date once.',
+    label: 'DASHBOARD', image: require('@/assets/images/onboarding/dashboard-stats-v1.jpg'),
+    screenshots: [{ source: require('@/assets/images/onboarding/dashboard-stats-v1.jpg'),
+      description: 'SpiceStrong daily dashboard with nutrition totals, planned workouts, calories burned, steps, sleep, and separate total-day badges for meals and workouts.' }],
+  },
+  {
+    title: 'Easy high-protein recipes for every preference.',
+    body: 'Choose vegetarian or non-vegetarian high-protein recipes, then cook with easy step-by-step guidance.',
+    label: 'RECIPES', image: require('@/assets/images/onboarding/protein-categories-vegetarian-v1.jpg'),
+    screenshots: [
+      { source: require('@/assets/images/onboarding/protein-categories-vegetarian-v1.jpg'), label: 'Vegetarian',
+        description: 'Vegetarian protein categories including paneer, tofu, soy, beans and lentils, dairy, and protein powder.' },
+      { source: require('@/assets/images/onboarding/protein-categories-non-vegetarian-v1.jpg'), label: 'Non-vegetarian',
+        description: 'Non-vegetarian protein categories including chicken, fish, lamb, goat, pork, and beef.' },
+    ],
+  },
+  {
+    title: 'Create recipes tailored to your macro targets.',
+    body: 'Set calorie, protein, carb, and fat targets. Choose your protein, cooking time, spice level, and cuisine to create a recipe tailored to you.',
+    label: 'SPICEBUILDER', image: require('@/assets/images/onboarding/spicebuilder-macro-targets-v1.jpg'),
+    screenshots: [{ source: require('@/assets/images/onboarding/spicebuilder-macro-targets-v1.jpg'),
+      description: 'SpiceBuilder recipe creator with calorie and macro targets, meal type, protein, cooking time, spice level, and cuisine choices.' }],
+  },
+  {
+    title: 'Turn online inspiration into your next recipe.',
+    body: 'Import high-protein recipe ideas from public social posts or recipe websites, then review and save them in SpiceStrong.',
+    label: 'SOCIAL IMPORTS', image: require('@/assets/images/onboarding/social-media-imports-v1.jpg'),
+    screenshots: [{ source: require('@/assets/images/onboarding/social-media-imports-v1.jpg'),
+      description: 'Social Media Imports recipe screen with Instagram, TikTok, YouTube, Facebook, and a recipe website link field.' }],
+  },
+];
+
 export default function FeatureWelcome() {
   const auth = useAuth(); const router = useRouter(); const insets = useSafeAreaInsets(); const { theme } = useAppTheme();
   const artworkDiet = useDietaryArtwork();
-  const FEATURES = [
+  const FEATURES: readonly TourFeature[] = [
     { ...INTRO_FEATURE, image: getDietaryFeatureImage('recipes', HOME_FEATURES[0].image, artworkDiet), screenImage: undefined },
-    ...HOME_FEATURES.map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet),
+    ...SCREENSHOT_FEATURES,
+    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet),
       screenImage: feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined })),
   ];
   const { preview } = useLocalSearchParams<{ preview?: string }>();
@@ -32,6 +78,7 @@ export default function FeatureWelcome() {
   const [contentHeight, setContentHeight] = useState(0);
   const { height, width } = useWindowDimensions();
   const heroHeight = Math.max(128, Math.min(190, height * 0.21));
+  const screenshotHeight = Math.max(360, Math.min(620, (contentHeight || height - insets.top - insets.bottom - 160) * 0.9));
   // Split the usable card after reserving the header, footer, padding, and border.
   // Short screens and enlarged text can scroll without hiding the Next button.
   const introCardHeight = Math.max(440, (contentHeight || height - insets.top - insets.bottom - 160) - 18);
@@ -77,6 +124,12 @@ export default function FeatureWelcome() {
           <Text style={[styles.introBody, compactIntro && styles.introBodyCompact, { color: light ? '#46566B' : '#E6DACC' }]}>{feature.body}</Text>
         </View>
         <FitnessJourneyHero height={journeyHeroHeight} />
+      </> : feature.screenshots ? <>
+        <View style={styles.screenshotCopy}>
+          <Text accessibilityRole="header" style={[styles.screenshotHeadline, { color: ink }]}>{feature.title}</Text>
+          <Text style={[styles.screenshotBody, { color: light ? '#46566B' : '#E6DACC' }]}>{feature.body}</Text>
+        </View>
+        <OnboardingScreenshotGallery screenshots={feature.screenshots} maxImageHeight={screenshotHeight} />
       </> : <>
       <View style={[styles.hero, { height: heroHeight }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
@@ -113,6 +166,9 @@ const styles = StyleSheet.create({
   heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
   heroLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, lineHeight: 22, fontWeight: '700', letterSpacing: 0.8 },
   copy: { padding: 20, gap: 14 },
+  screenshotCopy: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 10 },
+  screenshotHeadline: { fontFamily: Typography.fontFamily, fontSize: 26, lineHeight: 33, fontWeight: '800', textAlign: 'center' },
+  screenshotBody: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   introCopy: { paddingHorizontal: 18, paddingVertical: 14, gap: 10, justifyContent: 'center' },
   introCopyCompact: { paddingVertical: 12, gap: 8 },
   introHeadline: { fontFamily: Typography.fontFamily, fontSize: 29, lineHeight: 36, fontWeight: '800', textAlign: 'center' },
