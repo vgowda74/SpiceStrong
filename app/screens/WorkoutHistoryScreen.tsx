@@ -3,12 +3,14 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensi
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
 import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
+import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
 import { RunningSummary } from '@/components/workouts/RunningSummary';
@@ -28,6 +30,9 @@ export default function WorkoutHistoryScreen() {
 function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const s = useThemedStyles({ ...workoutStyles, ...historyStyles }); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const darkTheme = theme === 'classic';
+  const focused = useIsFocused();
+  const [infoExerciseId, setInfoExerciseId] = useState<string | null>(null);
+  useEffect(() => { if (!focused) setInfoExerciseId(null); }, [focused]);
   const { width: windowWidth } = useWindowDimensions();
   const stackSetDetails = windowWidth < 360;
   // Screen padding (24), card padding/borders (26), and the column gap (8).
@@ -35,6 +40,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const exerciseThumbWidth = Math.min(240, Math.max(112, stackSetDetails ? windowWidth - 50 : Math.floor((windowWidth - 58) / 2)));
   const exerciseThumbHeight = Math.max(144, Math.round(exerciseThumbWidth * 0.9));
   const [session, setSession] = useState<WorkoutSession | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
+  const infoExercise = session?.plan.exercises.find(exercise => exercise.id === infoExerciseId);
   const [activeCalories, setActiveCalories] = useState<HealthCalories | null>(null);
   const [comparisonHistory, setComparisonHistory] = useState<WorkoutSession[]>([]);
   const [comparisonStatus, setComparisonStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -160,7 +166,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                 || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id)));
               return <View key={exercise.id} style={[s.card, s.exerciseCard]}>
                 <View style={s.exerciseHeader}>
-                  <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
+                  <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover"
+                    onPress={() => { if (focused) setInfoExerciseId(exercise.id); }} />
                   <View style={s.exerciseHeaderCopy}>
                     <Text style={s.heading}>{exercise.name || (stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down')}</Text>
                     <Text style={s.muted}>
@@ -214,7 +221,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                   </View>;
                 })}
                 </View>
-                <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} />
+                <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight}
+                  onPress={() => { if (focused) setInfoExerciseId(exercise.id); }} />
               </View> : exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
                 return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
@@ -228,6 +236,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
         </View>)}
       </>}
     </ScrollView>
+    {infoExercise && <WorkoutExerciseFormGuide key={`${id}:${infoExercise.id}`} exercise={infoExercise}
+      active={focused} onClose={() => setInfoExerciseId(null)} />}
   </View>;
 }
 

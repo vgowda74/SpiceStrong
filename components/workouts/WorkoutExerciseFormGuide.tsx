@@ -18,8 +18,8 @@ import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 const normalized = (value: string) => value.trim().toLowerCase();
 
 /** Readable exercise instructions; spoken coaching belongs to the workout slide. */
-export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
-  exercise: WorkoutExercise; active: boolean; onClose: () => void;
+export function WorkoutExerciseFormGuide({ exercise, active, onClose, guestPreview = false }: {
+  exercise: WorkoutExercise; active: boolean; onClose: () => void; guestPreview?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const insets = useSafeAreaInsets(); const focused = useIsFocused(); const { height } = useWindowDimensions();
@@ -56,7 +56,7 @@ export function WorkoutExerciseFormGuide({ exercise, active, onClose }: {
       <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
         <Text accessibilityRole="header" style={s.title}>{title}</Text>
         {media ? <MoveKitDemoVideo key={media.slug} slug={media.slug} poster={media.poster} title={media.name}
-          active={canPlay} height={Math.max(210, Math.min(320, height * 0.32))} backgroundColor={MOVEKIT_VIDEO_BACKGROUND} />
+          active={canPlay} guestPreview={guestPreview} height={Math.max(210, Math.min(320, height * 0.32))} backgroundColor={MOVEKIT_VIDEO_BACKGROUND} />
           : <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise} width={280} height={210}
             decorative style={{ alignSelf: 'center' }} />}
         {!!equipment && <Text style={s.details}>Equipment: {equipment}</Text>}

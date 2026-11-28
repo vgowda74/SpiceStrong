@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
@@ -13,6 +14,7 @@ import type { WorkoutPlan } from '@/src/workouts/types';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
 import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
+import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -25,6 +27,8 @@ export default function OnboardingWorkoutPreviewScreen() {
 
 function WorkoutPreviewContent() {
   const router = useRouter();
+  const focused = useIsFocused();
+  const [infoTarget, setInfoTarget] = useState<{ planId: string; exerciseId: string } | null>(null);
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const color = useAppThemeColor();
@@ -58,7 +62,7 @@ function WorkoutPreviewContent() {
   const [retry, setRetry] = useState(0);
   useFocusEffect(useCallback(() => {
     let active = true;
-    setStatus('loading'); setPlans([]);
+    setStatus('loading'); setPlans([]); setInfoTarget(null);
     void getOnboardingDraft().then(draft => {
       if (!active) return;
       const saved = (draft?.workoutPlans ?? []).map(plan => validatePlan(plan, { requireWeights: false }));
@@ -66,10 +70,12 @@ function WorkoutPreviewContent() {
       setSelectedDay(WEEK.find(day => saved.some(plan => plan.weekdays.includes(day))) ?? 1);
       setStatus(saved.length ? 'ready' : 'empty');
     }).catch(() => { if (active) setStatus('error'); });
-    return () => { active = false; };
+    return () => { active = false; setInfoTarget(null); };
   }, [retry]));
 
   const selectedPlans = plans.filter(plan => plan.weekdays.includes(selectedDay));
+  const infoExercise = selectedPlans.find(plan => plan.id === infoTarget?.planId)?.exercises.find(exercise => exercise.id === infoTarget?.exerciseId);
+  useEffect(() => { setInfoTarget(null); }, [selectedDay]);
   const trainingDays = new Set(plans.flatMap(plan => plan.weekdays)).size;
   const goBack = () => router.replace('/auth/workout-plan');
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
@@ -165,7 +171,8 @@ function WorkoutPreviewContent() {
                   </View>;
                   if (stage.id !== 'strength') return <View key={exercise.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
                     <View style={[s.exerciseHeader, fontScale > 1.6 && s.stackedExercise]}>
-                      <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
+                      <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover"
+                        onPress={() => { if (focused) setInfoTarget({ planId: plan.id, exerciseId: exercise.id }); }} />
                       <View style={[s.exerciseHeading, fontScale > 1.6 && s.stackedPlannedSets]}>{heading}{setBadge}</View>
                     </View>
                   </View>;
@@ -175,7 +182,8 @@ function WorkoutPreviewContent() {
                     <View style={[s.plannedSets, stackExercise && s.stackedPlannedSets]}>
                       {setBadge}
                     </View>
-                    <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} />
+                    <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight}
+                      onPress={() => { if (focused) setInfoTarget({ planId: plan.id, exerciseId: exercise.id }); }} />
                   </View>
                 </View>;
                 })}
@@ -189,6 +197,8 @@ function WorkoutPreviewContent() {
           </TouchableOpacity>
         </>}
     </ScrollView>
+    {infoExercise && <WorkoutExerciseFormGuide key={`${infoTarget?.planId}:${infoExercise.id}`} exercise={infoExercise} guestPreview
+      active={focused} onClose={() => setInfoTarget(null)} />}
   </View>;
 }
 

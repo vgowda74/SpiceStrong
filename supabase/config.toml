@@ -7,3 +7,7 @@ verify_jwt = false
 # This function verifies the user's bearer token with Auth before provider use.
 [functions.body-scan-openai]
 verify_jwt = false
+
+# Guest preview links are allowlisted and rate-limited by the function itself.
+[functions.movekit-preview-video]
+verify_jwt = false

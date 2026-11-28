@@ -9,9 +9,10 @@ import { useMoveKitVideoSource } from '@/hooks/useMoveKitVideoSource';
 import { MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
 
 /** One muted demonstration. Playback never changes workout completion or set data. */
-export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKIT_VIDEO_BACKGROUND, height = 280, fill = false, active = true, paused = false, requiresPlayback = false, onReadyChange }: {
+export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKIT_VIDEO_BACKGROUND, height = 280, fill = false, active = true, paused = false, requiresPlayback = false, guestPreview = false, onReadyChange }: {
   slug: string; poster?: ImageSourcePropType; title: string; backgroundColor?: string; height?: number; fill?: boolean; active?: boolean; paused?: boolean; requiresPlayback?: boolean;
   onReadyChange?: (ready: boolean) => void;
+  guestPreview?: boolean;
 }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const focused = useIsFocused();
@@ -30,7 +31,7 @@ export function MoveKitDemoVideo({ slug, poster, title, backgroundColor = MOVEKI
   const visible = active && focused && appState === 'active';
   const canPlay = visible && !paused;
   // Pausing retains the same source, cache pin and native player position.
-  const { source, loading: downloading, error, retry: retryDownload } = useMoveKitVideoSource(slug, visible);
+  const { source, loading: downloading, error, retry: retryDownload } = useMoveKitVideoSource(slug, visible, guestPreview);
   const cycleKey = JSON.stringify([slug, attempt, source]);
   const latestCycle = useRef<{ key: string; id: number; displayable: boolean; status: AVPlaybackStatus | null; failed: boolean }>({
     key: cycleKey, id: 0, displayable: false, status: null, failed: false,

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAuth } from '@/src/auth/AuthProvider';
 import type { WorkoutExercise } from '@/src/workouts/types';
+import { getMoveKitPreviewVideoSource } from '@/services/moveKitPreviewService';
 import { getMoveKitVideoSource, prepareMoveKitWorkoutVideos, retainMoveKitVideoSource,
   downloadMoveKitOfflineLibrary, getMoveKitOfflineLibraryStatus, MOVEKIT_LIBRARY_TOTAL_BYTES, MOVEKIT_LIBRARY_VIDEO_COUNT,
   type MoveKitPreparationProgress, type MoveKitOfflineLibraryProgress } from '@/services/moveKitVideoService';
@@ -14,9 +15,9 @@ function initialOfflineProgress(): MoveKitOfflineLibraryProgress {
 }
 
 /** Loading one clip never retains the preceding exercise/account's source. */
-export function useMoveKitVideoSource(slug: string | undefined, active = true) {
+export function useMoveKitVideoSource(slug: string | undefined, active = true, guestPreview = false) {
   const owner = useAuth().session?.user.id ?? 'guest';
-  const key = `${owner}:${slug ?? ''}:${active}`;
+  const key = `${owner}:${slug ?? ''}:${active}:${guestPreview}`;
   const [attempt, setAttempt] = useState(0);
   const refresh = useRef<string | null>(null);
   const [state, setState] = useState<{ key: string; source: AVPlaybackSource | null; loading: boolean; error: string | null }>({ key: '', source: null, loading: false, error: null });
@@ -28,7 +29,10 @@ export function useMoveKitVideoSource(slug: string | undefined, active = true) {
     if (slug && active) {
       const forceRefresh = refresh.current === key;
       refresh.current = null;
-      void getMoveKitVideoSource(slug, { signal: controller.signal, forceRefresh, accountId: owner === 'guest' ? undefined : owner }).then(source => {
+      const request = owner === 'guest' && guestPreview
+        ? getMoveKitPreviewVideoSource(slug, controller.signal, forceRefresh)
+        : getMoveKitVideoSource(slug, { signal: controller.signal, forceRefresh, accountId: owner === 'guest' ? undefined : owner });
+      void request.then(source => {
         if (!alive || controller.signal.aborted) return;
         if (typeof source === 'object' && source !== null && 'uri' in source && typeof source.uri === 'string') {
           release = retainMoveKitVideoSource(source.uri);
@@ -40,7 +44,7 @@ export function useMoveKitVideoSource(slug: string | undefined, active = true) {
       });
     }
     return () => { alive = false; controller.abort(); release?.(); };
-  }, [key, owner, slug, active, attempt]);
+  }, [key, owner, slug, active, attempt, guestPreview]);
   const retry = useCallback(() => { refresh.current = key; setAttempt(value => value + 1); }, [key]);
   return { source: state.key === key ? state.source : null,
     loading: state.key === key ? state.loading : !!slug && active,
