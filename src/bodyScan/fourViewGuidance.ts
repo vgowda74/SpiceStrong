@@ -1,11 +1,12 @@
-import { poseQuality, torsoWidth, type CaptureFrame, type PoseJoint, type PoseSnapshot } from './captureGuidance';
+import { advanceCaptureFraming, newCaptureFramingGuide, poseQuality, torsoWidth, uprightPostureCue,
+  type CaptureFrame, type CaptureFramingGuideState, type PoseJoint, type PoseSnapshot } from './captureGuidance';
 
 export type FourViewPose = 'sideOne' | 'back' | 'sideTwo';
 
 export const FOUR_VIEW_POSES: readonly { id: FourViewPose; title: string; instruction: string }[] = [
-  { id: 'sideOne', title: 'First side', instruction: 'Turn one quarter turn to one side. Stand straight, look ahead and hold still.' },
-  { id: 'back', title: 'Back', instruction: 'Keep turning in the same direction for another quarter turn, with your back toward the camera. Stand straight and look ahead.' },
-  { id: 'sideTwo', title: 'Other side', instruction: 'Keep turning in the same direction for one more quarter turn. Stand straight, look ahead and hold still.' },
+  { id: 'sideOne', title: 'Right side', instruction: 'Make a quarter turn so your right shoulder faces the camera. Stand tall, look straight ahead and keep your arms relaxed.' },
+  { id: 'back', title: 'Back', instruction: 'Keep turning the same way for another quarter turn, until your back faces the camera. Stand tall with your arms slightly apart.' },
+  { id: 'sideTwo', title: 'Left side', instruction: 'Keep turning the same way for one more quarter turn so your left shoulder faces the camera. Stand tall, look ahead and hold still.' },
 ];
 
 export type FourViewGuideState = {
@@ -17,6 +18,7 @@ export type FourViewGuideState = {
   lastTimestamp: number;
   lastSampleAt: number;
   stableSamples: number;
+  framing: CaptureFramingGuideState;
 };
 
 export function newFourViewGuide(baselineWidth: number, viewIndex = 0): FourViewGuideState {
@@ -24,7 +26,7 @@ export function newFourViewGuide(baselineWidth: number, viewIndex = 0): FourView
   return {
     viewIndex: index, baselineWidth: Number.isFinite(baselineWidth) && baselineWidth > 0 ? baselineWidth : 0,
     phase: index >= FOUR_VIEW_POSES.length ? 'complete' : 'position', since: 0, anchor: null,
-    lastTimestamp: 0, lastSampleAt: 0, stableSamples: 0,
+    lastTimestamp: 0, lastSampleAt: 0, stableSamples: 0, framing: newCaptureFramingGuide(),
   };
 }
 
@@ -36,7 +38,7 @@ const CORE_GROUPS = [
 function point(pose: PoseSnapshot, name: string): PoseJoint | null {
   const value = pose.joints[name];
   return value && Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.confidence)
-    && value.confidence >= 0.24 && value.x >= 0 && value.x <= 1 && value.y >= 0 && value.y <= 1 ? value : null;
+    && value.confidence >= 0.22 && value.x >= 0 && value.x <= 1 && value.y >= 0 && value.y <= 1 ? value : null;
 }
 
 function center(pose: PoseSnapshot, names: readonly string[]): { x: number; y: number } | null {
@@ -58,37 +60,6 @@ function stableCore(anchor: PoseSnapshot | null, pose: PoseSnapshot, tolerance: 
     });
   }) && (!point(anchor, 'neck') || !point(pose, 'neck')
     || Math.hypot(point(anchor, 'neck')!.x - point(pose, 'neck')!.x, point(anchor, 'neck')!.y - point(pose, 'neck')!.y) <= tolerance);
-}
-
-function standingCue(pose: PoseSnapshot): string | null {
-  const shoulders = center(pose, CORE_GROUPS[0]); const hips = center(pose, CORE_GROUPS[1]);
-  if (!shoulders || !hips || !center(pose, CORE_GROUPS[2]) || !center(pose, CORE_GROUPS[3])) {
-    return 'Keep your shoulders, hips, knees and feet visible inside the rectangle.';
-  }
-  // Only actual image dimensions establish the pixel aspect. Preview layout
-  // or a guessed square image must not manufacture calibrated joint angles.
-  const { imageWidth, imageHeight } = pose;
-  if (typeof imageWidth !== 'number' || typeof imageHeight !== 'number' || !Number.isFinite(imageWidth)
-    || !Number.isFinite(imageHeight) || imageWidth <= 0 || imageHeight <= 0) return null;
-  const aspect = imageWidth / imageHeight;
-  if (!Number.isFinite(aspect) || aspect <= 0) return null;
-  const torsoY = shoulders.y - hips.y;
-  if (torsoY <= 0.04 || Math.atan2(Math.abs(shoulders.x - hips.x) * aspect, torsoY) * 180 / Math.PI > 25) {
-    return 'Stand straight with your shoulders above your hips. Look ahead and keep still.';
-  }
-  let visibleLegs = 0;
-  for (const side of ['left', 'right']) {
-    const hip = point(pose, `${side}Hip`), knee = point(pose, `${side}Knee`), ankle = point(pose, `${side}Ankle`);
-    if (!hip || !knee || !ankle) continue;
-    visibleLegs += 1;
-    const up = { x: (hip.x - knee.x) * aspect, y: hip.y - knee.y };
-    const down = { x: (ankle.x - knee.x) * aspect, y: ankle.y - knee.y };
-    const magnitude = Math.hypot(up.x, up.y) * Math.hypot(down.x, down.y);
-    if (magnitude < 0.0001 || up.y <= 0.025 || down.y >= -0.025) return 'Stand tall with your knees and feet below your hips.';
-    const kneeAngle = Math.acos(Math.max(-1, Math.min(1, (up.x * down.x + up.y * down.y) / magnitude))) * 180 / Math.PI;
-    if (kneeAngle < 150) return 'Stand with your legs straight and relaxed. Avoid bending your knees for the photo.';
-  }
-  return visibleLegs ? null : 'Keep one full leg visible from hip to knee to ankle, and stand straight.';
 }
 
 function backArmCue(pose: PoseSnapshot): string | null {
@@ -120,19 +91,26 @@ export function advanceFourViewGuide(previous: FourViewGuideState, pose: PoseSna
   if (!Number.isFinite(now)) return reset('Waiting for fresh tracking…');
   if (!Number.isFinite(state.baselineWidth) || state.baselineWidth <= 0) return reset('Restart the front photo so we can prepare the remaining views.');
   const quality = poseQuality(pose, now, true, frame);
-  if (!quality.ready || !pose) return reset(quality.message);
+  const framing = advanceCaptureFraming(state.framing, quality, pose, now);
+  state.framing = framing.state;
+  if (!quality.ready || !pose) return reset(framing.message);
   const instruction = FOUR_VIEW_POSES[state.viewIndex].instruction;
   const width = torsoWidth(pose);
   // Narrow/broad torso changes are movement hints, never verified orientation,
   // gaze, opposite-side identity or rotation angles. Analysis checks the photos.
-  const viewMatches = width !== null && (state.viewIndex === 1 ? width > state.baselineWidth * 0.86 : width < state.baselineWidth * 0.75);
+  // Once a hold begins, a small width buffer avoids restarting it for brief
+  // joint jitter. This remains a shape hint, not proof of which side is shown.
+  const holding = state.phase === 'hold' || state.phase === 'countdown';
+  const viewMatches = width !== null && (state.viewIndex === 1
+    ? width > state.baselineWidth * (holding ? 0.80 : 0.86)
+    : width < state.baselineWidth * (holding ? 0.82 : 0.75));
   if (!viewMatches) return reset(instruction);
-  const posture = standingCue(pose) ?? (state.viewIndex === 1 ? backArmCue(pose) : null);
+  const posture = uprightPostureCue(pose) ?? (state.viewIndex === 1 ? backArmCue(pose) : null);
   if (posture) return reset(posture);
   const newSample = pose.timestamp! > state.lastTimestamp;
   if (!newSample) {
     if (now - state.lastSampleAt > 750) return reset('Hold still while fresh tracking reconnects.');
-    const count = state.phase === 'countdown' ? Math.min(3, Math.floor(Math.max(0, now - state.since) / 1000) + 1) : 0;
+    const count = state.phase === 'countdown' ? Math.min(3, Math.max(1, Math.ceil((3000 - (now - state.since)) / 1000))) : 0;
     return result('Stand straight, look ahead and hold still.', count);
   }
   const continuous = state.lastSampleAt > 0 && now - state.lastSampleAt <= 750;
@@ -150,6 +128,6 @@ export function advanceFourViewGuide(previous: FourViewGuideState, pose: PoseSna
   if (now - state.since >= 3000) {
     state.phase = 'captured'; return result('Taking your photo…', 0, true);
   }
-  // Spoken count-up: 1, 2, 3, then one automatic photo.
-  return result('Hold still. Your photo will be taken automatically.', Math.floor((now - state.since) / 1000) + 1);
+  // Use the same 3, 2, 1 countdown as the front photo.
+  return result('Hold still. Your photo will be taken automatically.', Math.ceil((3000 - (now - state.since)) / 1000));
 }

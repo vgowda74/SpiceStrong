@@ -147,7 +147,7 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
       suspendSession(message: "The camera could not start.")
       emitCameraError("The camera could not start. Please try again."); return
     }
-    startMotionUpdates()
+    startMotionUpdates(generation: generation)
     DispatchQueue.main.async { [weak self] in
       guard let self, self.activeProp, self.appActive, self.window != nil, self.isCurrentFrameGeneration(generation) else { return }
       self.configurePreviewConnection()
@@ -216,20 +216,26 @@ public final class BodyPoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleB
     if session.isRunning { session.stopRunning() }
   }
 
-  private func startMotionUpdates() {
+  private func startMotionUpdates(generation: Int) {
     // Older binaries without a motion purpose string stay safe and honest.
     guard motionManager.isDeviceMotionAvailable,
           let usage = Bundle.main.object(forInfoDictionaryKey: "NSMotionUsageDescription") as? String,
           !usage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
     motionManager.deviceMotionUpdateInterval = 0.1
     motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
-      guard let self, self.activeProp, self.appActive, self.window != nil, let gravity = motion?.gravity else { return }
+      guard let self, self.activeProp, self.appActive, self.window != nil,
+            self.isCurrentFrameGeneration(generation), let motion else { return }
+      let gravity = motion.gravity
       let roll = atan2(gravity.x, -gravity.y) * 180 / Double.pi
       let pitch = atan2(gravity.z, hypot(gravity.x, gravity.y)) * 180 / Double.pi
-      guard roll.isFinite, pitch.isFinite else { return }
+      // CoreMotion timestamps describe the measurement, not this main-queue
+      // delivery. A delayed callback must not make an old level look fresh.
+      let age = ProcessInfo.processInfo.systemUptime - motion.timestamp
+      guard roll.isFinite, pitch.isFinite, age.isFinite, age >= 0 else { return }
+      let measuredAt = Date().timeIntervalSince1970 * 1000 - age * 1000
       self.motionLock.lock()
-      self.motionSnapshot = ["available": true, "timestamp": Date().timeIntervalSince1970 * 1000,
-        "rollDegrees": roll, "pitchDegrees": pitch, "level": abs(roll) <= 6 && abs(pitch) <= 10, "source": "device-gravity"]
+      self.motionSnapshot = ["available": true, "timestamp": measuredAt,
+        "rollDegrees": roll, "pitchDegrees": pitch, "level": age <= 0.75 && abs(roll) <= 6 && abs(pitch) <= 10, "source": "device-gravity"]
       self.motionLock.unlock()
     }
   }
