@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Testing only: enqueue production binaries and upload an exact iOS build to TestFlight.
-// Usage: node scripts/testing-release.cjs list | build <ios|android> | status | submit <ios|android>
+// Usage: node scripts/testing-release.cjs list | build <ios|android> | status | submit <ios|android> | retry android
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -188,12 +188,25 @@ async function status() {
     }
   });
 }
-async function submit(platform) {
+async function submit(platform, retry = false) {
   return locked(async () => {
     const state = loadState(), saved = state?.builds[platform];
-    if (!saved?.id || saved.submissionAttempt) fail('An exact saved build is required, with no prior submission attempt.');
+    if (!saved?.id || (!retry && saved.submissionAttempt)) fail('An exact saved build is required, with no prior submission attempt.');
     const remote = validateBuild(await BuildQuery.withSubmissionsByIdAsync(client, saved.id, { useCache: false }), platform, saved);
-    if (remote.status !== 'FINISHED' || remote.submissions?.length) fail('Expected a finished build with no existing submission. Use status first.');
+    if (remote.status !== 'FINISHED') fail('Expected the saved finished build. Use status first.');
+    const submissions = remote.submissions ?? [];
+    if (retry) {
+      if (platform !== 'android' || !saved.submissionAttempt || !submissions.length || submissions.some(item =>
+        item.platform !== 'ANDROID' || item.app?.id !== projectId || item.androidConfig?.track?.toLowerCase() !== 'internal' ||
+        item.status !== 'ERRORED' || item.error?.errorCode !== 'EAS_GOOGLE_PLAY_REQUEST_FAILED' ||
+        !/You must let us know whether your app includes any health features/i.test(item.error?.message ?? ''))) {
+        fail('Retry is only allowed after the same Android build was rejected for the missing health declaration, with no active or successful upload.');
+      }
+      const priorIds = saved.submissionAttempt.priorSubmissionIds;
+      if (Array.isArray(priorIds) && !submissions.some(item => !priorIds.includes(item.id))) {
+        fail('The previous upload attempt has not been reconciled to a new submission. Do not enqueue a duplicate.');
+      }
+    } else if (submissions.length) fail('Expected no existing submission. Use status first.');
     const eas = JSON.parse(fs.readFileSync(path.join(root, 'eas.json'), 'utf8'));
     let keyCopy, keyText, created = false;
     const env = {};
@@ -213,7 +226,9 @@ async function submit(platform) {
       try { key = JSON.parse(keyText); } catch { fail('Saved Google Play credentials are invalid JSON.'); }
       if (key.type !== 'service_account' || typeof key.private_key !== 'string' || !key.private_key.includes('PRIVATE KEY') || typeof key.client_email !== 'string' || !key.client_email) fail('Saved Google Play service-account credentials are incomplete.');
     }
-    saved.submissionAttempt = { requestedAt: new Date().toISOString(), state: 'ATTEMPT_SAVED' }; saveState(state);
+    if (saved.submissionAttempt) saved.submissionAttempts = [...(saved.submissionAttempts ?? []), saved.submissionAttempt];
+    saved.submissionAttempt = { requestedAt: new Date().toISOString(), state: 'ATTEMPT_SAVED',
+      reason: retry ? 'health-declaration-saved' : 'initial', priorSubmissionIds: submissions.map(item => item.id) }; saveState(state);
     let result;
     try {
       if (keyCopy && !fs.existsSync(keyCopy)) { fs.writeFileSync(keyCopy, keyText, { flag: 'wx', mode: 0o600 }); created = true; }
@@ -229,9 +244,9 @@ async function submit(platform) {
 }
 async function main() {
   const [command, platform, ...extra] = process.argv.slice(2);
-  if (extra.length || !['list', 'build', 'status', 'submit'].includes(command) ||
-      (['build', 'submit'].includes(command) ? !['ios', 'android'].includes(platform) : platform !== undefined)) {
-    fail('Usage: node scripts/testing-release.cjs list | build <ios|android> | status | submit <ios|android>');
+  if (extra.length || !['list', 'build', 'status', 'submit', 'retry'].includes(command) ||
+      (command === 'retry' ? platform !== 'android' : ['build', 'submit'].includes(command) ? !['ios', 'android'].includes(platform) : platform !== undefined)) {
+    fail('Usage: node scripts/testing-release.cjs list | build <ios|android> | status | submit <ios|android> | retry android');
   }
   if (app.name !== 'SpiceStrong' || app.ios.bundleIdentifier !== 'com.spicestrong.app' || app.android.package !== 'com.spicestrong.app' || !uuid.test(projectId)) fail('Unexpected linked app configuration.');
   const linked = await AppQuery.byIdAsync(client, projectId);
@@ -239,6 +254,6 @@ async function main() {
   if (command === 'list') print({ projectId, cliVersion: JSON.parse(fs.readFileSync(path.join(cli, 'package.json'), 'utf8')).version, sourceCommit: head(), builds: (await recent()).map(summary) });
   else if (command === 'build') await build(platform);
   else if (command === 'status') await status();
-  else await submit(platform);
+  else await submit(platform, command === 'retry');
 }
 main().catch(error => { console.error(safe(error.message)); process.exitCode = 1; });
