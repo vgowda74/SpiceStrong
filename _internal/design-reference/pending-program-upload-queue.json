@@ -1,0 +1,112 @@
+{
+  "purpose": "Preserve queued user workout-program uploads while body-scan work is prioritized; this is not an app catalog or an implementation manifest",
+  "asOf": "2026-11-27",
+  "status": "queued",
+  "implementationStatus": "unimplemented",
+  "attachmentRoot": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945",
+  "verification": "Attachment folder existence and filenames were read from disk. Exercise rows were not transcribed or inferred for this queue.",
+  "queue": [
+    {
+      "packageNumber": 18,
+      "title": "Madcow 5x5",
+      "attachmentFolder": "0AA07916-6EA5-4EBE-8A5B-2DC751BB873C",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/0AA07916-6EA5-4EBE-8A5B-2DC751BB873C",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 4,
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 19,
+      "title": "Advanced Full-Body (Dumbbells)",
+      "attachmentFolder": "6CF3FFE8-37B1-4827-A5EB-C5B275B0800F",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/6CF3FFE8-37B1-4827-A5EB-C5B275B0800F",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-5.jpg", "7-Pasted-Image-5.jpg", "8-Pasted-Image-5.jpg", "9-Pasted-Image-5.jpg"],
+      "uploadedImageCount": 9,
+      "sourceNotes": ["The upload includes duplicates; deduplicate by source content during transcription, not by filenames alone."],
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 20,
+      "title": "Advanced Upper/Lower (Dumbbells)",
+      "attachmentFolder": "4A0BE65B-8382-4873-847D-F99A85CA6376",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/4A0BE65B-8382-4873-847D-F99A85CA6376",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 7,
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 21,
+      "title": "Advanced Push/Pull/Legs (Dumbbells)",
+      "attachmentFolder": "9E68ED2B-CB6B-4838-BD91-F1089B2DD0B2",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/9E68ED2B-CB6B-4838-BD91-F1089B2DD0B2",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 6,
+      "missingSourceData": [
+        {
+          "routine": "Legs 2",
+          "section": "main exercise rows",
+          "status": "missing",
+          "detail": "Legs 2 main exercise rows are not supplied. Do not infer exercise names, order, sets, repetitions or durations from other days or programs."
+        }
+      ],
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 22,
+      "title": "Advanced Full-Body (Gym Equipment)",
+      "attachmentFolder": "FC9A69A2-11F7-42CA-AEF1-760DFBCC0B15",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/FC9A69A2-11F7-42CA-AEF1-760DFBCC0B15",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 6,
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 23,
+      "title": "Advanced Push/Pull/Legs (Gym Equipment)",
+      "attachmentFolder": "96198046-FC34-4B17-A2AF-A6CE70A9FBF0",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/96198046-FC34-4B17-A2AF-A6CE70A9FBF0",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 7,
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    },
+    {
+      "packageNumber": 24,
+      "title": "6-Day PHUL (Gym Equipment)",
+      "attachmentFolder": "0D2538DC-55D1-45A4-9137-5BD0DF6EB632",
+      "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/0D2538DC-55D1-45A4-9137-5BD0DF6EB632",
+      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "uploadedImageCount": 7,
+      "status": "queued",
+      "implementationStatus": "unimplemented"
+    }
+  ],
+  "authorizationBoundary": {
+    "packageNumber": 17,
+    "title": "4-Day PHUL (Gym Equipment)",
+    "userStatement": "you can suggest",
+    "scope": "The clipped Upper B target in package 17 only; any app-authored suggestions must remain distinguishable from screenshot facts.",
+    "doesNotAuthorize": "Filling all missing screenshot rows in other packages, inventing Advanced Push/Pull/Legs Dumbbells Legs 2, or resolving the earlier package 13 and 14 ambiguities without further evidence or scoped direction."
+  },
+  "unresolvedEarlierPackages": [
+    {
+      "packageNumber": 13,
+      "title": "Beginner 5x5",
+      "referenceFile": "_internal/design-reference/beginner-five-by-five-gym.json",
+      "status": "unresolved",
+      "issue": "Mixed source set totals and repetition ranges do not establish warm-up versus working sets or justify converting every movement to 5x5. The set interpretation remains unresolved."
+    },
+    {
+      "packageNumber": 14,
+      "title": "Intermediate Upper/Lower (Dumbbells)",
+      "referenceFile": "_internal/design-reference/intermediate-upper-lower-dumbbells-home.json",
+      "status": "unresolved",
+      "issue": "The final Upper A exercise row is clipped/obscured. Its missing source details remain unresolved; prepared artwork and adaptation notes do not establish a complete source routine."
+    }
+  ]
+}
