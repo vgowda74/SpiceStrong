@@ -26,6 +26,8 @@ type TourFeature = {
   image: ImageSourcePropType;
   screenImage?: ImageSourcePropType;
   screenshots?: readonly OnboardingScreenshot[];
+  fillAvailableHeight?: boolean;
+  highlights?: readonly { title: string; body: string }[];
 };
 
 const SCREENSHOT_FEATURES: readonly TourFeature[] = [
@@ -83,6 +85,12 @@ const SCREENSHOT_FEATURES: readonly TourFeature[] = [
     title: 'See your progress in one place.',
     body: 'Easily track your nutrition, training, and body measurements. Review clear summaries and trends over time.',
     label: 'PROGRESS', image: require('@/assets/images/onboarding/progress-nutrition-v1.jpg'),
+    fillAvailableHeight: true,
+    highlights: [
+      { title: 'Nutrition', body: 'Follow calories, macros, and consistency.' },
+      { title: 'Training', body: 'Review sessions and exercise progress.' },
+      { title: 'Body', body: 'Follow weight, body fat, and measurements.' },
+    ],
     screenshots: [
       { source: require('@/assets/images/onboarding/progress-nutrition-v1.jpg'), label: 'Nutrition',
         description: 'Nutrition progress report with logging consistency, protein goal adherence, daily macro averages, and an optional AI assessment.' },
@@ -110,6 +118,7 @@ export default function FeatureWelcome() {
   const { height, width } = useWindowDimensions();
   const heroHeight = Math.max(128, Math.min(190, height * 0.21));
   const screenshotHeight = Math.max(360, Math.min(620, (contentHeight || height - insets.top - insets.bottom - 160) * 0.9));
+  const fullCardHeight = Math.max(0, (contentHeight || height - insets.top - insets.bottom - 160) - 36);
   // Split the usable card after reserving the header, footer, padding, and border.
   // Short screens and enlarged text can scroll without hiding the Next button.
   const introCardHeight = Math.max(440, (contentHeight || height - insets.top - insets.bottom - 160) - 18);
@@ -148,7 +157,8 @@ export default function FeatureWelcome() {
         const next = event.nativeEvent.layout.height;
         if (next > 0 && Math.abs(next - contentHeight) > 0.5) setContentHeight(next);
       }} contentContainerStyle={[styles.contentInner, step === 0 && styles.introContentInner]} showsVerticalScrollIndicator>
-      <View style={[styles.featureCard, { backgroundColor: light ? '#FFFFFF' : '#1C1713', borderColor: light ? '#DCE4EF' : '#58402C' }]}>
+      <View style={[styles.featureCard, { backgroundColor: light ? '#FFFFFF' : '#1C1713', borderColor: light ? '#DCE4EF' : '#58402C' },
+        feature.fillAvailableHeight && styles.fullHeightCard, feature.fillAvailableHeight && { minHeight: fullCardHeight }]}>
       {step === 0 ? <>
         <View style={[styles.introCopy, { minHeight: introCopyHeight }, compactIntro && styles.introCopyCompact]}>
           <Text accessibilityRole="header" style={[styles.introHeadline, compactIntro && styles.introHeadlineCompact, { color: ink }]}>{feature.title}</Text>
@@ -159,6 +169,12 @@ export default function FeatureWelcome() {
         <View style={styles.screenshotCopy}>
           <Text accessibilityRole="header" style={[styles.screenshotHeadline, { color: ink }]}>{feature.title}</Text>
           <Text style={[styles.screenshotBody, { color: light ? '#46566B' : '#E6DACC' }]}>{feature.body}</Text>
+          {!!feature.highlights?.length && <View style={styles.highlights}>
+            {feature.highlights.map(item => <View key={item.title} style={styles.highlightRow}>
+              <Text accessibilityRole="header" style={[styles.highlightTitle, { color: light ? '#1664D9' : '#E6AA79' }]}>{item.title}</Text>
+              <Text style={[styles.highlightBody, { color: light ? '#46566B' : '#E6DACC' }]}>{item.body}</Text>
+            </View>)}
+          </View>}
         </View>
         <OnboardingScreenshotGallery screenshots={feature.screenshots} maxImageHeight={screenshotHeight} />
       </> : <>
@@ -193,6 +209,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, minHeight: 0 }, contentInner: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   introContentInner: { paddingTop: 8, paddingBottom: 8 },
   featureCard: { width: '100%', maxWidth: 640, alignSelf: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden' },
+  fullHeightCard: { justifyContent: 'space-between' },
   hero: { overflow: 'hidden', padding: 16, justifyContent: 'flex-end' },
   heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
   heroLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, lineHeight: 22, fontWeight: '700', letterSpacing: 0.8 },
@@ -200,6 +217,10 @@ const styles = StyleSheet.create({
   screenshotCopy: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 10 },
   screenshotHeadline: { fontFamily: Typography.fontFamily, fontSize: 26, lineHeight: 33, fontWeight: '800', textAlign: 'center' },
   screenshotBody: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  highlights: { gap: 10, paddingTop: 4 },
+  highlightRow: { gap: 2 },
+  highlightTitle: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  highlightBody: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20 },
   introCopy: { paddingHorizontal: 18, paddingVertical: 14, gap: 10, justifyContent: 'center' },
   introCopyCompact: { paddingVertical: 12, gap: 8 },
   introHeadline: { fontFamily: Typography.fontFamily, fontSize: 29, lineHeight: 36, fontWeight: '800', textAlign: 'center' },
