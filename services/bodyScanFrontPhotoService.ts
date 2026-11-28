@@ -1,4 +1,4 @@
-import { invokeBodyScanOpenAI, type BodyScanOpenAIResponse } from './bodyScanOpenAIService';
+import { BodyScanOpenAIError, invokeBodyScanOpenAI, type BodyScanOpenAIResponse } from './bodyScanOpenAIService';
 
 export interface BodyScanFrontPhotoRequest {
   /** Raw JPEG base64, prepared only after the user accepts scan processing. */
@@ -14,7 +14,6 @@ export interface BodyScanFrontPhotoResult {
 
 type FrontPhotoIssue = 'none' | 'clothing' | 'framing' | 'posture' | 'visibility' | 'uncertain';
 
-const RETRY = 'We could not check your front photo. Please try again, or retake the photo.';
 const INVALID_PHOTO = 'Your front photo could not be prepared for checking. Please retake it.';
 const MAX_JPEG_BYTES = 4 * 1024 * 1024;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_JPEG_BYTES / 3) * 4;
@@ -49,16 +48,16 @@ function preparedJpeg(value: string): string {
 }
 
 function readResult(response: unknown): BodyScanFrontPhotoResult {
-  if (!record(response) || response.status !== 'completed' || response.refused !== false || typeof response.text !== 'string') throw new Error(RETRY);
+  if (!record(response) || response.status !== 'completed' || response.refused !== false || typeof response.text !== 'string') throw new BodyScanOpenAIError('photo-check-unavailable');
   const text = response.text.trim();
-  if (!text || text.length > 1024) throw new Error(RETRY);
+  if (!text || text.length > 1024) throw new BodyScanOpenAIError('photo-check-unavailable');
   let parsed: unknown;
   try {
     const json = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
     parsed = JSON.parse(json);
-  } catch { throw new Error(RETRY); }
+  } catch { throw new BodyScanOpenAIError('photo-check-unavailable'); }
   if (!record(parsed) || Object.keys(parsed).length !== 1 || typeof parsed.issue !== 'string'
-    || !Object.prototype.hasOwnProperty.call(MESSAGES, parsed.issue)) throw new Error(RETRY);
+    || !Object.prototype.hasOwnProperty.call(MESSAGES, parsed.issue)) throw new BodyScanOpenAIError('photo-check-unavailable');
   const issue = parsed.issue as FrontPhotoIssue;
   // Model text never becomes an instruction shown or spoken by the app.
   return { clear: issue === 'none', message: MESSAGES[issue] };
@@ -75,9 +74,10 @@ export async function checkBodyScanFrontPhoto({ imageBase64, isCurrent }: BodySc
   let response: BodyScanOpenAIResponse;
   try {
     response = await invokeBodyScanOpenAI({ task: 'front-photo-check', images: [image] });
-  } catch {
+  } catch (failure) {
     if (!await isCurrent()) return null;
-    throw new Error(RETRY);
+    if (failure instanceof BodyScanOpenAIError && failure.code !== 'invalid-response') throw failure;
+    throw new BodyScanOpenAIError('photo-check-unavailable');
   }
   if (!await isCurrent()) return null;
   return readResult(response);

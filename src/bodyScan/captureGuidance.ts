@@ -26,50 +26,50 @@ function clearPairPoints(pose: PoseSnapshot, names: string[]): PoseJoint[] {
 }
 
 export type PhoneLevelReadiness = { fresh: boolean; level: boolean; message: string };
-export const PHONE_LEVEL_ROLL_TOLERANCE_DEGREES = 6;
-export const PHONE_LEVEL_PITCH_TOLERANCE_DEGREES = 10;
-export type PhoneLevelCorrection = 'toward' | 'away' | 'left' | 'right' | 'hold' | 'waiting';
+export const PHONE_LEVEL_MAX_PORTRAIT_ROLL_DEGREES = 45;
+export const PHONE_LEVEL_PITCH_TOLERANCE_DEGREES = 20;
+export type PhoneLevelCorrection = 'toward' | 'away' | 'upright' | 'hold' | 'waiting';
 export type PhoneLevelPresentation = PhoneLevelReadiness & {
-  ready: boolean; normalizedPitch: number | null; rotationDegrees: number | null; correction: PhoneLevelCorrection;
+  ready: boolean; normalizedPitch: number | null; correction: PhoneLevelCorrection;
 };
 export type PhoneLevelGuideState = { since: number; lastTimestamp: number; lastSampleAt: number; samples: number; ready: boolean };
 export const newPhoneLevelGuide = (): PhoneLevelGuideState => ({ since: 0, lastTimestamp: 0, lastSampleAt: 0, samples: 0, ready: false });
 
-/** The marker, correction and capture gate share native portrait gravity signs. */
+/** One-axis setup guidance from fresh native gravity, not exact verticality. */
 export function getPhoneLevelPresentation(pose: PoseSnapshot | null, now: number, verification: boolean | PhoneLevelGuideState = false): PhoneLevelPresentation {
   const motion = pose?.motion;
   const fresh = Number.isFinite(now) && !!motion?.available && Number.isFinite(pose?.timestamp)
     && Math.abs(now - pose!.timestamp!) <= 1100 && Number.isFinite(motion.timestamp)
     && Math.abs(now - motion.timestamp!) <= 750 && Number.isFinite(motion.rollDegrees)
     && Number.isFinite(motion.pitchDegrees) && Math.abs(motion.rollDegrees!) <= 180 && Math.abs(motion.pitchDegrees!) <= 90;
-  // Check the actual native limits as well as its flag; an inconsistent flag
-  // must never approve a visibly tilted phone. These are not tighter limits.
-  const level = fresh && motion?.level === true && Math.abs(motion.rollDegrees!) <= PHONE_LEVEL_ROLL_TOLERANCE_DEGREES
-    && Math.abs(motion.pitchDegrees!) <= PHONE_LEVEL_PITCH_TOLERANCE_DEGREES;
+  // Native v2's `level` is a legacy 6°/10° convenience flag, not a native
+  // still-capture veto. Use its fresh raw angles for this supported-lean policy.
+  // The coarse roll check rejects sideways/upside-down placement, not small
+  // left/right lean. Body framing and posture remain separate capture checks.
+  const portrait = fresh && Math.abs(motion!.rollDegrees!) <= PHONE_LEVEL_MAX_PORTRAIT_ROLL_DEGREES;
+  const pitchAccepted = fresh && Math.abs(motion!.pitchDegrees!) <= PHONE_LEVEL_PITCH_TOLERANCE_DEGREES;
+  const level = portrait && pitchAccepted;
   const verified = typeof verification === 'boolean' ? verification : verification.ready
     && Number.isFinite(verification.lastSampleAt) && Math.abs(now - verification.lastSampleAt) <= 750;
   let correction: PhoneLevelCorrection = 'waiting';
-  let message = 'Waiting for a fresh phone-level reading. Keep the phone upright on a stable support.';
+  let message = 'Waiting for the phone position. Keep it on a stable support.';
   if (fresh) {
-    const roll = motion!.rollDegrees!, pitch = motion!.pitchDegrees!;
-    if (Math.abs(roll) > PHONE_LEVEL_ROLL_TOLERANCE_DEGREES
-      && Math.abs(roll) / PHONE_LEVEL_ROLL_TOLERANCE_DEGREES >= Math.abs(pitch) / PHONE_LEVEL_PITCH_TOLERANCE_DEGREES) {
-      correction = roll > 0 ? 'left' : 'right';
-      message = `Tilt the top of the phone slightly ${correction}. Move the phone marker into the green zone.`;
-    } else if (Math.abs(pitch) > PHONE_LEVEL_PITCH_TOLERANCE_DEGREES) {
+    const pitch = motion!.pitchDegrees!;
+    if (!portrait) {
+      correction = 'upright';
+      message = 'Keep the phone roughly upright in portrait.';
+    } else if (!pitchAccepted) {
       correction = pitch < 0 ? 'toward' : 'away';
-      message = `Tilt the top of the phone slightly ${correction === 'toward' ? 'toward you' : 'away from you'}. Move the phone marker into the green zone.`;
+      message = `Tilt the top of the phone slightly ${correction === 'toward' ? 'toward you' : 'away from you'} to center the line.`;
     } else {
       correction = 'hold';
-      message = level ? verified ? 'Phone level. Keep it still on its support.' : 'Phone level. Hold it steady for a moment.'
-        : 'Keep the phone still while the level reading settles.';
+      message = verified ? 'Phone position is good. Keep it still.' : 'Hold the phone still for a moment.';
     }
   }
   return { fresh, level, ready: level && verified, correction, message,
-    // Positive pitch means the top leans toward the user; positive roll means
-    // the top leans right. The PHONE marker shows that signed device tilt.
-    normalizedPitch: fresh ? Math.max(-1, Math.min(1, motion!.pitchDegrees! / 30)) : null,
-    rotationDegrees: fresh ? Math.max(-30, Math.min(30, motion!.rollDegrees!)) : null };
+    // Center means within the accepted ±20° range, not perfectly vertical.
+    // Positive pitch leans toward the user; only pitch moves the UI line.
+    normalizedPitch: fresh ? pitchAccepted ? 0 : Math.max(-1, Math.min(1, motion!.pitchDegrees! / 45)) : null };
 }
 
 export function getPhoneLevelReadiness(pose: PoseSnapshot | null, now: number): PhoneLevelReadiness {
@@ -83,13 +83,13 @@ export function advancePhoneLevelGuide(previous: PhoneLevelGuideState, pose: Pos
   if (!reading.level) return { state: newPhoneLevelGuide(), ready: false, message: reading.message };
   const timestamp = pose!.motion!.timestamp!;
   const state = { ...previous };
-  if (timestamp <= state.lastTimestamp) return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the phone marker in the green zone for a moment.' };
+  if (timestamp <= state.lastTimestamp) return { state, ready: state.ready, message: state.ready ? reading.message : 'Hold the phone still for a moment.' };
   if (!state.samples || now < state.lastSampleAt || now - state.lastSampleAt > 750) {
     state.since = timestamp; state.samples = 0; state.ready = false;
   }
   state.lastTimestamp = timestamp; state.lastSampleAt = now; state.samples += 1;
   state.ready = state.samples >= 3 && timestamp - state.since >= 1000;
-  return { state, ready: state.ready, message: state.ready ? reading.message : 'Keep the phone marker in the green zone for a moment.' };
+  return { state, ready: state.ready, message: state.ready ? reading.message : 'Hold the phone still for a moment.' };
 }
 
 export type CaptureQuality = { ready: boolean; message: string; unsupported?: boolean;
@@ -179,8 +179,8 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
   if (frame === null || ![bounds.left, bounds.top, bounds.right, bounds.bottom].every(Number.isFinite)
     || bounds.left < 0 || bounds.top < 0 || bounds.right > 1 || bounds.bottom > 1
     || bounds.left >= bounds.right || bounds.top >= bounds.bottom) return { ready: false, issue: 'frame', message: 'Preparing the camera frame…' };
-  if (pose.personCount !== 1) return { ready: false, issue: 'people', message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : liveClarityCue(pose, now) ?? 'Stand with both feet on the guide so we can find your body.' };
-  if (!pose.detected) return { ready: false, issue: 'body', message: liveClarityCue(pose, now) ?? 'Stand on the foot guide with your head and feet in view.' };
+  if (pose.personCount !== 1) return { ready: false, issue: 'people', message: pose.personCount && pose.personCount > 1 ? 'Only one person should be in the frame.' : liveClarityCue(pose, now) ?? 'Stand back with your whole body visible so we can find you.' };
+  if (!pose.detected) return { ready: false, issue: 'body', message: liveClarityCue(pose, now) ?? 'Keep your head and feet in view inside the rectangle.' };
   // Native usableFrameScore chooses the highest-confidence SOURCE landmark
   // in each group, then checks clipping. Reuse those exact names in preview
   // space so a weaker occluded partner cannot veto an otherwise clear view.
@@ -210,8 +210,8 @@ export function poseQuality(pose: PoseSnapshot | null, now: number, turning = fa
     return { ready: false, issue: 'clipped', message: 'Step back slightly until your whole body fits inside the rectangle.' };
   }
   if (evidence.sourceHeight < 0.42) return { ready: false, issue: 'distance', message: 'Take one small step closer, keeping your head and feet in the rectangle.' };
-  // Full accepted evidence already fits the visible rectangle. The foot marks
-  // are advisory; do not add an invisible, narrower centering requirement.
+  // Full accepted evidence already fits the visible rectangle; do not add an
+  // invisible, narrower centering requirement.
   return { ready: true, message: 'Your body is in view.' };
 }
 
@@ -321,7 +321,7 @@ export function advanceFrontGuide(previous: FrontGuideState, pose: PoseSnapshot 
     if (!arm.lowered) { state.since = 0; state.anchor = null; return { state, message: 'Face the camera. Stand tall and lower both arms.', seconds: 0, capture: false }; }
     if (!staysStill(state.anchor, pose)) { state.anchor = pose; state.since = now; }
     if (newSample && now - state.since >= 1000) { state.phase = 'raise'; state.since = 0; state.anchor = null; }
-    return { state, message: state.phase === 'raise' ? 'Raise both hands above your shoulders.' : 'Face the camera with both feet on the guide. Stand tall and hold still.', seconds: 0, capture: false };
+    return { state, message: state.phase === 'raise' ? 'Raise both hands above your shoulders.' : 'Face the camera with your whole body inside the rectangle. Stand tall and hold still.', seconds: 0, capture: false };
   }
   if (state.phase === 'raise') {
     if (!arm.raised) state.since = 0;
