@@ -1,0 +1,31 @@
+Asset: assets/images/workout-programs/intermediate-push-pull-legs-home-mint-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen framing refinement. No CLI or Fal generation.
+Style: original premium realistic athletic cover, three separate bodyweight vignettes with full subjects.
+Pose references viewed locally: assets/images/workouts/movekit/prone-y-t-raises.jpg, assets/images/workouts/movekit/pike-push-up.jpg and assets/images/workouts/movekit/bodyweight-reverse-lunge.jpg. Used for exercise setup, not direct image inputs in initial generation.
+Palette: dominant muted mint/seafoam with charcoal typography and restrained dark-plum accents, distinct from bright aqua dumbbell and dark-violet gym covers.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-8a0b316c-72ff-43a7-bb40-c40014d955f7.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-fc4f7f91-9b4c-4041-ae2e-9a0f76ce0830.png
+Refinement reason: initial lunge head, outside pike feet and LEGS baseline were too close to edges. Final content is framed inside the inner safe area.
+Visual review: exactly three complete isolated adults, authentic pike push-up, bodyweight reverse lunge and prone Y-T raise in Y phase with thumbs up and legs resting on floor; normal anatomy and complete hands/feet; no weights, bar, straps, bench or equipment; exact charcoal three-line PUSH / PULL / LEGS lettering, opaque mint/seafoam background, generous safe margins.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Push/Pull/Legs HOME BODYWEIGHT program cover, portrait 4:5, opaque raster.
+Create a new professional realistic athletic poster in the established premium program-cover family. Fit adult humans with normal anatomy, convincing photographic fabric/skin, clean sculpted studio lighting, crisp full-body silhouettes and bold readable sports typography.
+Distinct palette: dominant soft MINT and SEAFOAM, with CHARCOAL type and restrained dark PLUM accents. The overall cover should be light muted mint/seafoam, clearly distinct from bright cyan/aqua dumbbell art and dark violet gym art. Minimal pale-mint geometric panels and subtle plum diagonal accents; polished, not playful.
+Exactly THREE separate COMPLETE adult athletes in isolated nonoverlapping vignettes above the title:
+1. Upper-left: an adult woman doing a floor PIKE PUSH-UP, hands planted on the floor, hips raised in an inverted V, legs long, head lowered between the arms, normal elbows/wrists. Whole head, BOTH open hands, BOTH feet and legs visible; no weights, handles or support.
+2. Upper-right: an adult man doing a BODYWEIGHT REVERSE LUNGE, torso upright, hands lightly clasped at the chest, one foot planted in front and the other stepped BACK, rear knee hovering over the floor, both knees naturally bent. Full head, hands and BOTH feet visible.
+3. A separate wider lower vignette, still ABOVE all text: an adult athlete lying face down on the floor doing a PRONE Y-T BACK RAISE. Show the Y phase: arms extended out and forward at roughly 45 degrees to form a clear Y, thumbs up, arms raised slightly off the floor, legs long and relaxed on the floor, forehead oriented toward the floor, no exaggerated backbend. Use an oblique slightly elevated view to show the complete head, both arms/hands, torso, both legs and feet. This is a floor back/shoulder-blade exercise, NOT a row, curl or Superman flying pose.
+These are THREE separate demonstrations with generous visible mint negative space between all figures and limbs. Only bodyweight and floor, optional thin mat. NO dumbbells, barbells, suspension straps, pull-up bar, bench, box, chair, machines, bands or supporting equipment. Clothing is professional charcoal with small plum/mint details, natural skin tones.
+Safe framing: all heads, hands, feet, bodies and letters must fit well INSIDE a 7–10 percent safe inset on all four edges. Aim for an inner 10%–90% rectangle, with no close crop, cropped hands or cropped toes. All figures remain complete and separate, entirely above the title region.
+Reserve lower approximately 30–35 percent for huge bold slightly italic CHARCOAL uppercase text, exactly THREE lines:
+PUSH
+PULL
+LEGS
+These are the ONLY words, spelled correctly and instantly readable at small-thumbnail size. Full lettering with generous side and bottom padding, no words through a body. Opaque mint/seafoam background. No extra text, logos, badges, watermarks or border. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY the safe-area framing of this mint/seafoam bodyweight PUSH / PULL / LEGS cover. Keep the same three complete adults, correct floor pike push-up, bodyweight reverse lunge, and prone Y-T raise in the Y phase with both thumbs up. Preserve the photographic athletic rendering, normal anatomy, charcoal/plum clothing, muted mint/seafoam dominant palette and exact charcoal three-line PUSH / PULL / LEGS type. The lunge athlete's head, outer pike feet and LEGS baseline are too close to the canvas edges. Uniformly scale and reposition the complete three-figure montage and typography so every head, hand, foot and letter lies inside an inner rectangle from 10% to 90% of canvas width and height. Leave obvious empty mint breathing space at top, bottom and sides. Keep each complete pose distinct and nonoverlapping, all figures above the text; do not hide or crop any hands or toes. Keep the prone Y-T athlete's arms slightly raised and legs resting on the floor, not flying or holding anything. Only bodyweight/floor, no weights, bar, suspension, bench, box or other equipment. No new words, logos, badges, frames or watermarks. Maintain opaque near-4:5 portrait. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

@@ -4,7 +4,7 @@ import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
 import { supabase } from './supabase';
 import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
-import { isWorkoutDate, isWorkoutScheduledOn } from '@/src/workouts/calendar';
+import { isWorkoutDate, isWorkoutRepeatCycle, isWorkoutScheduledOn } from '@/src/workouts/calendar';
 import { requireGuidedWorkoutAccess } from './workoutAllowanceService';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
@@ -14,8 +14,19 @@ export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
 export async function getWorkoutPlan(owner: string, id: string) { return readRecord<WorkoutPlan>(owner, 'workout_plan', id); }
 export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options: { requireWeights?: boolean; requireTargets?: boolean; requireName?: boolean } = {}) {
   const existing = await getWorkoutPlan(owner, plan.id);
+  if (existing?.repeatCycle !== undefined) {
+    if (!isWorkoutRepeatCycle(existing.repeatCycle) || plan.oneTimeDate
+      || plan.repeatCycle !== undefined && (!isWorkoutRepeatCycle(plan.repeatCycle)
+        || plan.repeatCycle.anchorDate !== existing.repeatCycle.anchorDate
+        || plan.repeatCycle.lengthDays !== existing.repeatCycle.lengthDays
+        || [...plan.repeatCycle.dayOffsets].sort((a, b) => a - b).join(',')
+          !== [...existing.repeatCycle.dayOffsets].sort((a, b) => a - b).join(','))) {
+      throw new Error('Keep this routine’s alternating schedule. Use a separate copy for a one-time workout.');
+    }
+  }
   const excludedDates = [...new Set([...(existing?.excludedDates ?? []), ...(plan.excludedDates ?? [])])].sort();
-  const valid = validatePlan({ ...plan, ...(excludedDates.length ? { excludedDates } : {}) }, { requireWeights: false, requireTargets: false, requireName: false, ...options });
+  const repeatCycle = plan.oneTimeDate ? undefined : plan.repeatCycle === undefined ? existing?.repeatCycle : plan.repeatCycle;
+  const valid = validatePlan({ ...plan, repeatCycle, ...(excludedDates.length ? { excludedDates } : {}) }, { requireWeights: false, requireTargets: false, requireName: false, ...options });
   await saveRecords(owner, [{ kind: 'workout_plan', id: valid.id, value: valid }]);
   return valid;
 }
@@ -164,6 +175,9 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   if (!latestPlan) throw new Error('This workout plan was removed. Refresh your workouts.');
   if (latestPlan.excludedDates?.includes(localDay(new Date().toISOString()))) {
     throw new Error('This workout was removed from today’s schedule. Refresh your workouts.');
+  }
+  if (latestPlan.repeatCycle !== undefined && !isWorkoutScheduledOn(latestPlan, localDay(new Date().toISOString()))) {
+    throw new Error('This alternating workout is not scheduled for today. Refresh your workouts or make an explicit one-time copy.');
   }
   // All app-created workout paths share this start boundary. Imported full-session
   // videos use their own tracking service and remain outside this allowance.

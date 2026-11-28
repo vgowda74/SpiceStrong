@@ -1,0 +1,29 @@
+Asset: assets/images/workout-programs/beginner-five-by-five-gym-ruby-v1.png
+Status: provisional artwork only, unmapped/unpublished pending root decision and working-set clarification. No claim that package data or training targets are complete.
+Mode: built-in image_gen generation followed by one built-in image_gen safe-margin refinement. No CLI or Fal generation.
+Style: original premium realistic athletic cover, one complete adult at the top position of a conventional barbell deadlift.
+Pose reference viewed locally: assets/images/workouts/movekit/barbell-deadlift.jpg. Used for general conventional-deadlift setup, not a direct image input for initial generation.
+Palette: dominant deep ruby/burgundy/wine, silver/white 5×5 typography and restrained steel accents, distinct from graphite/lime and copper art.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-4d117b41-d7d7-4b66-b0b5-57b502d389fe.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-be817ac4-986e-409b-bcbb-110b204f8b33.png
+Refinement reason: initial head and title were too close to outer edges. Final athlete, complete bar/plates and lettering are framed inside generous approximately 10-percent margins.
+Visual review: one complete adult with normal anatomy/grips, neutral upright deadlift lockout, planted feet, complete straight barbell and both plate ends; no bar/body intersection or extra support; exact single title 5×5 using the requested multiplication sign, no targets/subtitles/body claims/logos; opaque ruby/burgundy background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: provisional original SpiceStrong 5×5 gym program-cover artwork only, portrait 4:5, opaque raster. Training targets and package data are not being represented.
+Create a fresh composition in the premium realistic athletic poster family: one complete fit adult woman with convincing photographic anatomy, professional dark athletic clothing, realistic steel barbell and weight plates, sculpted studio lighting and bold silver typography.
+Distinct palette: dominant DEEP RUBY and BURGUNDY / wine, silver/white typography and restrained polished STEEL accents. This should read as a rich ruby/burgundy cover, clearly different from graphite/neon-lime or copper/orange. Subtle wine tonal gradients and a few fine steel diagonal graphic accents, minimal clutter.
+Subject: exactly ONE adult athlete doing a conventional BARBELL DEADLIFT, shown at the TOP standing position in a clear front three-quarter view. Torso tall and neutral, shoulders naturally set, hips and knees extended without leaning backward, arms straight, normal hands holding the bar just outside the thighs with a believable overhand grip. Feet hip-width, both shoes flat on floor. The bar stays close in front of the thighs; the full straight bar, BOTH complete plate ends and collars must be clearly visible, proportionate and supported by normal hands/arms. No floating plates, no bar through the legs or torso, no exaggerated back arch. Show the entire head, hands, body, both legs and both feet. A modest number of simple plates, no tiny plate lettering or logos. No rack or bench needed.
+Safe composition: leave a generous minimum 10-percent safe inset on ALL FOUR sides for every head, hand, foot, bar end, plate and letter. Fit the complete athlete and full barbell in the upper approximately 62 percent using a wide enough camera. Nothing cropped or touching a border. Keep the scene simple and the whole figure clear at a small mobile-thumbnail size.
+Reserve the lower approximately 25–30 percent for one HUGE bold slightly italic SILVER/WHITE title, exactly:
+5×5
+Use the true multiplication sign × (Unicode U+00D7), NOT the letter x. Only the title 5×5 is allowed anywhere. No subtitles, level badges, sets, reps, targets, body claims, names or other numbers. Keep the three title glyphs sharply readable, fully inset, with ample blank space below and to both sides.
+Opaque deep-ruby/burgundy background, polished realistic athletic rendering, high contrast, professional premium look, fresh framing. No extra people, equipment, logos, watermark, borders, cropped barbell, malformed hands or duplicated limbs. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY safe-area framing of this provisional ruby/burgundy 5×5 cover. Preserve the same one complete adult woman at the neutral top standing position of a conventional barbell deadlift, normal anatomy and overhand grips, complete straight bar and both complete plate ends, deep ruby/wine background, steel accents and the exact SILVER/WHITE title 5×5 with the true multiplication sign ×.
+Current framing issue: the top of her head and the bottom of the large title are too close to the canvas edges. Uniformly scale and reposition the complete athlete/barbell group AND title so EVERY head, hand, foot, bar end, plate and title glyph is safely inside the inner 10%–90% rectangle in BOTH canvas width and height. Leave obvious ruby breathing space above her head, beneath the title and at both sides of the full bar and title. Keep the athlete whole and large above the single title line, feet planted, shoulders neutral, no backward lean or body/bar intersection. Do not crop, shorten or distort the bar.
+Keep EXACTLY the one title 5×5, no sets/reps, targets, badges, level text, body claims, logos, subtitles, watermark or border. No new people or equipment. Retain opaque near-4:5 portrait and the premium realistic photographic athletic style. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

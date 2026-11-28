@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Typography } from '@/src/theme/typography';
 import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
-import { filterWorkoutPrograms, WORKOUT_PROGRAMS, type WorkoutProgram } from '@/src/workouts/programs';
+import { filterWorkoutPrograms, getWorkoutProgramTrainingDayCount, WORKOUT_PROGRAMS, type WorkoutProgram } from '@/src/workouts/programs';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
 const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: string }>> = {
@@ -18,6 +18,8 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'beginner-full-body-gym': { source: require('@/assets/images/workout-programs/beginner-full-body-gym-rose-v1.png'), background: '#F655AF' },
   'beginner-upper-lower-gym': { source: require('@/assets/images/workout-programs/beginner-upper-lower-gym-graphite-v1.png'), background: '#242A2F' },
   'intermediate-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-dumbbells-pearl-v1.png'), background: '#EAF1FC' },
+  'intermediate-push-pull-legs-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-home-mint-v1.png'), background: '#B8E9D8' },
+  'intermediate-full-body-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-home-terracotta-v1.png'), background: '#D1815F' },
 };
 
 const LEVEL_LABEL_COLORS = {
@@ -64,12 +66,12 @@ export function WorkoutProgramCards({ query, location, levels, equipment, colors
           <Text numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.title, { color: colors.ink }]}>{program.name}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add ${program.name}`}
-          accessibilityHint={`Choose ${program.routines.length} different training days`}
+          accessibilityHint={`Choose ${getWorkoutProgramTrainingDayCount(program)} different training days`}
           onPress={() => onAdd(program.id)} style={[styles.add, { backgroundColor: colors.accent }]}>
           <Ionicons name="add" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         </View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name}, ${program.level} level, ${program.location === 'gym' ? 'Gym' : 'Home'}, ${program.routines.length} training days`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${program.name}, ${program.level} level, ${program.location === 'gym' ? 'Gym' : 'Home'}, ${getWorkoutProgramTrainingDayCount(program)} training days`}
           onPress={() => onOpen(program.id)} style={styles.details}>
           <View style={styles.metadataRow}>
             <View style={[styles.metadataPill, { backgroundColor: LEVEL_LABEL_COLORS[program.level].background }]}>
@@ -79,7 +81,7 @@ export function WorkoutProgramCards({ query, location, levels, equipment, colors
               <Text style={[styles.metadataText, { color: LOCATION_LABEL_COLORS[program.location].text }]}>{program.location === 'gym' ? 'Gym' : 'Home'}</Text>
             </View>
             <View style={[styles.metadataPill, { backgroundColor: '#E0E7FF' }]}>
-              <Text style={[styles.metadataText, { color: '#3730A3' }]}>{program.routines.length} training days</Text>
+              <Text style={[styles.metadataText, { color: '#3730A3' }]}>{getWorkoutProgramTrainingDayCount(program)} training days</Text>
             </View>
           </View>
         </TouchableOpacity>

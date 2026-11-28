@@ -24,6 +24,16 @@ Exercise identities and empty demo catalog live in `src/workouts/exercises.ts`. 
 
 ## Verification
 
+### Alternating program schedules (November 2026)
+
+An alternating A/B program has two editable routine templates and three selected training days per week. Its preview shows two complete weeks: A/B/A followed by B/A/B. New rotations begin with the next Monday's full week; the preview lists the actual first training date. Fixed-weekday programs keep one selected day per routine.
+
+Alternating plans store a civil-date `repeatCycle` with a Monday anchor and offsets in a 14-day period. Their ordinary `weekdays` array stays empty. Calendar filtering, upcoming dates, occurrence removal and new-session checks use that cycle; excluded dates do not shift later A/B assignments. Calendar arithmetic uses UTC day numbers to avoid daylight-saving hour changes. Active sessions and history keep their existing plan snapshots.
+
+Adding a saved program again preserves its anchor, training days, removed occurrences, exercises and targets. A missing sibling template uses the retained routine's coherent cycle. Conflicting saved cycles produce a review error. Routine sets and media remain editable; changing the shared training days requires deleting both saved A/B routines and adding the package again. A normal duplicate preserves recurrence; an explicit copy for today has a new identity and a one-time date, without a repeat cycle. Upcoming rotations beyond the planner's seven-day picker have dated summaries with edit, copy and confirmed whole-series delete actions.
+
+These changes were reviewed from source only. Native validation still needs to cover both weeks, Sunday selections, daylight-saving boundaries, first save and repeat save, missing-sibling recovery, removed dates, edits, copies, account changes and stale start attempts. No app compilation or runtime tests were performed for this change.
+
 ### Guided workout allowance (November 2026)
 
 Free accounts can complete four app-guided workout sessions in total across blank, custom, automatically created and package plans, including automatically created running plans. Pro accounts retain unlimited access. New sessions check the shared allowance before starting; creating, editing and scheduling plans, resuming an existing session and viewing history do not consume another use. Imported full-session video tracking retains unlimited access and is excluded.

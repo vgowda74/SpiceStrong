@@ -1,0 +1,33 @@
+Asset: assets/images/workout-programs/intermediate-full-body-home-terracotta-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen framing/neutral-neck refinement. No CLI or Fal generation.
+Style: original premium realistic athletic cover, separated upright reverse-lunge and floor push-up vignettes.
+Pose references viewed locally: assets/images/workouts/movekit/bodyweight-reverse-lunge.jpg and assets/images/workouts/movekit/push-up.jpg. Used for movement setup; no direct reference-image input in initial generation.
+Palette: dominant warm matte terracotta/light clay, cream typography area and deep-plum lettering/accents, distinct from the dark copper gym palette and other covers.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-357f7144-6f3d-4412-b940-7a744e235d3a.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-1baaf17a-0fb3-4876-a53c-05f203ca6fd9.png
+Refinement reasons: initial lunge head, outer push-up hand/mat and BODY lettering were too close to edges; the push-up head was looking too far forward. Final pose uses a neutral neck and eyes toward the floor with generous subject/type clearance.
+Visual review: exactly two complete separate adult athletes doing bodyweight reverse lunge and standard floor push-up; normal anatomy, both hands and feet visible, no weights/bar/bench/box/support equipment; floor and thin mat only; exact high-contrast two-line FULL / BODY text; opaque terracotta/cream/plum artwork.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Full Body HOME BODYWEIGHT program cover, portrait 4:5 opaque raster.
+Create a new composition in the premium realistic athletic poster family: convincing photographic fit adult athletes, normal anatomy, natural full-body poses, detailed professional fabric and clean sculpted studio lighting.
+Distinct palette: warm matte TERRACOTTA / light clay dominant, CREAM graphic areas and deep PLUM accents/type. It must feel earthy and light, clearly different from dark copper/orange gym art, rose pink, ivory/ruby, cool pearl/cobalt, mint, aqua and the other covers. Use a terracotta upper scene with a clean cream lower typography area, subtle cream geometric shapes and restrained plum diagonal accents. Sophisticated and polished, not busy.
+Exactly TWO separate COMPLETE adult athletes doing real equipment-free movements above the title:
+UPPER RIGHT: adult woman performing a BODYWEIGHT REVERSE LUNGE, torso upright and hands lightly clasped at chest height, one front foot planted flat, the other foot stepped back with the rear knee hovering above the floor. Normal knees/hips/ankles, whole head, BOTH hands, both legs and BOTH feet visible.
+LOWER LEFT vignette, still ABOVE the title: adult man doing a standard FLOOR PUSH-UP, shown with arms straight near the top of the repetition, both open palms on the floor slightly wider than shoulder width, torso and hips in a straight head-to-heel line, both feet/toes grounded, normal head/neck and wrists. Use an oblique three-quarter view so both hands, the entire head, torso, both legs and both shoes remain visible. A thin cream mat is allowed, but no extra support.
+Keep these TWO figures separated with visible terracotta negative space, no overlapping bodies or limbs. Only bodyweight, floor and optional thin mat. NO dumbbells, weights, bar, rack, bench, box, chair, bands, straps or machines. Clothing is professional charcoal/deep-plum workout kit with cream details; natural skin tones, crisp silhouettes and normal grips.
+Safe framing: every head, hand, foot, mat corner and all lettering must be entirely inside a generous 7–10 percent inset from every canvas edge. Aim for the inner 10%–90% rectangle in both width and height, no close crop or hidden toes. Both complete athletes remain above the typography region.
+Reserve lower approximately 28–32 percent, on cream, for huge bold slightly italic DARK PLUM uppercase text exactly TWO lines:
+FULL
+BODY
+These are the ONLY words. Correct spelling, instantly readable at mobile-thumbnail size, high contrast, complete letters and generous blank space below BODY and on both sides. No words through any body.
+Opaque background, premium realistic rendering, clean negative space, distinct new arrangement. No logos, badges, watermarks, border or extra text. No duplicate limbs, malformed hands or unsupported exercise equipment. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine this terracotta/cream/plum Full Body bodyweight cover only for safe margins and a small push-up head-position correction. Preserve the same two full adult athletes, separate upper-right bodyweight reverse lunge and lower-left standard floor push-up, realistic athletic style, normal anatomy, deep-plum clothing, matte terracotta scene and cream text area with exact dark-plum FULL / BODY type.
+The lunge athlete's head, outside push-up hand/mat and BODY baseline are too close to the outer canvas edges. Uniformly scale and reposition the complete figures, mat and typography so EVERY head, hand, foot, mat corner and letter lies within the inner 10%–90% rectangle of canvas width and height. Leave obvious clean breathing space around all four edges without cropping any subject. Keep all limbs separate and both complete figures above the text.
+For the push-up, keep a straight head-to-heel line and a NEUTRAL neck, with eyes toward the floor just ahead of the hands rather than lifting the chin to look forward. Both hands and both shoes stay completely visible, normal elbows and wrists, thin mat directly on floor.
+No new people or equipment; only bodyweight, floor and thin mat. No weights, bench, box, rack or machines. Keep the exact two words FULL then BODY, no other text, logos, badges, watermarks or border. Retain opaque near-4:5 portrait and the new warm terracotta/cream/plum palette. This is a restrained framing/form correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

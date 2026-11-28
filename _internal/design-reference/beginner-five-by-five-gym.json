@@ -1,0 +1,30 @@
+{
+  "purpose": "Unpublished source transcription; working-set prescription awaits user clarification",
+  "attachmentFolder": "6D49761D-60ED-4363-85A0-1B2C8AAA16EC",
+  "title": "Beginner 5x5", "level": "beginner", "location": "gym", "goal": "Strength",
+  "weeklyTrainingDays": 3, "routineTemplates": 2,
+  "sourceSchedule": "Alternate Workout A and Workout B across three weekly sessions: A/B/A, then B/A/B",
+  "sourceDescription": "Overview says five sets of five repetitions and gradual barbell loading; individual rows have mixed totals/ranges without a warm-up versus working-set breakdown",
+  "routines": [
+    { "name": "Workout A", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 8, "reps": [3,15] },
+      { "name": "Bench Press (Barbell)", "sets": 6, "reps": [5,10] },
+      { "name": "Bent Over Row (Barbell)", "sets": 5, "reps": [5,5] }
+    ] },
+    { "name": "Workout B", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 8, "reps": [5,20] },
+      { "name": "Overhead Press (Barbell)", "sets": 6, "reps": [5,15] },
+      { "name": "Deadlift (Barbell)", "sets": 6, "reps": [5,5] }
+    ] }
+  ],
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "verifiedLibraryIds": [
+    "movekit:barbell-squat", "movekit:barbell-bench-press", "movekit:barbell-bent-over-row-overhand",
+    "movekit:barbell-overhead-press", "movekit:barbell-deadlift"
+  ],
+  "verifiedEquipment": ["Barbell", "Bench", "Squat Rack"],
+  "variantNotes": "Back squat requires a rack; flat bench press uses a station with uprights. Row is overhand with hanging repetitions, press is strict standing, and deadlift is conventional. All demos are catalogued intermediate and use weighted repetition sets.",
+  "preparedSchedule": "Optional alternating-program infrastructure is implemented: three selected days, next-Monday anchor, A/B/A then B/A/B across two weeks. No program definition uses it until the target choice is settled.",
+  "preparedArtwork": "assets/images/workout-programs/beginner-five-by-five-gym-ruby-v1.png is an unmapped draft",
+  "status": "Not added to app catalog; no assumption that source totals are working sets or that all rows equal 5x5"
+}

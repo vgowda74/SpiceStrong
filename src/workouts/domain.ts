@@ -6,7 +6,7 @@ import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, isRecognizedCardio
 import { WORKOUT_EQUIPMENT } from './equipmentCatalog';
 import { normalizeWarmupExerciseIds } from './warmups';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
-import { isWorkoutDate } from './calendar';
+import { isWorkoutDate, isWorkoutRepeatCycle } from './calendar';
 import { getMoveKitExercise } from './moveKitCatalog';
 
 export const STAGES: { id: WorkoutStage; label: string }[] = [
@@ -66,6 +66,10 @@ export function validatePlan(plan: WorkoutPlan, options: { requireWeights?: bool
   if (plan.intensity !== undefined && !WORKOUT_INTENSITIES.some(option => option.value === plan.intensity)) throw new Error('Choose Basic, Moderate or High intensity.');
   if (plan.workoutType !== undefined && !['strength', 'running'].includes(plan.workoutType)) throw new Error('Choose Strength Training or Running.');
   if (plan.oneTimeDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(plan.oneTimeDate)) throw new Error('Choose a valid date for this one-time workout.');
+  if (plan.repeatCycle !== undefined && (!isWorkoutRepeatCycle(plan.repeatCycle) || plan.weekdays.length
+    || plan.oneTimeDate !== undefined || plan.workoutType === 'running')) {
+    throw new Error('This alternating workout schedule is invalid. Reopen its program before saving.');
+  }
   if (plan.excludedDates !== undefined && (!Array.isArray(plan.excludedDates) || plan.excludedDates.some(date => !isWorkoutDate(date)))) {
     throw new Error('A removed workout date is invalid. Reopen your plan and try again.');
   }

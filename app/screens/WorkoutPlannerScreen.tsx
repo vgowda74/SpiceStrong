@@ -17,7 +17,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { MoveKitOfflineLibraryCard } from '@/components/workouts/MoveKitPreparationCard';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
-import { isWorkoutScheduledOn, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
+import { isWorkoutScheduledOn, nextWorkoutScheduledDate, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
 import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
 import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
@@ -259,6 +259,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       id: newId(),
       weekdays: [],
       oneTimeDate: todayKey,
+      repeatCycle: undefined,
       excludedDates: [],
       updatedAt: new Date().toISOString(),
       exercises: plan.exercises.map(exercise => ({
@@ -315,11 +316,27 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     && localDay(item.finishedAt ?? item.startedAt) === todayKey).map(item => item.plan.id) : []);
   const completedTodayPlans = dayPlans.filter(plan => completedTodayIds.has(plan.id));
   const scheduledPlans = dayPlans.filter(plan => !completedTodayIds.has(plan.id));
+  const pickerEnd = new Date(`${todayKey}T12:00:00`);
+  pickerEnd.setDate(pickerEnd.getDate() + 6);
+  const pickerEndKey = localDay(pickerEnd.toISOString());
+  const upcomingCycles = plans.flatMap(plan => {
+    if (!plan.repeatCycle) return [];
+    const nextDate = nextWorkoutScheduledDate(plan, todayKey);
+    return nextDate && nextDate > pickerEndKey ? [{ plan, nextDate }] : [];
+  }).sort((left, right) => left.nextDate.localeCompare(right.nextDate));
   const dayVideos = videos.filter(video => video.weekdays.includes(day));
   const thisWeek = weekStart(new Date());
   const hasCheckIn = bodyChecks.some(entry => entry.weekOf === thisWeek);
   const showCheckIn = day === 0 || (isToday && !hasCheckIn);
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
+  const requestDeleteUpcomingCycle = (plan: WorkoutPlan) => {
+    Alert.alert('Delete this workout plan?', active?.plan.id === plan.id
+      ? `Remove “${plan.name}” and discard its unfinished session? Logged progress in that session will be deleted.`
+      : `Remove “${plan.name}” from its entire alternating series? Completed history will be kept.`,
+    [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete plan', style: 'destructive', onPress: () => void perform(async () => {
+      if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); }
+    }) }]);
+  };
   const requestDeletePlan = (plan: WorkoutPlan) => {
     const deleteSeries = () => void perform(async () => {
       if (owner) { await removeWorkoutPlan(owner, plan.id); await load(); }
@@ -455,6 +472,18 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {dayVideos.map(videoCard)}
           {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => void openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
           {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
+          {!!upcomingCycles.length && <>
+            <Text style={s.heading}>Upcoming alternating workouts</Text>
+            {upcomingCycles.map(({ plan, nextDate }) => <View key={`upcoming:${plan.id}`} style={s.card}>
+              <Text style={s.heading}>{plan.name}</Text>
+              <Text style={s.muted}>Next: {new Date(`${nextDate}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</Text>
+              <View style={s.actions}>
+                <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
+                <WorkoutButton title="Copy for today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} />
+                {trash(plan.name, () => requestDeleteUpcomingCycle(plan))}
+              </View>
+            </View>)}
+          </>}
         </>}
         {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} videoCompletions={videoCompletions} busy={busy} onDelete={deleteHistorySession} /></>}
       </>}

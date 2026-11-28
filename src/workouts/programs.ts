@@ -22,6 +22,7 @@ export interface WorkoutProgramRoutine {
 }
 
 export interface WorkoutProgram {
+  readonly schedule?: { readonly kind: 'alternating'; readonly trainingDays: 3 };
   readonly id: string;
   readonly name: string;
   readonly description: string;
@@ -666,6 +667,10 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
 
 export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {
   return WORKOUT_PROGRAMS.find(program => program.id === id);
+}
+
+export function getWorkoutProgramTrainingDayCount(program: WorkoutProgram): number {
+  return program.schedule?.kind === 'alternating' ? program.schedule.trainingDays : program.routines.length;
 }
 
 export interface WorkoutProgramFilters {

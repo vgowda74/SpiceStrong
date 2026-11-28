@@ -18,7 +18,8 @@ import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHea
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { WorkoutPlanExerciseCard } from '@/components/workouts/WorkoutPlanExerciseCard';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
-import { AREAS, EQUIPMENT, STAGES, emptyPlan, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
+import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, localDay, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
+import { getWorkoutRepeatWeekdays, isWorkoutDate, isWorkoutRepeatCycle, nextWorkoutScheduledDate } from '@/src/workouts/calendar';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle } from '@/src/workouts/exercises';
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
@@ -36,6 +37,25 @@ type WorkoutBuilderParams = {
   recommend?: string; template?: string; fromSetup?: string; area?: string; muscles?: string;
 };
 type BuilderExerciseOverlay = { kind: 'edit' | 'swap' | 'warmup-swap' | 'info'; exercise: WorkoutExercise; creating: boolean };
+
+function plannerDayForSavedPlan(plan: WorkoutPlan): number {
+  const next = plan.repeatCycle ? nextWorkoutScheduledDate(plan, localDay(new Date().toISOString())) : null;
+  const days = plan.repeatCycle ? getWorkoutRepeatWeekdays(plan) : plan.weekdays;
+  return next ? new Date(`${next}T12:00:00`).getDay() : days[0] ?? new Date().getDay();
+}
+
+function rotationWeekDays(plan: WorkoutPlan, week: number): string {
+  const cycle = plan.repeatCycle;
+  if (!isWorkoutRepeatCycle(cycle)) return '';
+  return cycle.dayOffsets.filter(offset => Math.floor(offset / 7) === week).map(offset => {
+    const date = new Date(`${cycle.anchorDate}T12:00:00`);
+    date.setDate(date.getDate() + offset);
+    return WEEKDAYS[date.getDay()];
+  }).join(' · ') || 'No sessions';
+}
+
+const scheduleDateLabel = (date: string) => isWorkoutDate(date)
+  ? new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Unavailable';
 
 export default function WorkoutBuilderScreen() {
   const params = useLocalSearchParams<WorkoutBuilderParams>();
@@ -113,7 +133,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       if (mounted.current) {
         setPlan(saved); setHasSaved(true); setDirty(false); setError('');
         allowLeave.current = true;
-        router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(saved.weekdays[0] ?? new Date().getDay()), selection: String(Date.now()) } });
+        router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(plannerDayForSavedPlan(saved)), selection: String(Date.now()) } });
       }
     }).catch(failure => {
       if (mounted.current) { setDirty(true); setError(failure instanceof Error ? failure.message : 'Could not save your template. Tap Save plan to retry.'); }
@@ -136,6 +156,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const change = (next: WorkoutPlan) => { setPlan(next); setDirty(true); setError(''); };
   const selectedMuscles = plan.targetMuscles ?? [];
   const preferenceConflicts = plan.hasUnknownHealthRestrictions ? [] : getWorkoutPreferenceConflicts(plan);
+  const hasRotation = plan.repeatCycle !== undefined;
+  const rotation = isWorkoutRepeatCycle(plan.repeatCycle) ? plan.repeatCycle : null;
+  const nextRotationDate = rotation ? nextWorkoutScheduledDate(plan, localDay(new Date().toISOString())) : null;
   const exerciseMuscles = selectedMuscles.length
     ? [...new Set(MUSCLE_FOCUS_OPTIONS.filter(option => selectedMuscles.includes(option.id)).flatMap(option => [...option.muscles]))]
     : AREAS.find(area => area.id === plan.area)!.muscles;
@@ -170,7 +193,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       if (!mounted.current) return;
       setPlan(saved); setHasSaved(true); setDirty(false);
       allowLeave.current = true;
-      router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(saved.weekdays[0] ?? new Date().getDay()), selection: String(Date.now()) } });
+      router.dismissTo({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(plannerDayForSavedPlan(saved)), selection: String(Date.now()) } });
     }
     catch (error) { if (mounted.current) setError(error instanceof Error ? error.message : 'Could not save your workout.'); }
     finally { if (mounted.current) setBusy(false); saving.current = false; }
@@ -215,9 +238,16 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      <Text style={s.label}>Repeat on these days</Text>
+      <Text style={s.label}>{hasRotation ? 'Alternating two-week schedule' : 'Repeat on these days'}</Text>
       {!!plan.exercises.length && <MoveKitWorkoutPreparation exercises={plan.exercises} active={loaded && !!owner && focused} autoStart={!id} />}
-      <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
+      {hasRotation ? <View style={s.card}>{rotation ? <>
+        <Text style={s.label}>Week 1: {rotationWeekDays(plan, 0)}</Text>
+        <Text style={s.label}>Week 2: {rotationWeekDays(plan, 1)}</Text>
+        <Text style={s.muted}>Rotation starts {scheduleDateLabel(rotation.anchorDate)} and repeats every two weeks.</Text>
+        {nextRotationDate && <Text style={s.muted}>Next session: {scheduleDateLabel(nextRotationDate)}</Text>}
+        <Text style={s.muted}>To change training days, delete both saved A/B routines, then add the program again.</Text>
+      </> : <Text accessibilityRole="alert" style={s.error}>This saved alternating schedule is invalid. Reopen its program before saving.</Text>}
+      </View> : <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />}
       {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
       <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
         disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />

@@ -1,7 +1,7 @@
 import { assertAccount, readRecord, saveRecords } from './accountData';
 import { getWorkoutPlans } from './workoutPlannerService';
 import { supabase } from './supabase';
-import { validatePlan } from '@/src/workouts/domain';
+import { localDay, validatePlan } from '@/src/workouts/domain';
 import { normalizeWorkoutEquipment } from '@/src/workouts/equipmentCatalog';
 import { selectGuidedRoutine, type GuidedRoutineKind, type GuidedRoutineSlot } from '@/src/workouts/guidedRoutineSelection';
 import { getMoveKitExercise } from '@/src/workouts/moveKitCatalog';
@@ -11,6 +11,8 @@ import { avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWo
 import { getWorkoutProgram, getWorkoutProgramExerciseTemplate, type WorkoutProgram } from '@/src/workouts/programs';
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
+import { createAlternatingWorkoutCycles, getWorkoutRepeatWeekdays, isWorkoutRepeatCycle,
+  nextAlternatingWeekAnchor, validateWorkoutWeekdays } from '@/src/workouts/calendar';
 
 /** Existing strength-editor default, not a rest prescription from the program. */
 const DEFAULT_REST_SECONDS = 60;
@@ -236,16 +238,81 @@ async function upgradeSavedProgramRoutine(owner: string, program: WorkoutProgram
   throw new Error('This routine changed while its guided sections were being updated. Reopen the package and save again.');
 }
 
+function retainedAlternatingCycles(program: WorkoutProgram, plans: readonly (WorkoutPlan | undefined)[]) {
+  const reference = plans.find((plan): plan is WorkoutPlan => plan !== undefined);
+  if (!reference) return null;
+  if (!isWorkoutRepeatCycle(reference.repeatCycle) || !Array.isArray(reference.weekdays) || reference.weekdays.length || reference.oneTimeDate) {
+    throw new Error('A saved alternating routine has a different schedule. Review it before adding this program again.');
+  }
+  const weekdays = getWorkoutRepeatWeekdays(reference);
+  const cycles = createAlternatingWorkoutCycles(weekdays, reference.repeatCycle.anchorDate);
+  for (const [index, plan] of plans.entries()) {
+    if (!plan) continue;
+    const cycle = plan.repeatCycle;
+    if (plan.id !== workoutProgramPlanId(program.id, program.routines[index].id)
+      || plan.programSource?.programId !== program.id || plan.programSource.routineId !== program.routines[index].id
+      || !isWorkoutRepeatCycle(cycle) || !Array.isArray(plan.weekdays) || plan.weekdays.length || plan.oneTimeDate
+      || cycle.anchorDate !== cycles[index].anchorDate || cycle.lengthDays !== 14
+      || [...cycle.dayOffsets].sort((a, b) => a - b).join(',') !== cycles[index].dayOffsets.join(',')) {
+      throw new Error('The saved alternating routines have different schedules. Review them before adding this program again.');
+    }
+  }
+  return cycles;
+}
+
+async function saveAlternatingWorkoutProgram(owner: string, program: WorkoutProgram, days: readonly number[]): Promise<WorkoutPlan[]> {
+  if (program.routines.length !== 2 || days.length !== 3 || new Set(days).size !== 3) {
+    throw new Error('Choose three different training days for the alternating A/B program.');
+  }
+  const weekdays = validateWorkoutWeekdays([...days]);
+  const plans = await getWorkoutPlans(owner);
+  const existing = program.routines.map(routine => plans.find(plan => plan.id === workoutProgramPlanId(program.id, routine.id)));
+  // A retained sibling owns the recurrence. Re-adding never resets an anchor,
+  // weekday choices, removed dates, exercise targets or media on saved copies.
+  const cycles = retainedAlternatingCycles(program, existing)
+    ?? createAlternatingWorkoutCycles(weekdays, nextAlternatingWeekAnchor(weekdays, localDay(new Date().toISOString())));
+  const latest = plans[0];
+  const preferences = parseWorkoutPreferences(undefined, latest?.healthRestrictions);
+  const missing = program.routines.flatMap((routine, index) => {
+    if (existing[index]) return [];
+    const draft = createRoutinePlan(program, routine.id, weekdays[0], {
+      healthRestrictions: preferences.healthRestrictions,
+      ...(latest?.hasUnknownHealthRestrictions || preferences.hasUnknownHealthRestrictions ? { hasUnknownHealthRestrictions: true as const } : {}),
+    });
+    return [validatePlan({ ...draft, weekdays: [], repeatCycle: cycles[index] }, { requireWeights: false })];
+  });
+  if (missing.length) {
+    await assertAccount(owner);
+    await saveRecords(owner, missing.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
+    await assertAccount(owner);
+  }
+  for (const routine of program.routines) await upgradeSavedProgramRoutine(owner, program, routine.id);
+  const saved = await Promise.all(program.routines.map(routine =>
+    readRecord<WorkoutPlan>(owner, 'workout_plan', workoutProgramPlanId(program.id, routine.id))));
+  await assertAccount(owner);
+  if (saved.some(plan => plan === null)) throw new Error('An alternating routine was removed. Refresh your workouts before trying again.');
+  const complete = saved as WorkoutPlan[];
+  // Another complete save may have won the insert; return that coherent cycle
+  // instead of claiming that our unused draft's selected days were saved.
+  retainedAlternatingCycles(program, complete);
+  return complete;
+}
+
 /** One statement inserts the package's missing routines, without overwriting edits. */
-export async function saveWorkoutProgram(owner: string, programId: string, days: Record<string, number>): Promise<WorkoutPlan[]> {
+export async function saveWorkoutProgram(owner: string, programId: string, days: Record<string, number> | readonly number[]): Promise<WorkoutPlan[]> {
   await assertAccount(owner);
   const program = getWorkoutProgram(programId);
   if (!program) throw new Error('This workout program is unavailable.');
+  if (program.schedule?.kind === 'alternating') {
+    if (!Array.isArray(days)) throw new Error('Choose three training days for this alternating program.');
+    return saveAlternatingWorkoutProgram(owner, program, days);
+  }
+  const fixedDays = days as Record<string, number>;
   const routineIds = program.routines.map(routine => routine.id);
   if (!days || typeof days !== 'object' || Array.isArray(days)
     || Object.keys(days).length !== routineIds.length || Object.keys(days).some(id => !routineIds.includes(id))
-    || routineIds.some(id => !Object.prototype.hasOwnProperty.call(days, id) || !Number.isInteger(days[id]) || days[id] < 0 || days[id] > 6)
-    || new Set(routineIds.map(id => days[id])).size !== routineIds.length) {
+    || routineIds.some(id => !Object.prototype.hasOwnProperty.call(days, id) || !Number.isInteger(fixedDays[id]) || fixedDays[id] < 0 || fixedDays[id] > 6)
+    || new Set(routineIds.map(id => fixedDays[id])).size !== routineIds.length) {
     throw new Error('Choose a different weekday for each program routine.');
   }
   const plans = await getWorkoutPlans(owner);
@@ -253,14 +320,14 @@ export async function saveWorkoutProgram(owner: string, programId: string, days:
   const missing = program.routines.filter(routine => !existing.has(workoutProgramPlanId(program.id, routine.id)));
   if (missing.length) {
     const retainedDays = new Set(program.routines.flatMap(routine => existing.get(workoutProgramPlanId(program.id, routine.id))?.weekdays ?? []));
-    if (missing.some(routine => retainedDays.has(days[routine.id]))) {
+    if (missing.some(routine => retainedDays.has(fixedDays[routine.id]))) {
       throw new Error('A saved program routine already uses that weekday. Choose another day for the new routine; saved routines stay unchanged.');
     }
     // Workout setup currently carries movement preferences on the latest plan.
     // Follow the same source as the weekly planner; never drop fixed exercises.
     const latest = plans[0];
     const preferences = parseWorkoutPreferences(undefined, latest?.healthRestrictions);
-    const drafts = missing.map(routine => createRoutinePlan(program, routine.id, days[routine.id], {
+    const drafts = missing.map(routine => createRoutinePlan(program, routine.id, fixedDays[routine.id], {
       healthRestrictions: preferences.healthRestrictions,
       ...(latest?.hasUnknownHealthRestrictions || preferences.hasUnknownHealthRestrictions ? { hasUnknownHealthRestrictions: true as const } : {}),
     }));
