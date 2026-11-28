@@ -1,0 +1,61 @@
+{
+  "purpose": "Source transcription and explicit library mapping for Advanced Push/Pull/Legs Gym",
+  "programId": "advanced-push-pull-legs-gym",
+  "attachmentFolder": "96198046-FC34-4B17-A2AF-A6CE70A9FBF0",
+  "title": "Advanced Push/Pull/Legs (Gym Equipment)",
+  "level": "advanced", "location": "gym", "weeklyRoutines": 6,
+  "warmupSource": "One unspecified warm-up entry per routine; no movement or duration is supplied",
+  "sourceRoutineOrder": ["Push 1","Pull 1","Legs 2","Legs 1","Pull 2","Push 2"],
+  "sourceRoutineOrderEvidence": "Consecutive section headings in images 2, 6, 4, 5, 3 and 7 establish the uploaded list order",
+  "routines": [
+    { "name": "Push 1", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 6, "reps": [5,20] },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Triceps Rope Pushdown", "sets": 3, "reps": [12,15] },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Pull 1", "sourceFile": "6-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Pull Up", "sets": 4, "reps": null },
+      { "name": "Upright Row (Barbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Overhead Curl (Cable)", "sets": 3, "reps": [15,20] },
+      { "name": "Face Pull", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Legs 2", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Hip Thrust (Barbell)", "sets": 5, "reps": [8,10] },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null },
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 3, "reps": [24,30], "interpretation": "24–30 total repetitions, 12–15 per leg" },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Seated Calf Raise", "sets": 3, "reps": [15,20], "sourceImageEquipment": "Seated calf-raise machine" }
+    ] },
+    { "name": "Legs 1", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 6, "reps": [5,20] },
+      { "name": "Romanian Deadlift (Barbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Leg Press (Machine)", "sets": 3, "reps": [10,12] },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Pull 2", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bent Over Row (Barbell)", "sets": 5, "reps": [8,10] },
+      { "name": "Shrug (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Lat Pulldown (Cable)", "sets": 4, "reps": [12,15] },
+      { "name": "EZ Bar Biceps Curl", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Push 2", "sourceFile": "7-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Chest Press (Machine)", "sets": 4, "reps": [12,15] },
+      { "name": "Low Cable Fly Crossovers", "sets": 4, "reps": [12,15] },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [12,15] }
+    ] }
+  ],
+  "sourceMainExercises": 26, "sourceSets": 99, "setsByRoutine": [16,14,18,19,16,16],
+  "adaptations": [
+    "Retain all six routines in the evidenced uploaded order and preserve all source counts/ranges. The screenshot sequence places Legs 2 before Legs 1.",
+    "Use exact Nordic curl demo with its loaded-barbell ankle anchor; it is not equipment-free. Leave the unspecified repetition target null.",
+    "Use a clearly labelled low-pulley Cable Bar Curl alternative for the unavailable overhead cable curl, retaining its source target.",
+    "Use a clearly labelled straight Barbell Curl alternative for the unavailable standing EZ-bar curl; do not use a preacher-curl demo under the source name.",
+    "Use the existing labelled box-seated dumbbell calf-raise alternative to the seated machine. Complete both sides before logging one set.",
+    "Reverse-lunge demo works one side before switching; complete 12–15 on each side for the source total of 24–30 repetitions before logging one set.",
+    "Include actual squat rack, press-station supports, back-supported/incline/flat bench, cable attachments, pull-up bar, box and relevant machines in metadata/notes.",
+    "No automatic superset, exact rest interval or load progression is inferred from marks or aggregate ranges."
+  ]
+}

@@ -1,4 +1,9 @@
 import { canonicalMoveKitEquipment, getMoveKitExercise, type MoveKitExercise, type MoveKitExerciseId } from './moveKitCatalog';
+import { ADVANCED_DUMBBELL_PROGRAMS } from './advancedDumbbellPrograms';
+import { ADVANCED_GYM_PROGRAMS } from './advancedGymPrograms';
+import { ADVANCED_PHUL_PROGRAM } from './advancedPhulProgram';
+import { ADVANCED_EQUIPMENT_FREE_PROGRAM } from './advancedEquipmentFreeProgram';
+import { ADVANCED_UPPER_LOWER_GYM_PROGRAM } from './advancedUpperLowerGymProgram';
 
 export type WorkoutProgramLevel = 'beginner' | 'intermediate' | 'advanced';
 export type WorkoutProgramLocation = 'home' | 'gym';
@@ -34,6 +39,11 @@ export interface WorkoutProgram {
   readonly notes: readonly string[];
   readonly routines: readonly WorkoutProgramRoutine[];
 }
+
+/** Data-only program modules; the catalog validates demos and derives equipment. */
+export type WorkoutProgramDefinition = Omit<WorkoutProgram, 'requiredEquipment'> & {
+  readonly additionalEquipment?: readonly string[];
+};
 
 const ROUTINES: readonly WorkoutProgramRoutine[] = [
   {
@@ -721,6 +731,16 @@ function requiredEquipment(routines: readonly WorkoutProgramRoutine[], additiona
     [...getWorkoutProgramExerciseTemplate(specification).requiredEquipment])), ...additionalEquipment])].sort();
 }
 
+function completeProgram(definition: WorkoutProgramDefinition): WorkoutProgram {
+  const { additionalEquipment = [], ...program } = definition;
+  return { ...program,
+    routines: program.routines.map(routine => ({ ...routine, exercises: routine.exercises.map(exercise => ({
+      ...exercise, sourceName: getWorkoutProgramExerciseTemplate(exercise).name,
+    })) })),
+    requiredEquipment: requiredEquipment(program.routines, additionalEquipment),
+  };
+}
+
 /** Only implemented, source-mapped packages appear here. */
 export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
   {
@@ -855,6 +875,11 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
   INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM,
   INTERMEDIATE_UPPER_LOWER_GYM_PROGRAM,
   FOUR_DAY_PHUL_GYM_PROGRAM,
+  ...ADVANCED_DUMBBELL_PROGRAMS.map(completeProgram),
+  ...ADVANCED_GYM_PROGRAMS.map(completeProgram),
+  completeProgram(ADVANCED_PHUL_PROGRAM),
+  completeProgram(ADVANCED_EQUIPMENT_FREE_PROGRAM),
+  completeProgram(ADVANCED_UPPER_LOWER_GYM_PROGRAM),
 ];
 
 export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {

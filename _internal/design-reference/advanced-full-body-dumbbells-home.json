@@ -1,0 +1,48 @@
+{
+  "purpose": "Source transcription and explicit demonstration mapping for Advanced Full-Body Dumbbells",
+  "programId": "advanced-full-body-dumbbells-home",
+  "title": "Advanced Full-Body (Dumbbells)",
+  "attachmentFolder": "6CF3FFE8-37B1-4827-A5EB-C5B275B0800F",
+  "level": "advanced", "location": "home", "weeklyRoutines": 4,
+  "sourceSchedule": "Recovery day between the first three sessions; sessions three and four may be on consecutive days",
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "routines": [
+    { "name": "Full Body 1", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 6, "reps": [10,12] },
+      { "name": "Floor Press (Dumbbell)", "sets": 6, "reps": [10,12] },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Dumbbell Row", "sets": 5, "reps": [10,12], "sourceImageSupport": "Hand and knee on bench" }
+    ] },
+    { "name": "Full Body 2", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bent Over Row (Dumbbell)", "sets": 6, "reps": [10,12] },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 6, "reps": [10,12], "sourceImageSupport": "Seated, back-supported" },
+      { "name": "Lunge (Dumbbell)", "sets": 5, "reps": [20,24] },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null }
+    ] },
+    { "name": "Full Body 3", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Decline Push Up", "sets": 5, "reps": null },
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 5, "reps": [20,24] },
+      { "name": "Shrug (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 4, "reps": [12,15] }
+    ] },
+    { "name": "Full Body 4 (Accessory Work)", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bicep Curl (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 4, "reps": [12,15], "sourceImagePosition": "Standing overhead" },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 4, "reps": [15,20] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 4, "reps": [15,20] },
+      { "name": "Plank", "sets": 3, "seconds": null }
+    ] }
+  ],
+  "sourceMainExercises": 18, "sourceSets": 85, "setsByRoutine": [22,21,19,23],
+  "duplicateSourceFiles": ["6-Pasted-Image-5.jpg", "7-Pasted-Image-5.jpg", "8-Pasted-Image-5.jpg", "9-Pasted-Image-5.jpg"],
+  "demonstrationMapping": "src/workouts/advancedDumbbellPrograms.ts",
+  "adaptations": [
+    "Preserve all source set counts, ranges, exercise order and the unspecified plank hold. The shared program flow supplies labeled editable defaults for unspecified targets.",
+    "Use the existing dumbbell-deadlift demo for the Romanian hip hinge: its instructions keep a slight knee bend, send the hips back, and stop at the hamstring stretch.",
+    "Use the actual seated overhead-extension demo as an explicitly labeled bench-supported alternative to the source standing overhead extension.",
+    "Use the flat-floor single-leg dumbbell calf demo as an explicitly labeled variant, with the prescribed range completed on each side before logging one set.",
+    "Lunge ranges of 20–24 are total across the two legs; other explicitly unilateral movements have per-side completion notes.",
+    "Do not describe this mapping as dumbbells-only: the demonstrations require benches, a stable box, and a loaded barbell ankle anchor with weight plates for Nordic curls. All support implements remain in equipment metadata."
+  ]
+}

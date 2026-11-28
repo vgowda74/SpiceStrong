@@ -1,8 +1,8 @@
 {
-  "purpose": "Preserve queued user workout-program uploads while body-scan work is prioritized; this is not an app catalog or an implementation manifest",
+  "purpose": "Track source uploads and implementation status; this is not the app catalog",
   "asOf": "2026-11-27",
-  "status": "queued",
-  "implementationStatus": "unimplemented",
+  "status": "partially completed",
+  "implementationStatus": "partially implemented",
   "attachmentRoot": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945",
   "verification": "Attachment folder existence and filenames were read from disk. Exercise rows were not transcribed or inferred for this queue.",
   "queue": [
@@ -11,7 +11,12 @@
       "title": "Madcow 5x5",
       "attachmentFolder": "0AA07916-6EA5-4EBE-8A5B-2DC751BB873C",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/0AA07916-6EA5-4EBE-8A5B-2DC751BB873C",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg"
+      ],
       "uploadedImageCount": 4,
       "status": "queued",
       "implementationStatus": "unimplemented"
@@ -21,69 +26,123 @@
       "title": "Advanced Full-Body (Dumbbells)",
       "attachmentFolder": "6CF3FFE8-37B1-4827-A5EB-C5B275B0800F",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/6CF3FFE8-37B1-4827-A5EB-C5B275B0800F",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-5.jpg", "7-Pasted-Image-5.jpg", "8-Pasted-Image-5.jpg", "9-Pasted-Image-5.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-5.jpg",
+        "7-Pasted-Image-5.jpg",
+        "8-Pasted-Image-5.jpg",
+        "9-Pasted-Image-5.jpg"
+      ],
       "uploadedImageCount": 9,
-      "sourceNotes": ["The upload includes duplicates; deduplicate by source content during transcription, not by filenames alone."],
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "sourceNotes": [
+        "The upload includes duplicates; deduplicate by source content during transcription, not by filenames alone."
+      ],
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "advanced-full-body-dumbbells-home"
     },
     {
       "packageNumber": 20,
       "title": "Advanced Upper/Lower (Dumbbells)",
       "attachmentFolder": "4A0BE65B-8382-4873-847D-F99A85CA6376",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/4A0BE65B-8382-4873-847D-F99A85CA6376",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-1.jpg",
+        "7-Pasted-Image-1.jpg"
+      ],
       "uploadedImageCount": 7,
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "advanced-upper-lower-dumbbells-home"
     },
     {
       "packageNumber": 21,
       "title": "Advanced Push/Pull/Legs (Dumbbells)",
       "attachmentFolder": "9E68ED2B-CB6B-4838-BD91-F1089B2DD0B2",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/9E68ED2B-CB6B-4838-BD91-F1089B2DD0B2",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg"],
-      "uploadedImageCount": 6,
-      "missingSourceData": [
-        {
-          "routine": "Legs 2",
-          "section": "main exercise rows",
-          "status": "missing",
-          "detail": "Legs 2 main exercise rows are not supplied. Do not infer exercise names, order, sets, repetitions or durations from other days or programs."
-        }
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-1.jpg"
       ],
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "uploadedImageCount": 6,
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "advanced-push-pull-legs-dumbbells-home",
+      "sourceUpdate": {
+        "attachmentFolder": "F01BC630-8ECC-463C-BD96-D262E8C01247",
+        "status": "complete source supplied",
+        "routine": "Legs 2",
+        "sourceFile": "1-Pasted-Image-1.jpg"
+      }
     },
     {
       "packageNumber": 22,
       "title": "Advanced Full-Body (Gym Equipment)",
       "attachmentFolder": "FC9A69A2-11F7-42CA-AEF1-760DFBCC0B15",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/FC9A69A2-11F7-42CA-AEF1-760DFBCC0B15",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-1.jpg"
+      ],
       "uploadedImageCount": 6,
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "advanced-full-body-gym"
     },
     {
       "packageNumber": 23,
       "title": "Advanced Push/Pull/Legs (Gym Equipment)",
       "attachmentFolder": "96198046-FC34-4B17-A2AF-A6CE70A9FBF0",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/96198046-FC34-4B17-A2AF-A6CE70A9FBF0",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-1.jpg",
+        "7-Pasted-Image-1.jpg"
+      ],
       "uploadedImageCount": 7,
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "advanced-push-pull-legs-gym"
     },
     {
       "packageNumber": 24,
       "title": "6-Day PHUL (Gym Equipment)",
       "attachmentFolder": "0D2538DC-55D1-45A4-9137-5BD0DF6EB632",
       "attachmentFolderPath": "C:/Users/v_gow/.codex/codex-remote-attachments/01a1d620-aefb-75f2-9b3f-63a2492ed945/0D2538DC-55D1-45A4-9137-5BD0DF6EB632",
-      "sourceFiles": ["1-Pasted-Image-1.jpg", "2-Pasted-Image-1.jpg", "3-Pasted-Image-1.jpg", "4-Pasted-Image-1.jpg", "5-Pasted-Image-1.jpg", "6-Pasted-Image-1.jpg", "7-Pasted-Image-1.jpg"],
+      "sourceFiles": [
+        "1-Pasted-Image-1.jpg",
+        "2-Pasted-Image-1.jpg",
+        "3-Pasted-Image-1.jpg",
+        "4-Pasted-Image-1.jpg",
+        "5-Pasted-Image-1.jpg",
+        "6-Pasted-Image-1.jpg",
+        "7-Pasted-Image-1.jpg"
+      ],
       "uploadedImageCount": 7,
-      "status": "queued",
-      "implementationStatus": "unimplemented"
+      "status": "implemented",
+      "implementationStatus": "implemented",
+      "programId": "six-day-phul-gym"
     }
   ],
   "authorizationBoundary": {
@@ -108,5 +167,35 @@
       "status": "unresolved",
       "issue": "The final Upper A exercise row is clipped/obscured. Its missing source details remain unresolved; prepared artwork and adaptation notes do not establish a complete source routine."
     }
-  ]
+  ],
+  "additionalAdvancedPrograms": [
+    {
+      "sourceFiles": [
+        "1-Photo-1.jpg",
+        "2-Photo-2.jpg",
+        "3-Photo-3.jpg"
+      ],
+      "title": "Advanced Full-Body (Equipment-Free)",
+      "userDirection": "Floor-only bodyweight adaptation approved; actual MoveKit names shown",
+      "attachmentFolder": "BFC4B838-080C-4D7D-86F7-1B642F2610D6",
+      "programId": "advanced-full-body-home",
+      "status": "implemented"
+    },
+    {
+      "sourceFiles": [
+        "1-Photo-1.jpg",
+        "2-Photo-2.jpg",
+        "3-Photo-3.jpg",
+        "4-Photo-4.jpg",
+        "5-Photo-5.jpg",
+        "6-Photo-6.jpg",
+        "7-Photo-7.jpg"
+      ],
+      "programId": "advanced-upper-lower-gym",
+      "attachmentFolder": "54BD5000-34EA-4E22-B496-0EBBFD694F68",
+      "title": "Advanced Upper/Lower (Gym Equipment)",
+      "status": "implemented"
+    }
+  ],
+  "validation": "All eight advanced programs implemented and source-reviewed. Device playback and app execution not run."
 }

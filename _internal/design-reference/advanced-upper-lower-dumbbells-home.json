@@ -1,0 +1,60 @@
+{
+  "purpose": "Source transcription and explicit demonstration mapping for Advanced Upper/Lower Dumbbells",
+  "programId": "advanced-upper-lower-dumbbells-home",
+  "title": "Advanced Upper/Lower (Dumbbells)",
+  "attachmentFolder": "4A0BE65B-8382-4873-847D-F99A85CA6376",
+  "level": "advanced", "location": "home", "weeklyRoutines": 6,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "sourceRoutineOrder": ["Upper A", "Lower A", "Upper B", "Lower C", "Lower B", "Upper C"],
+  "orderEvidence": "Upper B photo shows Lower C as the next heading; Lower C photo shows Lower B next; Lower B photo shows Upper C next",
+  "routines": [
+    { "name": "Upper A", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Floor Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Bent Over Row (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Shrug (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Decline Push Up", "sets": 4, "reps": null },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Lower A", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Pistol Squat", "sets": 4, "reps": null },
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": null },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Upper B", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Push Up", "sets": 4, "reps": null },
+      { "name": "Upright Row (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Hammer Curl (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Lower C", "sourceFile": "7-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 4, "reps": [24,30] },
+      { "name": "Dumbbell Step Up", "sets": 3, "reps": [12,15] },
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Lower B", "sourceFile": "6-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 5, "reps": [12,15] },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null },
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 4, "reps": [15,20] }
+    ] },
+    { "name": "Upper C", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Dumbbell Row", "sets": 4, "reps": [12,15] },
+      { "name": "Diamond Push Up", "sets": 4, "reps": null },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 3, "reps": [12,15], "sourceImagePosition": "Standing overhead" }
+    ] }
+  ],
+  "sourceMainExercises": 27, "sourceSets": 101, "setsByRoutine": [20,14,18,13,17,19],
+  "demonstrationMapping": "src/workouts/advancedDumbbellPrograms.ts",
+  "adaptations": [
+    "Retain source counts, ranges, within-routine exercise order and the unusual visible routine order; do not silently reorder Lower B/Lower C/Upper C.",
+    "Use the actual seated overhead-extension demo as a labeled alternative to the source standing extension; use the close-grip push-up demo for the source diamond push-up.",
+    "Use the low-box step-up demo as a labeled step-up variant and the flat-floor single-leg dumbbell calf demo as a labeled unilateral variant.",
+    "Reverse lunge ranges of 24–30 are total repetitions: complete 12–15 on each leg before logging one set. Other unilateral variants include per-side notes without inventing missing source targets.",
+    "Include all actual support implements: bench, box, barbell and squat rack for inverted rows, and weight plates for the loaded-barbell Nordic ankle anchor. Do not call those movements equipment-free."
+  ]
+}

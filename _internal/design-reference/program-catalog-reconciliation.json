@@ -1,0 +1,75 @@
+{
+  "purpose": "Reconcile the 26 uploaded package titles with implemented programs and missing source details",
+  "asOf": "2026-11-27",
+  "catalogBeforeAdvancedImport": {
+    "total": 15,
+    "beginner": 7,
+    "intermediate": 8,
+    "advanced": 0
+  },
+  "overviewSourceFolder": "98D30BB5-8BEF-4F11-9A0F-095605AA8987",
+  "distinctSourceTitles": 26,
+  "advancedTitles": 8,
+  "advancedImportStatus": "implemented and source-reviewed",
+  "advancedProgramsWithRoutineDetails": [
+    "Advanced Full-Body (Dumbbells)",
+    "Advanced Upper/Lower (Dumbbells)",
+    "Advanced Push/Pull/Legs (Dumbbells)",
+    "Advanced Full-Body (Gym Equipment)",
+    "Advanced Push/Pull/Legs (Gym Equipment)",
+    "6-Day PHUL (Gym Equipment)",
+    "Advanced Full-Body (Equipment-Free)",
+    "Advanced Upper/Lower (Gym Equipment)"
+  ],
+  "resolvedSourceGap": {
+    "program": "Advanced Push/Pull/Legs (Dumbbells)",
+    "routine": "Legs 2",
+    "attachmentFolder": "F01BC630-8ECC-463C-BD96-D262E8C01247",
+    "sourceFile": "1-Pasted-Image-1.jpg",
+    "status": "complete routine supplied"
+  },
+  "advancedProgramsMissingRoutineDetails": [],
+  "otherUnpublishedPrograms": [
+    {
+      "title": "Beginner 5x5",
+      "reason": "Working-set interpretation unresolved; source has mixed totals and repetition ranges"
+    },
+    {
+      "title": "Intermediate Upper/Lower (Dumbbells)",
+      "reason": "Final Upper A exercise row obscured"
+    },
+    {
+      "title": "Madcow 5x5",
+      "reason": "Queued source not yet imported"
+    }
+  ],
+  "countReconciliation": "23 implemented including all 8 advanced + 3 earlier non-advanced pending = 26 distinct source titles",
+  "catalogAfterAdvancedImport": {
+    "total": 23,
+    "advanced": 8,
+    "intermediate": 8,
+    "beginner": 7
+  },
+  "newSourceFolders": [
+    "F01BC630-8ECC-463C-BD96-D262E8C01247",
+    "BFC4B838-080C-4D7D-86F7-1B642F2610D6",
+    "54BD5000-34EA-4E22-B496-0EBBFD694F68"
+  ],
+  "equipmentAudit": {
+    "libraryRecords": 588,
+    "commercialGymChoices": 29,
+    "canonicalEquipmentTypes": 29,
+    "homeGymChoices": 23,
+    "missingEquipment": []
+  },
+  "sourceReview": {
+    "runtime": "No app build, compilation, or device playback performed",
+    "media": "Every row has an exact MoveKit ID, local poster, and positive video-manifest entry",
+    "routines": 42,
+    "programs": 8,
+    "mainSets": 740,
+    "uniqueMoveKitExercises": 62,
+    "exerciseRows": 191,
+    "status": "passed"
+  }
+}

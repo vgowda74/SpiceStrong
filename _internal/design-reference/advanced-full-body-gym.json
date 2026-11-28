@@ -1,0 +1,59 @@
+{
+  "purpose": "Source transcription and explicit library mapping for Advanced Full-Body Gym",
+  "programId": "advanced-full-body-gym",
+  "attachmentFolder": "FC9A69A2-11F7-42CA-AEF1-760DFBCC0B15",
+  "title": "Advanced Full-Body (Gym Equipment)",
+  "level": "advanced", "location": "gym", "weeklyRoutines": 5,
+  "warmupSource": "One unspecified warm-up entry per routine; no movement or duration is supplied",
+  "routines": [
+    { "name": "Full Body 1", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 6, "reps": [5,20] },
+      { "name": "Bent Over Row (Barbell)", "sets": 4, "reps": [8,10] },
+      { "name": "Leg Press (Machine)", "sets": 4, "reps": [10,12] },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Bicep Curl (Barbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Seated Dip Machine", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Full Body 2", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Pull Up", "sets": 4, "reps": null },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Hip Thrust (Machine)", "sets": 4, "reps": [10,12] },
+      { "name": "Upright Row (Barbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Standing Calf Raise (Machine)", "sets": 4, "reps": [12,15] }
+    ] },
+    { "name": "Full Body 3", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 6, "reps": [5,20] },
+      { "name": "Chest Dip", "sets": 4, "reps": null },
+      { "name": "Seated Cable Row - V Grip (Cable)", "sets": 4, "reps": [12,15] },
+      { "name": "Overhead Curl (Cable)", "sets": 4, "reps": [15,20] },
+      { "name": "Triceps Rope Pushdown", "sets": 4, "reps": [15,20] },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Full Body 4", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Romanian Deadlift (Barbell)", "sets": 4, "reps": [8,10] },
+      { "name": "Lunge (Dumbbell)", "sets": 3, "reps": [24,30], "interpretation": "Total alternating repetitions, 12–15 per leg" },
+      { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": [12,15] },
+      { "name": "Skullcrusher (Barbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 4, "reps": [15,20] },
+      { "name": "Seated Calf Raise", "sets": 4, "reps": [15,20], "sourceImageEquipment": "Seated calf-raise machine" }
+    ] },
+    { "name": "Full Body 5", "sourceFile": "6-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shrug (Barbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Reverse Hyperextension", "sets": 3, "reps": [12,15], "sourceImageEquipment": "Reverse-hyperextension apparatus" },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Cable Fly Crossovers", "sets": 4, "reps": [15,20] },
+      { "name": "Preacher Curl (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Face Pull", "sets": 3, "reps": [15,20] }
+    ] }
+  ],
+  "sourceMainExercises": 29, "sourceSets": 113, "setsByRoutine": [25,20,25,22,21],
+  "adaptations": [
+    "Retain all five routines and every visible source set count and range; leave unspecified pull-up/dip reps null.",
+    "Use the exact seated back-supported dumbbell shoulder press, prone leg curl, seated dip machine and chest-height cable fly demonstrations.",
+    "No exact high-arm Overhead Curl demo exists. Use the clearly labelled Cable Bar Curl alternative with upper arms by the torso; do not describe it as the source overhead variation.",
+    "Use the already established labelled seated dumbbell calf raise on a box as the machine alternative; finish both sides before logging one set.",
+    "Use the bodyweight flat-bench Reverse Hyperextension demonstration as a clearly labelled alternative to the source apparatus.",
+    "Include actual stations, cable attachments, pull-up/dip bars, preacher pad, squat rack, benches, box and dumbbells in equipment metadata/notes.",
+    "Do not infer warm-up versus working-set splits or load progression from the source aggregate ranges."
+  ]
+}

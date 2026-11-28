@@ -10,8 +10,8 @@ export function exerciseTracksWeight(exercise: Pick<WorkoutExercise, 'name' | 'l
   const identity = `${exercise.libraryId ?? ''} ${exercise.name}`.toLowerCase();
   if (exercise.libraryId?.startsWith('movekit:')) {
     const template = getMoveKitExercise(exercise.libraryId);
-    // This exact bodyweight row uses the racked barbell as an anchor, not added load.
-    if (template?.slug === 'inverted-row') return false;
+    // These bodyweight movements use the barbell as an anchor, not added load.
+    if (template?.slug === 'inverted-row' || template?.slug === 'nordic-hamstring-curl') return false;
     return !!template && template.stage === 'strength' && template.requiredEquipment.some(item => ADDED_LOAD_EQUIPMENT.has(item));
   }
   // Retain the existing behavior of old/custom plank entries. The catalog can

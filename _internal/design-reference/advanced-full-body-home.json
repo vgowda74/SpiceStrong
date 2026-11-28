@@ -1,0 +1,71 @@
+{
+  "purpose": "Source transcription and user-approved floor-only adaptation for Advanced Full-Body Equipment-Free",
+  "programId": "advanced-full-body-home",
+  "attachmentFolder": "BFC4B838-080C-4D7D-86F7-1B642F2610D6",
+  "title": "Advanced Full-Body (Equipment-Free)",
+  "level": "advanced",
+  "location": "home",
+  "weeklyRoutines": 3,
+  "userAuthorization": {
+    "floorOnly": "User approved Adapt to floor-only bodyweight.",
+    "missingTargets": "User allowed editable defaults where repetitions are missing."
+  },
+  "sourceCircuit": {
+    "workSeconds": 45,
+    "restAfterMovementSeconds": 30,
+    "restBetweenRoundsSeconds": 120,
+    "rounds": 4,
+    "evidence": "Expanded captions in 2-Photo-2.jpg and 3-Photo-3.jpg specify these intervals. The first caption visibly begins with the same 45-second work and 30-second rest instructions.",
+    "rowDiscrepancy": "Full Body 3 lists one Burpee set despite the caption describing four sets per movement. Preserve the visible one-set row without inventing additional Burpee rounds."
+  },
+  "routines": [
+    { "name": "Full Body 1", "sourceFile": "1-Photo-1.jpg", "exercises": [
+      { "name": "Pike Pushup", "sets": 4, "reps": null },
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": null },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null },
+      { "name": "Bicep Curl (Suspension)", "sets": 4, "reps": null }
+    ] },
+    { "name": "Full Body 2", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Assisted Pistol Squats", "sets": 4, "reps": null },
+      { "name": "Decline Push Up", "sets": 4, "reps": null },
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Single Leg Hip Thrust", "sets": 4, "reps": null },
+      { "name": "Front Raise (Suspension)", "sets": 4, "reps": null }
+    ] },
+    { "name": "Full Body 3", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Clap Push Ups", "sets": 4, "reps": null },
+      { "name": "Lateral Lunge", "sets": 4, "reps": null },
+      { "name": "Burpee", "sets": 1, "reps": null }
+    ] }
+  ],
+  "sourceMainExercises": 14,
+  "sourceSets": 53,
+  "sourceSetsByRoutine": [20, 20, 13],
+  "warmupSource": "One unspecified warm-up entry per routine; no warm-up movement or duration is supplied.",
+  "adaptedMainExercises": 12,
+  "adaptedSets": 45,
+  "adaptedSetsByRoutine": [16, 16, 13],
+  "adaptedTargetModel": "Rep-based floor-only adaptation, with null repetition targets and a null timed Burpee target using shared labelled editable defaults. The original circuit timing is not implemented or claimed. Demonstration clip lengths never supply targets.",
+  "displayPolicy": "User requested actual MoveKit movement names and practical form/per-side/equipment notes in the UI. Source comparisons, omissions and timing provenance are retained in this internal transcript.",
+  "actualRequiredEquipment": ["Bodyweight"],
+  "adaptations": [
+    "Preserve all three routine names/order, warm-up entries and every retained exercise row's displayed set count.",
+    "Prone Y-T raises replace inverted rows as floor-based scapular/back work. One Y-and-T cycle counts as a repetition. This reduces loaded pulling and direct biceps coverage.",
+    "Bodyweight reverse lunges replace the weighted rear-foot-elevated Bulgarian split squat. Complete the editable repetition target on each leg before logging a set.",
+    "The existing single-leg bodyweight Romanian-deadlift hip-hinge alternative replaces the anchored Nordic curl. It does not reproduce knee-flexion curl work; complete both sides.",
+    "Two-leg floor squats replace assisted pistol squats, floor push-ups replace decline push-ups, and a floor single-leg glute bridge replaces the bench-supported hip thrust.",
+    "Suspension biceps curls and suspension front raises are omitted rather than presented as equipment-free movements.",
+    "There is no exact clap push-up demonstration in the library; use the controlled floor push-up and display its actual MoveKit name.",
+    "Use the actual alternating bodyweight lateral-lunge demonstration, with the editable target counted as total alternating repetitions.",
+    "Keep the Burpee row at one timed set with an unspecified editable duration. Do not convert the caption's four-round statement into four Burpee sets.",
+    "User-facing notes describe editable repetition targets, the timed Burpee set and per-side completion. Full source comparisons, omissions, timing differences and reduced pulling/biceps coverage remain in this internal record."
+  ],
+  "omittedRows": [
+    { "routine": "Full Body 1", "name": "Bicep Curl (Suspension)", "sets": 4, "reason": "Requires suspension straps and an anchor; no floor-only direct-biceps equivalent is claimed." },
+    { "routine": "Full Body 2", "name": "Front Raise (Suspension)", "sets": 4, "reason": "Requires suspension straps and an anchor; no floor-only matching demonstration is claimed." }
+  ],
+  "unresolvedSourceData": [],
+  "unsupportedOriginalBehavior": ["Automatic 45-second circuit work intervals", "Automatic 30-second between-movement rests", "Automatic two-minute round breaks", "Automatic four-round circuit scheduling"]
+}

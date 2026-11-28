@@ -1,0 +1,59 @@
+{
+  "purpose": "Complete source transcription, including the later Legs 2 upload, for Advanced Push/Pull/Legs Dumbbells",
+  "programId": "advanced-push-pull-legs-dumbbells-home",
+  "title": "Advanced Push/Pull/Legs (Dumbbells)",
+  "attachmentFolder": "9E68ED2B-CB6B-4838-BD91-F1089B2DD0B2",
+  "additionalAttachmentFolder": "F01BC630-8ECC-463C-BD96-D262E8C01247",
+  "level": "advanced", "location": "home", "weeklyRoutines": 6,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "sourceRoutineOrder": ["Push 1", "Push 2", "Pull 1", "Legs 1", "Pull 2", "Legs 2"],
+  "routines": [
+    { "name": "Push 1", "sourceFile": "1-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Floor Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Decline Push Up", "sets": 4, "reps": null },
+      { "name": "Push Up", "sets": 4, "reps": null },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Push 2", "sourceFile": "6-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Diamond Push Up", "sets": 4, "reps": null },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 4, "reps": [12,15], "sourceImagePosition": "Standing overhead" }
+    ] },
+    { "name": "Pull 1", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bent Over Row (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Dumbbell Row", "sets": 4, "reps": [12,15] },
+      { "name": "Shrug (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Hammer Curl (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Legs 1", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Pistol Squat", "sets": 4, "reps": null },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 3, "reps": [24,30] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Pull 2", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Upright Row (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Legs 2", "attachmentFolder": "F01BC630-8ECC-463C-BD96-D262E8C01247", "sourceFile": "1-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": [12,15] },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null },
+      { "name": "Dumbbell Step Up", "sets": 4, "reps": [12,15] },
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] }
+  ],
+  "sourceMainExercises": 25, "sourceSets": 94, "setsByRoutine": [16,13,16,17,14,18],
+  "missingSourceData": [],
+  "demonstrationMapping": "src/workouts/advancedDumbbellPrograms.ts",
+  "adaptations": [
+    "The new Legs 2 photo supplies all five main exercise rows; none are inferred from Legs 1 or another package.",
+    "Retain source counts, ranges and order. Repetition targets not shown remain null; no durations come from demonstration clip lengths.",
+    "Seated overhead-extension, low-box step-up, close-grip push-up and single-leg flat-floor calf demonstrations are labeled variants rather than claimed exact source postures.",
+    "Reverse lunges use 24–30 total repetitions, 12–15 per leg. Other unilateral exercises include per-side completion notes.",
+    "The actual demos require benches, a stable box, a barbell and squat rack for inverted rows, plus a loaded-barbell ankle anchor with weight plates for Nordic curls. Equipment metadata must include them."
+  ]
+}

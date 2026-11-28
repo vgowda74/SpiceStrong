@@ -1,0 +1,58 @@
+{
+  "purpose": "Source transcription and library mapping for the completed Advanced Upper/Lower Gym upload",
+  "programId": "advanced-upper-lower-gym",
+  "attachmentFolder": "54BD5000-34EA-4E22-B496-0EBBFD694F68",
+  "title": "Advanced Upper/Lower (Gym Equipment)",
+  "overviewSourceFile": "7-Photo-7.jpg",
+  "level": "advanced", "location": "gym", "goal": "Gain muscle", "weeklyRoutines": 6,
+  "sourceSchedule": "Three upper and three lower routines over six consecutive days in alternating order",
+  "warmupSource": "One unspecified warm-up entry per routine, without a movement or duration",
+  "routines": [
+    { "name": "Upper A", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 6, "reps": [5,20], "libraryId": "movekit:barbell-bench-press" },
+      { "name": "Bent Over Row (Barbell)", "sets": 4, "reps": [8,10], "libraryId": "movekit:barbell-bent-over-row-overhand" },
+      { "name": "Shrug (Dumbbell)", "sets": 4, "reps": [10,12], "libraryId": "movekit:dumbbell-shrug" },
+      { "name": "Low Cable Fly Crossovers", "sets": 4, "reps": [12,15], "libraryId": "movekit:cable-low-to-high-fly" },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [15,20], "libraryId": "movekit:dumbbell-lateral-raise" }
+    ] },
+    { "name": "Lower A", "sourceFile": "5-Photo-5.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 5, "reps": [5,20], "libraryId": "movekit:barbell-squat" },
+      { "name": "Leg Press (Machine)", "sets": 3, "reps": [10,12], "libraryId": "movekit:machine-leg-press" },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [12,15], "libraryId": "movekit:lying-leg-curl" },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [12,15], "libraryId": "movekit:standing-calf-raise-machine" }
+    ] },
+    { "name": "Upper B", "sourceFile": "6-Photo-6.jpg", "exercises": [
+      { "name": "Pull Up", "sets": 4, "reps": null, "libraryId": "movekit:pull-ups" },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [10,12], "libraryId": "movekit:dumbbell-incline-bench-press" },
+      { "name": "Upright Row (Barbell)", "sets": 4, "reps": [12,15], "libraryId": "movekit:barbell-upright-row" },
+      { "name": "Overhead Curl (Cable)", "sets": 3, "reps": [15,20], "libraryId": "movekit:cable-bar-curl", "mapping": "No exact overhead/high-arm cable-curl demo exists. Cable Bar Curl uses a low pulley with upper arms at the torso; app label names the actual demo." },
+      { "name": "Face Pull", "sets": 3, "reps": [15,20], "libraryId": "movekit:machine-face-pulls" }
+    ] },
+    { "name": "Lower B", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Romanian Deadlift (Barbell)", "sets": 5, "reps": [8,10], "libraryId": "movekit:barbell-romanian-deadlift" },
+      { "name": "Nordic Hamstrings Curls", "sets": 4, "reps": null, "libraryId": "movekit:nordic-hamstring-curl", "mapping": "Same knee-curl movement; demo anchors ankles under a loaded barbell rather than the reference wall bars." },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12,15], "libraryId": "movekit:machine-leg-extension" },
+      { "name": "Seated Calf Raise", "sets": 3, "reps": [15,20], "libraryId": "movekit:seated-calf-raise", "mapping": "Box-seated dumbbell-on-thigh demo replaces source seated calf machine. Complete 15–20 repetitions on each side before logging one set." }
+    ] },
+    { "name": "Upper C", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10,12], "libraryId": "movekit:dumbbell-seated-overhead-press" },
+      { "name": "Lat Pulldown (Cable)", "sets": 4, "reps": [12,15], "libraryId": "movekit:lat-pulldown" },
+      { "name": "Chest Press (Machine)", "sets": 3, "reps": [12,15], "libraryId": "movekit:machine-chest-press" },
+      { "name": "Bicep Curl (Barbell)", "sets": 3, "reps": [12,15], "libraryId": "movekit:barbell-curl" },
+      { "name": "Triceps Rope Pushdown", "sets": 3, "reps": [12,15], "libraryId": "movekit:cable-rope-pushdown" }
+    ] },
+    { "name": "Lower C", "sourceFile": "1-Photo-1.jpg", "exercises": [
+      { "name": "Hip Thrust (Barbell)", "sets": 5, "reps": [8,10], "libraryId": "movekit:barbell-hip-thrust" },
+      { "name": "Reverse Hyperextension", "sets": 3, "reps": [12,15], "libraryId": "movekit:reverse-hyperextension", "mapping": "Bodyweight flat-bench demo replaces source reverse-hyperextension apparatus." },
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 3, "reps": [24,30], "libraryId": "movekit:dumbbell-reverse-lunge", "interpretation": "24–30 total reps, 12–15 per leg. Demo finishes one side before switching." },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [15,20], "libraryId": "movekit:standing-calf-raise-machine" }
+    ] }
+  ],
+  "sourceMainExercises": 27, "sourceSets": 100, "setsByRoutine": [21,14,18,15,18,14],
+  "mappingPolicy": [
+    "All seven uploaded images were visually inspected. Preserve every visible source count, rep range and canonical Upper A/Lower A/Upper B/Lower B/Upper C/Lower C order.",
+    "Source-unspecified pull-up and Nordic targets remain null. No exact warm-up duration, working-set split, progression or rest interval is inferred.",
+    "Product exercise names are the actual MoveKit demonstration names. Differences from the source are retained in this internal provenance file rather than exposed as alternative/reference/source wording in product copy.",
+    "Required kit includes the actual demo support equipment: loaded barbell/weight plates for Nordic anchoring, squat rack, benches and press supports, box, pull-up bar, cable attachments and relevant machines."
+  ]
+}

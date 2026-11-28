@@ -1,0 +1,67 @@
+{
+  "purpose": "Source transcription and explicit gym-library adaptations for 6-Day PHUL",
+  "programId": "six-day-phul-gym",
+  "attachmentFolder": "0D2538DC-55D1-45A4-9137-5BD0DF6EB632",
+  "title": "6-Day PHUL (Gym Equipment)",
+  "level": "advanced",
+  "location": "gym",
+  "goal": "Gain muscle",
+  "weeklyRoutines": 6,
+  "sourceDescription": "Two strength routines and four hypertrophy routines; Upper C and Lower C add volume for more advanced trainees.",
+  "sourceDisplayOrder": ["Lower A (Strength)", "Upper A (Strength)", "Upper B (Hypertrophy)", "Lower B (Hypertrophy)", "Upper C (Hypertrophy)", "Lower C (Hypertrophy)"],
+  "routines": [
+    { "name": "Lower A (Strength)", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 7, "reps": [3, 20] },
+      { "name": "Romanian Deadlift (Barbell)", "sets": 4, "reps": [6, 8] },
+      { "name": "Leg Press (Machine)", "sets": 3, "reps": [8, 10] },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [10, 12] }
+    ] },
+    { "name": "Upper A (Strength)", "sourceFile": "1-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 7, "reps": [3, 20] },
+      { "name": "Bent Over Row (Barbell)", "sets": 4, "reps": [6, 8] },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [6, 8] },
+      { "name": "Lat Pulldown (Cable)", "sets": 4, "reps": [8, 10] }
+    ] },
+    { "name": "Upper B (Hypertrophy)", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Dumbbell Row", "sets": 5, "reps": [10, 12], "sourceImageSupport": "Hand and knee on a bench" },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 4, "reps": [10, 12] },
+      { "name": "Seated Cable Row - V Grip (Cable)", "sets": 3, "reps": [12, 15] },
+      { "name": "Bicep Curl (Barbell)", "sets": 3, "reps": [10, 12] },
+      { "name": "Skullcrusher (Barbell)", "sets": 3, "reps": [10, 12] }
+    ], "sourceMarkers": "Purple markers beside curl and skullcrusher do not establish automatic superset playback." },
+    { "name": "Lower B (Hypertrophy)", "sourceFile": "6-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Leg Press (Machine)", "sets": 5, "reps": [10, 12] },
+      { "name": "Glute Ham Raise", "sets": 3, "reps": null },
+      { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": [12, 15] },
+      { "name": "Seated Calf Raise", "sets": 3, "reps": [15, 20], "sourceImageEquipment": "Seated calf-raise machine" }
+    ] },
+    { "name": "Upper C (Hypertrophy)", "sourceFile": "5-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10, 12], "sourceImageSupport": "Seated back-supported bench" },
+      { "name": "Lat Pulldown (Cable)", "sets": 4, "reps": [12, 15] },
+      { "name": "Chest Press (Machine)", "sets": 3, "reps": [12, 15] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [12, 15] },
+      { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": [12, 15] },
+      { "name": "Triceps Rope Pushdown", "sets": 3, "reps": [12, 15] }
+    ] },
+    { "name": "Lower C (Hypertrophy)", "sourceFile": "7-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Hip Thrust (Barbell)", "sets": 5, "reps": [8, 10] },
+      { "name": "Reverse Hyperextension", "sets": 3, "reps": [12, 15], "sourceImageEquipment": "Reverse-hyperextension apparatus" },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12, 15] },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [12, 15] }
+    ] }
+  ],
+  "sourceMainExercises": 27,
+  "sourceSets": 103,
+  "setsByRoutine": [17, 19, 18, 14, 21, 14],
+  "warmupSource": "One unspecified warm-up entry per routine; no movement or duration supplied.",
+  "targetInterpretation": "Retain displayed set totals and ranges. No split between ramp-up and working sets, load progression, exact rest durations or superset behavior is inferred.",
+  "adaptations": [
+    "Preserve the six routine display order and all visible source counts and repetition ranges; keep the Glute Ham Raise target unspecified.",
+    "Use the existing labelled barbell Romanian-deadlift hip-hinge alternative to the unavailable Glute Ham Raise demonstration. It is not presented as the same exercise.",
+    "Use the actual box-seated dumbbell calf-raise demonstration as a labelled alternative to the reference machine; perform the displayed 15–20 repetitions per side before logging a set.",
+    "Use the actual bench-supported bodyweight reverse-hyperextension demonstration as a labelled alternative to the source apparatus.",
+    "Use exact back-supported seated dumbbell overhead press, supported one-arm row, incline dumbbell press, overhand barbell row, straight-bar skullcrusher, V-grip cable row and machine demonstrations.",
+    "Equipment metadata includes the squat rack, barbell bench station supports, actual adjustable and flat benches, sturdy box, dumbbells, cable attachments and machine stations."
+  ],
+  "unresolvedSourceData": []
+}
