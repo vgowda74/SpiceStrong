@@ -1,0 +1,22 @@
+{
+  "checkedOn": "2026-11-28",
+  "guestPlaybackEnabled": true,
+  "preflightPassed": true,
+  "migrationRegistered": true,
+  "privateStorageVerified": true,
+  "permissionsVerified": true,
+  "quotaRollbackVerified": true,
+  "functionDeployed": true,
+  "closedGateVerified": true,
+  "standardGatewayVerified": true,
+  "legacyHostReachable": true,
+  "legacyGatewayVerified": true,
+  "standardMp4Verified": true,
+  "legacyMp4Verified": true,
+  "anonymousSigningBlocked": true,
+  "negativeRequestsVerified": true,
+  "temporarySecretsRemoved": true,
+  "signedLinkLifetimeSeconds": 300,
+  "devicePlaybackVerified": false,
+  "appBuildPerformed": false
+}

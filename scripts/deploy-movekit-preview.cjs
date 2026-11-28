@@ -29,6 +29,9 @@ const report = {
   anonymousSigningBlocked: false, negativeRequestsVerified: false,
   guestPlaybackEnabled: false, failureDisabled: false, temporarySecretsRemoved: false,
 };
+// Only fixed stage labels, bounded indices/statuses, and booleans may be emitted.
+// Never attach provider bodies, tokens, URLs, addresses, or identity hashes here.
+const probeDiagnostic = {};
 let phase = 'argument validation';
 let admin;
 let endpoint;
@@ -41,6 +44,23 @@ let activationTouched = false;
 let probeSlug;
 
 function requireCheck(condition) { if (!condition) throw new Error('Deployment check failed.'); }
+function resetProbe(legacy, index) {
+  Object.assign(probeDiagnostic, {
+    active: true, legacyHost: legacy, variantIndex: index, stage: 'not-started',
+    signingHttpStatus: 0, rangeHttpStatus: 0, responseReceived: false,
+    responseJsonParsed: false, responseContractVerified: false, urlShapeVerified: false,
+    tokenFormatVerified: false, tokenHasIntegerIssuedAt: false, tokenHasIntegerExpiresAt: false,
+    tokenLifetimeVerified: false, tokenIssuedRecently: false, identityDeltaVerified: false,
+    identityNotInjected: false, identityStable: false, rangeResponseVerified: false,
+    rangeLengthVerified: false, mp4HeaderVerified: false, forgedRequestRejected: false,
+    rejectionBodyDiscarded: false, rejectionBudgetUnchanged: false,
+  });
+}
+function probeStage(diagnostic, stage) {
+  if (!diagnostic) return;
+  diagnostic.stage = stage;
+  phase = `${diagnostic.legacyHost ? 'legacy' : 'standard'} probe ${diagnostic.variantIndex}: ${stage}`;
+}
 function sqlText(value) { return `'${value.replace(/'/g, "''")}'`; }
 function rows(value) { requireCheck(Array.isArray(value)); return value; }
 function hmac(ip, secret) {
@@ -252,40 +272,81 @@ async function jsonResponse(response) {
   return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
 
-async function request(url, body, probeSecret, extraHeaders = {}, method = 'POST', contentType = 'application/json') {
+async function request(url, body, probeSecret, extraHeaders = {}, method = 'POST', contentType = 'application/json', diagnostic, allowForgedRejection = false) {
   const headers = { apikey: environment.EXPO_PUBLIC_SUPABASE_ANON_KEY, 'Content-Type': contentType, ...extraHeaders };
   if (probeSecret) headers[PROBE_HEADER] = probeSecret;
   const response = await fetch(url, {
     method, headers, body: method === 'GET' || method === 'HEAD' ? undefined : body,
     signal: AbortSignal.timeout(20000), redirect: 'error',
   });
-  return { status: response.status, body: await jsonResponse(response) };
+  if (diagnostic) {
+    diagnostic.signingHttpStatus = response.status;
+    diagnostic.responseReceived = true;
+    probeStage(diagnostic, 'response JSON parsing');
+  }
+  const rejected = allowForgedRejection && [400, 403, 503].includes(response.status);
+  // A gateway can reject the forged header before the function runs. Its HTML
+  // error page is not useful and must never appear in deployment output.
+  if (rejected && !response.headers.get('Content-Type')?.toLowerCase().includes('application/json')) {
+    await response.body?.cancel().catch(() => {});
+    if (diagnostic) diagnostic.rejectionBodyDiscarded = true;
+    return { status: response.status, body: null, rejected: true };
+  }
+  const parsed = await jsonResponse(response);
+  if (diagnostic) diagnostic.responseJsonParsed = true;
+  if (rejected) {
+    probeStage(diagnostic, 'rejected response has no playback URL');
+    requireCheck(parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      && !parsed.url && !parsed.signedURL && !parsed.signedUrl && !parsed.token
+      && !/https?:\/\/|\/object\/sign\/|token=/i.test(JSON.stringify(parsed)));
+  }
+  return { status: response.status, body: parsed, rejected };
 }
 
-function previewUrl(body, slug) {
+function previewUrl(body, slug, diagnostic) {
+  probeStage(diagnostic, 'signed response contract validation');
   requireCheck(body && typeof body === 'object' && !Array.isArray(body)
     && Object.keys(body).sort().join(',') === 'expiresIn,url' && body.expiresIn === 300 && typeof body.url === 'string');
+  if (diagnostic) diagnostic.responseContractVerified = true;
+  probeStage(diagnostic, 'signed storage URL validation');
   const url = new URL(body.url);
   requireCheck(url.protocol === 'https:' && url.origin === endpoint.origin
     && url.pathname === `/storage/v1/object/sign/${BUCKET}/${slug}.mp4`
     && !url.username && !url.password && !url.hash && url.searchParams.getAll('token').length === 1
     && !!url.searchParams.get('token') && [...url.searchParams.keys()].every(key => key === 'token'));
+  if (diagnostic) diagnostic.urlShapeVerified = true;
+  probeStage(diagnostic, 'signed token format validation');
   const token = url.searchParams.get('token');
   requireCheck(token.split('.').length === 3);
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
-  requireCheck(Number.isSafeInteger(claims.iat) && Number.isSafeInteger(claims.exp)
-    && claims.exp - claims.iat === 300 && Math.abs(Date.now() / 1000 - claims.iat) < 120);
+  requireCheck(claims && typeof claims === 'object' && !Array.isArray(claims));
+  if (diagnostic) {
+    diagnostic.tokenFormatVerified = true;
+    diagnostic.tokenHasIntegerIssuedAt = Number.isSafeInteger(claims.iat);
+    diagnostic.tokenHasIntegerExpiresAt = Number.isSafeInteger(claims.exp);
+  }
+  probeStage(diagnostic, 'signed token lifetime validation');
+  requireCheck(Number.isSafeInteger(claims.iat) && Number.isSafeInteger(claims.exp) && claims.exp - claims.iat === 300);
+  if (diagnostic) diagnostic.tokenLifetimeVerified = true;
+  probeStage(diagnostic, 'signed token issue-time validation');
+  requireCheck(Math.abs(Date.now() / 1000 - claims.iat) < 120);
+  if (diagnostic) diagnostic.tokenIssuedRecently = true;
   return url.href;
 }
 
-async function verifyRange(url) {
+async function verifyRange(url, diagnostic) {
+  probeStage(diagnostic, 'MP4 range request');
   const response = await fetch(url, {
     headers: { Range: 'bytes=0-63' }, redirect: 'error', signal: AbortSignal.timeout(20000),
   });
+  if (diagnostic) diagnostic.rangeHttpStatus = response.status;
+  probeStage(diagnostic, 'MP4 range response validation');
   if (response.status !== 206 || !/^bytes 0-63\/\d+$/.test(response.headers.get('Content-Range') || '') || !response.body) {
     await response.body?.cancel().catch(() => {});
     requireCheck(false);
   }
+  if (diagnostic) diagnostic.rangeResponseVerified = true;
+  probeStage(diagnostic, 'MP4 range byte-count validation');
   const reader = response.body.getReader();
   const chunks = [];
   let bytes = 0;
@@ -298,7 +359,11 @@ async function verifyRange(url) {
       chunks.push(Buffer.from(item.value));
     }
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
-  requireCheck(bytes === 64 && Buffer.concat(chunks).toString('ascii', 4, 8) === 'ftyp');
+  requireCheck(bytes === 64);
+  if (diagnostic) diagnostic.rangeLengthVerified = true;
+  probeStage(diagnostic, 'MP4 file signature validation');
+  requireCheck(Buffer.concat(chunks).toString('ascii', 4, 8) === 'ftyp');
+  if (diagnostic) diagnostic.mp4HeaderVerified = true;
 }
 
 async function budgetSnapshot() {
@@ -336,10 +401,17 @@ async function verifyHost(url, slug, probeSecret, rateSecret, legacy, verifiedId
   ];
   let identity = verifiedIdentity;
   let baseline;
+  resetProbe(legacy, -1);
+  probeStage(probeDiagnostic, 'initial identity snapshot read');
   let before = await budgetSnapshot();
   for (let index = 0; index < variants.length; index++) {
+    resetProbe(legacy, index);
+    probeStage(probeDiagnostic, 'signing request');
     let result;
-    try { result = await request(url, JSON.stringify({ slug }), probeSecret, variants[index]); }
+    try {
+      result = await request(url, JSON.stringify({ slug }), probeSecret, variants[index],
+        'POST', 'application/json', probeDiagnostic, index > 0);
+    }
     catch (error) {
       // Only a DNS-unavailable legacy alias may be omitted. HTTP errors and
       // reachable aliases with missing/untrusted identity must fail closed.
@@ -348,16 +420,37 @@ async function verifyHost(url, slug, probeSecret, rateSecret, legacy, verifiedId
       throw error;
     }
     if (legacy && index === 0 && [404, 410].includes(result.status)) return { reachable: false, identity };
+    if (index > 0 && result.rejected) {
+      probeDiagnostic.forgedRequestRejected = true;
+      probeStage(probeDiagnostic, 'rejected request budget snapshot read');
+      const afterRejection = await budgetSnapshot();
+      probeStage(probeDiagnostic, 'rejected request has no budget admission');
+      requireCheck(before.size === afterRejection.size
+        && [...before].every(([key, hits]) => afterRejection.get(key) === hits));
+      probeDiagnostic.rejectionBudgetUnchanged = true;
+      before = afterRejection;
+      continue;
+    }
+    probeStage(probeDiagnostic, 'signing HTTP status validation');
     requireCheck(result.status === 200);
-    const signedUrl = previewUrl(result.body, slug);
+    const signedUrl = previewUrl(result.body, slug, probeDiagnostic);
     if (index === 0) baseline = signedUrl;
+    probeStage(probeDiagnostic, 'identity snapshot read');
     const after = await budgetSnapshot();
+    probeStage(probeDiagnostic, 'identity budget delta validation');
     const observed = admissionIdentity(before, after);
-    requireCheck(!forbidden.has(observed) && (!identity || observed === identity));
+    probeDiagnostic.identityDeltaVerified = true;
+    probeStage(probeDiagnostic, 'injected identity rejection');
+    requireCheck(!forbidden.has(observed));
+    probeDiagnostic.identityNotInjected = true;
+    probeStage(probeDiagnostic, 'stable identity validation');
+    requireCheck(!identity || observed === identity);
+    probeDiagnostic.identityStable = true;
     identity = observed;
     before = after;
   }
-  await verifyRange(baseline);
+  await verifyRange(baseline, probeDiagnostic);
+  probeStage(probeDiagnostic, 'host probes passed');
   return { reachable: true, identity };
 }
 
@@ -499,4 +592,5 @@ main().catch(async () => {
   // Boolean-only report intentionally excludes addresses, hashes, tokens, URLs,
   // credentials, CLI stdout/stderr, and provider response bodies.
   console.log(JSON.stringify(report));
+  if (probeDiagnostic.active) console.log(JSON.stringify({ probeDiagnostics: probeDiagnostic }));
 });

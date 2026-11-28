@@ -19,7 +19,10 @@ download or account-owned file creation is needed for a guest preview.
 
 ## Deployment prerequisites
 
-These are operator steps; none were executed as part of the source change.
+The guarded helper is `node scripts/deploy-movekit-preview.cjs`. Its default
+mode is read-only; `--apply` configures and deploys only this preview service.
+It verifies the linked project, keeps guest access closed during checks, and
+disables the service if a required check fails. It never pushes other migrations.
 
 1. Confirm the licensed files exist in the private MoveKit bucket and that
    guest demonstrations are included in the intended product access policy.
@@ -74,8 +77,17 @@ storage/provider internals.
   together with `services/moveKitVideoManifest.ts` when the licensed catalog
   changes. There is no listing endpoint or caller-selected storage bucket.
 
-## Verification still required
+## Deployment verification — November 28, 2026
 
-Only source inspection has been performed. Deployment, migration application,
-trusted-header behavior, atomic quota enforcement, signed-link playback,
-expiration, background/close cancellation, and phone playback remain untested.
+The approved deployment completed and guest playback is enabled. The helper
+verified the exact registered migration, private storage and service-only
+permissions, rollback-only quota boundaries, and both reachable function hosts.
+Normal requests produced valid five-minute signed links and partial MP4 playback.
+Forged address requests were either rejected without consuming quota or admitted
+under the same verified identity. Invalid request cases and anonymous storage
+signing were rejected. The temporary probe secret and local secret file were
+removed after verification.
+
+The sanitized record is `output/movekit-preview-deployment-verification.json`.
+Actual playback inside onboarding, background/close cancellation, and return to
+the same card still require a phone test. No app build was performed.
