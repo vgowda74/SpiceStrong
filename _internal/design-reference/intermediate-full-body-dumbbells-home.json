@@ -1,0 +1,44 @@
+{
+  "purpose": "Source transcription for package ten",
+  "programId": "intermediate-full-body-dumbbells-home",
+  "attachmentFolder": "CAB2D8A3-516C-458C-A3E0-3603125DFA61",
+  "title": "Intermediate Full-Body (Dumbbells)",
+  "level": "intermediate", "location": "home", "weeklyRoutines": 3,
+  "sourceSchedule": "Three sessions with a recovery day between; example Monday/Wednesday/Friday",
+  "routines": [
+    { "name": "Full Body 1", "sourceFile": "2-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 5, "reps": [12,15] },
+      { "name": "Romanian Deadlift (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Floor Press (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Dumbbell Row", "sets": 3, "reps": [12,15] },
+      { "name": "Triceps Extension (Dumbbell)", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Full Body 2", "sourceFile": "4-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Bent Over Row (Dumbbell)", "sets": 5, "reps": [10,12] },
+      { "name": "Lunge (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Decline Push Up", "sets": 3, "reps": null },
+      { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Plank", "sets": 3, "seconds": null }
+    ] },
+    { "name": "Full Body 3", "sourceFile": "3-Pasted-Image-1.jpg", "exercises": [
+      { "name": "Shoulder Press (Dumbbell)", "sets": 5, "reps": [10,12], "pose": "Seated" },
+      { "name": "Reverse Lunge (Dumbbell)", "sets": 4, "reps": [10,12] },
+      { "name": "Shrug (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Single Leg Hip Thrust (Dumbbell)", "sets": 3, "reps": [12,15] },
+      { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": [15,20] },
+      { "name": "Push Up", "sets": 3, "reps": null }
+    ] }
+  ],
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptation": [
+    "Preserve all 17 slots, all ranges and 61 sets (19/21/21). Required gear is only Dumbbells and Bodyweight, with optional mat.",
+    "Label floor goblet split squat, standing two-arm neutral-grip row and standing press as alternatives to the bench-supported reference movements.",
+    "Use standing dumbbell triceps kickbacks as a labelled triceps alternative if the library has no bench-free overhead extension; do not claim equivalent movement or stretch.",
+    "Use floor push-ups instead of decline push-ups, and floor bodyweight single-leg glute bridges instead of bench-supported weighted hip thrusts, with explicit alternative notes.",
+    "Use the exact dumbbell Romanian-deadlift alias, intermediate forward/reverse lunge demos, standing calf raise, curl and rear-delt fly. Display per-side completion instructions before logging unilateral sets.",
+    "Unspecified reps use labelled editable10 defaults; unspecified plank uses labelled editable30seconds. Source values remain unspecified here.",
+    "Recommend a recovery day between sessions without hard-coding weekdays. Keep the shared three-day picker and four-to-five-minute guided warm-up/cool-down.",
+    "Use original pearl/cobalt artwork in the 40/60 compact package card."
+  ]
+}

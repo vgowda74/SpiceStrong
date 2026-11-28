@@ -1,0 +1,42 @@
+{
+  "purpose": "Source transcription and explicit equipment-free adaptations for package eleven",
+  "programId": "intermediate-push-pull-legs-home",
+  "attachmentFolder": "EA7ACE41-9C9C-4681-99CE-6ED5E9CD7778",
+  "title": "Intermediate Push/Pull/Legs (Equipment-Free)",
+  "level": "intermediate", "location": "home", "weeklyRoutines": 3,
+  "routines": [
+    { "name": "Push", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Decline Push Up", "sets": 5, "reps": null },
+      { "name": "Pike Pushup", "sets": 5, "reps": null },
+      { "name": "Diamond Push Up", "sets": 5, "reps": null },
+      { "name": "Bench Dip", "sets": 5, "reps": null },
+      { "name": "Front Raise (Suspension)", "sets": 4, "reps": null }
+    ] },
+    { "name": "Pull", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 5, "reps": null },
+      { "name": "Inverted Row", "sets": 5, "reps": null, "note": "Repeated slot in source" },
+      { "name": "Superman", "sets": 4, "reps": null },
+      { "name": "Bicep Curl (Suspension)", "sets": 4, "reps": null }
+    ] },
+    { "name": "Legs", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 5, "reps": null },
+      { "name": "Nordic Hamstrings Curls", "sets": 5, "reps": null },
+      { "name": "Assisted Pistol Squats", "sets": 4, "reps": null },
+      { "name": "Single Leg Hip Thrust", "sets": 4, "reps": null },
+      { "name": "Standing Calf Raise", "sets": 4, "reps": null }
+    ] }
+  ],
+  "sourceMainExercises": 14, "sourceSets": 64,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptedMainExercises": 9, "adaptedSets": 42, "adaptedSetsByRoutine": [15,9,18],
+  "adaptations": [
+    "Floor push-up replaces decline push-up; bench dip and suspension front raise omitted.",
+    "Prone Y-T raises replace first inverted-row slot as floor scapular/back work, not a loaded row; duplicate row and suspension curl omitted.",
+    "Bodyweight reverse lunge replaces weighted elevated split squat.",
+    "Single-leg bodyweight Romanian deadlift replaces Nordic curl as a hip hinge, not a knee curl.",
+    "Two-leg floor squat replaces assisted pistol; floor single-leg glute bridge replaces bench-supported hip thrust.",
+    "Calf raise omitted because no suitable equipment-free demo exists; no jumping substitute added.",
+    "All remaining targets unspecified in source use labelled editable defaults. Unilateral work is completed on both sides before logging one set.",
+    "Program notes disclose omissions and reduced pulling/biceps coverage. The adapted routine is not claimed equivalent to the reference."
+  ]
+}

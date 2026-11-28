@@ -1,0 +1,43 @@
+{
+  "purpose": "Source transcription and explicit equipment-free adaptations for package twelve",
+  "programId": "intermediate-full-body-home",
+  "attachmentFolder": "EC097507-5472-47DF-B59E-6F5787544481",
+  "title": "Intermediate Full-Body (Equipment-Free)",
+  "level": "intermediate", "location": "home", "weeklyRoutines": 3,
+  "routines": [
+    { "name": "Full Body 1", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 4, "reps": null },
+      { "name": "Push Up", "sets": 4, "reps": null },
+      { "name": "Inverted Row", "sets": 3, "reps": null },
+      { "name": "Nordic Hamstrings Curls", "sets": 3, "reps": null },
+      { "name": "Single Leg Glute Bridge", "sets": 3, "reps": null },
+      { "name": "Superman", "sets": 3, "reps": null }
+    ] },
+    { "name": "Full Body 2", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Pike Pushup", "sets": 4, "reps": null },
+      { "name": "Assisted Pistol Squats", "sets": 3, "reps": null },
+      { "name": "Bicep Curl (Suspension)", "sets": 3, "reps": null },
+      { "name": "Bird Dog", "sets": 3, "reps": null },
+      { "name": "Standing Calf Raise", "sets": 3, "reps": null }
+    ] },
+    { "name": "Full Body 3", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Inverted Row", "sets": 4, "reps": null },
+      { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 3, "reps": null },
+      { "name": "Decline Push Up", "sets": 4, "reps": null },
+      { "name": "Bench Dip", "sets": 3, "reps": null },
+      { "name": "Mountain Climber", "sets": 3, "target": null }
+    ] }
+  ],
+  "sourceMainExercises": 16, "sourceSets": 53,
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptedMainExercises": 14, "adaptedSets": 47, "adaptedSetsByRoutine": [20,10,17],
+  "adaptations": [
+    "Bodyweight reverse lunges replace weighted elevated split squats.",
+    "Prone Y-T raises replace inverted rows as floor scapular/back work, not loaded rows.",
+    "Single-leg bodyweight Romanian deadlift replaces Nordic curl as a hip hinge, not a knee curl.",
+    "Two-leg floor squat replaces assisted pistol; suspension curl and calf raise omitted.",
+    "Floor push-up replaces decline push-up and close-grip floor push-up replaces bench dip.",
+    "Mountain climber remains main cardio with three editable timed sets; remaining null rep/time targets use shared labelled defaults.",
+    "Unilateral work is completed on both sides before logging one set. Program notes disclose omissions and reduced pulling/biceps coverage."
+  ]
+}

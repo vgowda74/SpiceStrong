@@ -1,0 +1,30 @@
+Asset: assets/images/workout-programs/intermediate-full-body-dumbbells-pearl-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen safe-margin refinement. No CLI or Fal generation.
+Style: original premium realistic athletic cover, two separate full adult figures in a new standing/floor composition.
+Pose references viewed locally: assets/images/workouts/movekit/dumbbell-reverse-lunge.jpg and assets/images/workouts/movekit/floor-press.jpg. Used for exercise setup; no direct reference-image input for initial generation.
+Palette: dominant pearl/cool white and pale cool gray, cobalt/ink graphic accents, dark navy FULL / BODY lettering and workout clothing. Deliberately cool/light, distinct from the warm ivory/ruby and dark-blue gym covers.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-5deedd63-4b7f-4244-9645-4a298c818e97.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-1edf6301-5dc6-4e8a-afb0-5e52a6e0f575.png
+Refinement reason: initial outside lunge foot, floor-press shoe/mat and lower lettering were too close to the edges. Final subjects, dumbbells and text have generous safe-area clearance.
+Visual review: exactly two complete separate adult athletes with normal anatomy/grips; standing dumbbell reverse lunge with a dumbbell in each hand and floor dumbbell press lying directly on a thin mat; all heads/hands/feet and weights fit, no overlapping figures; only dumbbells/mat/floor, no bench or box; exact large two-line FULL / BODY lettering, opaque cool-white background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Full Body Dumbbells HOME program cover, portrait 4:5, opaque raster.
+Create a new clean composition in the premium realistic athletic poster family: convincing photographic adult athletes with normal anatomy, crisp dark dumbbells, realistic fabric and skin, sculpted cool studio lighting and bold athletic typography.
+Distinct palette: dominant PEARL / COOL WHITE, very pale cool-gray shadows, sharp COBALT BLUE and dark INK accents, dark NAVY lettering. It must read as a light COOL white cover, clearly different from warm ivory/ruby and from dark-blue gym art. Use restrained cobalt diagonal graphic strokes and subtle icy pearl geometry, not a dark or warm background.
+Exactly TWO separate complete fit adult athletes in distinct nonoverlapping vignettes above the title:
+1. LEFT / upper area: adult man performing a standing DUMBBELL REVERSE LUNGE. A dumbbell in EACH hand hangs naturally beside his hips with normal neutral grips; torso upright, front foot planted, the other foot stepped BACK with its rear knee hovering near the floor, both legs naturally bent. Both shoes, whole head, both hands and BOTH complete dumbbells clearly visible. No platform or support.
+2. RIGHT / slightly lower area, still above the title: adult woman doing a DUMBBELL FLOOR PRESS, lying directly on a thin cobalt exercise mat, knees bent and both feet flat on the floor, one dumbbell in each hand above the chest, normal shoulders/elbows/wrists and natural grips. The complete head, body, hands, both dumbbells, both legs and feet visible. Clearly a FLOOR press, not on a bench.
+Keep visible cool-white negative space between the two athletes and their limbs; do not overlap them. Only dumbbells, floor and a thin mat. NO bench, box, rack, barbell, chair, cable, machinery, furniture or extra equipment. Clothing is professional charcoal/navy workout kit with small cobalt details and clear silhouettes against pearl white.
+Framing: all heads, hands, feet, dumbbells, mat and lettering must fit entirely inside a generous 7–10 percent safe inset from EVERY canvas edge. Aim to keep all subjects and type inside the inner 10%–90% rectangle; use a wide enough camera rather than close cropping. Keep both whole athlete figures above the title region, not tiny and not intersecting.
+Reserve the lower 28–32 percent for huge bold slightly italic DARK NAVY uppercase text, exactly TWO lines:
+FULL
+BODY
+These are the ONLY words. Correct spelling, very high contrast, instantly legible on a small mobile card, ample blank space beneath BODY and both sides of the type. No text through a body or weight.
+Opaque pearl/cool-white background, restrained cobalt/ink accents, premium polished finish. No logos, badges, extra words, watermarks, borders, duplicate limbs or cropped subjects. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY safe-area framing of this pearl/cool-white and cobalt Full Body dumbbell cover. Preserve the same two adult athletes and authentic poses: upright standing reverse lunge with one dumbbell in each hand on the left, and complete dumbbell floor press lying directly on a thin cobalt mat on the right. Preserve normal anatomy/grips, the cool pearl-white palette with cobalt/ink accents, navy clothing and exact dark-navy FULL / BODY typography. Current issue: the rear lunge shoe, far-right floor-press shoe/mat and BODY letters are too close to the outer edges. Uniformly scale and reposition the complete athlete/equipment groups AND typography so every head, hand, foot, dumbbell, mat corner and letter is inside an inner rectangle spanning 10%–90% of BOTH canvas width and height. Leave clearly visible cool-white breathing space on all four sides. Keep both subjects large, separate and nonoverlapping above the title, with both feet/hands and complete dumbbells recognizable. Do not add a bench, box, machine, furniture or any other equipment; only dumbbells, thin mat and floor. Keep exactly FULL on the first title line and BODY on the second, no extra text, logos, badges or border. Keep opaque near-4:5 portrait format. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.

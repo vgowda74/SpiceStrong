@@ -375,6 +375,134 @@ const BEGINNER_UPPER_LOWER_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
   },
 ];
 
+const INTERMEDIATE_FULL_BODY_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Split squats, hinges, floor presses, rows and triceps.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet split squat', libraryId: 'movekit:dumbbell-goblet-split-squat', sets: 5, reps: { min: 12, max: 15 },
+        variantNote: 'Floor-based alternative to the reference Bulgarian split squat. Complete 12–15 repetitions per side before logging one set.' },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell neutral-grip bent-over row', libraryId: 'movekit:dumbbell-neutral-grip-bent-over-row', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Two-arm, bench-free alternative to the reference row.' },
+      { sourceName: 'Dumbbell triceps kickback', libraryId: 'movekit:dumbbell-tricep-kickback', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Standing, bench-free triceps alternative to the reference overhead extension.' },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Bent-over rows, alternating lunges, push-ups, calves and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 5, reps: { min: 10, max: 12 } },
+      { sourceName: 'Alternating dumbbell forward lunge', libraryId: 'movekit:dumbbell-alternating-forward-lunge', sets: 4, reps: { min: 10, max: 12 },
+        variantNote: 'Alternate legs and complete 10–12 repetitions per leg (20–24 total) before logging one set.' },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 3, reps: null,
+        variantNote: 'Floor-based, bench-free alternative to the reference decline push-up.' },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+      { sourceName: 'Dumbbell curl', libraryId: 'movekit:dumbbell-curl', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Standing presses, reverse lunges, shrugs, bridges and rear delts.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 5, reps: { min: 10, max: 12 },
+        variantNote: 'Standing, bench-free alternative to the reference seated shoulder press.' },
+      { sourceName: 'Dumbbell reverse lunge', libraryId: 'movekit:dumbbell-reverse-lunge', sets: 4, reps: { min: 10, max: 12 },
+        variantNote: 'Complete 10–12 repetitions per leg before logging one set.' },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Single-leg glute bridge', libraryId: 'movekit:single-leg-glute-bridge', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Floor-based bodyweight alternative to the reference dumbbell single-leg hip thrust. Complete 12–15 repetitions per side before logging one set.' },
+      { sourceName: 'Standing bent-over dumbbell reverse fly', libraryId: 'movekit:dumbbell-rear-delt-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 3, reps: null },
+    ],
+  },
+];
+
+const INTERMEDIATE_PUSH_PULL_LEGS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'push', name: 'Push', description: 'Floor push-ups, pike presses and close-grip push-ups.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 5, reps: null,
+        variantNote: 'Floor-based alternative to the reference decline push-up.' },
+      { sourceName: 'Pike push-up', libraryId: 'movekit:pike-push-up', sets: 5, reps: null },
+      { sourceName: 'Close-grip push-up', libraryId: 'movekit:diamond-push-ups', sets: 5, reps: null },
+    ],
+  },
+  {
+    id: 'pull', name: 'Pull', description: 'Floor-based scapular and back work, with reduced pulling coverage.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Prone Y-T raises', libraryId: 'movekit:prone-y-t-raises', sets: 5, reps: null,
+        variantNote: 'Floor-based scapular/back alternative to the first inverted-row slot. This movement is not a loaded row. Count one Y-and-T cycle as one repetition.' },
+      { sourceName: 'Superman back raise', libraryId: 'movekit:supermans', sets: 4, reps: null },
+    ],
+  },
+  {
+    id: 'legs', name: 'Legs', description: 'Reverse lunges, single-leg hinges, squats and bridges.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Bodyweight reverse lunge', libraryId: 'movekit:bodyweight-reverse-lunge', sets: 5, reps: null,
+        variantNote: 'Floor-based alternative to the reference Bulgarian split squat. Complete the displayed repetitions per leg before logging one set.' },
+      { sourceName: 'Single-leg bodyweight Romanian deadlift', libraryId: 'movekit:single-legged-romanian-deadlifts', sets: 5, reps: null,
+        variantNote: 'Hip-hinge alternative to the reference Nordic hamstring curl; this is not a knee curl. Complete the displayed repetitions per leg before logging one set.' },
+      { sourceName: 'Bodyweight squat', libraryId: 'movekit:bodyweight-squat', sets: 4, reps: null,
+        variantNote: 'Two-leg floor squat alternative to the reference assisted pistol squat.' },
+      { sourceName: 'Single-leg glute bridge', libraryId: 'movekit:single-leg-glute-bridge', sets: 4, reps: null,
+        variantNote: 'Floor-based alternative to the reference bench-supported single-leg hip thrust. Complete the displayed repetitions per side before logging one set.' },
+    ],
+  },
+];
+
+const INTERMEDIATE_FULL_BODY_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Reverse lunges, push-ups, floor back work and single-leg hinges.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Bodyweight reverse lunge', libraryId: 'movekit:bodyweight-reverse-lunge', sets: 4, reps: null,
+        variantNote: 'Floor-based bodyweight alternative to the reference dumbbell Bulgarian split squat. Complete the displayed repetitions per leg before logging one set.' },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 4, reps: null },
+      { sourceName: 'Prone Y-T raises', libraryId: 'movekit:prone-y-t-raises', sets: 3, reps: null,
+        variantNote: 'Floor-based scapular/back alternative to the reference inverted row. This movement is not a loaded row. Count one Y-and-T cycle as one repetition.' },
+      { sourceName: 'Single-leg bodyweight Romanian deadlift', libraryId: 'movekit:single-legged-romanian-deadlifts', sets: 3, reps: null,
+        variantNote: 'Hip-hinge alternative to the reference Nordic hamstring curl; this is not a knee curl. Complete the displayed repetitions per leg before logging one set.' },
+      { sourceName: 'Single-leg glute bridge', libraryId: 'movekit:single-leg-glute-bridge', sets: 3, reps: null,
+        variantNote: 'Complete the displayed repetitions per side before logging one set.' },
+      { sourceName: 'Superman back raise', libraryId: 'movekit:supermans', sets: 3, reps: null },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Pike presses, two-leg squats and bird dogs.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Pike push-up', libraryId: 'movekit:pike-push-up', sets: 4, reps: null },
+      { sourceName: 'Bodyweight squat', libraryId: 'movekit:bodyweight-squat', sets: 3, reps: null,
+        variantNote: 'Two-leg floor squat alternative to the reference assisted pistol squat.' },
+      { sourceName: 'Bird dog', libraryId: 'movekit:bird-dog', sets: 3, reps: null,
+        variantNote: 'Complete the displayed repetitions per side before logging one set.' },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Floor back work, lunges, push-ups and mountain climbers.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Prone Y-T raises', libraryId: 'movekit:prone-y-t-raises', sets: 4, reps: null,
+        variantNote: 'Floor-based scapular/back alternative to the reference inverted row. This movement is not a loaded row. Count one Y-and-T cycle as one repetition.' },
+      { sourceName: 'Bodyweight reverse lunge', libraryId: 'movekit:bodyweight-reverse-lunge', sets: 3, reps: null,
+        variantNote: 'Floor-based bodyweight alternative to the reference dumbbell Bulgarian split squat. Complete the displayed repetitions per leg before logging one set.' },
+      { sourceName: 'Push-up', libraryId: 'movekit:push-up', sets: 4, reps: null,
+        variantNote: 'Floor-based alternative to the reference decline push-up.' },
+      { sourceName: 'Close-grip push-up', libraryId: 'movekit:diamond-push-ups', sets: 3, reps: null,
+        variantNote: 'Floor-based triceps-focused alternative to the reference bench dip.' },
+      { sourceName: 'Mountain climber', libraryId: 'movekit:mountain-climber', sets: 3, seconds: null },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -501,6 +629,38 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
       'A kneeling glute kickback machine with a torso pad, support for the nonworking knee and a padded heel roller.',
     ],
     notes: [], routines: BEGINNER_UPPER_LOWER_GYM_ROUTINES,
+  },
+  {
+    id: 'intermediate-full-body-dumbbells-home', name: 'Intermediate Full Body · Dumbbells',
+    description: 'Three intermediate home routines using dumbbells and floor-based bodyweight exercises.',
+    level: 'intermediate', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(INTERMEDIATE_FULL_BODY_DUMBBELLS_HOME_ROUTINES),
+    equipmentNotes: ['A single dumbbell for goblet split squats, a pair for the other loaded exercises, and floor space. An exercise mat is optional. No bench, rack, box or weight plate.'],
+    notes: ['Aim for a recovery day between sessions.'], routines: INTERMEDIATE_FULL_BODY_DUMBBELLS_HOME_ROUTINES,
+  },
+  {
+    id: 'intermediate-push-pull-legs-home', name: 'Intermediate Push / Pull / Legs · Equipment Free',
+    description: 'Three intermediate floor-only home routines adapted to the available bodyweight demonstrations.',
+    level: 'intermediate', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(INTERMEDIATE_PUSH_PULL_LEGS_HOME_ROUTINES),
+    equipmentNotes: ['Floor space; an exercise mat is optional. No weights, bench, bars or suspension straps.'],
+    notes: [
+      'This floor-only version omits bench dips, suspension front raises, the duplicate inverted-row slot, suspension biceps curls and calf raises.',
+      'Prone Y-T raises and Supermans provide floor-based back work, not loaded rowing or direct biceps work. Pulling and biceps coverage is reduced.',
+    ],
+    routines: INTERMEDIATE_PUSH_PULL_LEGS_HOME_ROUTINES,
+  },
+  {
+    id: 'intermediate-full-body-home', name: 'Intermediate Full Body · Equipment Free',
+    description: 'Three intermediate floor-only home routines adapted to the available bodyweight demonstrations.',
+    level: 'intermediate', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(INTERMEDIATE_FULL_BODY_HOME_ROUTINES),
+    equipmentNotes: ['Floor space; an exercise mat is optional. No weights, bench, bars or suspension straps.'],
+    notes: [
+      'This floor-only version omits the reference suspension biceps curls and calf raises.',
+      'Prone Y-T raises replace inverted rows with scapular/back work, reducing pulling coverage. This plan has no rowing or direct biceps exercise.',
+    ],
+    routines: INTERMEDIATE_FULL_BODY_HOME_ROUTINES,
   },
 ];
 
