@@ -16,6 +16,7 @@ import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
+import { applyExerciseSwap, normalizeSwapEquipment } from '@/src/workouts/swaps';
 import { WorkoutPlanExerciseCard } from '@/components/workouts/WorkoutPlanExerciseCard';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, localDay, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
@@ -263,10 +264,25 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       ]) : undefined}
       onCancel={() => { if (!saving.current) closeExerciseOverlay(); }} onSave={applyAndSaveExercise} />}
     {swapping && <WorkoutSwapPicker exercise={swapping} availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
+      equipmentSelectionRequired={plan.customTemplate === true || plan.availableEquipment === undefined}
       busy={busy}
-      onClose={closeExerciseOverlay} onSelect={replacement => {
-        if (saving.current || !loaded || !plan.exercises.some(value => value.id === swapping.id)) throw new Error('This exercise is no longer ready to swap. Reopen the workout and try again.');
-        change({ ...plan, exercises: plan.exercises.map(value => value.id === swapping.id ? replacement : value) }); closeExerciseOverlay();
+      onClose={closeExerciseOverlay} onSelect={async (draft, selectedEquipment) => {
+        const current = plan.exercises.find(value => value.id === swapping.id);
+        if (!owner || !focused || !mounted.current || saving.current || !loaded || plan.hasUnknownHealthRestrictions || !current || !draft.libraryId
+          || overlayRef.current?.kind !== 'swap' || overlayRef.current.exercise.id !== current.id) {
+          throw new Error('This exercise is no longer ready to swap. Reopen the workout and try again.');
+        }
+        const availableEquipment = normalizeSwapEquipment(plan.customTemplate === true || plan.availableEquipment === undefined
+          ? selectedEquipment : plan.availableEquipment);
+        const replacement = applyExerciseSwap(current, draft.libraryId, availableEquipment, plan.healthRestrictions,
+          { sets: draft.sets, restSeconds: draft.restSeconds });
+        const next = { ...plan, availableEquipment,
+          exercises: plan.exercises.map(value => value.id === current.id ? replacement : value) };
+        saving.current = true; setBusy(true);
+        try {
+          const saved = await saveWorkoutPlan(owner, next, { requireWeights: false });
+          if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); closeExerciseOverlay(); }
+        } finally { saving.current = false; if (mounted.current) setBusy(false); }
       }} />}
     {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor key={editing.id} exercise={editing}
       muscles={creating && editing.muscle.trim()

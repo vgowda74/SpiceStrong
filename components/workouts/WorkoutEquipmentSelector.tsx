@@ -12,7 +12,8 @@ type EquipmentFilter = 'gym' | 'home' | 'bodyweight';
 const searchKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const groupLabel = (value: string) => value.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
 
-export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationTabsOnly = false, initialLocation, filterHeader, onClearFilters }: {
+export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationTabsOnly = false, initialLocation, filterHeader, onClearFilters,
+  embedded = false, alwaysIncludeBodyweight = false }: {
   selected: readonly string[];
   onApply: (values: string[], location?: 'home' | 'gym') => void;
   onClose: () => void;
@@ -20,6 +21,9 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
   initialLocation?: 'home' | 'gym';
   filterHeader?: React.ReactNode;
   onClearFilters?: () => void;
+  /** Parent owns presentation and closes the embedded step after Apply. */
+  embedded?: boolean;
+  alwaysIncludeBodyweight?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
@@ -30,11 +34,12 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
   const [filter, setFilter] = useState<EquipmentFilter>(initialLocation ?? 'gym');
   const [locationSelection, setLocationSelection] = useState<'home' | 'gym' | undefined>(initialLocation);
   const [query, setQuery] = useState('');
-  const [draft, setDraft] = useState<string[]>(() => [...selected]);
+  const [draft, setDraft] = useState<string[]>(() => [...new Set([...selected, ...(alwaysIncludeBodyweight ? ['Bodyweight'] : [])])]);
   const options = useMemo(() => [...new Map([...GYM_EQUIPMENT_GROUPS, ...HOME_EQUIPMENT_GROUPS]
     .flatMap(group => group.items).filter(item => item.supported).map(item => [item.id, item])).values()], []);
   const supportedIds = useMemo(() => new Set(options.map(item => item.id)), [options]);
-  const selectedCount = new Set(draft.filter(id => supportedIds.has(id))).size;
+  const effectiveDraft = alwaysIncludeBodyweight ? [...new Set([...draft, 'Bodyweight'])] : draft;
+  const selectedCount = new Set(effectiveDraft.filter(id => supportedIds.has(id))).size;
   const normalizedQuery = searchKey(query);
   const groups = (filter === 'home' ? HOME_EQUIPMENT_GROUPS : GYM_EQUIPMENT_GROUPS)
     .map(group => ({ ...group, items: group.items.filter(item => item.supported
@@ -46,27 +51,26 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
     { id: 'gym', label: locationTabsOnly ? 'Gym' : 'Commercial Gym' }, { id: 'home', label: locationTabsOnly ? 'Home' : 'Home Gym' },
     ...(!locationTabsOnly && supportedIds.has('Bodyweight') ? [{ id: 'bodyweight' as const, label: 'Bodyweight' }] : []),
   ];
-  const allSelected = (items: readonly EquipmentOption[]) => items.length > 0 && items.every(item => draft.includes(item.id));
+  const allSelected = (items: readonly EquipmentOption[]) => items.length > 0 && items.every(item => effectiveDraft.includes(item.id));
   const setItem = (item: EquipmentOption, checked: boolean) => {
-    if (!item.supported) return;
+    if (!item.supported || alwaysIncludeBodyweight && item.id === 'Bodyweight') return;
     setDraft(current => checked ? [...new Set([...current, item.id])] : current.filter(value => value !== item.id));
   };
   const toggleGroup = (items: readonly EquipmentOption[]) => {
     // Groups already contain only supported items in the current filter/search.
     // Preserve selected equipment that is outside those visible search results.
-    const visibleIds = new Set(items.filter(item => item.supported).map(item => item.id));
+    const visibleIds = new Set(items.filter(item => item.supported && (!alwaysIncludeBodyweight || item.id !== 'Bodyweight')).map(item => item.id));
     if (!visibleIds.size) return;
     setDraft(current => [...visibleIds].every(id => current.includes(id))
       ? current.filter(id => !visibleIds.has(id))
       : [...new Set([...current, ...visibleIds])]);
   };
   const finish = () => {
-    onApply([...new Set(draft.filter(id => supportedIds.has(id)))], locationTabsOnly ? locationSelection : undefined);
-    onClose();
+    onApply([...new Set([...draft.filter(id => supportedIds.has(id)), ...(alwaysIncludeBodyweight ? ['Bodyweight'] : [])])], locationTabsOnly ? locationSelection : undefined);
+    if (!embedded) onClose();
   };
 
-  return <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
-    <View style={[s.outer, { backgroundColor: c.outer, paddingTop: insets.top }]}>
+  const content = <View style={[s.outer, { backgroundColor: c.outer, paddingTop: embedded ? 0 : insets.top }]}>
       <View style={[s.screen, { backgroundColor: c.bg }]}>
         <View style={s.header}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={locationTabsOnly ? 'Cancel filter changes' : 'Cancel equipment changes'} onPress={onClose}
@@ -83,7 +87,7 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
 
         {filterHeader}
         {onClearFilters && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all package filters"
-          onPress={() => { setDraft([]); setLocationSelection(undefined); setFilter('gym'); setQuery(''); onClearFilters(); }} style={{ minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' }}>
+          onPress={() => { setDraft(alwaysIncludeBodyweight ? ['Bodyweight'] : []); setLocationSelection(undefined); setFilter('gym'); setQuery(''); onClearFilters(); }} style={{ minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' }}>
           <Text style={[s.groupActionText, { color: c.accent }]}>Clear filters</Text>
         </TouchableOpacity>}
 
@@ -119,26 +123,27 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
           {groups.map(group => {
             const label = groupLabel(group.title);
             const groupSelected = allSelected(group.items);
-            const groupCount = group.items.filter(item => draft.includes(item.id)).length;
+            const groupCount = group.items.filter(item => effectiveDraft.includes(item.id)).length;
             return <View key={group.title} style={[s.group, { backgroundColor: c.group }]}>
               <View style={s.groupHeader}>
                 <Text accessibilityRole="header" style={[s.groupTitle, { color: c.text }]}>{label}</Text>
-                <TouchableOpacity accessibilityRole="button"
+                {group.items.some(item => !alwaysIncludeBodyweight || item.id !== 'Bodyweight') && <TouchableOpacity accessibilityRole="button"
                   accessibilityLabel={`${groupSelected ? 'Deselect' : 'Select'} all ${normalizedQuery ? 'matching ' : ''}${label.toLowerCase()}`}
                   accessibilityHint={`${groupCount} of ${group.items.length} selected.${normalizedQuery ? ' Only the visible search results in this group will change.' : ''}`}
                   onPress={() => toggleGroup(group.items)} style={s.groupAction}>
                   <Text style={[s.groupActionText, { color: c.accent }]}>{groupSelected ? 'Deselect All' : 'Select All'}</Text>
-                </TouchableOpacity>
+                </TouchableOpacity>}
               </View>
               {group.items.map(item => {
-                const checked = draft.includes(item.id);
+                const checked = effectiveDraft.includes(item.id);
+                const locked = alwaysIncludeBodyweight && item.id === 'Bodyweight';
                 return <View key={item.id} style={s.equipmentRow}>
                   <TouchableOpacity accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-                    onPress={() => setItem(item, !checked)} activeOpacity={0.85} style={s.equipmentContent}>
+                    onPress={() => setItem(item, !checked)} disabled={locked} activeOpacity={0.85} style={s.equipmentContent}>
                     <View style={s.thumb}><WorkoutEquipmentImage equipment={item.id} size={72} /></View>
-                    <Text style={[s.itemLabel, { color: c.text }]}>{item.label}</Text>
+                    <Text style={[s.itemLabel, { color: c.text }]}>{item.label}{locked ? ' · Always included' : ''}</Text>
                   </TouchableOpacity>
-                  <Switch accessibilityLabel={item.label} value={checked} onValueChange={value => setItem(item, value)}
+                  <Switch accessibilityLabel={locked ? `${item.label}, always included` : item.label} disabled={locked} value={checked} onValueChange={value => setItem(item, value)}
                     trackColor={{ false: c.offTrack, true: '#FFD334' }} thumbColor="#263341"
                     ios_backgroundColor={c.offTrack} hitSlop={8} style={s.switch} />
                 </View>;
@@ -154,8 +159,8 @@ export function WorkoutEquipmentSelector({ selected, onApply, onClose, locationT
           </View>}
         </ScrollView>
       </View>
-    </View>
-  </Modal>;
+    </View>;
+  return embedded ? content : <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>{content}</Modal>;
 }
 
 const s = StyleSheet.create({

@@ -1,5 +1,5 @@
 import { parseWorkoutPreferences } from './preferences';
-import { applyExerciseSwap, getSwapOptions } from './swaps';
+import { applyExerciseSwap, getSwapOptions, normalizeSwapEquipment, type ExerciseSwapTargets } from './swaps';
 import type { WorkoutExercise, WorkoutSession } from './types';
 
 export interface SessionSwapPosition {
@@ -40,17 +40,27 @@ export function swapCurrentSessionExercise(
   active: WorkoutSession,
   expected: SessionSwapPosition,
   templateId: string,
+  selectedEquipment?: readonly string[],
+  reviewedTargets?: ExerciseSwapTargets,
 ): WorkoutSession {
   const exercise = currentUnstartedStrength(active);
   if (!exercise || active.id !== expected.sessionId || exercise.id !== expected.exerciseId
     || exercise.sets[0].id !== expected.setId) {
     throw new Error('This exercise has started or changed. Close the swap and continue with your current workout.');
   }
-  if (!getSwapOptions(exercise, active.plan.availableEquipment, active.plan.healthRestrictions)
+  const canChooseEquipment = active.plan.customTemplate === true || active.plan.availableEquipment === undefined;
+  if (canChooseEquipment && selectedEquipment === undefined) throw new Error('Choose your available equipment before swapping this exercise.');
+  if (selectedEquipment !== undefined && !Array.isArray(selectedEquipment)) throw new Error('Review the selected workout equipment.');
+  const availableEquipment = normalizeSwapEquipment(canChooseEquipment ? selectedEquipment! : active.plan.availableEquipment!);
+  if (!canChooseEquipment && selectedEquipment !== undefined
+    && normalizeSwapEquipment(selectedEquipment).some(item => !availableEquipment.includes(item))) {
+    throw new Error('The workout equipment changed. Reopen Swap to use the current selection.');
+  }
+  if (!getSwapOptions(exercise, availableEquipment, active.plan.healthRestrictions)
     .some(option => option.id === templateId)) {
     throw new Error('Choose an alternative that matches this muscle group, your equipment and movement restrictions.');
   }
-  const replacement = applyExerciseSwap(exercise, templateId, active.plan.availableEquipment, active.plan.healthRestrictions);
+  const replacement = applyExerciseSwap(exercise, templateId, availableEquipment, active.plan.healthRestrictions, reviewedTargets);
   const existingExerciseIds = new Set(active.plan.exercises.map(item => item.id));
   const existingSetIds = new Set(active.plan.exercises.flatMap(item => item.sets.map(set => set.id)));
   if (existingExerciseIds.has(replacement.id) || new Set(replacement.sets.map(set => set.id)).size !== replacement.sets.length
@@ -58,6 +68,7 @@ export function swapCurrentSessionExercise(
     throw new Error('Could not create a new exercise identity. Please choose the alternative again.');
   }
   return { ...active, plan: { ...active.plan,
+    availableEquipment,
     exercises: active.plan.exercises.map((item, index) => index === active.exerciseIndex ? replacement : item) },
     setIndex: 0, restUntil: null, restPausedSeconds: null,
     movementExerciseId: null, movementUntil: null, movementPausedSeconds: null };

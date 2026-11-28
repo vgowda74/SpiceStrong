@@ -29,6 +29,7 @@ import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
 import { canSwapCurrentSessionExercise, swapCurrentSessionExercise, type SessionSwapPosition } from '@/src/workouts/sessionSwaps';
+import type { ExerciseSwapTargets } from '@/src/workouts/swaps';
 import SessionKeepAwake from '@/components/SessionKeepAwake';
 import { clock, isWorkoutExerciseComplete, localDay, logSet, newId, readNumber, secondsLeft, sessionTotals } from '@/src/workouts/domain';
 import type { PlannedSet, SetValues, WorkoutExercise, WorkoutSession, WorkoutVoiceDraft } from '@/src/workouts/types';
@@ -291,14 +292,16 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, []);
   useEffect(() => { setLiveHeartRate(null); }, [session?.id]);
   const save = async (next: WorkoutSession, finishing = false, expectedSet?: { exerciseId: string; setId: string }, allowPartial = false,
-    expectedMovement?: GuidedMovementPosition, expectedSwap?: SessionSwapPosition & { templateId: string }) => {
+    expectedMovement?: GuidedMovementPosition, expectedSwap?: SessionSwapPosition & {
+      templateId: string; selectedEquipment: readonly string[]; reviewedTargets: ExerciseSwapTargets;
+    }) => {
     if (!owner || locked.current || !alive.current) throw new Error('Please wait for the current save.');
     locked.current = true; if (!expectedMovement) setBusy(true); setError('');
     try {
       const active = await getActiveWorkout(owner);
       if (!active || active.id !== next.id) throw new Error('This workout is no longer active. Return to the planner to see your latest session.');
       if (expectedSwap) {
-        try { next = swapCurrentSessionExercise(active, expectedSwap, expectedSwap.templateId); }
+        try { next = swapCurrentSessionExercise(active, expectedSwap, expectedSwap.templateId, expectedSwap.selectedEquipment, expectedSwap.reviewedTargets); }
         catch (failure) { if (alive.current) { sessionRef.current = active; setSession(active); } throw failure; }
       }
       if (expectedMovement && !expectedMovement.isCurrent()) return;
@@ -869,12 +872,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     void mainNarration.stop();
     setSwapTarget({ sessionId: current.id, exerciseId: exercise.id, setId: set.id });
   };
-  const applyLiveSwap = async (replacement: WorkoutExercise) => {
+  const applyLiveSwap = async (replacement: WorkoutExercise, availableEquipment: readonly string[]) => {
     const current = sessionRef.current;
     if (!current || !swapTarget || !replacement.libraryId || locked.current || setEntrySaving.current) {
       throw new Error('Reopen Swap for the current exercise.');
     }
-    await save(current, false, undefined, false, undefined, { ...swapTarget, templateId: replacement.libraryId });
+    await save(current, false, undefined, false, undefined, {
+      ...swapTarget, templateId: replacement.libraryId, selectedEquipment: [...availableEquipment],
+      reviewedTargets: { sets: replacement.sets.map(set => ({ ...set })), restSeconds: replacement.restSeconds },
+    });
     if (alive.current) { setSwapTarget(null); setInlineVideoKey(null); setMoveKitSuppressedKey(null); setVideoReadyKey(null); }
   };
   const renderSwapControl = () => activeExercise?.stage === 'strength' ? <TouchableOpacity accessibilityRole="button"
@@ -1386,6 +1392,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     {swapTarget && session?.id === swapTarget.sessionId && activeExercise?.id === swapTarget.exerciseId && <WorkoutSwapPicker
       key={`${swapTarget.sessionId}:${swapTarget.exerciseId}`} exercise={activeExercise} busy={busy}
       availableEquipment={session.plan.availableEquipment} healthRestrictions={session.plan.healthRestrictions}
+      equipmentSelectionRequired={session.plan.customTemplate === true || session.plan.availableEquipment === undefined}
       onClose={() => { if (!locked.current) setSwapTarget(null); }} onSelect={applyLiveSwap} />}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
       owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
