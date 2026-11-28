@@ -35,7 +35,9 @@ module.exports = function withWatchWorkout(config) {
       CFBundleShortVersionString: '$(MARKETING_VERSION)', CFBundleVersion: '$(CURRENT_PROJECT_VERSION)',
       WKApplication: true, WKCompanionAppBundleIdentifier: cfg.ios.bundleIdentifier,
       WKRunsIndependentlyOfCompanionApp: false, WKWatchOnly: false,
-      WKBackgroundModes: ['workout-processing', 'audio'],
+      // watchOS declares workout processing and background audio in separate keys.
+      WKBackgroundModes: ['workout-processing'],
+      UIBackgroundModes: ['audio'],
       NSHealthShareUsageDescription: 'SpiceStrong reads heart rate and active calories during workouts for your workout summary.',
       NSHealthUpdateUsageDescription: 'SpiceStrong saves a workout to Apple Health when you finish a Watch workout.',
     }));
