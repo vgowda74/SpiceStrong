@@ -156,7 +156,7 @@ function HistoryContent({ owner, refreshKey }: Required<Pick<Props, 'refreshKey'
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: 10, gap: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
+  container: { width: '100%', alignSelf: 'stretch', paddingTop: 10, gap: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
   header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   heading: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   loading: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   retry: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   retryLabel: { fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '600' },
   row: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, paddingVertical: 7 },
-  timestamp: { flex: 1 },
+  timestamp: { flex: 1, minWidth: 0 },
   date: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, lineHeight: 19 },
   time: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },
   deleteButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },

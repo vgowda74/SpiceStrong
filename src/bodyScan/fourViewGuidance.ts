@@ -4,9 +4,9 @@ import { advanceCaptureFraming, advancePhoneLevelGuide, newCaptureFramingGuide, 
 export type FourViewPose = 'sideOne' | 'back' | 'sideTwo';
 
 export const FOUR_VIEW_POSES: readonly { id: FourViewPose; title: string; instruction: string }[] = [
-  { id: 'sideOne', title: 'Right side', instruction: 'Make a quarter turn with your right arm toward the camera. Stand tall, look ahead and keep your arms relaxed.' },
-  { id: 'back', title: 'Back', instruction: 'Keep turning the same way for another quarter turn, until your back faces the camera. Stand tall with your arms slightly apart.' },
-  { id: 'sideTwo', title: 'Left side', instruction: 'Keep turning the same way for one more quarter turn with your left arm toward the camera. Stand tall, look ahead and hold still.' },
+  { id: 'sideOne', title: 'Right side', instruction: 'Now the side view, with your right hand facing the camera. Turn your whole body a quarter turn so your right side faces the camera. Look straight ahead and hold still.' },
+  { id: 'back', title: 'Back', instruction: 'Now the back view. Turn another quarter turn in the same direction so your complete back is facing the camera. Keep your arms slightly apart and hold still.' },
+  { id: 'sideTwo', title: 'Left side', instruction: 'Now the side view, with your left hand facing the camera. Turn your whole body another quarter turn in the same direction so your left side faces the camera. Look straight ahead and hold still.' },
 ];
 
 export type FourViewGuideState = {

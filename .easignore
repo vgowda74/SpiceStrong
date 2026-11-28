@@ -53,3 +53,5 @@ assets/images/workouts/optimized/*
 assets/images/workouts/*.png
 !assets/images/workouts/my-workouts-cover.png
 !assets/images/workouts/running-session.png
+!assets/images/workouts/strength-training-card-v2.png
+!assets/images/workouts/running-card-v2.png

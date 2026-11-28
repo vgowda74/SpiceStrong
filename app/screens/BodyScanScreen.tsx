@@ -12,7 +12,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as Speech from 'expo-speech';
+import { playScanAudio, scanAudioPlaying, stopScanAudio } from '@/src/bodyScan/scanAudio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -357,16 +357,19 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const soundRef = useRef(sound); soundRef.current = sound;
   const captureContext = useRef({ isFocused, appActive, screen, scanning }); captureContext.current = { isFocused, appActive, screen, scanning };
   const lastSpeechRef = useRef({ key: '', time: 0 });
+  const spokenInstructionBlocksCapture = useRef(false);
   const positioningSession = useRef<number | null>(null);
   const speakGuidance = useCallback((message: string, key = message, immediate = false) => {
     const context = captureContext.current;
     if (!soundRef.current || !context.isFocused || !context.appActive || (context.screen !== 'camera' && context.screen !== 'rotation' && context.screen !== 'frontCheck')) return;
     const now = Date.now(); const last = lastSpeechRef.current;
     if ((last.key === key && now - last.time < (immediate ? 1800 : 10000)) || (!immediate && now - last.time < 3200)) return;
+    if (!immediate && scanAudioPlaying()) return;
     lastSpeechRef.current = { key, time: now };
-    Speech.stop(); Speech.speak(message, { rate: 0.9 });
+    spokenInstructionBlocksCapture.current = key.startsWith('position-') || key === 'front-captured' || /^view-\d+-captured$/.test(key);
+    void playScanAudio(message);
   }, []);
-  useEffect(() => { if (!sound) Speech.stop(); lastSpeechRef.current = { key: '', time: 0 }; }, [sound]);
+  useEffect(() => { if (!sound) stopScanAudio(); lastSpeechRef.current = { key: '', time: 0 }; }, [sound]);
 
   useEffect(() => {
     if (ENABLE_LEGACY_BODY_SCAN || screen !== 'review' || !owner || !isFocused || !appActive || !photoConsent.current
@@ -383,6 +386,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         positioningSession.current = cameraSession;
         speakGuidance('Prop the phone on a stable support in portrait. A slight lean is fine. Align the moving bar with the middle line, then keep it still.', `position-${cameraSession}`, true);
       }
+      if (soundRef.current && spokenInstructionBlocksCapture.current && scanAudioPlaying()) return;
       const snapshot = poseSnapshotRef.current;
       const quality = poseQuality(snapshot, Date.now(), false, ENABLE_LEGACY_BODY_SCAN ? undefined : captureFrameRef.current);
       setGuidanceUnsupported(!!quality.unsupported);
@@ -402,7 +406,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     if (ENABLE_LEGACY_BODY_SCAN || screen !== 'rotation' || !cameraReady || !appActive || !isFocused || capturing || rotationAutoPaused) return;
     const update = () => {
       const now = Date.now();
-      if (now < rotationNotBefore.current) return;
+      if (now < rotationNotBefore.current || soundRef.current && spokenInstructionBlocksCapture.current && scanAudioPlaying()) return;
       const baseline = frontBaselineWidth.current;
       if (baseline === null) return;
       setGuidanceUnsupported(!!poseQuality(poseSnapshotRef.current, now, true, captureFrameRef.current).unsupported);
@@ -468,7 +472,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     turnGuideRef.current = null; setRotationProcessing(false);
     setRotationPrepSeconds(0); rotationReadySince.current = 0; rotationReadyAnchor.current = null;
     setGuidedCapability(value => value === 'checking' ? 'unchecked' : value);
-    Speech.stop();
+    stopScanAudio();
   }, []);
   useEffect(() => {
     if (ENABLE_LEGACY_BODY_SCAN || !guidanceUnsupported || (screen !== 'camera' && screen !== 'rotation')) return;
@@ -504,7 +508,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     const listener = AppState.addEventListener('change', state => {
       setAppActive(state === 'active');
       if (state !== 'active') {
-        setCounting(false); Speech.stop();
+        setCounting(false); stopScanAudio();
         if (rotationRecordingRef.current) {
           rotationRecordingRef.current = false;
           setRotationRecording(false);
@@ -776,7 +780,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     if (hasNativePoseCamera && pose === 'front' && !poseQuality(poseSnapshotRef.current, Date.now(), false, ENABLE_LEGACY_BODY_SCAN ? undefined : captureFrameRef.current).ready) {
       frontGuideRef.current = newFrontGuide(); setFrontCountdown(0); return;
     }
-    busyRef.current = true; setCapturing(true); setCounting(false); Speech.stop();
+    busyRef.current = true; setCapturing(true); setCounting(false); stopScanAudio();
     const operation = ++operationRef.current;
     const capturedPose = pose;
     const capturedFrontWidth = torsoWidth(poseSnapshotRef.current);
@@ -817,7 +821,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       if (operation === operationRef.current) {
         stopCapture(); setScreen('start');
         if (!ENABLE_LEGACY_BODY_SCAN) setGuidedNotice(error?.message || 'We could not get a clear front photo. Restart the guided scan and follow the framing instructions.');
-        if (!ENABLE_LEGACY_BODY_SCAN && soundRef.current) Speech.speak(error?.message || 'Please retake your front photo.', { rate: 0.9 });
+        if (!ENABLE_LEGACY_BODY_SCAN && soundRef.current) void playScanAudio('Please retake your front photo.');
         Alert.alert('Try this photo again', error?.message || 'Restart this view to try again. Your accepted photos are safe.');
       }
     } finally { if (operation === operationRef.current) { busyRef.current = false; setCapturing(false); setCheckingFrontPhoto(false); } }
@@ -826,13 +830,13 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   useEffect(() => {
     if (!ENABLE_LEGACY_BODY_SCAN || screen !== 'camera' || !cameraReady || !counting || (hasNativePoseCamera && pose === 'front')) return;
     let remaining = 12;
-    if (soundRef.current) Speech.speak(pose === 'front' ? 'Face the camera. Keep your full body in the frame.' : 'Turn to the side. Keep your full body in the frame.', { rate: 0.92 });
+    if (soundRef.current) void playScanAudio(pose === 'front' ? 'Face the camera. Keep your full body in the frame.' : 'Turn to the side. Keep your full body in the frame.');
     const interval = setInterval(() => {
       remaining -= 1; setTimer(remaining);
-      if (soundRef.current && remaining > 0 && remaining <= 3) Speech.speak(String(remaining));
+      if (soundRef.current && remaining > 0 && remaining <= 3) void playScanAudio(String(remaining));
       if (remaining <= 0) { clearInterval(interval); captureLatest.current(); }
     }, 1000);
-    return () => { clearInterval(interval); Speech.stop(); };
+    return () => { clearInterval(interval); stopScanAudio(); };
   }, [screen, cameraReady, counting, pose, hasNativePoseCamera]);
 
   const pickFromGallery = async (nextPose: Pose) => {
@@ -888,7 +892,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       && photoConsent.current && captureContext.current.isFocused && captureContext.current.appActive
       && captureContext.current.screen === 'rotation' && fourViewIndexRef.current === index;
     const sameAccount = async () => current() && (await accountId()) === owner && current();
-    busyRef.current = true; setCapturing(true); setFourViewCount(0); Speech.stop();
+    busyRef.current = true; setCapturing(true); setFourViewCount(0); stopScanAudio();
     let copiedUri: string | null = null;
     let sourceUriForCleanup: string | null = null;
     try {
@@ -948,7 +952,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     busyRef.current = true; setRotationProcessing(true);
     setRotationRecording(false);
     rotationRecordingRef.current = false;
-    Speech.stop();
+    stopScanAudio();
     const createdFiles = new Set<string>();
     const current = () => operation === operationRef.current && photoConsent.current && captureContext.current.isFocused && captureContext.current.appActive;
     const discard = () => { for (const uri of createdFiles) { removeTemporaryPhoto(uri); scanFiles.current.delete(uri); } };
@@ -1161,7 +1165,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={frontCountdown > 0 ? `Front capture in ${frontCountdown}` : coachMessage} style={styles.screenReaderStatus} />
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
-        <Text style={styles.liveTitle}>{!ENABLE_LEGACY_BODY_SCAN ? checkingFrontPhoto ? 'Checking front photo' : frontGuidePhase === 'level' ? '1 · Level the phone' : frontGuidePhase === 'position' ? '2 · Find your position' : 'Front · 1 of 4' : hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
+        {ENABLE_LEGACY_BODY_SCAN && <Text style={styles.liveTitle}>{hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
       <View key={ENABLE_LEGACY_BODY_SCAN ? undefined : `capture-frame-${captureFrameId}`} style={[styles.liveFrame, !ENABLE_LEGACY_BODY_SCAN && styles.guidedLiveFrame, { borderColor: ENABLE_LEGACY_BODY_SCAN ? guideColor : 'rgba(255,255,255,0.65)' }]} onLayout={event => recordCaptureFrame(event.nativeEvent.layout, captureFrameId)}>
@@ -1183,7 +1187,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         <Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text>
       </TouchableOpacity>}
       {ENABLE_LEGACY_BODY_SCAN && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${guidePaused ? 'Resume' : 'Pause'} automatic capture. ${coachMessage}`} disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
-        onPress={() => { if (hasNativePoseCamera && pose === 'front') { frontGuideRef.current = newFrontGuide(); setFrontCountdown(0); setGuidePaused(value => !value); Speech.stop(); } else if (counting) { setCounting(false); Speech.stop(); } else { setTimer(12); setCounting(true); } }}>
+        onPress={() => { if (hasNativePoseCamera && pose === 'front') { frontGuideRef.current = newFrontGuide(); setFrontCountdown(0); setGuidePaused(value => !value); stopScanAudio(); } else if (counting) { setCounting(false); stopScanAudio(); } else { setTimer(12); setCounting(true); } }}>
         <Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : hasNativePoseCamera && pose === 'front' ? guidePaused ? 'Resume' : 'Pause' : counting ? 'Cancel Timer' : 'Start 12-Second Timer'}</Text>
       </TouchableOpacity>}
       {ENABLE_LEGACY_BODY_SCAN && <View style={styles.liveBottomRow}>
@@ -1194,15 +1198,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       </View>}
       </View>
       {!ENABLE_LEGACY_BODY_SCAN && <>
-        <View style={styles.outsideCaptureCueArea}>
-          {(guidanceUnsupported || !cameraReady || guidePaused || checkingFrontPhoto || frontCountdown > 0 || frontGuidePhase !== 'level') &&
-            <Text accessibilityLiveRegion="polite" numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.outsideCaptureCue}>{guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Starting the camera…' : guidePaused ? 'Automatic capture paused' : checkingFrontPhoto ? 'Checking clothing and framing before the next photo…' : frontCountdown > 0 ? `Hold still · ${frontCountdown}` : coachMessage}</Text>}
-        </View>
         {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}><Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text></TouchableOpacity>}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${guidePaused ? 'Resume' : 'Pause'} automatic capture. ${coachMessage}`} disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
-          onPress={() => { frontGuideRef.current = newFrontGuide(); setFrontGuidePhase(frontGuideRef.current.phase); setFrontCountdown(0); setGuidePaused(value => !value); Speech.stop(); }}>
-          <Text style={styles.livePrimaryText}>{checkingFrontPhoto ? 'Checking photo…' : capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : guidePaused ? 'Resume' : 'Pause'}</Text>
-        </TouchableOpacity>
       </>}
     </View>
   </View>;
@@ -1239,7 +1235,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={fourViewCount > 0 ? `Hold still. ${fourViewCount}` : coachMessage} style={styles.screenReaderStatus} />
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel guided photos" onPress={() => { void cancelRotationCapture(); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
-        <Text style={styles.liveTitle}>{FOUR_VIEW_POSES[Math.min(fourViewIndex, 2)].title} · {Math.min(fourViewIndex + 2, 4)} of 4</Text>
+
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={sound ? 'Mute spoken guidance' : 'Enable spoken guidance'} onPress={() => setSound(value => !value)} style={styles.liveIconButton}><Ionicons name={sound ? 'volume-high-outline' : 'volume-mute-outline'} color="#FFFFFF" size={22} /></TouchableOpacity>
       </View>
       <View key={`capture-frame-${captureFrameId}`} style={[styles.liveFrame, styles.guidedLiveFrame, { borderColor: 'rgba(255,255,255,0.65)' }]} onLayout={event => recordCaptureFrame(event.nativeEvent.layout, captureFrameId)}>
@@ -1248,17 +1244,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         {fourViewCount > 0 && <View style={styles.countdownBubble}><Text accessibilityLiveRegion="polite" style={styles.countdownNumber}>{fourViewCount}</Text></View>}
         {capturing && <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} />}
       </View>
-      <View style={styles.outsideCaptureCueArea}>
-        <Text accessibilityLiveRegion="polite" numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.outsideCaptureCue}>{guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Preparing this view…' : rotationAutoPaused ? 'Capture paused' : fourViewCount > 0 ? `Hold still · ${fourViewCount}` : coachMessage}</Text>
-      </View>
       {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}><Text style={styles.liveSecondaryText}>Camera not ready · Restart</Text></TouchableOpacity>}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${rotationAutoPaused ? 'Resume' : 'Pause'} guided photo. ${coachMessage}`} disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
-        onPress={() => {
-          if (busyRef.current) return;
-          const baseline = frontBaselineWidth.current;
-          if (baseline !== null) fourViewGuide.current = newFourViewGuide(baseline, fourViewIndexRef.current);
-          setFourViewCount(0); setRotationAutoPaused(value => !value); Speech.stop();
-        }}><Text style={styles.livePrimaryText}>{capturing ? 'Taking photo…' : !cameraReady ? 'Starting camera…' : rotationAutoPaused ? 'Resume' : 'Pause'}</Text></TouchableOpacity>
     </View>
   </View>;
 
@@ -1311,7 +1297,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       </View>}
       {cameraStalled && !rotationProcessing && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginVertical: 8 }]}><Text style={styles.liveSecondaryText}>Camera not ready · Restart</Text></TouchableOpacity>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${rotationAutoPaused ? 'Resume' : 'Pause'} automatic turn. ${coachMessage}`} disabled={rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported} style={[styles.livePrimary, (rotationRecording || rotationProcessing || !cameraReady || guidanceUnsupported) && { opacity: 0.55 }]}
-        onPress={() => { rotationReadySince.current = 0; rotationReadyAnchor.current = null; setRotationPrepSeconds(0); setRotationAutoPaused(value => !value); Speech.stop(); }}>
+        onPress={() => { rotationReadySince.current = 0; rotationReadyAnchor.current = null; setRotationPrepSeconds(0); setRotationAutoPaused(value => !value); stopScanAudio(); }}>
         <Text style={styles.livePrimaryText}>{rotationProcessing ? 'Preparing review…' : rotationRecording ? 'Recording turn…' : !cameraReady ? 'Starting camera…' : rotationAutoPaused ? 'Resume' : 'Pause'}</Text>
       </TouchableOpacity>
       {ENABLE_LEGACY_BODY_SCAN && !rotationRecording && !rotationProcessing && <TouchableOpacity accessibilityRole="button" style={[styles.liveSecondary, { flex: 0, marginTop: 8 }]} onPress={usePhotoFallback}><Text style={styles.liveSecondaryText}>Use Front + Side Photos Instead</Text></TouchableOpacity>}
