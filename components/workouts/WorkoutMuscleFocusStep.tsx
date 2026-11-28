@@ -14,13 +14,14 @@ import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
 export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equipment, cardioPreferences, healthRestrictions,
-  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle }: {
+  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, showEquipment = true }: {
   area: WorkoutArea;
   selectedMuscles: readonly MuscleFocusId[];
   intensity: WorkoutIntensity;
   equipment: readonly string[];
   cardioPreferences: readonly CardioPreferenceId[];
   healthRestrictions: readonly HealthRestrictionId[];
+  showEquipment?: boolean;
   onIntensityChange: (value: WorkoutIntensity) => void;
   onEquipmentChange: (values: string[]) => void;
   onCardioChange: (values: CardioPreferenceId[]) => void;
@@ -108,7 +109,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       </View>
       <View style={s.preferences}>
         {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
-        {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
+        {showEquipment && preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
         {preferenceRow('restrictions', 'Health Restrictions', restrictionCount ? String(restrictionCount) : 'None')}
       </View>
     {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Training" options={CARDIO_TRAINING_OPTIONS}
@@ -116,7 +117,7 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
       onClose={() => setSelector(null)} onApply={values => {
         onCardioChange(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
       }} />}
-    {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
+    {showEquipment && selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
         const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));
         onEquipmentChange(supported);

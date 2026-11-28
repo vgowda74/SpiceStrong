@@ -65,7 +65,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
   const [cardioPreferences, setCardioPreferences] = useState<CardioPreferenceId[]>([]);
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
-  const canCreate = !equipmentLoading && focus.targetMuscles.length > 0 && equipment.length > 0;
+  const canCreate = focus.targetMuscles.length > 0 && (createBlank || (!equipmentLoading && equipment.length > 0));
   const choiceStyle = (selected: boolean) => [
     s.choice, { backgroundColor: selected ? colors.selected : colors.surface, borderColor: selected ? colors.selected : colors.border },
   ];
@@ -81,7 +81,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Okay', onPress: () => router.push({
           pathname: '/screens/WorkoutBuilderScreen',
-          params: { location, minutes: String(minutes), intensity, equipment: equipment.join(','),
+          params: { location, minutes: String(minutes), intensity, equipment: emptyTemplate ? 'Bodyweight' : equipment.join(','),
             cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(','),
             ...(selectedDay !== undefined ? { day: selectedDay } : {}),
             area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
@@ -135,7 +135,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
           <Text style={[s.choiceText, { color: '#FFFFFF' }]}>Strength Training</Text>
           <Ionicons name="checkmark-circle" size={19} color="#FFFFFF" />
         </View>
-        <Text style={[s.helper, { color: colors.muted }]}>HIIT, Calisthenics, Stretching and Recovery are coming later.</Text>
+        <Text style={[s.helper, { color: colors.muted }]}>Create custom strength-training workouts.</Text>
       </View>
 
       <View style={s.section}>
@@ -152,9 +152,10 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
         </View>
         <Text style={[s.helper, { color: colors.muted }]}>Your target time helps you plan. Session length depends on your exercises and rest.</Text>
       </View>
-      {equipmentLoading && <Text accessibilityLiveRegion="polite" style={[s.helper, { color: colors.muted }]}>Loading your saved equipment...</Text>}
-      {!!equipmentError && <Text accessibilityRole="alert" style={[s.helper, { color: colors.text }]}>{equipmentError}</Text>}
+      {!createBlank && equipmentLoading && <Text accessibilityLiveRegion="polite" style={[s.helper, { color: colors.muted }]}>Loading your saved equipment...</Text>}
+      {!createBlank && !!equipmentError && <Text accessibilityRole="alert" style={[s.helper, { color: colors.text }]}>{equipmentError}</Text>}
       <WorkoutMuscleFocusFields area={focus.area} selectedMuscles={focus.targetMuscles}
+        showEquipment={!createBlank}
         intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={changeEquipment}
         cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
         healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
@@ -162,7 +163,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     </ScrollView>
     <View style={[s.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 14 }]}>
       <Text accessibilityLiveRegion="polite" style={[s.summary, { color: colors.muted }]}>{!focus.targetMuscles.length
-        ? 'Select at least one muscle group.' : !equipment.length ? 'Select at least one equipment option.'
+        ? 'Select at least one muscle group.' : !createBlank && !equipment.length ? 'Select at least one equipment option.'
           : `${focus.targetMuscles.length} muscle group${focus.targetMuscles.length === 1 ? '' : 's'} · ${minutes} min target`}</Text>
       <Text style={[s.actionHint, { color: colors.muted }]}>{createBlank ? 'A starter box will be created for each selected muscle group.' : 'Get suggested exercises for the selected muscle groups.'}</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={createBlank ? 'Create Blank Template' : 'Build Custom Workout'} accessibilityHint={createBlank ? 'Create empty exercise boxes for your selected muscle groups.' : 'Generate an editable workout to review.'}
