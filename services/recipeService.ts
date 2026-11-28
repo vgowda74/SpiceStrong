@@ -47,6 +47,14 @@ const PENDING_SYNC_KEY = 'spicestrong_pending_sync';
 const IMAGE_CACHE_KEY_PREFIX = 'spicestrong_recipe_img_urls_';
 const DELETED_RECIPES_KEY = 'spicestrong_deleted_recipes';
 const ADMIN_DELETED_BLOCKLIST_REPAIR_KEY = 'spicestrong_admin_deleted_blocklist_repair_v1';
+// A mutation invalidates older requests as well as their saved cache entries.
+let publicCacheRevision = 0;
+const publicRecipeRequests = new Map<string, Promise<SupabaseRecipeRow[] | null>>();
+
+function invalidatePublicRecipeRequests(): void {
+  publicCacheRevision += 1;
+  publicRecipeRequests.clear();
+}
 
 // ─── Supabase Row Types ───
 interface SupabaseRecipeRow {
@@ -80,8 +88,6 @@ interface SupabaseRecipeRow {
 }
 
 interface SupabaseImageRow {
-  id: string;
-  recipe_id: string;
   image_type: 'hero' | 'step' | 'ingredient';
   step_index: number | null;
   storage_url: string;
@@ -253,6 +259,7 @@ function mapSupabaseRowToRecipe(row: SupabaseRecipeRow): SavedRecipe & Partial<B
 // ─── Cache Helpers ───
 
 async function clearRecipeCaches(): Promise<void> {
+  invalidatePublicRecipeRequests();
   try {
     const keys = await AsyncStorage.getAllKeys();
     const cacheKeys = keys.filter((key) =>
@@ -328,7 +335,7 @@ async function setCachedRecipes(proteinId: string, recipes: SavedRecipe[]): Prom
   try {
     await AsyncStorage.multiSet([
       [`${CACHE_KEY_PREFIX}${proteinId}`, JSON.stringify(recipes)],
-      [`${CACHE_META_PREFIX}${proteinId}`, JSON.stringify({ lastFetched: Date.now() })],
+      [`${CACHE_META_PREFIX}${proteinId}`, JSON.stringify({ lastFetched: Date.now(), publicCatalog: true })],
     ]);
   } catch {
     // non-critical
@@ -341,7 +348,10 @@ async function isCacheStale(proteinId: string): Promise<boolean> {
     if (!meta) return true;
     let parsed;
     try { parsed = JSON.parse(meta); } catch { console.warn('[SpiceStrong] Corrupted cache meta for', proteinId, '— treating as stale'); return true; }
-    return Date.now() - parsed.lastFetched > CACHE_TTL_MS;
+    // Older versions persisted a diet-filtered projection into this shared key.
+    // Revalidate it once before trusting its timestamp for the public catalog.
+    return parsed?.publicCatalog !== true || typeof parsed.lastFetched !== 'number'
+      || Date.now() - parsed.lastFetched > CACHE_TTL_MS;
   } catch {
     return true;
   }
@@ -354,26 +364,94 @@ interface RecipeImageUrls {
   stepUrls: Record<number, string>;
 }
 
+type CachedImageUrls = RecipeImageUrls & { cachedAt?: number };
+const imageUrls = new Map<string, CachedImageUrls>();
+const imageUrlReads = new Map<string, Promise<CachedImageUrls | null>>();
+const imageUrlRequests = new Map<string, Promise<RecipeImageUrls>>();
+const EMPTY_IMAGE_TTL_MS = 60 * 1000;
+
+function rememberImageUrls(recipeId: string, urls: CachedImageUrls): void {
+  imageUrls.delete(recipeId);
+  imageUrls.set(recipeId, urls);
+  if (imageUrls.size > 1000) imageUrls.delete(imageUrls.keys().next().value!);
+}
+
 async function cacheImageUrls(recipeId: string, urls: RecipeImageUrls): Promise<void> {
+  const cached = { ...urls, cachedAt: Date.now() };
+  rememberImageUrls(recipeId, cached);
   try {
-    await AsyncStorage.setItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`, JSON.stringify(urls));
+    await AsyncStorage.setItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`, JSON.stringify(cached));
   } catch { /* non-critical */ }
 }
 
-async function getCachedImageUrls(recipeId: string): Promise<RecipeImageUrls | null> {
+function parseImageUrls(data: string | null): CachedImageUrls | null {
+  if (!data) return null;
   try {
-    const data = await AsyncStorage.getItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`);
-    if (!data) return null;
-    let parsed;
-    try { parsed = JSON.parse(data); } catch { console.warn('[SpiceStrong] Corrupted image URL cache for', recipeId, '— using fallback'); return null; }
-    return parsed as RecipeImageUrls;
-  } catch {
-    return null;
-  }
+    const parsed = JSON.parse(data);
+    return parsed && typeof parsed === 'object' && parsed.stepUrls && typeof parsed.stepUrls === 'object'
+      ? parsed as CachedImageUrls : null;
+  } catch { return null; }
+}
+
+async function getCachedImageUrls(recipeId: string): Promise<CachedImageUrls | null> {
+  const cached = imageUrls.get(recipeId);
+  if (cached) return cached;
+  const pending = imageUrlReads.get(recipeId);
+  if (pending) return pending;
+  const revision = publicCacheRevision;
+  const read = AsyncStorage.getItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`).then(data => {
+    const urls = parseImageUrls(data);
+    // An upload or deletion may have replaced this value during the storage read.
+    if (revision !== publicCacheRevision) return imageUrls.get(recipeId) ?? null;
+    if (urls && !imageUrls.has(recipeId)) rememberImageUrls(recipeId, urls);
+    return imageUrls.get(recipeId) ?? urls;
+  }).catch(() => null);
+  imageUrlReads.set(recipeId, read);
+  try { return await read; }
+  finally { if (imageUrlReads.get(recipeId) === read) imageUrlReads.delete(recipeId); }
 }
 
 export async function getCachedRecipeImageUrls(recipeId: string): Promise<RecipeImageUrls | null> {
   return getCachedImageUrls(recipeId);
+}
+
+/** Hydrate a card page with one native storage read instead of one per recipe. */
+export async function getCachedRecipeImageUrlsForRecipes(recipeIds: string[]): Promise<Record<string, RecipeImageUrls>> {
+  const ids = [...new Set(recipeIds)];
+  const result: Record<string, RecipeImageUrls> = {};
+  for (const id of ids) {
+    const cached = imageUrls.get(id);
+    if (cached) result[id] = cached;
+  }
+  const missing = ids.filter(id => !imageUrls.has(id));
+  const revision = publicCacheRevision;
+  try {
+    const stored = missing.length ? await AsyncStorage.multiGet(missing.map(id => IMAGE_CACHE_KEY_PREFIX + id)) : [];
+    if (revision === publicCacheRevision) for (const [key, data] of stored) {
+      const id = key.slice(IMAGE_CACHE_KEY_PREFIX.length);
+      const urls = parseImageUrls(data);
+      const current = imageUrls.get(id) ?? urls;
+      if (current) result[id] = current;
+      if (urls && !imageUrls.has(id)) rememberImageUrls(id, urls);
+    }
+  } catch { /* Existing in-memory URLs still render when storage is unavailable. */ }
+  // Return this request's values even when warming the bounded map evicts them.
+  // An invalidation while storage was pending makes the earlier values stale.
+  if (revision !== publicCacheRevision) return Object.fromEntries(ids.flatMap(id => {
+    const current = imageUrls.get(id);
+    return current ? [[id, current]] : [];
+  }));
+  return result;
+}
+
+async function cacheRecipeImageRows(rows: SupabaseRecipeRow[]): Promise<void> {
+  const cachedAt = Date.now();
+  const entries: [string, string][] = rows.map(row => {
+    const urls = { ...extractImageUrls(row.recipe_images), cachedAt };
+    rememberImageUrls(row.id, urls);
+    return [IMAGE_CACHE_KEY_PREFIX + row.id, JSON.stringify(urls)];
+  });
+  if (entries.length) await AsyncStorage.multiSet(entries).catch(() => {});
 }
 
 function extractImageUrls(images: SupabaseImageRow[] | undefined): RecipeImageUrls {
@@ -387,6 +465,36 @@ function extractImageUrls(images: SupabaseImageRow[] | undefined): RecipeImageUr
     }
   }
   return result;
+}
+
+/** Share only public rows; each caller still resolves its own account overrides. */
+async function fetchPublicRecipeRows(proteinId: string): Promise<SupabaseRecipeRow[] | null> {
+  const pending = publicRecipeRequests.get(proteinId);
+  if (pending) return pending;
+  const allPending = publicRecipeRequests.get('all');
+  if (proteinId !== 'all' && allPending) {
+    const rows = await allPending;
+    return rows?.filter(row => row.protein_id === proteinId) ?? null;
+  }
+  const request = (async () => {
+    try {
+      let query = supabase.from('recipes').select('*, recipe_images(image_type,step_index,storage_url)')
+        .eq('is_active', true).or('source.eq.curated,is_published.eq.true')
+        .order('created_at', { ascending: true }).order('id', { ascending: true });
+      if (proteinId !== 'all') query = query.eq('protein_id', proteinId);
+      const rows: SupabaseRecipeRow[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const page = await query.range(offset, offset + 499);
+        if (page.error || !page.data) return null;
+        recipeTableAvailable = true;
+        rows.push(...page.data as SupabaseRecipeRow[]);
+        if (page.data.length < 500) return rows;
+      }
+    } catch { return null; }
+  })();
+  publicRecipeRequests.set(proteinId, request);
+  try { return await request; }
+  finally { if (publicRecipeRequests.get(proteinId) === request) publicRecipeRequests.delete(proteinId); }
 }
 
 // ─── Primary API ───
@@ -408,11 +516,12 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
   const repair = repairAdminDeletedRecipeBlocklist(owner);
   // Independent account reads and public cache reads run together. Keep the
   // blocklist behind its one-time repair so deleted IDs cannot be resurrected.
-  const [dietPreference, cached, localRecipes, blockData] = await Promise.all([
+  const [dietPreference, cached, localRecipes, blockData, cacheStale] = await Promise.all([
     getDietPreference(),
     repair.then(() => getImmediateRecipeCache(proteinId)),
     getLocalRecipes(proteinId),
     getRecipeBrowseBlocklist(owner),
+    repair.then(() => isCacheStale(proteinId)),
   ]);
   await assertRecipeReadContext(owner, generation);
   if (dietPreference === 'veg' && isNonVegProteinId(proteinId)) {
@@ -458,37 +567,20 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
     immediate = [...immediate, ...builtIn.filter(recipe => (discoverAll || !!recipe.mealPrep) && !ids.has(recipe.id))].filter(notDeleted);
   }
   immediate = filterRecipesForPreference(immediate, dietPreference);
-  // 2. Always revalidate in background (true stale-while-revalidate)
+  // A fresh public snapshot needs no network round trip. Private recipes and
+  // account preferences above are still read on every load, including revisits.
+  if (cached && !cacheStale) return { recipes: immediate, refresh: Promise.resolve(null) };
+  const revision = publicCacheRevision;
+  // 2. Revalidate stale public data without hiding the current cards.
   const refresh: Promise<SavedRecipe[] | null> = (async () => {
         try {
           await assertRecipeReadContext(owner, generation);
-          const isAvailable = await checkRecipeTableAvailable();
-          if (!isAvailable) return null;
-
-          let query = supabase
-            .from('recipes')
-            .select('*, recipe_images(*)')
-            .eq('is_active', true)
-            .order('created_at', { ascending: true }).order('id', { ascending: true });
-          if (!discoverAll) query = query.eq('protein_id', proteinId);
-
-          // Admin correction access does not expose other users' private recipes.
-          query = query.or('source.eq.curated,is_published.eq.true');
-
-          // Read every page so discovery is not truncated by Supabase's row cap.
-          const data: SupabaseRecipeRow[] = [];
-          for (let offset = 0; ; offset += 500) {
-            const page = await query.range(offset, offset + 499);
-            if (page.error || !page.data) return null;
-            data.push(...(page.data as SupabaseRecipeRow[]));
-            if (page.data.length < 500) break;
-          }
+          const data = await fetchPublicRecipeRows(proteinId);
+          if (!data || revision !== publicCacheRevision) return null;
           if (__DEV__) console.log(`[SpiceStrong] Supabase fetch OK for ${proteinId}: ${data.length} recipes`);
 
-          const supabaseRecipes = filterRecipesForPreference(
-            (data as SupabaseRecipeRow[]).map(mapSupabaseRowToRecipe),
-            dietPreference,
-          );
+          const publicRecipes = data.map(mapSupabaseRowToRecipe);
+          const supabaseRecipes = filterRecipesForPreference(publicRecipes, dietPreference);
 
           // Re-read private overrides and deleted IDs together; keep image-cache
           // writes off their critical path and batch native storage operations.
@@ -498,11 +590,9 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
             accountPreferences.getItem(DELETED_RECIPES_KEY).catch(() => null),
           ]);
           await assertRecipeReadContext(owner, generation);
-          try {
-            if (data.length) await AsyncStorage.multiSet(data.map(row => [
-              `${IMAGE_CACHE_KEY_PREFIX}${row.id}`, JSON.stringify(extractImageUrls(row.recipe_images)),
-            ] as [string, string]));
-          } catch { /* Image caching is non-critical. */ }
+          if (revision !== publicCacheRevision) return null;
+          // Prime memory synchronously; disk persistence never holds up cards.
+          void cacheRecipeImageRows(data);
           const freshLocalForProtein = filterRecipesForPreference(
             freshLocal.filter((r) => discoverAll || r.proteinId === proteinId),
             dietPreference,
@@ -530,8 +620,10 @@ export async function fetchRecipesByProtein(proteinId: string): Promise<{
           const merged = [...patchedSupabase, ...localOnlyAI, ...missingBuiltIns].filter(r => !freshDeletedIds.has(r.id));
 
           // Update cache
-          await setCachedRecipes(proteinId, supabaseRecipes);
+          // The shared cache is the public catalog, never a user's diet projection.
+          await setCachedRecipes(proteinId, publicRecipes);
           await assertRecipeReadContext(owner, generation);
+          if (revision !== publicCacheRevision) return null;
           return merged;
         } catch {
           return null;
@@ -575,7 +667,7 @@ export async function fetchRecipeById(recipeId: string): Promise<SavedRecipe | n
     if (isAvailable) {
       const { data, error } = await supabase
         .from('recipes')
-        .select('*, recipe_images(*)')
+        .select('*, recipe_images(image_type,step_index,storage_url)')
         .eq('id', recipeId)
         .or('source.eq.curated,is_published.eq.true')
         .single();
@@ -584,7 +676,7 @@ export async function fetchRecipeById(recipeId: string): Promise<SavedRecipe | n
         const recipe = mapSupabaseRowToRecipe(data as SupabaseRecipeRow);
         if (filterRecipesForPreference([recipe], dietPreference).length === 0) return null;
         const urls = extractImageUrls((data as SupabaseRecipeRow).recipe_images);
-        await cacheImageUrls(recipeId, urls);
+        void cacheImageUrls(recipeId, urls);
         await assertRecipeReadContext(owner, generation);
         return recipe;
       }
@@ -783,7 +875,7 @@ export async function syncPendingAIRecipes(): Promise<void> {
 }
 
 /**
- * Force refresh the recipe cache from Supabase.
+ * Refresh stale public recipe caches from Supabase.
  * Fetches ALL active recipes and updates the per-protein caches.
  * Called on app startup.
  */
@@ -792,24 +884,17 @@ export async function refreshRecipeCache(): Promise<void> {
     const owner = await accountId();
     await repairAdminDeletedRecipeBlocklist(owner);
 
-    const isAvailable = await checkRecipeTableAvailable();
-    if (!isAvailable) return;
-
-    let query = supabase
-      .from('recipes')
-      .select('*, recipe_images(*)')
-      .eq('is_active', true)
-      .order('created_at', { ascending: true });
-
-    // Only community-visible recipes belong in this shared device cache.
-    query = query.or('source.eq.curated,is_published.eq.true');
-
-    const { data, error } = await query;
-
-    if (error || !data) return;
+    // Startup often overlaps a protein tap. Reuse the same paginated public
+    // request, and skip a full-table download when its snapshot is still fresh.
+    if (!(await isCacheStale('all')) && await getCachedRecipes('all')) return;
+    const revision = publicCacheRevision;
+    const data = await fetchPublicRecipeRows('all');
+    if (!data || revision !== publicCacheRevision) return;
+    await assertAccount(owner);
+    if (revision !== publicCacheRevision) return;
 
     // Group by protein_id and update per-protein caches
-    const byProtein: Record<string, SavedRecipe[]> = {};
+    const byProtein: Record<string, SavedRecipe[]> = Object.fromEntries(PROTEINS.map(protein => [protein.id, []]));
     for (const row of data as SupabaseRecipeRow[]) {
       const recipe = mapSupabaseRowToRecipe(row);
       const pid = row.protein_id;
@@ -819,10 +904,9 @@ export async function refreshRecipeCache(): Promise<void> {
     }
 
     // Make card data available before caching the individual photo URLs.
+    byProtein.all = Object.values(byProtein).flat();
+    void cacheRecipeImageRows(data);
     await Promise.all(Object.entries(byProtein).map(([id, recipes]) => setCachedRecipes(id, recipes)));
-    if (data.length) await AsyncStorage.multiSet((data as SupabaseRecipeRow[]).map(row => [
-      IMAGE_CACHE_KEY_PREFIX + row.id, JSON.stringify(extractImageUrls(row.recipe_images)),
-    ] as [string, string]));
 
     console.log(`[SpiceStrong] Recipe cache refreshed: ${data.length} recipes across ${Object.keys(byProtein).length} proteins`);
   } catch (e) {
@@ -834,28 +918,32 @@ export async function refreshRecipeCache(): Promise<void> {
  * Get image URLs for a recipe from cache or Supabase.
  */
 export async function getRecipeImageUrls(recipeId: string): Promise<RecipeImageUrls> {
-  // 1. Check cached URLs — only use cache if it has a heroUrl
   const cached = await getCachedImageUrls(recipeId);
-  if (cached?.heroUrl) return cached;
-
-  // 2. Try Supabase (always re-check if cached heroUrl is null)
-  try {
-    const isAvailable = await checkRecipeTableAvailable();
-    if (isAvailable) {
+  // Recipes without a hero still have a valid result (often with step photos).
+  // Retry those briefly, so newly generated images appear without query storms.
+  if (cached?.heroUrl || (cached?.cachedAt && Date.now() - cached.cachedAt < EMPTY_IMAGE_TTL_MS)) return cached;
+  const pending = imageUrlRequests.get(recipeId);
+  if (pending) return pending;
+  const revision = publicCacheRevision;
+  const request = (async () => {
+    try {
       const { data, error } = await supabase
         .from('recipe_images')
-        .select('*')
+        .select('image_type,step_index,storage_url')
         .eq('recipe_id', recipeId);
 
       if (!error && data) {
         const urls = extractImageUrls(data as SupabaseImageRow[]);
-        await cacheImageUrls(recipeId, urls);
+        if (revision !== publicCacheRevision) return imageUrls.get(recipeId) ?? cached ?? { heroUrl: null, stepUrls: {} };
+        void cacheImageUrls(recipeId, urls);
         return urls;
       }
-    }
-  } catch { /* fallback */ }
-
-  return cached ?? { heroUrl: null, stepUrls: {} };
+    } catch { /* fallback */ }
+    return cached ?? { heroUrl: null, stepUrls: {} };
+  })();
+  imageUrlRequests.set(recipeId, request);
+  try { return await request; }
+  finally { if (imageUrlRequests.get(recipeId) === request) imageUrlRequests.delete(recipeId); }
 }
 
 /**
@@ -910,6 +998,11 @@ export async function uploadRecipeHeroImage(
       console.warn('[SpiceStrong] Hero image record insert failed:', imgError.message);
     }
 
+    const cached = await getCachedImageUrls(recipeId);
+    invalidatePublicRecipeRequests();
+    imageUrlRequests.delete(recipeId);
+    imageUrlReads.delete(recipeId);
+    await cacheImageUrls(recipeId, { heroUrl: publicUrl, stepUrls: cached?.stepUrls ?? {} });
     console.log(`[SpiceStrong] Hero image uploaded: ${recipeId} -> ${publicUrl}`);
     return publicUrl;
   } catch (e) {
@@ -969,6 +1062,7 @@ export async function uploadStepImage(
       console.warn('[SpiceStrong] Admin step image metadata update failed:', error);
     }
 
+    await setCachedRecipeStepImageUrl(recipeId, stepIndex, publicUrl);
     console.log(`[SpiceStrong] Step ${stepIndex} image uploaded: ${recipeId} -> ${publicUrl}`);
     return publicUrl;
   } catch (e) {
@@ -1005,16 +1099,8 @@ export async function deleteAIRecipe(
       await accountPreferences.setItem(PENDING_SYNC_KEY, JSON.stringify(pending.filter((id) => id !== recipeId)));
     }
 
-    // 2. Remove from per-protein recipe cache
-    const cached = await getCachedRecipes(proteinId);
-    if (cached) {
-      const updatedCache = cached.filter((r) => r.id !== recipeId);
-      await setCachedRecipes(proteinId, updatedCache);
-    }
-
-    // 3. Remove image URL cache + invalidate protein cache timestamp
-    await AsyncStorage.removeItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`);
-    await AsyncStorage.removeItem(`${CACHE_META_PREFIX}${proteinId}`);
+    // Invalidate both protein and discovery snapshots, including pending reads.
+    await invalidateRecipeCaches(proteinId, recipeId);
 
     // 4. Deactivate in Supabase (soft delete — set is_active = false)
     if (!skipSupabaseDeactivation) {
@@ -1049,6 +1135,8 @@ export async function deleteAIRecipe(
       } catch { /* best effort */ }
     }
 
+    // Also discard any refresh started while the backend mutation was pending.
+    await invalidateRecipeCaches(proteinId, recipeId);
     console.log(`[SpiceStrong] Recipe fully deleted: ${recipeId}`);
     return true;
   } catch (e) {
@@ -1103,11 +1191,18 @@ function isAdminDatabaseFunctionMissing(error: unknown): boolean {
     || message.includes('PGRST202');
 }
 
-async function invalidateRecipeCaches(proteinId: string, recipeId?: string): Promise<void> {
+export async function invalidateRecipeCaches(proteinId: string, recipeId?: string): Promise<void> {
+  invalidatePublicRecipeRequests();
+  if (recipeId) {
+    imageUrls.delete(recipeId);
+    imageUrlReads.delete(recipeId);
+    imageUrlRequests.delete(recipeId);
+  }
   try {
-    await AsyncStorage.removeItem(`${CACHE_META_PREFIX}${proteinId}`);
-    await AsyncStorage.removeItem(`${CACHE_KEY_PREFIX}${proteinId}`);
-    if (recipeId) await AsyncStorage.removeItem(`${IMAGE_CACHE_KEY_PREFIX}${recipeId}`);
+    await AsyncStorage.multiRemove([
+      ...new Set([proteinId, 'all'].flatMap(id => [CACHE_META_PREFIX + id, CACHE_KEY_PREFIX + id])),
+      ...(recipeId ? [IMAGE_CACHE_KEY_PREFIX + recipeId] : []),
+    ]);
   } catch {
     // Cache invalidation is best-effort; backend writes are authoritative.
   }
@@ -1157,6 +1252,7 @@ export async function adminDeactivateRecipe(recipeId: string, proteinId: string)
 
   try {
     await adminRecipePatch(recipeId, { is_active: false });
+    await invalidateRecipeCaches(proteinId, recipeId);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes('No matching recipe row')) {
@@ -1203,7 +1299,7 @@ export async function adminPublishRecipe(recipe: SavedRecipe): Promise<void> {
     await adminRecipePatch(recipe.id, publishPayload);
   }
 
-  await invalidateRecipeCaches(recipe.proteinId);
+  await invalidateRecipeCaches(recipe.proteinId, recipe.id);
 }
 
 // ─── Classification System Prompt ───
@@ -1214,19 +1310,7 @@ export async function adminUpdateRecipeSteps(
   steps: CookingStep[],
 ): Promise<void> {
   await adminRecipePatch(recipeId, { steps });
-
-  try {
-    await AsyncStorage.removeItem(`${CACHE_META_PREFIX}${proteinId}`);
-    const cached = await getCachedRecipes(proteinId);
-    if (cached) {
-      await setCachedRecipes(
-        proteinId,
-        cached.map((recipe) => recipe.id === recipeId ? { ...recipe, steps } : recipe),
-      );
-    }
-  } catch {
-    // Cache refresh is best-effort; the database update above is authoritative.
-  }
+  await invalidateRecipeCaches(proteinId);
 }
 
 export async function setCachedRecipeStepImageUrl(
@@ -1235,6 +1319,10 @@ export async function setCachedRecipeStepImageUrl(
   url: string,
 ): Promise<void> {
   const cached = await getCachedImageUrls(recipeId);
+  // Do not let an earlier network lookup overwrite a just-saved correction.
+  invalidatePublicRecipeRequests();
+  imageUrlRequests.delete(recipeId);
+  imageUrlReads.delete(recipeId);
   await cacheImageUrls(recipeId, {
     heroUrl: cached?.heroUrl ?? null,
     stepUrls: {
@@ -1510,6 +1598,7 @@ export async function uploadRecipeStepImage(
       console.warn('[SpiceStrong] Admin step image metadata update failed:', error);
     }
 
+    await setCachedRecipeStepImageUrl(recipeId, stepIndex, publicUrl);
     console.log(`[SpiceStrong] Step ${stepIndex} image uploaded: ${recipeId} -> ${publicUrl}`);
     return publicUrl;
   } catch (e) {

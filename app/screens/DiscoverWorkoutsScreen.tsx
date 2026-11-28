@@ -16,8 +16,8 @@ import { WorkoutCategoryDropdown } from '@/components/workouts/WorkoutCategoryDr
 import { WorkoutProgramCards, type ProgramLevel } from '@/components/workouts/WorkoutProgramCards';
 import { WorkoutProgramFilters } from '@/components/workouts/WorkoutProgramFilters';
 import { useAuth } from '@/src/auth/AuthProvider';
-import { getScheduledWorkoutVideos, removeWorkoutVideoFromExplore, scheduleWorkoutVideo } from '@/services/workoutCalendarService';
-import { curatedExploreVideos, filterExploreWorkoutVideos, getExploreWorkoutVideo, getExploreWorkoutVideos, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
+import { getScheduledWorkoutVideos, peekScheduledWorkoutVideos, removeWorkoutVideoFromExplore, scheduleWorkoutVideo } from '@/services/workoutCalendarService';
+import { curatedExploreVideos, filterExploreWorkoutVideos, getExploreWorkoutVideo, getExploreWorkoutVideos, peekExploreWorkoutVideos, type ExploreWorkoutVideo } from '@/services/workoutDiscoveryService';
 import type { ScheduledWorkoutVideo } from '@/src/workouts/calendar';
 import { exploreCategoryForVideo, recategorizeSavedWorkoutVideo, type WorkoutVideoCategory } from '@/services/workoutVideoLibraryService';
 
@@ -48,11 +48,13 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [gridWidth, setGridWidth] = useState(0);
-  const [scheduled, setScheduled] = useState<Map<string, ScheduledWorkoutVideo>>(new Map());
-  const [videos, setVideos] = useState<ExploreWorkoutVideo[] | null>(null);
+  const [scheduled, setScheduled] = useState<Map<string, ScheduledWorkoutVideo>>(() => new Map(
+    (owner ? peekScheduledWorkoutVideos(owner) ?? [] : []).map(item => [item.videoId, item]),
+  ));
+  const [videos, setVideos] = useState<ExploreWorkoutVideo[] | null>(() => owner ? peekExploreWorkoutVideos(owner) ?? null : curatedExploreVideos());
   const [removingVideo, setRemovingVideo] = useState<string | null>(null);
   const [schedulesReady, setSchedulesReady] = useState(false);
-  const [loadingSchedules, setLoadingSchedules] = useState(false);
+  const [loadingSchedules, setLoadingSchedules] = useState(!!owner);
   const [scheduleVideo, setScheduleVideo] = useState<ExploreWorkoutVideo | null>(null);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [savingSchedule, setSavingSchedule] = useState(false);
@@ -68,10 +70,10 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const mounted = useRef(true);
   const pendingSchedules = useRef<Promise<ScheduledWorkoutVideo[]> | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const readSchedules = useCallback(() => {
+  const readSchedules = useCallback((collection?: Promise<ExploreWorkoutVideo[]>) => {
     if (!owner) return Promise.reject(new Error('Sign in to schedule your workouts.'));
     if (pendingSchedules.current) return pendingSchedules.current;
-    const request = getScheduledWorkoutVideos(owner);
+    const request = getScheduledWorkoutVideos(owner, collection);
     pendingSchedules.current = request;
     const release = () => { if (pendingSchedules.current === request) pendingSchedules.current = null; };
     void request.then(release, release);
@@ -81,11 +83,11 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
     const revision = ++loadRevision.current;
     setSchedulesReady(false);
     setLoadingSchedules(true);
-    setVideos(null);
     setError('');
     try {
+      const collectionRequest = owner ? getExploreWorkoutVideos(owner) : Promise.resolve(curatedExploreVideos());
       const [items, collection] = owner
-        ? await Promise.all([readSchedules(), getExploreWorkoutVideos(owner)])
+        ? await Promise.all([readSchedules(collectionRequest), collectionRequest])
         : [[], curatedExploreVideos()] as const;
       if (!mounted.current || revision !== loadRevision.current) return;
       setScheduled(new Map(items.filter(item => collection.some(video => video.id === item.videoId)).map(item => [item.videoId, item])));
@@ -224,6 +226,19 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const cardWidth = gridWidth > 0 ? (gridWidth - 12) / 2 : '47%';
   const text = { color: p.ink }; const panel = { backgroundColor: p.card, borderColor: p.border };
   const openUrl = async (url: string) => { try { await Linking.openURL(url); } catch { setError('Could not open this resource. Please try again.'); } };
+  const playVideo = async (videoId: string) => {
+    setError('');
+    try {
+      // Cached cards are display only: resolve account visibility and the latest
+      // saved link again at the tap, even if the collection refresh failed.
+      const video = owner ? await getExploreWorkoutVideo(owner, videoId) : curatedExploreVideos().find(item => item.id === videoId);
+      if (!mounted.current) return;
+      if (!video) throw new Error('This video is no longer available. Choose another video.');
+      await Linking.openURL(video.url);
+    } catch (failure) {
+      if (mounted.current) setError(failure instanceof Error ? failure.message : 'Could not open this video. Please try again.');
+    }
+  };
   const filterCuratedWorkouts = (categoryId: WorkoutCategory['id'], query: string, choices: WorkoutFilters) =>
     filterExploreWorkoutVideos(videos ?? [], categoryId, query, choices);
   const shown = filterExploreWorkoutVideos(videos ?? [], category?.id ?? null, search, category ? filters : {});
@@ -309,7 +324,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       {!!error && <Text accessibilityRole="alert" style={[s.helper, { color: p.muted }]}>{error}</Text>}
       <FlatList key={category?.id ?? 'search'} keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.id}
         ListHeaderComponent={programCards ? <>{programCards}<Text accessibilityRole="header" style={[s.heading, text]}>Video workouts</Text></> : null}
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} on ${item.platform}`} onPress={() => { setError(''); void openUrl(item.url); }} style={s.videoLink}>
+        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} renderItem={({ item }) => <View style={[s.video, panel]}><TouchableOpacity accessibilityRole="link" accessibilityLabel={`Play ${item.title} on ${item.platform}`} onPress={() => { void playVideo(item.id); }} style={s.videoLink}>
         <View style={s.photo}>
           {!item.thumbnailUrl || failedImages.has(item.id) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={32} color="#FFFFFF" /></View> : <Image source={{ uri: item.thumbnailUrl }} onError={() => setFailedImages(old => new Set(old).add(item.id))} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" />}
           <View style={s.play}><Ionicons name="play" size={18} color="#FFFFFF" /><Text style={s.playText}>Play</Text></View>

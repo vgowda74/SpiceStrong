@@ -1,6 +1,6 @@
-import { getExploreWorkoutVideo, getExploreWorkoutVideos, type ExploreWorkoutVideo } from './workoutDiscoveryService';
+import { getExploreWorkoutVideo, getExploreWorkoutVideos, peekExploreWorkoutVideos, type ExploreWorkoutVideo } from './workoutDiscoveryService';
 import { validateWorkoutWeekdays, type ScheduledWorkoutVideo } from '@/src/workouts/calendar';
-import { assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
+import { assertAccount, deleteRecord, listRecords, peekRecordList, readRecord, saveRecords, type AccountRecord } from './accountData';
 import { hideWorkoutVideo, isExploreWorkoutVideoId } from './workoutExploreVisibilityService';
 import { removeSavedWorkoutVideo } from './workoutVideoLibraryService';
 
@@ -27,12 +27,25 @@ function videoIdForRecord(id: string): string {
   return videoId;
 }
 
-export async function getScheduledWorkoutVideos(owner: string): Promise<ScheduledWorkoutVideo[]> {
+export async function getScheduledWorkoutVideos(owner: string, collectionRequest?: Promise<ExploreWorkoutVideo[]>): Promise<ScheduledWorkoutVideo[]> {
   await assertAccount(owner);
   const [rows, videos] = await Promise.all([
     listRecords<Partial<ScheduledWorkoutVideo>>(owner, RECORD_KIND),
-    getExploreWorkoutVideos(owner),
+    // Discovery already loads this same account's collection for its cards.
+    collectionRequest ?? getExploreWorkoutVideos(owner),
   ]);
+  const scheduled = scheduledVideosFromRows(rows, videos);
+  await assertAccount(owner);
+  return scheduled;
+}
+
+export function peekScheduledWorkoutVideos(owner: string): ScheduledWorkoutVideo[] | undefined {
+  const rows = peekRecordList<Partial<ScheduledWorkoutVideo>>(owner, RECORD_KIND);
+  const videos = peekExploreWorkoutVideos(owner);
+  return rows && videos ? scheduledVideosFromRows(rows, videos) : undefined;
+}
+
+function scheduledVideosFromRows(rows: AccountRecord<Partial<ScheduledWorkoutVideo>>[], videos: ExploreWorkoutVideo[]): ScheduledWorkoutVideo[] {
   const collection = new Map(videos.map(video => [video.id, video]));
   const scheduled: ScheduledWorkoutVideo[] = [];
   for (const row of rows) {
@@ -47,7 +60,6 @@ export async function getScheduledWorkoutVideos(owner: string): Promise<Schedule
       scheduled.push(snapshot(video, validateWorkoutWeekdays(saved.weekdays), updatedAt));
     } catch { /* Leave malformed/removed-catalog records intact, but do not present an unverified link. */ }
   }
-  await assertAccount(owner);
   return scheduled.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 

@@ -19,11 +19,12 @@ import { MoveKitOfflineLibraryCard } from '@/components/workouts/MoveKitPreparat
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import { isWorkoutScheduledOn, nextWorkoutScheduledDate, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
-import { getScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
-import { getWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
+import { getScheduledWorkoutVideos, peekScheduledWorkoutVideos, removeScheduledWorkoutVideo, updateScheduledWorkoutVideoDays } from '@/services/workoutCalendarService';
+import { peekRecordList } from '@/services/accountData';
+import { getWorkoutVideoCompletions, peekWorkoutVideoCompletions } from '@/services/workoutVideoCompletionService';
 import { WEEKDAYS, localDay, newId } from '@/src/workouts/domain';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
-import { discardActiveWorkout, getActiveWorkout, getWorkoutSession, getWorkoutPlannerHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutOccurrence, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
+import { discardActiveWorkout, getActiveWorkout, getWorkoutSession, getWorkoutPlannerSessionHistory, getWorkoutPlans, removeCompletedWorkoutSession, removeWorkoutOccurrence, removeWorkoutPlan, saveWorkoutPlan, startWorkout } from '@/services/workoutPlannerService';
 import { getBodyStatsHistory, type BodyStatsEntry } from '@/services/fitnessProfileService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
@@ -123,14 +124,31 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string | string[]; selection?: string | string[] }>();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
-  const [plans, setPlans] = useState<WorkoutPlan[]>([]); const [history, setHistory] = useState<WorkoutSession[]>([]);
-  const [incompleteHistory, setIncompleteHistory] = useState<WorkoutSession[]>([]);
-  const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
+  const [initial] = useState(() => {
+    const planRows = owner ? peekRecordList<WorkoutPlan>(owner, 'workout_plan') : undefined;
+    const sessions = (owner ? peekRecordList<WorkoutSession>(owner, 'workout_session') : undefined)
+      ?.map(row => row.value).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    return {
+      plans: planRows?.map(row => row.value).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      completed: sessions?.filter(item => item.status === 'completed') ?? [],
+      incomplete: sessions?.filter(item => item.status === 'incomplete') ?? [],
+      videos: owner ? peekScheduledWorkoutVideos(owner) : undefined,
+      videoCompletions: owner ? peekWorkoutVideoCompletions(owner) : undefined,
+      bodyChecks: owner ? peekRecordList<BodyStatsEntry>(owner, 'measurements')?.map(row => row.value) : undefined,
+    };
+  });
+  const [plans, setPlans] = useState<WorkoutPlan[]>(initial.plans ?? []); const [history, setHistory] = useState<WorkoutSession[]>(initial.completed);
+  const [incompleteHistory, setIncompleteHistory] = useState<WorkoutSession[]>(initial.incomplete);
+  const [active, setActive] = useState<WorkoutSession | null>(null); const [loading, setLoading] = useState(initial.plans === undefined); const [busy, setBusy] = useState(false);
+  const [activeReady, setActiveReady] = useState(false);
+  const [videosReady, setVideosReady] = useState(initial.videos !== undefined);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [bodyChecksReady, setBodyChecksReady] = useState(initial.bodyChecks !== undefined);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'plans' | 'history'>('plans'); const [day, setDay] = useState(new Date().getDay());
   const [guidedPaywall, setGuidedPaywall] = useState<LimitCheck | null>(null);
-  const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>([]);
-  const [videoCompletions, setVideoCompletions] = useState<WorkoutVideoCompletion[]>([]);
-  const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>([]);
+  const [videos, setVideos] = useState<ScheduledWorkoutVideo[]>(initial.videos ?? []);
+  const [videoCompletions, setVideoCompletions] = useState<WorkoutVideoCompletion[]>(initial.videoCompletions ?? []);
+  const [bodyChecks, setBodyChecks] = useState<BodyStatsEntry[]>(initial.bodyChecks ?? []);
   const [editingVideo, setEditingVideo] = useState<string | null>(null);
   const [videoDays, setVideoDays] = useState<number[]>([]);
   const routeDay = typeof params.day === 'string' && /^[0-6]$/.test(params.day) ? Number(params.day) : undefined;
@@ -140,7 +158,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     if (routeSelection) setTab('plans');
   }, [routeDay, routeSelection]);
   const request = useRef(0);
-  const hasLoaded = useRef(false);
+  const hasLoaded = useRef(initial.plans !== undefined);
   const deletedSessions = useRef(new Set<string>());
   const watchRevision = useRef(0);
   const watchHistoryUpdates = useRef(new Map<string, { revision: number; session: WorkoutSession }>());
@@ -151,31 +169,53 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     const token = ++request.current;
     const snapshotRevision = watchRevision.current;
     if (visible.current && !hasLoaded.current) setLoading(true);
-    try {
-      const [nextPlans, nextHistory, nextVideos, nextBodyChecks, nextVideoCompletions] = await Promise.all([
-        getWorkoutPlans(owner), getWorkoutPlannerHistory(owner), getScheduledWorkoutVideos(owner), getBodyStatsHistory(owner), getWorkoutVideoCompletions(owner),
-      ]);
-      if (!visible.current || token !== request.current) return;
+    const current = () => visible.current && token === request.current;
+    const reportFailure = (failure: unknown) => {
+      if (current()) setError(failure instanceof Error ? failure.message : 'Could not load your workouts.');
+    };
+    setError('');
+    setHistoryLoading(true);
+    // Share one fresh active read: it remains authoritative and expires an old
+    // session before history is queried, without holding up the schedule cards.
+    const activeRequest = getActiveWorkout(owner).then(nextActive => {
+      if (current()) {
+        const concurrentActive = nextActive ? watchHistoryUpdates.current.get(nextActive.id) : undefined;
+        setActive(concurrentActive && concurrentActive.revision > snapshotRevision ? null : nextActive);
+        setActiveReady(true);
+      }
+      return nextActive;
+    });
+    const scheduleRequest = Promise.all([getWorkoutPlans(owner), getScheduledWorkoutVideos(owner), activeRequest])
+      .then(([nextPlans, nextVideos]) => {
+        if (!current()) return;
+        setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]);
+        setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]);
+        setVideosReady(true);
+        hasLoaded.current = true;
+      }).catch(reportFailure).finally(() => { if (current()) setLoading(false); });
+    const historyRequest = activeRequest.then(() => getWorkoutPlannerSessionHistory(owner)).then(nextHistory => {
+      if (!current()) return;
       // A Watch save may finish after this history snapshot was requested.
       const concurrentUpdates = [...watchHistoryUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.session);
-      const concurrentVideoUpdates = [...watchVideoUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.completion);
-      setPlans([...new Map(nextPlans.map(plan => [plan.id, plan])).values()]);
-      setVideos([...new Map(nextVideos.map(video => [video.id, video])).values()]);
       setHistory(mergeCompletedHistory(nextHistory.completed, concurrentUpdates, deletedSessions.current));
       setIncompleteHistory(nextHistory.incomplete.filter(session => !deletedSessions.current.has(session.id)));
-      setVideoCompletions(mergeVideoCompletions(nextVideoCompletions, concurrentVideoUpdates)); setActive(nextHistory.active); setBodyChecks(nextBodyChecks); setError('');
-      hasLoaded.current = true;
       for (const [id, update] of watchHistoryUpdates.current) {
         if (update.revision <= snapshotRevision) watchHistoryUpdates.current.delete(id);
       }
+    }).catch(reportFailure);
+    const completionsRequest = getWorkoutVideoCompletions(owner).then(nextVideoCompletions => {
+      if (!current()) return;
+      const concurrentVideoUpdates = [...watchVideoUpdates.current.values()].filter(update => update.revision > snapshotRevision).map(update => update.completion);
+      setVideoCompletions(mergeVideoCompletions(nextVideoCompletions, concurrentVideoUpdates));
       for (const [id, update] of watchVideoUpdates.current) {
         if (update.revision <= snapshotRevision) watchVideoUpdates.current.delete(id);
       }
-    } catch (failure) {
-      if (visible.current && token === request.current) setError(failure instanceof Error ? failure.message : 'Could not load your workouts.');
-    } finally {
-      if (visible.current && token === request.current) setLoading(false);
-    }
+    }).catch(reportFailure);
+    const bodyChecksRequest = getBodyStatsHistory(owner).then(nextBodyChecks => {
+      if (current()) { setBodyChecks(nextBodyChecks); setBodyChecksReady(true); }
+    }).catch(reportFailure);
+    await Promise.all([scheduleRequest, bodyChecksRequest, Promise.all([historyRequest, completionsRequest])
+      .finally(() => { if (current()) setHistoryLoading(false); })]);
   }, [owner]);
   useFocusEffect(useCallback(() => {
     visible.current = true;
@@ -188,7 +228,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       void drainCompletedWatchWorkoutHealthSummaries(owner, { onVideoTracking: (_run, completion) => {
         if (!completion || !focused || !visible.current) return;
         watchVideoUpdates.current.set(completion.id, { revision: ++watchRevision.current, completion });
-        if (hasLoaded.current) setVideoCompletions(previous => mergeVideoCompletions(previous, [completion]));
+        setVideoCompletions(previous => mergeVideoCompletions(previous, [completion]));
       } })
         .then(updated => {
           if (!focused || !visible.current) return;
@@ -197,7 +237,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
             : latestUpdates.get(previous?.id ?? '') ?? previous);
           const accepted = updated.filter(session => session.status === 'completed' && !deletedSessions.current.has(session.id));
           for (const session of accepted) watchHistoryUpdates.current.set(session.id, { revision: ++watchRevision.current, session });
-          if (accepted.length && hasLoaded.current) setHistory(previous => mergeCompletedHistory(previous, accepted, deletedSessions.current));
+          if (accepted.length) setHistory(previous => mergeCompletedHistory(previous, accepted, deletedSessions.current));
         })
         .catch(() => { /* A later focus or poll retries the queued health summary. */ })
         .finally(() => { syncingWatch = false; });
@@ -328,7 +368,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const dayVideos = videos.filter(video => video.weekdays.includes(day));
   const thisWeek = weekStart(new Date());
   const hasCheckIn = bodyChecks.some(entry => entry.weekOf === thisWeek);
-  const showCheckIn = day === 0 || (isToday && !hasCheckIn);
+  const showCheckIn = bodyChecksReady && (day === 0 || (isToday && !hasCheckIn));
   const trash = (name: string, onPress: () => void) => <WorkoutIconButton icon="trash-outline" label={`Delete ${name}`} disabled={busy} destructive onPress={onPress} />;
   const requestDeleteUpcomingCycle = (plan: WorkoutPlan) => {
     Alert.alert('Delete this workout plan?', active?.plan.id === plan.id
@@ -361,9 +401,9 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   };
   const card = (plan: WorkoutPlan, manage = false, completedToday = false) => {
     const canStart = isToday || active?.plan.id === plan.id;
-    const actionLabel = active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout';
+    const actionLabel = !activeReady ? 'Checking workout…' : active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout';
     return <View key={plan.id} style={s.card}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${plan.name}`} accessibilityState={{ disabled: busy || !canStart }} disabled={busy || !canStart} onPress={() => begin(plan)} style={{ gap: 8 }}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${plan.name}`} accessibilityState={{ disabled: busy || !canStart || !activeReady }} disabled={busy || !canStart || !activeReady} onPress={() => begin(plan)} style={{ gap: 8 }}>
       <Text style={s.heading}>{plan.name}</Text>
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
     </TouchableOpacity>
@@ -372,7 +412,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
     <View style={s.actions}>{(canStart
-      ? <WorkoutButton title={actionLabel} primary disabled={busy} onPress={() => begin(plan)} />
+      ? <WorkoutButton title={actionLabel} primary disabled={busy || !activeReady} onPress={() => begin(plan)} />
       : isFutureDay ? <WorkoutButton title="Switch to today" disabled={busy} onPress={() => switchWorkoutToToday(plan)} /> : null)}
       <WorkoutButton title="Edit" disabled={busy} onPress={() => router.push({ pathname: plan.workoutType === 'running' ? '/screens/WeeklyWorkoutPlanScreen' : '/screens/WorkoutBuilderScreen', params: { id: plan.id } } as Href)} />
       {manage && <WorkoutButton title="Duplicate" disabled={busy} onPress={() => void perform(async () => {
@@ -472,7 +512,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           </>}
           {dayVideos.map(videoCard)}
           {orphan && <View style={s.card}><Text style={s.heading}>{orphan.plan.name}</Text><Text style={s.muted}>In progress</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${orphan.plan.name} exercise thumbnails`}>{orphan.plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)}</ScrollView><View style={s.actions}><WorkoutButton title="Resume workout" primary disabled={busy} onPress={() => void openSession(orphan.id)} />{trash(orphan.plan.name, () => Alert.alert('Discard this workout?', `Delete the unfinished “${orphan.plan.name}” session and its logged progress?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => void perform(async () => { if (owner) { await discardActiveWorkout(owner, orphan.id); await load(); } }) }]))}</View></View>}
-          {!dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
+          {!videosReady && <ActivityIndicator accessibilityLabel="Updating scheduled workout videos" color={color(Colors.primary)} />}
+          {videosReady && !dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
           {!!upcomingCycles.length && <>
             <Text style={s.heading}>Upcoming alternating workouts</Text>
             {upcomingCycles.map(({ plan, nextDate }) => <View key={`upcoming:${plan.id}`} style={s.card}>
@@ -486,7 +527,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
             </View>)}
           </>}
         </>}
-        {tab === 'history' && <><Text style={s.heading}>Workout history</Text><WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} videoCompletions={videoCompletions} busy={busy} onDelete={deleteHistorySession} /></>}
+        {tab === 'history' && <><Text style={s.heading}>Workout history</Text>{historyLoading && <ActivityIndicator accessibilityLabel="Updating workout history" color={color(Colors.primary)} />}<WorkoutHistoryCalendar history={history} incomplete={incompleteHistory} videoCompletions={videoCompletions} busy={busy} onDelete={deleteHistorySession} /></>}
       </>}
     </ScrollView>
     <AppleWatchSetupGuide visible={watchSetupOpen} onClose={() => setWatchSetupOpen(false)} />

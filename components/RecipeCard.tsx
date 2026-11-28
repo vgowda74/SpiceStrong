@@ -96,7 +96,7 @@ export function RecipeCard({
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
         overflow: 'hidden', flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
-        {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit={imageFit} cachePolicy="disk" priority={imagePriority} transition={200} /> : <Text style={{ fontFamily: Typography.fontFamily, fontSize: 48 }}>{emoji}</Text>}
+        {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit={imageFit} cachePolicy="memory-disk" priority={imagePriority} transition={200} /> : <Text style={{ fontFamily: Typography.fontFamily, fontSize: 48 }}>{emoji}</Text>}
         {!isBuilding && <>
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             {onMenuPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Options for ' + recipeTitle} onPress={e => { e.stopPropagation(); onMenuPress(); }}

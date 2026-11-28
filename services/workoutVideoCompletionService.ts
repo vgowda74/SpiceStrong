@@ -1,7 +1,7 @@
 import { getExploreWorkoutVideo } from './workoutDiscoveryService';
 import { WORKOUTS, type WorkoutCategory } from '@/src/data/workouts';
 import type { WorkoutVideoCompletion } from '@/src/workouts/calendar';
-import { assertAccount, listRecords, readRecord, saveRecords } from './accountData';
+import { assertAccount, listRecords, peekRecordList, readRecord, saveRecords, withRecordListInvalidation, type AccountRecord } from './accountData';
 import { supabase } from './supabase';
 import { watchWorkoutHealthMetrics } from './workoutHealthMetrics';
 import { getVideoTrackingSession, getVideoTrackingSessionSnapshot, isVideoTrackingSessionId, type VideoTrackingSession } from './workoutVideoTrackingService';
@@ -60,6 +60,17 @@ function parseCompletion(value: unknown, id: string, day?: string | null): Worko
 export async function getWorkoutVideoCompletions(owner: string): Promise<WorkoutVideoCompletion[]> {
   await assertAccount(owner);
   const rows = await listRecords<unknown>(owner, RECORD_KIND);
+  const completed = completionsFromRows(rows);
+  await assertAccount(owner);
+  return completed;
+}
+
+export function peekWorkoutVideoCompletions(owner: string): WorkoutVideoCompletion[] | undefined {
+  const rows = peekRecordList<unknown>(owner, RECORD_KIND);
+  return rows ? completionsFromRows(rows) : undefined;
+}
+
+function completionsFromRows(rows: AccountRecord<unknown>[]): WorkoutVideoCompletion[] {
   const completed = new Map<string, WorkoutVideoCompletion>();
   for (const row of rows) {
     const entry = parseCompletion(row.value, row.id, row.day);
@@ -69,7 +80,6 @@ export async function getWorkoutVideoCompletions(owner: string): Promise<Workout
     // Older duplicate records, if any, still represent a single completed day.
     if (!existing || entry.completedAt < existing.completedAt) completed.set(key, entry);
   }
-  await assertAccount(owner);
   return [...completed.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
 }
 
@@ -131,7 +141,7 @@ async function attachTrackingRun(owner: string, completionId: string, session: V
       ? query.eq('value->>trackingSessionId', session.id)
       : query.is('value->>trackingSessionId', null);
     query = revision === undefined ? query.is('value->>trackingRevision', null) : query.eq('value->>trackingRevision', String(revision));
-    const { data, error } = await query.select('value').maybeSingle();
+    const { data, error } = await withRecordListInvalidation(owner, RECORD_KIND, () => query.select('value').maybeSingle());
     if (error) throw new Error(error.message);
     await assertAccount(owner);
     const saved = parseCompletion(data?.value, completionId);

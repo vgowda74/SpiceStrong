@@ -85,27 +85,9 @@ export async function preCacheRecipeImages(
 }
 
 /**
- * Clear cached images if the cache directory has too many files.
- * Uses the legacy FileSystem API to avoid TurboModule crashes.
+ * Disabled: the current expo-file-system directory APIs can crash the native
+ * TurboModule during startup. expo-image owns caching for the recipe screens.
  */
 export async function pruneImageCache(): Promise<void> {
-  try {
-    const dirUri = getCacheDirUri();
-    const info = await FileSystem.getInfoAsync(dirUri);
-    if (!info.exists) return;
-
-    const contents = await FileSystem.readDirectoryAsync(dirUri);
-    if (contents.length > 200) {
-      console.log(`[SpiceStrong] Image cache has ${contents.length} files, pruning...`);
-      const toDelete = contents.slice(0, Math.floor(contents.length / 2));
-      await Promise.all(
-        toDelete.map((name) =>
-          FileSystem.deleteAsync(dirUri + name, { idempotent: true }).catch(() => {}),
-        ),
-      );
-      console.log(`[SpiceStrong] Pruned ${toDelete.length} cached images`);
-    }
-  } catch (e) {
-    console.warn('[SpiceStrong] Image cache prune failed:', e);
-  }
+  return;
 }

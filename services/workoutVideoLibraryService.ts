@@ -1,4 +1,4 @@
-import { assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
+import { assertAccount, deleteRecord, listRecords, peekRecordList, readRecord, saveRecords, withRecordListInvalidation, type AccountRecord } from './accountData';
 import { selectedWorkoutVideoUrl } from '@/src/workouts/videoSelection';
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { EXPLORE_WORKOUT_CATEGORIES, type ExploreWorkoutCategory, type WorkoutCategory } from '@/src/data/workouts';
@@ -75,6 +75,16 @@ export function musclesForWorkoutCategory(category: WorkoutVideoCategory): strin
 export async function getSavedWorkoutVideos(owner: string): Promise<SavedWorkoutVideo[]> {
   await assertAccount(owner);
   const rows = await listRecords<SavedWorkoutVideo>(owner, KIND);
+  return savedVideosFromRows(rows);
+}
+
+/** Display-only warm snapshot; every selection or mutation still reads the server. */
+export function peekSavedWorkoutVideos(owner: string): SavedWorkoutVideo[] | undefined {
+  const rows = peekRecordList<SavedWorkoutVideo>(owner, KIND);
+  return rows ? savedVideosFromRows(rows) : undefined;
+}
+
+function savedVideosFromRows(rows: AccountRecord<SavedWorkoutVideo>[]): SavedWorkoutVideo[] {
   return rows.map(row => parseSavedVideo(row.value, row.id)).filter((video): video is SavedWorkoutVideo => video !== null)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -120,9 +130,9 @@ export async function recategorizeSavedWorkoutVideo(owner: string, id: string, c
     await assertAccount(owner);
     // Update the latest existing record only; a concurrent edit is reread and a
     // deleted video is never recreated. Calendar entries and history stay separate.
-    const { data, error } = await supabase.from('account_records').update({ value: updated })
+    const { data, error } = await withRecordListInvalidation(owner, KIND, () => supabase.from('account_records').update({ value: updated })
       .eq('user_id', owner).eq('kind', KIND).eq('id', id)
-      .eq('value', JSON.stringify(raw)).select('value').maybeSingle();
+      .eq('value', JSON.stringify(raw)).select('value').maybeSingle());
     await assertAccount(owner);
     if (error) throw new Error(error.message);
     if (data) {

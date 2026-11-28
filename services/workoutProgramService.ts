@@ -1,4 +1,4 @@
-import { assertAccount, readRecord, saveRecords } from './accountData';
+import { assertAccount, readRecord, saveRecords, withRecordListInvalidation } from './accountData';
 import { getWorkoutPlans } from './workoutPlannerService';
 import { supabase } from './supabase';
 import { localDay, validatePlan } from '@/src/workouts/domain';
@@ -228,9 +228,9 @@ async function upgradeSavedProgramRoutine(owner: string, program: WorkoutProgram
     await assertAccount(owner);
     // Update existing only. A concurrent edit is reread; a deletion is never
     // recreated. Active sessions and history keep their original snapshots.
-    const { data, error } = await supabase.from('account_records').update({ value: updated })
+    const { data, error } = await withRecordListInvalidation(owner, 'workout_plan', () => supabase.from('account_records').update({ value: updated })
       .eq('user_id', owner).eq('kind', 'workout_plan').eq('id', id)
-      .eq('value->>updatedAt', current.updatedAt).select('id').maybeSingle();
+      .eq('value->>updatedAt', current.updatedAt).select('id').maybeSingle());
     await assertAccount(owner);
     if (error) throw new Error(error.message);
     if (data) return;

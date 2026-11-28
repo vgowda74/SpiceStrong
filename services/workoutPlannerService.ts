@@ -1,4 +1,4 @@
-import { accountId, assertAccount, deleteRecord, listRecords, readRecord, saveRecords } from './accountData';
+import { accountId, assertAccount, deleteRecord, listRecords, readRecord, saveRecords, withRecordListInvalidation } from './accountData';
 import { createSession, isWorkoutExerciseComplete, localDay, validatePlan } from '@/src/workouts/domain';
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
 import type { WorkoutPlan, WorkoutSession } from '@/src/workouts/types';
@@ -73,9 +73,9 @@ export async function removeWorkoutOccurrence(owner: string, planId: string, dat
     if (!isWorkoutScheduledOn(plan, date)) throw new Error('This workout is not scheduled on that date. Refresh and try again.');
     const next = { ...plan, excludedDates: [...new Set([...(plan.excludedDates ?? []), date])].sort(), updatedAt: new Date().toISOString() };
     // Update an existing revision, without recreating a concurrently deleted series.
-    const { data, error } = await supabase.from('account_records').update({ value: next })
+    const { data, error } = await withRecordListInvalidation(owner, 'workout_plan', () => supabase.from('account_records').update({ value: next })
       .eq('user_id', owner).eq('kind', 'workout_plan').eq('id', planId)
-      .eq('value->>updatedAt', plan.updatedAt).select('id').maybeSingle();
+      .eq('value->>updatedAt', plan.updatedAt).select('id').maybeSingle());
     if (error) throw new Error(error.message);
     await assertAccount(owner);
     if (data) return;
@@ -120,9 +120,15 @@ export async function getWorkoutPlannerHistory(owner: string): Promise<{
   active: WorkoutSession | null; completed: WorkoutSession[]; incomplete: WorkoutSession[];
 }> {
   const active = await getActiveWorkout(owner);
+  return { active, ...await getWorkoutPlannerSessionHistory(owner) };
+}
+/** Call after resolving the active workout, so expired sessions enter this snapshot. */
+export async function getWorkoutPlannerSessionHistory(owner: string): Promise<{
+  completed: WorkoutSession[]; incomplete: WorkoutSession[];
+}> {
   const sessions = (await listRecords<WorkoutSession>(owner, 'workout_session')).map(row => row.value)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  return { active, completed: sessions.filter(session => session.status === 'completed'),
+  return { completed: sessions.filter(session => session.status === 'completed'),
     incomplete: sessions.filter(session => session.status === 'incomplete') };
 }
 export async function getWorkoutSession(owner: string, id: string) {
@@ -147,9 +153,9 @@ export async function saveCompletedWorkoutHealthMetrics(owner: string, id: strin
   const updated = { ...session, healthMetrics: { ...session.healthMetrics, ...healthMetrics } };
   // A late Watch summary must update an existing completed record, never recreate
   // one deleted after the read above. Keep its saved date and completion status.
-  const { data, error } = await supabase.from('account_records').update({ value: updated })
+  const { data, error } = await withRecordListInvalidation(owner, 'workout_session', () => supabase.from('account_records').update({ value: updated })
     .eq('user_id', owner).eq('kind', 'workout_session').eq('id', id).eq('value->>status', 'completed')
-    .select('value').maybeSingle();
+    .select('value').maybeSingle());
   if (error) throw new Error(error.message);
   await assertAccount(owner);
   return (data?.value as WorkoutSession | undefined) ?? null;

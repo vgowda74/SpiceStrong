@@ -89,6 +89,9 @@ export default function RecipeOverviewScreen() {
     logScreenView('RecipeOverviewScreen');
     setCheckedIngredients({});
     setServings(servingsFromParams(params.servings, params.quantityTier));
+  }, [recipeId, params.quantityTier, params.servings]);
+
+  useEffect(() => {
     let active = true;
     setHeroImageUri(null);
     setBuilderHeroUri(null);
@@ -111,7 +114,7 @@ export default function RecipeOverviewScreen() {
       setPhotoStatus(stepPhotoStatus(images.stepImages));
     }).catch(() => {});
     return () => { active = false; unsubscribe(); };
-  }, [recipeId, owner, params.quantityTier, params.servings]);
+  }, [recipeId, owner]);
 
   useEffect(() => {
     if (!recipe) return;
@@ -162,7 +165,7 @@ export default function RecipeOverviewScreen() {
           <View style={styles.heroWrap}>
             <LinearGradient colors={themeColor([gradient[0], gradient[1]])} style={styles.heroGradient}>
               {cardImage ? (
-                <Image source={cardImage} style={styles.heroImage} contentFit={recipe.mealPrep ? "contain" : "cover"} transition={200} />
+                <Image source={cardImage} style={styles.heroImage} contentFit={recipe.mealPrep ? "contain" : "cover"} cachePolicy="memory-disk" transition={200} />
               ) : (
                 <Text style={styles.heroEmoji}>{recipe.proteinEmoji}</Text>
               )}

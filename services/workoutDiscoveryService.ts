@@ -1,8 +1,8 @@
 import { CURATED_WORKOUTS, workoutUrl, type CuratedWorkout } from '@/src/data/curatedWorkouts';
 import { DURATION_OPTIONS, DURATION_RANGES, WORKOUTS, type WorkoutCategory, type WorkoutFilters } from '@/src/data/workouts';
 import { assertAccount } from './accountData';
-import { getHiddenWorkoutVideoIds, isWorkoutVideoHidden } from './workoutExploreVisibilityService';
-import { exploreCategoryForVideo, getSavedWorkoutVideo, getSavedWorkoutVideos, IMPORTED_WORKOUT_VIDEO_CATEGORY, type SavedWorkoutVideo } from './workoutVideoLibraryService';
+import { getHiddenWorkoutVideoIds, isWorkoutVideoHidden, peekHiddenWorkoutVideoIds } from './workoutExploreVisibilityService';
+import { exploreCategoryForVideo, getSavedWorkoutVideo, getSavedWorkoutVideos, peekSavedWorkoutVideos, IMPORTED_WORKOUT_VIDEO_CATEGORY, type SavedWorkoutVideo } from './workoutVideoLibraryService';
 import { describeWorkoutVideoReference } from './workoutVideoPreview';
 
 export interface ExploreWorkoutVideo extends CuratedWorkout {
@@ -33,6 +33,17 @@ export async function getExploreWorkoutVideos(owner: string): Promise<ExploreWor
   await assertAccount(owner);
   const [saved, hidden] = await Promise.all([getSavedWorkoutVideos(owner), getHiddenWorkoutVideoIds(owner)]);
   await assertAccount(owner);
+  return visibleExploreVideos(saved, hidden);
+}
+
+export function peekExploreWorkoutVideos(owner: string): ExploreWorkoutVideo[] | undefined {
+  const saved = peekSavedWorkoutVideos(owner);
+  const hidden = peekHiddenWorkoutVideoIds(owner);
+  // Both snapshots are required so removed or unvalidated links stay hidden.
+  return saved && hidden ? visibleExploreVideos(saved, hidden) : undefined;
+}
+
+function visibleExploreVideos(saved: SavedWorkoutVideo[], hidden: Set<string>): ExploreWorkoutVideo[] {
   return [...saved.map(importedVideo), ...curatedExploreVideos()].filter(video => !hidden.has(video.id));
 }
 

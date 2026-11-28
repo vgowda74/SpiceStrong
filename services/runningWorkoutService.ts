@@ -1,4 +1,4 @@
-import { assertAccount, readRecord } from './accountData';
+import { assertAccount, readRecord, withRecordListInvalidation } from './accountData';
 import type { RunningEvent, RunningFeedback, WorkoutSession } from '@/src/workouts/types';
 import { mergeRunningEvents, nextRunningTargets } from '@/src/workouts/running';
 import { getWorkoutHistory, getWorkoutPlan, saveWorkoutPlan } from './workoutPlannerService';
@@ -47,9 +47,9 @@ export function saveRunningEvents(owner: string, id: string, events: RunningEven
       }
       // Compare-and-swap merges simultaneous phone/Watch writers and cannot
       // recreate a session deleted while its queued commands were in transit.
-      const { data, error } = await supabase.from('account_records').update({ value: updated })
+      const { data, error } = await withRecordListInvalidation(owner, 'workout_session', () => supabase.from('account_records').update({ value: updated })
         .eq('user_id', owner).eq('kind', 'workout_session').eq('id', id)
-        .eq('value', JSON.stringify(saved)).select('value').maybeSingle();
+        .eq('value', JSON.stringify(saved)).select('value').maybeSingle());
       if (error) throw new Error(error.message);
       if (!data) continue;
       const { error: pointerError } = await supabase.from('account_records').update({ value: updated })

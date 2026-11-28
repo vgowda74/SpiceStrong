@@ -31,6 +31,92 @@ type PreferenceReads = {
 };
 const preferenceReads = new Map<string, PreferenceReads>();
 
+export type AccountRecordFilters = { from?: string; through?: string; proteinId?: string };
+
+// Display snapshots are optional. Ordinary reads still contact the server so
+// workout authorization, active sessions, and check-in requirements stay fresh.
+const SNAPSHOT_KINDS = new Set(['workout_plan', 'workout_session', 'measurements',
+  'workout_library_video', 'workout_video_hidden', 'workout_video', 'workout_video_completion']);
+const SNAPSHOT_TTL_MS = 60000;
+const SNAPSHOT_LIMIT = 12;
+const SNAPSHOT_MAX_CHARS = 1000000;
+const SNAPSHOT_TOTAL_CHARS = 2000000;
+type RecordSnapshot = { owner: string; kind: string; revision: string; day: string; until: number; json: string };
+type RecordRequest = { owner: string; kind: string; revision: string; promise: Promise<string> };
+const recordSnapshots = new Map<string, RecordSnapshot>();
+const recordRequests = new Map<string, RecordRequest>();
+const recordRevisions = new Map<string, number>();
+let recordMutation = 0;
+let recordAuthGeneration = 0;
+let recordAuthOwner: string | null | undefined;
+
+const revisionKey = (owner: string, kind: string) => JSON.stringify([owner, kind]);
+const recordListKey = (owner: string, kind: string, filters: AccountRecordFilters) =>
+  JSON.stringify([owner, kind, filters.from ?? null, filters.through ?? null, filters.proteinId ?? null]);
+
+export function getAccountDataRevision(owner: string, kind: string): string {
+  return `${recordAuthGeneration}:${recordRevisions.get(revisionKey(owner, '*')) ?? 0}:${recordRevisions.get(revisionKey(owner, kind)) ?? 0}`;
+}
+
+/** Call around direct table writes as well as the shared save/delete helpers. */
+export function invalidateRecordLists(owner: string, kinds?: readonly string[]) {
+  const selected = kinds ? new Set(kinds) : null;
+  for (const kind of selected ?? ['*']) recordRevisions.set(revisionKey(owner, kind), ++recordMutation);
+  for (const [key, entry] of recordSnapshots) {
+    if (entry.owner === owner && (!selected || selected.has(entry.kind))) recordSnapshots.delete(key);
+  }
+  for (const [key, entry] of recordRequests) {
+    if (entry.owner === owner && (!selected || selected.has(entry.kind))) recordRequests.delete(key);
+  }
+}
+
+export async function withRecordListInvalidation<T>(owner: string, kind: string, write: () => PromiseLike<T>): Promise<T> {
+  invalidateRecordLists(owner, [kind]);
+  try { return await write(); }
+  finally { invalidateRecordLists(owner, [kind]); }
+}
+
+/** A caller may paint this snapshot immediately, then run its usual fresh read. */
+export function peekRecordList<T>(owner: string, kind: string, filters: AccountRecordFilters = {}): AccountRecord<T>[] | undefined {
+  if (owner !== recordAuthOwner || !SNAPSHOT_KINDS.has(kind)) return undefined;
+  const key = recordListKey(owner, kind, filters);
+  const entry = recordSnapshots.get(key);
+  if (!entry) return undefined;
+  if (entry.until <= Date.now() || entry.day !== new Date().toDateString()
+    || entry.revision !== getAccountDataRevision(owner, kind)) {
+    recordSnapshots.delete(key);
+    return undefined;
+  }
+  // Give each screen its own objects; editing a card must not mutate the cache.
+  return JSON.parse(entry.json) as AccountRecord<T>[];
+}
+
+function cacheRecordList(key: string, owner: string, kind: string, revision: string, json: string) {
+  recordSnapshots.delete(key);
+  if (owner !== recordAuthOwner || !SNAPSHOT_KINDS.has(kind) || json.length > SNAPSHOT_MAX_CHARS) return;
+  recordSnapshots.set(key, { owner, kind, revision, json, day: new Date().toDateString(), until: Date.now() + SNAPSHOT_TTL_MS });
+  let size = [...recordSnapshots.values()].reduce((total, entry) => total + entry.json.length, 0);
+  while (recordSnapshots.size > SNAPSHOT_LIMIT || size > SNAPSHOT_TOTAL_CHARS) {
+    const first = recordSnapshots.entries().next().value;
+    if (!first) break;
+    size -= first[1].json.length;
+    recordSnapshots.delete(first[0]);
+  }
+}
+
+// Never keep a previous account's display data through sign-out or account changes.
+supabase.auth.onAuthStateChange((_event, session) => {
+  const next = session?.user.id ?? null;
+  if (recordAuthOwner === next) return;
+  recordAuthOwner = next;
+  recordAuthGeneration += 1;
+  recordSnapshots.clear(); recordRequests.clear(); recordRevisions.clear();
+  for (const reads of preferenceReads.values()) {
+    reads.revision += 1; reads.cache.clear(); reads.pending.clear();
+  }
+  preferenceReads.clear();
+});
+
 function preferencesFor(owner: string): PreferenceReads {
   let reads = preferenceReads.get(owner);
   if (!reads) {
@@ -89,6 +175,8 @@ async function readPreference(owner: string, key: string): Promise<string | null
 export async function saveRecords(owner: string, rows: AccountRecord[], importMissing = false) {
   if (!rows.length) return;
   await assertAccount(owner);
+  const changedKinds = [...new Set(rows.map(row => row.kind))];
+  invalidateRecordLists(owner, changedKinds);
   const changesPreferences = rows.some(row => row.kind === 'preference');
   if (changesPreferences) invalidatePreferenceReads(owner);
   try {
@@ -97,13 +185,14 @@ export async function saveRecords(owner: string, rows: AccountRecord[], importMi
     );
     if (error) throw new Error(error.message);
   } finally {
+    invalidateRecordLists(owner, changedKinds);
     // Also invalidate reads started while the write was pending, even on failure.
     if (changesPreferences) invalidatePreferenceReads(owner);
   }
 }
 
-export async function listRecords<T>(owner: string, kind: string, filters: { from?: string; through?: string; proteinId?: string } = {}) {
-  const rows: AccountRecord<T>[] = [];
+async function fetchRecordList(owner: string, kind: string, filters: AccountRecordFilters) {
+  const rows: AccountRecord[] = [];
   let lastId = '';
   for (;;) {
     let query = supabase.from('account_records').select('kind,id,day,value,nutrition,consumption')
@@ -118,8 +207,34 @@ export async function listRecords<T>(owner: string, kind: string, filters: { fro
     if (data.length < 250) break;
     lastId = data[data.length - 1].id;
   }
-  await assertAccount(owner);
   return rows;
+}
+
+export async function listRecords<T>(owner: string, kind: string, filters: AccountRecordFilters = {}): Promise<AccountRecord<T>[]> {
+  await assertAccount(owner);
+  const key = recordListKey(owner, kind, filters);
+  for (;;) {
+    const revision = getAccountDataRevision(owner, kind);
+    let request = recordRequests.get(key);
+    if (!request || request.revision !== revision) {
+      const promise = fetchRecordList(owner, kind, filters).then(async rows => {
+        await assertAccount(owner);
+        const json = JSON.stringify(rows);
+        if (getAccountDataRevision(owner, kind) === revision) cacheRecordList(key, owner, kind, revision, json);
+        return json;
+      });
+      const entry: RecordRequest = { owner, kind, revision, promise };
+      recordRequests.set(key, entry);
+      const release = () => { if (recordRequests.get(key) === entry) recordRequests.delete(key); };
+      void promise.then(release, release);
+      request = entry;
+    }
+    const json = await request.promise;
+    await assertAccount(owner);
+    // A mutation raced the network read. Retry rather than publishing old data.
+    if (getAccountDataRevision(owner, kind) !== revision) continue;
+    return JSON.parse(json) as AccountRecord<T>[];
+  }
 }
 
 export async function readRecord<T>(owner: string, kind: string, id: string): Promise<T | null> {
@@ -139,15 +254,17 @@ export async function latestRecord<T>(owner: string, kind: string): Promise<T | 
 }
 
 export async function deleteRecord(owner: string, kind: string, id: string) {
+  await assertAccount(owner);
+  invalidateRecordLists(owner, [kind]);
   const changesPreferences = kind === 'preference';
   if (changesPreferences) {
-    await assertAccount(owner);
     invalidatePreferenceReads(owner);
   }
   try {
     const { error } = await supabase.from('account_records').delete().eq('user_id', owner).eq('kind', kind).eq('id', id);
     if (error) throw new Error(error.message);
   } finally {
+    invalidateRecordLists(owner, [kind]);
     if (changesPreferences) invalidatePreferenceReads(owner);
   }
 }

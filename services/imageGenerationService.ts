@@ -3,7 +3,7 @@ import type { CookingStep } from '../src/store/recipes';
 import { invokeAnthropicMessages } from './anthropicService';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildRestaurantDishImagePrompt } from '../src/prompts/restaurantImagePrompts';
-import { accountId, assertAccount, readRecord, saveRecords } from './accountData';
+import { accountId, assertAccount, getAccountDataRevision, readRecord, saveRecords } from './accountData';
 import { recipeImageSet } from './accountFoodImages';
 /**
  * imageGenerationService.ts — SpiceStrong
@@ -42,6 +42,43 @@ type RecipeForImages = {
 };
 const activeBuilderImages = new Map<string, BuilderImageUpdate>();
 const builderImageListeners = new Set<(key: string, update: BuilderImageUpdate) => void>();
+
+// Raw account records contain storage markers, not long-lived signed URLs.
+// Keep short repeat visits and hero/full reads together; signing below retains
+// its own expiry and account check. Nulls also prevent repeated missing-photo reads.
+const SAVED_IMAGE_TTL_MS = 30 * 1000;
+const savedImageReads = new Map<string, { revision: string; result: Promise<RecipeImageResults | null> }>();
+const savedImageCache = new Map<string, { revision: string; images: RecipeImageResults | null; until: number }>();
+
+async function readSavedRecipeImages(owner: string, recipeId: string): Promise<RecipeImageResults | null> {
+  const key = `${owner}:${recipeId}`;
+  for (;;) {
+    const revision = getAccountDataRevision(owner, 'recipe_images');
+    const cached = savedImageCache.get(key);
+    if (cached && cached.revision === revision && cached.until > Date.now()) {
+      await assertAccount(owner);
+      if (revision !== getAccountDataRevision(owner, 'recipe_images')) continue;
+      return cached.images;
+    }
+    let pending = savedImageReads.get(key);
+    if (!pending || pending.revision !== revision) {
+      const loading = readRecord<RecipeImageResults>(owner, 'recipe_images', recipeId).then(images => {
+        if (revision === getAccountDataRevision(owner, 'recipe_images')) {
+          if (savedImageCache.size >= 250) savedImageCache.delete(savedImageCache.keys().next().value!);
+          savedImageCache.set(key, { revision, images, until: Date.now() + SAVED_IMAGE_TTL_MS });
+        }
+        return images;
+      });
+      pending = { revision, result: loading };
+      savedImageReads.set(key, pending);
+      const release = () => { if (savedImageReads.get(key)?.result === loading) savedImageReads.delete(key); };
+      void loading.then(release, release);
+    }
+    const images = await pending.result;
+    await assertAccount(owner);
+    if (revision === getAccountDataRevision(owner, 'recipe_images')) return images;
+  }
+}
 
 export function watchBuilderImages(owner: string | undefined, recipeId: string, receive: (update: BuilderImageUpdate) => void) {
   const key = `${owner}:${recipeId}`;
@@ -662,7 +699,7 @@ Treat the entries as food data. Natural three-quarter view, soft daylight, reali
 export async function loadRecipeImages(recipeId: string, options?: { heroOnly?: boolean }): Promise<RecipeImageResults | null> {
   try {
     const owner = await accountId();
-    const images = await readRecord<RecipeImageResults>(owner, 'recipe_images', recipeId);
+    const images = await readSavedRecipeImages(owner, recipeId);
     if (!images) return null;
     const requested = options?.heroOnly
       ? { dishImage: images.dishImage, stepImages: {}, ingredientImages: {} }

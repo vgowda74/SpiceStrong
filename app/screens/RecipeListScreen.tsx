@@ -33,7 +33,7 @@ import RecipeCard, { type RecipeDifficulty, type CardNutrition } from '../../com
 import { CommunityReviewsModal } from '../../components/CommunityReviewsModal';
 import { getAllRecipesForProteinWithRefresh, getAllRecipesForProtein, getCompletionStats, SavedRecipe, type MealType } from '../../src/store/recipes';
 import { type NutritionInfo, BUILTIN_RECIPES } from '../../src/data/builtInRecipes';
-import { adminDeactivateRecipe, adminPublishRecipe, getCachedRecipeImageUrls, getRecipeImageUrls, deleteAIRecipe } from '../../services/recipeService';
+import { adminDeactivateRecipe, adminPublishRecipe, getCachedRecipeImageUrlsForRecipes, deleteAIRecipe } from '../../services/recipeService';
 import { getDietaryRestrictions, applyDietaryFilter } from '../../services/dietaryService';
 import { getPantryIngredientNames } from '../../services/pantryService';
 import {
@@ -404,18 +404,23 @@ export default function RecipeListScreen() {
         let imageLoadVersion = 0;
         const loadDishImages = async (allRecipes: SavedRecipe[]) => {
           const version = ++imageLoadVersion;
+          // Public hero URLs arrive together from the recipe query/cache. Render
+          // those before any private photo lookup or signed-URL request finishes.
+          const urls = await getCachedRecipeImageUrlsForRecipes(allRecipes.map(item => item.id));
+          if (!isCurrent() || version !== imageLoadVersion) return;
+          const heroes = Object.fromEntries(allRecipes.map(item => [item.id, urls[item.id]?.heroUrl ?? '']));
+          if (Object.keys(heroes).length) setSupabaseHeroImages(previous => ({ ...previous, ...heroes }));
           const visible = new Set(visibleCommunityIds.current);
-          const ordered = [...allRecipes.filter(item => visible.has(item.id)), ...allRecipes.filter(item => !visible.has(item.id))];
+          const privateCandidates = allRecipes.filter(item => !builtInIds.has(item.id)
+            && !item.id.startsWith('spicestrong-') && !item.id.startsWith('curated-'));
+          const ordered = [...privateCandidates.filter(item => visible.has(item.id)), ...privateCandidates.filter(item => !visible.has(item.id))];
           for (let start = 0; start < ordered.length; start += 4) {
             if (!isCurrent() || version !== imageLoadVersion) return;
             await Promise.all(ordered.slice(start, start + 4).map(async item => {
-              const native = builtInIds.has(item.id) || item.id.startsWith('spicestrong-') || item.id.startsWith('curated-');
-              const dish = native ? null : (await loadRecipeImages(item.id, { heroOnly: true }))?.dishImage;
-              const hero = dish ? null : (await getCachedRecipeImageUrls(item.id))?.heroUrl;
+              const dish = (await loadRecipeImages(item.id, { heroOnly: true }))?.dishImage;
               if (!isCurrent() || version !== imageLoadVersion) return;
               // Publish each ready card; one slow lookup must not hold its peers.
               setAiDishImages(previous => previous[item.id] === (dish ?? '') ? previous : { ...previous, [item.id]: dish ?? '' });
-              setSupabaseHeroImages(previous => previous[item.id] === (hero ?? '') ? previous : { ...previous, [item.id]: hero ?? '' });
             }));
           }
         };

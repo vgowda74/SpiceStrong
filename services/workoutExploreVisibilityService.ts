@@ -1,5 +1,5 @@
 import { CURATED_WORKOUTS } from '@/src/data/curatedWorkouts';
-import { assertAccount, listRecords, readRecord, saveRecords } from './accountData';
+import { assertAccount, listRecords, peekRecordList, readRecord, saveRecords, type AccountRecord } from './accountData';
 
 const RECORD_KIND = 'workout_video_hidden';
 type HiddenWorkoutVideo = { videoId: string; removedAt: string };
@@ -18,6 +18,15 @@ function requireCatalogVideo(videoId: string) {
 export async function getHiddenWorkoutVideoIds(owner: string): Promise<Set<string>> {
   await assertAccount(owner);
   const rows = await listRecords<Partial<HiddenWorkoutVideo>>(owner, RECORD_KIND);
+  return hiddenIdsFromRows(rows);
+}
+
+export function peekHiddenWorkoutVideoIds(owner: string): Set<string> | undefined {
+  const rows = peekRecordList<Partial<HiddenWorkoutVideo>>(owner, RECORD_KIND);
+  return rows ? hiddenIdsFromRows(rows) : undefined;
+}
+
+function hiddenIdsFromRows(rows: AccountRecord<Partial<HiddenWorkoutVideo>>[]): Set<string> {
   return new Set(rows.filter(row => row.value?.videoId === row.id
     && isExploreWorkoutVideoId(row.id)).map(row => row.id));
 }

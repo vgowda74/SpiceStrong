@@ -1,9 +1,9 @@
 import { supabase } from './supabase';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { generateSingleStepImage, loadRecipeImages, saveRecipeImages } from './imageGenerationService';
 import {
   setCachedRecipeStepImageUrl,
+  invalidateRecipeCaches,
 } from './recipeService';
 import { isAdmin } from './adminService';
 import { saveRecipe as saveLocalRecipe, type CookingStep, type SavedRecipe } from '../src/store/recipes';
@@ -184,7 +184,7 @@ export async function fixRecipeStepAsAdmin(
   // Database commit succeeded. A local cache failure must not report the shared correction as failed.
   try {
     await saveLocalRecipe(updatedRecipe);
-    await AsyncStorage.multiRemove([`spicestrong_public_recipe_cache_v3_${recipe.proteinId}`, `spicestrong_recipe_cache_meta_v2_${recipe.proteinId}`]);
+    await invalidateRecipeCaches(recipe.proteinId);
     if (publicImageUrl) {
       await setCachedRecipeStepImageUrl(recipe.id, stepIndex, publicImageUrl);
       const existingImages = await loadRecipeImages(recipe.id);

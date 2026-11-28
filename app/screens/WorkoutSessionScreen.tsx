@@ -197,7 +197,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   useEffect(() => {
     let current = true; alive.current = true; setLoading(true); setError('');
     if (!owner) { setLoading(false); setError('Sign in to resume your workout.'); return; }
-    void Promise.all([id ? getWorkoutSession(owner, id) : getActiveWorkout(owner), getWorkoutHistory(owner)]).then(async ([loadedSession, pastSessions]) => {
+    // Progression suggestions are supplemental; a full history download must
+    // never delay restoring the authoritative session and its paused timers.
+    void getWorkoutHistory(owner).then(pastSessions => { if (current) setHistory(pastSessions); })
+      .catch(() => { if (current) setHistory([]); });
+    void (id ? getWorkoutSession(owner, id) : getActiveWorkout(owner)).then(async loadedSession => {
       let value = loadedSession;
       if (value?.status === 'active') {
         const latestPlan = await getWorkoutPlan(owner, value.plan.id);
@@ -255,7 +259,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       if (!value) setError('No active workout was found.');
       else if (value.status === 'completed') router.replace({ pathname: '/screens/WorkoutHistoryScreen', params: { id: value.id } } as Href);
       else if (value.status === 'incomplete') setError('This workout is incomplete because its day has passed. It can’t be resumed.');
-      else { setHistory(pastSessions); setSession(value); }
+      else setSession(value);
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load this workout.'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; alive.current = false; };

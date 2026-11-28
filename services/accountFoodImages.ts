@@ -6,6 +6,7 @@ const bucket = 'account-food-images';
 const marker = 'food-image:';
 const signedPrefix = SUPABASE_URL + '/storage/v1/object/sign/' + bucket + '/';
 const signed = new Map<string, { uri: string; until: number }>();
+const signing = new Map<string, Promise<string | null>>();
 
 async function foodImage(owner: string, uri: string, saving: boolean): Promise<string> {
   let path: string;
@@ -27,10 +28,21 @@ async function foodImage(owner: string, uri: string, saving: boolean): Promise<s
   if (saving) return marker + path;
   const hit = signed.get(path);
   if (hit && hit.until > Date.now()) return hit.uri;
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 86400);
-  if (error) return uri.startsWith(marker) ? '' : uri;
-  signed.set(path, { uri: data.signedUrl, until: Date.now() + 23 * 3600000 });
-  return data.signedUrl;
+  let pending = signing.get(path);
+  if (!pending) {
+    const request = (async () => {
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 86400);
+      if (error || !data?.signedUrl) return null;
+      if (signed.size >= 1000) signed.delete(signed.keys().next().value!);
+      signed.set(path, { uri: data.signedUrl, until: Date.now() + 23 * 3600000 });
+      return data.signedUrl;
+    })();
+    signing.set(path, request);
+    const release = () => { if (signing.get(path) === request) signing.delete(path); };
+    void request.then(release, release);
+    pending = request;
+  }
+  return await pending ?? (uri.startsWith(marker) ? '' : uri);
 }
 
 // Only call this on food-photo fields. Free-form recipe text and body-scan images never enter this path.
@@ -52,5 +64,8 @@ export async function recipeImageSet(owner: string, images: Images, saving: bool
   const group = async (values: Record<string, string | null>) => Object.fromEntries(await Promise.all(
     Object.entries(values ?? {}).map(async ([key, uri]) => [key, await convert(uri)]),
   ));
-  return { dishImage: await convert(images.dishImage), stepImages: await group(images.stepImages), ingredientImages: await group(images.ingredientImages) };
+  const [dishImage, stepImages, ingredientImages] = await Promise.all([
+    convert(images.dishImage), group(images.stepImages), group(images.ingredientImages),
+  ]);
+  return { dishImage, stepImages, ingredientImages };
 }
