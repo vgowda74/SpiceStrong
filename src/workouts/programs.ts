@@ -557,6 +557,71 @@ const INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM: WorkoutProgram = {
   routines: INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES,
 };
 
+const INTERMEDIATE_UPPER_LOWER_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'upper-a', name: 'Upper A', description: 'Barbell presses and rows, seated shoulder presses and low cable flies.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell bench press', libraryId: 'movekit:barbell-bench-press', sets: 5, reps: { min: 8, max: 10 } },
+      { sourceName: 'Overhand barbell bent-over row', libraryId: 'movekit:barbell-bent-over-row-overhand', sets: 3, reps: { min: 8, max: 10 } },
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Low-to-high cable fly', libraryId: 'movekit:cable-low-to-high-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Dumbbell curl', libraryId: 'movekit:dumbbell-curl', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'lower-a', name: 'Lower A', description: 'Barbell squats, hip hinges, alternating lunges and leg machines.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell squat', libraryId: 'movekit:barbell-squat', sets: 7, reps: { min: 3, max: 20 } },
+      { sourceName: 'Barbell Romanian deadlift', libraryId: 'movekit:barbell-romanian-deadlift', sets: 3, reps: null,
+        variantNote: 'Hip-hinge alternative to the reference Glute Ham Raise.' },
+      { sourceName: 'Alternating dumbbell forward lunge', libraryId: 'movekit:dumbbell-alternating-forward-lunge', sets: 3, reps: { min: 24, max: 30 },
+        variantNote: 'Alternate legs for 24–30 total repetitions (12–15 per leg) before logging one set.' },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'upper-b', name: 'Upper B', description: 'Pull-ups, seated shoulder presses, shrugs and incline presses.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Pull-up', libraryId: 'movekit:pull-ups', sets: 4, reps: null },
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell incline bench press', libraryId: 'movekit:dumbbell-incline-bench-press', sets: 3, reps: { min: 12, max: 15 } },
+    ],
+  },
+  {
+    id: 'lower-b', name: 'Lower B', description: 'Barbell hip thrusts, hinges, leg presses and supported knee curls.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Barbell hip thrust', libraryId: 'movekit:barbell-hip-thrust', sets: 6, reps: { min: 8, max: 10 } },
+      { sourceName: 'Barbell Romanian deadlift', libraryId: 'movekit:barbell-romanian-deadlift', sets: 3, reps: { min: 8, max: 10 } },
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: null,
+        variantNote: 'Supported prone machine knee-curl alternative to the reference Nordic hamstring curl.' },
+      { sourceName: 'Seated dumbbell calf raise', libraryId: 'movekit:seated-calf-raise', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Box-seated dumbbell alternative to the reference seated calf-raise machine. Complete 12–15 repetitions per side before logging one set.' },
+    ],
+  },
+];
+
+const INTERMEDIATE_UPPER_LOWER_GYM_PROGRAM: WorkoutProgram = {
+  id: 'intermediate-upper-lower-gym', name: 'Intermediate Upper/Lower · Gym',
+  description: 'Four intermediate gym routines in Upper A, Lower A, Upper B and Lower B order.',
+  level: 'intermediate', location: 'gym', goal: 'Gain muscle',
+  requiredEquipment: requiredEquipment(INTERMEDIATE_UPPER_LOWER_GYM_ROUTINES, ['Squat Rack']),
+  equipmentNotes: [
+    'Barbell and squat rack, a flat bench press station with uprights and supports, and an adjustable back-supported bench for seated and incline dumbbell presses.',
+    'A fixed pull-up bar, a wide cable pulldown bar with thigh pad, and dual cable handles that can start at the lowest pulley position.',
+    'Leg extension, leg press, prone leg curl and shoulder-loaded standing calf raise machines, plus a stable bench for barbell hip thrusts.',
+    'A sturdy box seat and a dumbbell for the seated calf-raise alternative; perform both legs. Dumbbells are also used for presses, curls, shrugs and lunges.',
+  ],
+  notes: [], routines: INTERMEDIATE_UPPER_LOWER_GYM_ROUTINES,
+};
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -717,6 +782,7 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     routines: INTERMEDIATE_FULL_BODY_HOME_ROUTINES,
   },
   INTERMEDIATE_PUSH_PULL_LEGS_DUMBBELLS_HOME_PROGRAM,
+  INTERMEDIATE_UPPER_LOWER_GYM_PROGRAM,
 ];
 
 export function getWorkoutProgram(id: string | undefined | null): WorkoutProgram | undefined {

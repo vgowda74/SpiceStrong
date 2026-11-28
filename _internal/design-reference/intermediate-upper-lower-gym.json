@@ -1,0 +1,50 @@
+{
+  "purpose": "Source transcription and explicit gym adaptations for Intermediate Upper/Lower",
+  "programId": "intermediate-upper-lower-gym",
+  "attachmentFolder": "C4FE65A2-39F8-4D26-99BD-92102C93020C",
+  "title": "Intermediate Upper/Lower (Gym Equipment)",
+  "level": "intermediate", "location": "gym", "goal": "Gain muscle", "weeklyRoutines": 4,
+  "routines": [
+    { "name": "Upper A", "sourceFile": "4-Photo-4.jpg", "exercises": [
+      { "name": "Bench Press (Barbell)", "sets": 5, "reps": [8,10] },
+      { "name": "Bent Over Row (Barbell)", "sets": 3, "reps": [8,10] },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": [12,15] },
+      { "name": "Low Cable Fly Crossovers", "sets": 3, "reps": [15,20] },
+      { "name": "Bicep Curl (Dumbbell)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Lower A", "sourceFile": "3-Photo-3.jpg", "exercises": [
+      { "name": "Squat (Barbell)", "sets": 7, "reps": [3,20] },
+      { "name": "Glute Ham Raise", "sets": 3, "reps": null },
+      { "name": "Lunge (Dumbbell)", "sets": 3, "reps": [24,30], "interpretation": "Total alternating repetitions; 12–15 per leg before logging one set" },
+      { "name": "Leg Extension (Machine)", "sets": 3, "reps": [12,15] },
+      { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": [15,20] }
+    ] },
+    { "name": "Upper B", "sourceFile": "2-Photo-2.jpg", "exercises": [
+      { "name": "Pull Up", "sets": 4, "reps": null },
+      { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Shrug (Dumbbell)", "sets": 3, "reps": [10,12] },
+      { "name": "Incline Bench Press (Dumbbell)", "sets": 3, "reps": [12,15] }
+    ] },
+    { "name": "Lower B", "sourceFile": "1-Photo-1.jpg", "exercises": [
+      { "name": "Hip Thrust (Barbell)", "sets": 6, "reps": [8,10] },
+      { "name": "Romanian Deadlift (Barbell)", "sets": 3, "reps": [8,10] },
+      { "name": "Leg Press (Machine)", "sets": 3, "reps": [10,12] },
+      { "name": "Nordic Hamstrings Curls", "sets": 3, "reps": null },
+      { "name": "Seated Calf Raise", "sets": 3, "reps": [12,15], "sourceImageEquipment": "Seated calf raise machine" }
+    ] }
+  ],
+  "sourceMainExercises": 20, "sourceSets": 70, "setsByRoutine": [20,19,13,18],
+  "warmupSource": "One unspecified warm-up entry per routine",
+  "adaptedMainExercises": 20, "adaptedSets": 70,
+  "adaptations": [
+    "Retain all four routines in Upper A / Lower A / Upper B / Lower B order, all source set counts and specified ranges.",
+    "Use the exact cable-low-to-high-fly demonstration with both pulleys at the lowest setting, and the exact back-supported seated dumbbell press and incline press variants.",
+    "Use a clearly labelled barbell Romanian deadlift alternative for the unavailable Glute Ham Raise demo, as previously approved by the user. It is a hip hinge, not a Glute Ham Raise.",
+    "Replace the advanced anchored Nordic curl with a clearly labelled lying machine leg curl, retaining a distinct knee-flexion movement alongside Lower B's Romanian deadlift.",
+    "Use the actual seated-calf-raise demo with a dumbbell on the working thigh while seated on a box, labelled as an alternative to the reference seated machine. Complete 12–15 repetitions on each side before logging one set.",
+    "Include the squat rack required by the squat setup, bench press uprights/supports, pull-up bar, box, adjustable back-supported bench, low cable handles and pulldown station, barbells, dumbbells and the actual leg machines in equipment metadata.",
+    "Keep source-unspecified repetition targets null; the shared preview and save flow supply labelled editable defaults. The lunge range is total alternating repetitions rather than 24–30 per leg.",
+    "Use the existing four-day picker and shared guided warm-up/cool-down sections. Existing packages and pending drafts remain unchanged."
+  ]
+}

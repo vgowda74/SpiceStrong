@@ -1,0 +1,41 @@
+Intermediate Upper/Lower — Gym: ice-blue original cover
+
+Generation mode: built-in ImageGen only.
+Output: assets/images/workout-programs/intermediate-upper-lower-gym-ice-v1.png
+Selected output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-cfaf9024-465a-47be-bd58-db544a914c7c.png
+Initial output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-6c448922-a183-40ce-b032-7650b8f462a4.png
+
+Reference roles:
+- Existing premium athletic program-cover family described for style consistency; no existing cover passed into the initial generation.
+- Local MoveKit posters assets/images/workouts/movekit/barbell-bent-over-row-overhand.jpg and assets/images/workouts/movekit/barbell-squat.jpg viewed only to verify movement identities; not passed as image-generation references.
+- Initial generation was original text-to-image.
+- One refinement used the initial generated PNG as its sole referenced image to increase safe margins. Existing source images were not altered.
+
+Initial exact prompt:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Intermediate Upper/Lower GYM program-cover artwork, portrait 4:5 opaque raster. No numeric counts or training targets.
+Create a fresh realistic athletic composition in the premium program-cover family: two complete fit adults, normal human anatomy and grips, authentic plausible barbells/rack supports, photographic fabric/skin, clean sculpted studio lighting and bold sports typography.
+Distinct palette: dominant BRIGHT LIGHT ICE-BLUE / PALE CYAN, DEEP NAVY typography and restrained HOT-MAGENTA graphic accents. A light icy-blue cover, not graphite/lime, gold, lavender, dark-violet or dark-blue dominant. Silver/charcoal gym equipment, dark navy workout clothing with small magenta details, clean negative space.
+Exactly TWO separated complete adult athletes with independent credible gym setups above the lower title:
+LEFT vignette: adult woman doing a STANDING BARBELL BENT-OVER ROW. Feet flat hip-width, knees softly bent, hips hinged, flat neutral back, overhand grip, both elbows drawing the bar toward the lower ribs. Show full head, both hands, both legs/feet and the ENTIRE straight barbell with BOTH complete plate ends/collars. Use a natural three-quarter camera angle to fit the full bar while keeping it recognizable. This is a free-standing row; she does not brace on a rack or bench.
+RIGHT vignette: adult man doing a BARBELL BACK SQUAT within a properly configured simple SQUAT RACK. Use a rear three-quarter view so the bar is clearly resting across the UPPER BACK below the neck, not in front of the chest. Hands grip outside the shoulders, normal wrists, knees naturally bent, feet flat, neutral trunk and full head/body/feet visible. Show the full straight barbell and BOTH complete plate ends, two sturdy rack uprights with a grounded base, correctly placed J-hooks behind the unrack position and safety supports just below the bottom squat position. The loaded bar is supported by his upper back and hands, not floating or passing through a limb. Keep the rack simple, complete and mechanically credible.
+Use slightly staggered, clearly separated vignettes with a visible ice-blue gap between the row scene and squat-rack scene. No intersecting bars, shared racks, overlapping figures, limbs or weights. Foreshorten the bars naturally with three-quarter perspectives if helpful, while showing ALL bar/plate ends. Both complete scenes stay above the typography region. Simplify decorative background if needed; NEVER crop an athlete, bar or rack to make room.
+Safe framing: every head, hand, foot, full bar/plate, rack support and letter stays fully inside a generous 8–10 percent margin on ALL sides. Aim for an inner 10%–90% rectangle in both width and height and a wide establishing frame. All equipment bases and ends completely visible.
+Reserve lower approximately 28–32 percent for huge bold slightly italic DEEP NAVY uppercase text exactly TWO lines:
+UPPER
+LOWER
+These are the ONLY words. Exact spelling, high contrast, complete letters with ample blank space underneath and on both sides; no text crosses any subject or machine.
+Opaque bright ice-blue/cyan background, minimal magenta accents, premium realistic family styling, clear hierarchy at compact mobile-card size. No logos, badges, extra text, numeric counts, watermarks or border. No malformed anatomy, impossible grips, bar/body intersections, cropped plates or feet. Desired aspect ratio exactly 4:5.
+
+Refinement reason: The original full equipment scenes and exact title were clear, but bar ends/rack/title were too near the edges. Preserve design while moving all foreground elements inside generous safe margins.
+
+Exact refinement prompt:
+Refine this existing original program cover only for safe framing. Preserve exactly the same two athletic poses, credible barbell-row scene, back-squat rack scene, navy workout clothing, bright ice-blue/cyan palette, restrained magenta lines, realistic style and exact two-line UPPER / LOWER lettering. Uniformly SCALE DOWN the ENTIRE foreground composition—both athletes, both entire barbells and plates, rack and its complete bases, title and magenta accent lines—to about 80% of its current total size around the image center. Extend only the clean icy-blue background around it. Every bar end, plate, rack upright/base, head, hand, foot and letter MUST be completely inside the inner 10%–90% rectangle horizontally and vertically, with substantial uninterrupted background margins on all sides. Do not crop, stretch, invent new equipment or change anatomy. Keep both separated complete scenes above the title; preserve natural grips and back squat bar supported across upper back. Exact only words UPPER and LOWER, two lines, deep navy, no other text. Opaque portrait 4:5. The purpose is generous mobile-card safe margins; preserve existing design and add breathing room.
+
+Visual review of selected output:
+- Bright ice-blue/cyan dominant palette, deep navy UPPER / LOWER exact two-line title, restrained hot-magenta accents.
+- Two distinct complete adults: free-standing overhand barbell bent-over row and barbell back squat in a simple rack with visible bases, J-hooks and safety supports.
+- Heads, hands, feet, full bars/plates, rack and complete lettering are visible with generous surrounding margins.
+- No bench, extra words, numeric targets, logos, badges or watermark.
+- Original asset only; no program data, mapping, old art, app runtime or commits changed.
+

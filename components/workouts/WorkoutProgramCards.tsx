@@ -21,6 +21,7 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'intermediate-push-pull-legs-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-home-mint-v1.png'), background: '#B8E9D8' },
   'intermediate-full-body-home': { source: require('@/assets/images/workout-programs/intermediate-full-body-home-terracotta-v1.png'), background: '#D1815F' },
   'intermediate-push-pull-legs-dumbbells-home': { source: require('@/assets/images/workout-programs/intermediate-push-pull-legs-dumbbells-petrol-v1.png'), background: '#003A45' },
+  'intermediate-upper-lower-gym': { source: require('@/assets/images/workout-programs/intermediate-upper-lower-gym-ice-v1.png'), background: '#A2EFF5' },
 };
 
 const LEVEL_LABEL_COLORS = {
