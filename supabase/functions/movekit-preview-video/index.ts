@@ -84,6 +84,13 @@ Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Send a JSON exercise request.' }, 415);
   try {
+    // A new deployment stays closed to guests until gateway and playback checks pass.
+    if (Deno.env.get('MOVEKIT_PREVIEW_ENABLED') !== 'true') {
+      const probeSecret = Deno.env.get('MOVEKIT_PREVIEW_PROBE_SECRET');
+      if (!probeSecret || probeSecret.length < 32 || request.headers.get('x-spicestrong-preview-probe') !== probeSecret) {
+        return json({ error: 'Exercise previews are temporarily unavailable. Please try again later.' }, 503);
+      }
+    }
     const slug = await readSlug(request);
     const base = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

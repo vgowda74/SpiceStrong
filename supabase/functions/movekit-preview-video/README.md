@@ -6,7 +6,7 @@ or alter the existing signed-in video cache/download path.
 
 ## Request and response
 
-`POST /functions/v1/movekit-preview-video` with JSON `{ "slug": "goblet-squat" }`.
+`POST /functions/v1/movekit-preview-video` with JSON `{ "slug": "alternating-hammer-curl" }`.
 Only a slug from `_shared/moveKitPreviewManifest.ts` is accepted. Extra fields,
 unknown slugs, file paths, URLs, and caller-selected expiry are rejected.
 
@@ -40,8 +40,13 @@ These are operator steps; none were executed as part of the source change.
    gateway first. Setting this environment variable alone does not establish
    trust or prevent header spoofing.
 5. Deploy `movekit-preview-video` with its checked-in `verify_jwt = false`
-   configuration, then verify the positive and negative cases on the deployed
-   gateway before enabling guest playback in a release.
+   configuration and `MOVEKIT_PREVIEW_ENABLED=false`. Supply a random server-only
+   `MOVEKIT_PREVIEW_PROBE_SECRET` of at least 32 characters for deployment checks.
+   While disabled, only requests with that value in `x-spicestrong-preview-probe`
+   can reach the preview checks. Verify gateway header overwrite with forged
+   addresses, private storage, quotas, signed URLs, and partial MP4 playback.
+   Then set `MOVEKIT_PREVIEW_ENABLED=true` and clear the probe secret. Confirm
+   anonymous playback and negative request cases before releasing the feature.
 
 The function fails closed with HTTP 503 if the rate RPC, server configuration,
 or client-address identity is unavailable. There is no public-bucket fallback.
