@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -173,7 +174,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
       items: [
         { icon: 'basket-outline', label: 'My Pantry', onPress: handleMyPantry },
         { icon: 'star-outline', label: subscriptionLabel, onPress: handleSubscription },
-        { icon: 'sparkles-outline', label: 'Spice Coach', onPress: handleSpiceCoach },
+        ...(SPICE_COACH_ENABLED ? [{ icon: 'sparkles-outline' as const, label: 'Spice Coach', onPress: handleSpiceCoach }] : []),
         { icon: 'log-out-outline', label: 'Logout', onPress: handleLogout },
       ],
     },

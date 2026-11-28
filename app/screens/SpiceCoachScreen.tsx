@@ -1,10 +1,11 @@
 import { Typography } from '@/src/theme/typography';
+import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { takeMealNote, type VoicePhase } from '@/services/mealVoiceSession';
@@ -45,6 +46,7 @@ function mergeConversations(saved: SpiceCoachConversation[], local: SpiceCoachCo
 
 export default function SpiceCoachScreen() {
   const owner = useAuth().session?.user.id;
+  if (!SPICE_COACH_ENABLED) return <Redirect href="/screens/HomeHubScreen" />;
   return owner ? <SpiceCoachContent key={owner} owner={owner} /> : null;
 }
 

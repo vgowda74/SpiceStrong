@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -420,11 +421,11 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   return <View style={[s.screen, { paddingTop: insets.top }]}>
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout Planner</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen' as Href)} style={[s.card, { minHeight: 78, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#A65BEE', borderWidth: 1.2, backgroundColor: 'rgba(166,91,238,0.10)' }]}>
+      {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen' as Href)} style={[s.card, { minHeight: 78, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#A65BEE', borderWidth: 1.2, backgroundColor: 'rgba(166,91,238,0.10)' }]}>
         <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(166,91,238,0.20)' }}><Ionicons name="sparkles" size={22} color="#A65BEE" /></View>
         <View style={{ flex: 1 }}><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '900' }]}>Spice Coach</Text><Text style={s.muted}>Ask about your workouts and progress</Text></View>
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
-      </TouchableOpacity>
+      </TouchableOpacity>}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
           accessibilityHint="Create a plan from your training goals, schedule and equipment"

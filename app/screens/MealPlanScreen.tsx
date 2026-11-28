@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import { accountId, assertAccount } from '@/services/accountData';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { RecentFoodsModal } from '@/components/RecentFoodsModal';
@@ -1453,10 +1454,10 @@ ${cookTimeInstruction}
           <Text style={styles.headerTitle}>Cal Tracker</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 13, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 13, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name="sparkles" size={15} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Spice Coach</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <HomeButton />
         </View>
       </View>
