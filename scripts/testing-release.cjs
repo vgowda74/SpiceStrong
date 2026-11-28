@@ -88,6 +88,9 @@ async function details(build) {
       if (!response.ok) throw new Error(`Build logs HTTP ${response.status}`);
       const events = (await response.text()).split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
       result.phase = safe(events.filter(event => event.phase).at(-1)?.phase ?? '');
+      result.progress = events.filter(event => typeof event.msg === 'string'
+        && /SwiftCompile|SwiftEmitModule|CompileC |CodeSign |Compiling|Linking|ARCHIVE SUCCEEDED|Exported|^> Task |BUILD SUCCESSFUL|BUILD FAILED/.test(event.msg))
+        .slice(-3).map(event => safe(event.msg));
       result.diagnostics = events.filter(event => typeof event.msg === 'string' && /error:|fatal:|Error:|BUILD FAILED|ARCHIVE FAILED/.test(event.msg))
         .slice(-8).map(event => safe(event.msg));
     } catch (error) { result.logStatus = safe(error.message); }
