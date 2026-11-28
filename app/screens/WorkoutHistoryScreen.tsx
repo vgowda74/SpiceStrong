@@ -8,7 +8,7 @@ import { Colors } from '@/src/theme';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
-import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
+import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
 import { WorkoutVideoReference } from '@/components/workouts/WorkoutVideoReference';
 import { WorkoutHeartRateSummary } from '@/components/workouts/WorkoutHeartRateSummary';
 import { RunningSummary } from '@/components/workouts/RunningSummary';
@@ -158,13 +158,15 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               const skipped = session.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped);
               const completed = !skipped && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
                 || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id)));
-              return <View key={exercise.id} style={s.card}>
+              return <View key={exercise.id} style={[s.card, s.exerciseCard]}>
                 <View style={s.exerciseHeader}>
-                  <HistoryExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
+                  <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover" />
                   <View style={s.exerciseHeaderCopy}>
                     <Text style={s.heading}>{exercise.name || (stage.id === 'cardio' ? 'Cardio' : stage.id === 'warmup' ? 'Warm-up' : 'Cool-down')}</Text>
-                    <Text style={s.muted}>{stage.label} · {exercise.muscle || 'Full body'}</Text>
-                    <Text style={skipped ? s.muted : completed ? s.completed : s.notCompleted}>{skipped ? 'Skipped' : completed ? 'Completed' : 'Not completed'}</Text>
+                    <Text style={s.muted}>
+                      <Text style={skipped ? s.muted : completed ? s.completed : s.notCompleted}>{skipped ? 'Skipped' : completed ? 'Completed' : 'Not completed'}</Text>
+                      {' · '}{stage.label} · {exercise.muscle || 'Full body'}
+                    </Text>
                   </View>
                 </View>
                 {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={stage.label} compact unframed />}
@@ -173,13 +175,14 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
             }
             const exerciseCompleted = session.completedExercises?.some(item => item.exerciseId === exercise.id)
               || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
-            return <View key={exercise.id} style={s.card}>
+            return <View key={exercise.id} style={[s.card, s.exerciseCard]}>
               <Text style={s.heading}>{exercise.name}</Text>
-              <Text style={s.muted}>{exercise.muscle || 'Muscle group not specified'} · {exercise.equipment}</Text>
-              <Text style={exerciseCompleted ? s.completed : actual.length ? s.inProgress : s.notCompleted}>{exerciseCompleted ? 'Completed' : actual.length ? 'In progress' : 'Not completed'}</Text>
+              <Text style={s.muted}>
+                <Text style={exerciseCompleted ? s.completed : actual.length ? s.inProgress : s.notCompleted}>{exerciseCompleted ? 'Completed' : actual.length ? 'In progress' : 'Not completed'}</Text>
+                {' · '}{exercise.muscle || 'Muscle group not specified'} · {exercise.equipment}
+              </Text>
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
               {session.completedExercises?.some(item => item.exerciseId === exercise.id) && !actual.length && <Text style={s.text}>Exercise completed without recording set details</Text>}
-              <Text style={s.muted}>{actualBySetId.size} logged sets · {exercise.sets.filter(set => !set.addedDuringSession).length} originally planned</Text>
               {hasComparedSets && comparison?.previousSession && <Text style={s.muted}>
                 Compared with {new Date(comparison.previousSession.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </Text>}
@@ -211,7 +214,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                   </View>;
                 })}
                 </View>
-                <HistoryExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} />
+                <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight} />
               </View> : exercise.sets.map((planned, index) => {
                 const result = actual.find(row => row.setId === planned.id);
                 return <View key={planned.id} style={s.divider}><Text style={s.label}>Set {index + 1}{planned.addedDuringSession ? ' · added during session' : ''}</Text>
@@ -228,25 +231,6 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   </View>;
 }
 
-/** The saved exercise supplies both images; adding a badge never rewrites history. */
-function HistoryExerciseThumbnail({ exercise, width, height, contentFit = 'contain' }: {
-  exercise: WorkoutSession['plan']['exercises'][number];
-  width: number;
-  height: number;
-  contentFit?: 'contain' | 'cover';
-}) {
-  const s = useThemedStyles(historyStyles);
-  const badgeSize = Math.min(48, Math.max(28, Math.round(Math.min(width, height) * 0.3)));
-  const inset = badgeSize < 40 ? 3 : 6;
-  return <View style={[s.exerciseThumb, { width, height }]}>
-    <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
-      width={width} height={height} contentFit={contentFit} decorative />
-    <View pointerEvents="none" style={[s.muscleInset, { right: inset, bottom: inset }]}>
-      <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={badgeSize} useMoveKitMedia={false} decorative />
-    </View>
-  </View>;
-}
-
 function SummaryMetric({ label, value }: { label: string; value: string }) {
   return <View style={historyStyles.stat}>
     <Text style={historyStyles.statValue} numberOfLines={2} adjustsFontSizeToFit>{value}</Text>
@@ -255,6 +239,7 @@ function SummaryMetric({ label, value }: { label: string; value: string }) {
 }
 
 const historyStyles = StyleSheet.create({
+  exerciseCard: { paddingVertical: 10, gap: 6 },
   bodyMapRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingVertical: 8 },
   bodyMapFigure: { alignItems: 'center', gap: 7 }, bodyMapLabel: { minWidth: 78, overflow: 'hidden', borderRadius: 8, borderWidth: 1, borderColor: '#6A7D8D', backgroundColor: '#263541', color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, exerciseHeaderCopy: { flex: 1, gap: 4 },
@@ -264,7 +249,5 @@ const historyStyles = StyleSheet.create({
   stackedSetDetails: { flexDirection: 'column', alignItems: 'stretch' }, stackedSetRows: { flex: 0, width: '100%' },
   setRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight }, setRowText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   setLabel: { width: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 2 }, setLabelText: { flexShrink: 1, color: Colors.textSecondary, fontSize: 11 }, repsValue: { flex: 0.85, minWidth: 0 }, weightValue: { flex: 1.15, minWidth: 0 },
-  exerciseThumb: { alignSelf: 'center', position: 'relative' },
-  muscleInset: { position: 'absolute', borderRadius: 18, backgroundColor: Colors.surface },
   completed: { color: '#47D18C', fontSize: 13, fontWeight: '800' }, inProgress: { color: '#FFC247', fontSize: 13, fontWeight: '800' }, notCompleted: { color: '#FF6B6B', fontSize: 13, fontWeight: '800' },
 });
