@@ -61,6 +61,13 @@ const SCREENSHOT_FEATURES: readonly TourFeature[] = [
     screenshots: [{ source: require('@/assets/images/onboarding/social-media-imports-v1.jpg'),
       description: 'Social Media Imports recipe screen with Instagram, TikTok, YouTube, Facebook, and a recipe website link field.' }],
   },
+  {
+    title: 'Calorie tracking made simple.',
+    body: 'Scan food, add a recipe, use a voice note, or Quick Add. Log water and supplements just as easily. Enable activity allowance to adjust your calorie budget based on active calories burned.',
+    label: 'CAL TRACKER', image: require('@/assets/images/onboarding/cal-tracker-v1.jpg'),
+    screenshots: [{ source: require('@/assets/images/onboarding/cal-tracker-v1.jpg'),
+      description: 'Cal Tracker with Scan Food, Add Recipe, Voice Note, and Quick Add, plus daily calories, macros, water, and supplement logging.' }],
+  },
 ];
 
 export default function FeatureWelcome() {
@@ -69,8 +76,7 @@ export default function FeatureWelcome() {
   const FEATURES: readonly TourFeature[] = [
     { ...INTRO_FEATURE, image: getDietaryFeatureImage('recipes', HOME_FEATURES[0].image, artworkDiet), screenImage: undefined },
     ...SCREENSHOT_FEATURES,
-    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet),
-      screenImage: feature.id === 'tracker' ? require('@/assets/images/home-hub/cal-tracker-screen.png') : undefined })),
+    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes' && feature.id !== 'tracker').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet) })),
   ];
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const isPreview = preview === 'true';
