@@ -68,6 +68,17 @@ const SCREENSHOT_FEATURES: readonly TourFeature[] = [
     screenshots: [{ source: require('@/assets/images/onboarding/cal-tracker-v1.jpg'),
       description: 'Cal Tracker with Scan Food, Add Recipe, Voice Note, and Quick Add, plus daily calories, macros, water, and supplement logging.' }],
   },
+  {
+    title: 'Strength training, your way.',
+    body: 'Build a strength plan from scratch, auto-create one for your schedule and equipment, or choose a SpiceStrong package created by fitness experts.',
+    label: 'WORKOUT PLANNER', image: require('@/assets/images/onboarding/workout-planner-v1.jpg'),
+    screenshots: [
+      { source: require('@/assets/images/onboarding/workout-planner-v1.jpg'), label: 'Build your plan',
+        description: 'Workout Planner with options to auto-create a plan, create a custom workout, explore packages, and schedule workouts.' },
+      { source: require('@/assets/images/onboarding/workout-packages-v1.jpg'), label: 'SpiceStrong packages',
+        description: 'SpiceStrong workout package library with beginner and intermediate programs, training days, and gym options.' },
+    ],
+  },
 ];
 
 export default function FeatureWelcome() {
@@ -76,7 +87,7 @@ export default function FeatureWelcome() {
   const FEATURES: readonly TourFeature[] = [
     { ...INTRO_FEATURE, image: getDietaryFeatureImage('recipes', HOME_FEATURES[0].image, artworkDiet), screenImage: undefined },
     ...SCREENSHOT_FEATURES,
-    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes' && feature.id !== 'tracker').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet) })),
+    ...HOME_FEATURES.filter(feature => feature.id !== 'recipes' && feature.id !== 'tracker' && feature.id !== 'workouts').map(feature => ({ title: feature.headline, body: feature.body, label: feature.title.toUpperCase(), image: getDietaryFeatureImage(feature.id, feature.image, artworkDiet) })),
   ];
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const isPreview = preview === 'true';
