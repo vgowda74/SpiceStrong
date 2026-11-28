@@ -1,4 +1,5 @@
 import { clearProgressPhotos } from '@/services/progressPhotoService';
+import { clearWorkoutReportFiles } from '@/services/workoutReportFiles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { offerDeviceImport } from '@/services/importDeviceData';
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let photoCleanup = Promise.resolve();
     const applySession = (value: Session | null, signedOut = false) => {
       const nextOwner = value?.user.id ?? null;
+      const firstSession = observedOwner === undefined;
       const ownerChanged = observedOwner != null && observedOwner !== nextOwner;
       const clearPhotos = signedOut || ownerChanged || (observedOwner === undefined && !nextOwner);
       observedOwner = nextOwner;
@@ -48,7 +50,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Hide the previous account immediately. Publish the next account only
         // after cleanup, serialized with any old photo index read/write.
         if (active) { setSession(null); setPhotoCleanupPending(true); }
-        photoCleanup = photoCleanup.then(() => clearProgressPhotos()).catch(() => {});
+        photoCleanup = photoCleanup.then(async () => {
+          await clearProgressPhotos().catch(() => {});
+          await clearWorkoutReportFiles().catch(() => {});
+        }).catch(() => {});
+      } else if (firstSession) {
+        // A previous process may have ended while a native recipient was still
+        // reading an export. Do not carry those private files into a new visit.
+        photoCleanup = photoCleanup.then(() => clearWorkoutReportFiles()).catch(() => {});
       }
       void photoCleanup.then(() => {
         if (active && revision === authRevision) {

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,9 +18,10 @@ import { STAGES, formatSet, sessionTotals } from '@/src/workouts/domain';
 import type { WorkoutSession } from '@/src/workouts/types';
 import { getWorkoutHistory, getWorkoutSession } from '@/services/workoutPlannerService';
 import { getExerciseSetComparisons, type SetMetricTrend } from '@/src/workouts/setComparisons';
-import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { readWorkoutActiveCalories, type HealthCalories } from '@/services/healthCaloriesService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
+import { createCompletedWorkoutReport } from '@/src/workouts/completedWorkoutReport';
+import { runningTimeline } from '@/src/workouts/running';
 
 export default function WorkoutHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const { session: auth } = useAuth(); const owner = auth?.user.id;
@@ -45,6 +46,11 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const [comparisonHistory, setComparisonHistory] = useState<WorkoutSession[]>([]);
   const [comparisonStatus, setComparisonStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [comparisonAttempt, setComparisonAttempt] = useState(0);
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
+  const mounted = useRef(true);
+  const focusedRef = useRef(focused); focusedRef.current = focused;
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const progressColors = darkTheme
     ? { up: '#86EFAC', down: '#FCA5A5', upBackground: '#142D20', downBackground: '#361C1C', upBorder: '#36784C', downBorder: '#9F4A4A' }
     : { up: '#166534', down: '#B42318', upBackground: '#E8F5EC', downBackground: '#FDECEC', upBorder: '#8DBD9B', downBorder: '#E5A6A6' };
@@ -99,9 +105,10 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
       || exercise.sets.length > 0 && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id)))).length : 0;
   const targetedMuscles = session ? [...new Set(session.plan.exercises
-    .filter(exercise => exercise.stage === 'strength' && (session.completedExercises?.some(item => item.exerciseId === exercise.id)
+    .filter(exercise => exercise.stage === 'strength'
+      && (session.completedExercises?.some(item => item.exerciseId === exercise.id && !item.skipped)
       || session.results.some(row => row.exerciseId === exercise.id)))
-    .map(exercise => workoutMuscleImageKey(exercise.muscle || 'Full body')))] : [];
+    .map(exercise => exercise.muscle).filter(Boolean))] : [];
   const durationSeconds = session?.finishedAt ? Math.max(0, Math.round((new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 1000)) : null;
   const durationLabel = durationSeconds === null ? '—' : durationSeconds >= 3600
     ? `${Math.floor(durationSeconds / 3600)}h ${Math.floor((durationSeconds % 3600) / 60)}m`
@@ -113,16 +120,36 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const volumeLabel = loadVolumeLbReps > 0 ? `${Math.round(loadVolumeLbReps).toLocaleString()} lb·reps` : '—';
   const densityLabel = loadVolumeLbReps > 0 && durationSeconds !== null && durationSeconds > 0
     ? `${Math.round(loadVolumeLbReps / (durationSeconds / 60)).toLocaleString()} lb·reps/min` : '—';
-  const activeCaloriesLabel = typeof session?.healthMetrics?.activeCalories === 'number' ? `${Math.round(session.healthMetrics.activeCalories)} kcal`
-    : activeCalories?.status === 'ready' ? `${Math.round(activeCalories.calories)} kcal`
-    : activeCalories?.status === 'disconnected' ? 'Connect Health'
-      : activeCalories?.status === 'permission' ? 'Allow access'
-        : activeCalories ? 'Unavailable' : 'Loading';
+  const storedActiveCalories = session?.healthMetrics?.activeCalories;
+  const activeCaloriesLabel = typeof storedActiveCalories === 'number' && Number.isFinite(storedActiveCalories) && storedActiveCalories >= 0
+    ? `${Math.round(storedActiveCalories)} kcal`
+    : activeCalories?.status === 'ready' && Number.isFinite(activeCalories.calories) && activeCalories.calories >= 0
+      ? `${Math.round(activeCalories.calories)} kcal` : '-';
+  const sharePdf = async () => {
+    if (sharingRef.current || !owner || !session || session.status !== 'completed' || !session.finishedAt) return;
+    sharingRef.current = true; setSharing(true);
+    try {
+      const report = createCompletedWorkoutReport(session, {
+        activeCalories: session.plan.workoutType !== 'running' && activeCalories?.status === 'ready' ? activeCalories.calories : undefined,
+        comparisons: comparisonStatus === 'ready' ? exerciseComparisons : undefined,
+        comparisonUnavailable: comparisonStatus !== 'ready',
+        ...(session.plan.workoutType === 'running' ? { running: runningTimeline(session) } : {}),
+      });
+      const { shareCompletedWorkoutPdf } = await import('@/services/workoutSummarySharing');
+      await shareCompletedWorkoutPdf(owner, report, () => mounted.current && focusedRef.current, session.plan.exercises);
+    } catch (failure) {
+      if (mounted.current && focusedRef.current) Alert.alert('Could not share workout', failure instanceof Error ? failure.message : 'Please try sharing the PDF again.');
+    } finally { sharingRef.current = false; if (mounted.current) setSharing(false); }
+  };
   return <View style={[s.screen, { paddingTop: insets.top }]}><View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout record</Text></View>
     <ScrollView contentContainerStyle={s.content}>{loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && totals && <>
         <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
+        {session.status === 'completed' && !!session.finishedAt && <View style={s.actions}>
+          <WorkoutButton title={sharing ? 'Preparing PDF...' : 'Share PDF'} primary
+            disabled={sharing || session.plan.workoutType !== 'running' && comparisonStatus === 'loading'} onPress={() => { void sharePdf(); }} />
+        </View>}
         {session.plan.workoutType === 'running' ? <><RunningSummary session={session} />
           {!session.runningFeedback && session.status === 'completed' && <WorkoutButton title="Add run feedback" onPress={() => router.push({ pathname: '/screens/RunningSessionScreen', params: { id: session.id } } as Href)} />}
         </> : <View style={s.card}>
@@ -180,16 +207,17 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
                 {session.notes.filter(note => note.exerciseId === exercise.id).map((note, index) => <Text key={index} style={s.text}>{note.transcript}</Text>)}
               </View>;
             }
-            const exerciseCompleted = session.completedExercises?.some(item => item.exerciseId === exercise.id)
-              || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id));
+            const exerciseSkipped = session.completedExercises?.some(item => item.exerciseId === exercise.id && item.skipped);
+            const exerciseCompleted = !exerciseSkipped && (session.completedExercises?.some(item => item.exerciseId === exercise.id && !item.skipped)
+              || exercise.sets.length > 0 && exercise.sets.every(set => actual.some(row => row.setId === set.id)));
             return <View key={exercise.id} style={[s.card, s.exerciseCard]}>
               <Text style={s.heading}>{exercise.name}</Text>
               <Text style={s.muted}>
-                <Text style={exerciseCompleted ? s.completed : actual.length ? s.inProgress : s.notCompleted}>{exerciseCompleted ? 'Completed' : actual.length ? 'In progress' : 'Not completed'}</Text>
+                <Text style={exerciseSkipped ? s.muted : exerciseCompleted ? s.completed : actual.length ? s.inProgress : s.notCompleted}>{exerciseSkipped ? 'Skipped' : exerciseCompleted ? 'Completed' : actual.length ? 'In progress' : 'Not completed'}</Text>
                 {' · '}{exercise.muscle || 'Muscle group not specified'} · {exercise.equipment}
               </Text>
               {exercise.video && <WorkoutVideoReference url={exercise.video.url} title={exercise.video.source === 'spicestrong' ? 'Watch SpiceStrong demo' : 'Open my video reference'} compact />}
-              {session.completedExercises?.some(item => item.exerciseId === exercise.id) && !actual.length && <Text style={s.text}>Exercise completed without recording set details</Text>}
+              {exerciseCompleted && !actual.length && <Text style={s.text}>Exercise completed without recording set details</Text>}
               {hasComparedSets && comparison?.previousSession && <Text style={s.muted}>
                 Compared with {new Date(comparison.previousSession.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </Text>}
