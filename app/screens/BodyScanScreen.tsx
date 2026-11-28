@@ -199,9 +199,6 @@ function PhoneLevelIndicator({ snapshot, verification }: { snapshot: PoseSnapsho
   // Envelope of the accepted pitch offset and roll angle. The live marker
   // keeps its actual tilt rather than snapping to the center when accepted.
   const zonePath = `M 0 ${middle - pitchRange - rollRange} L ${gaugeWidth / 2} ${middle - pitchRange} L ${gaugeWidth} ${middle - pitchRange - rollRange} L ${gaugeWidth} ${middle + pitchRange + rollRange} L ${gaugeWidth / 2} ${middle + pitchRange} L 0 ${middle + pitchRange + rollRange} Z`;
-  const correctionIcon = presentation.ready ? 'checkmark-circle' : presentation.correction === 'toward' ? 'arrow-down'
-    : presentation.correction === 'away' ? 'arrow-up' : presentation.correction === 'left' ? 'arrow-back'
-      : presentation.correction === 'right' ? 'arrow-forward' : presentation.correction === 'hold' ? 'pause-circle-outline' : 'time-outline';
   return <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible
     onLayout={event => setGaugeWidth(Math.max(0, event.nativeEvent.layout.width - 84))}
     accessibilityLabel={`Fixed green line: target. ${presentation.message}`}>
@@ -209,7 +206,6 @@ function PhoneLevelIndicator({ snapshot, verification }: { snapshot: PoseSnapsho
       <Path d={zonePath} fill="rgba(97,237,172,0.16)" stroke="rgba(97,237,172,0.8)" strokeWidth={1.5} />
     </Svg>}
     <View style={styles.phoneLevelTarget}><View style={styles.phoneLevelTargetCenter} /></View>
-    <Text style={[styles.phoneLevelTargetLabel, { marginTop: middle + 6 }]}>GREEN TARGET</Text>
     {presentation.fresh && presentation.normalizedPitch !== null && presentation.rotationDegrees !== null &&
       <View style={[styles.phoneLevelCurrent, { transform: [
         { translateY: presentation.normalizedPitch * 48 }, { rotate: `${presentation.rotationDegrees}deg` },
@@ -218,11 +214,6 @@ function PhoneLevelIndicator({ snapshot, verification }: { snapshot: PoseSnapsho
         <Text style={[styles.phoneLevelCurrentLabel, { color }]}>PHONE</Text>
         <View style={[styles.phoneLevelPhone, { borderColor: color }]}><Ionicons name="phone-portrait-outline" size={20} color={color} /></View>
       </View>}
-    <View style={[styles.phoneLevelLabel, presentation.ready && styles.phoneLevelLabelReady]}>
-      <View style={styles.phoneLevelMessageRow}><Ionicons name={correctionIcon} size={22} color={color} />
-        <Text style={[styles.phoneLevelMessage, { color }]}>{presentation.message}</Text></View>
-      {!presentation.ready && <Text style={styles.phoneLevelHint}>{presentation.fresh ? 'Move the phone bar into the green alignment zone' : 'Keep the phone upright on a stable support'}</Text>}
-    </View>
   </View>;
 }
 
@@ -1122,7 +1113,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         onMountError={() => { if (cameraSession !== cameraSessionRef.current) return; stopCapture(); setScreen('start'); Alert.alert('Camera unavailable', 'Please try again or choose a photo.'); }} /> : null)}
     {hasNativePoseCamera && pose === 'front' && poseSnapshot && previewSize.width > 0 && (ENABLE_LEGACY_BODY_SCAN || frontGuidePhase !== 'level') && <PoseSkeleton snapshot={poseSnapshot} width={previewSize.width} height={previewSize.height} mirrored ready={poseQuality(poseSnapshot, Date.now(), false, ENABLE_LEGACY_BODY_SCAN ? undefined : captureFrameRef.current).ready} />}
     <View style={[styles.liveOverlay, !ENABLE_LEGACY_BODY_SCAN && styles.guidedLiveOverlay, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
-      {sound && <View accessible accessibilityLiveRegion="polite" accessibilityLabel={frontCountdown > 0 ? `Front capture in ${frontCountdown}` : coachMessage} style={styles.screenReaderStatus} />}
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={frontCountdown > 0 ? `Front capture in ${frontCountdown}` : coachMessage} style={styles.screenReaderStatus} />
       <View style={styles.liveTopRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => { stopCapture(); setScreen('start'); }} style={styles.liveIconButton}><Ionicons name="close" color="#FFFFFF" size={24} /></TouchableOpacity>
         <Text style={styles.liveTitle}>{!ENABLE_LEGACY_BODY_SCAN ? checkingFrontPhoto ? 'Checking front photo' : frontGuidePhase === 'level' ? '1 · Level the phone' : frontGuidePhase === 'position' ? '2 · Find your position' : 'Front · 1 of 4' : hasNativePoseCamera ? 'Live pose check · Front view' : pose === 'front' ? '1 of 2 · Front view' : '2 of 2 · Side view'}</Text>
@@ -1160,7 +1151,8 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
       </View>
       {!ENABLE_LEGACY_BODY_SCAN && <>
         <View style={styles.outsideCaptureCueArea}>
-          <Text accessibilityLiveRegion="polite" numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.outsideCaptureCue}>{guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Starting the camera…' : guidePaused ? 'Automatic capture paused' : checkingFrontPhoto ? 'Checking clothing and framing before the next photo…' : frontCountdown > 0 ? `Hold still · ${frontCountdown}` : coachMessage}</Text>
+          {(guidanceUnsupported || !cameraReady || guidePaused || checkingFrontPhoto || frontCountdown > 0 || frontGuidePhase !== 'level') &&
+            <Text accessibilityLiveRegion="polite" numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.outsideCaptureCue}>{guidanceUnsupported ? 'Guided tracking unavailable · Restart the scan' : !cameraReady ? 'Starting the camera…' : guidePaused ? 'Automatic capture paused' : checkingFrontPhoto ? 'Checking clothing and framing before the next photo…' : frontCountdown > 0 ? `Hold still · ${frontCountdown}` : coachMessage}</Text>}
         </View>
         {cameraStalled && <TouchableOpacity accessibilityRole="button" onPress={() => setCameraAttempt(value => value + 1)} style={[styles.liveSecondary, { flex: 0, marginBottom: 8 }]}><Text style={styles.liveSecondaryText}>Camera not ready · Tap to restart</Text></TouchableOpacity>}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${guidePaused ? 'Resume' : 'Pause'} automatic capture. ${coachMessage}`} disabled={!cameraReady || capturing || guidanceUnsupported} style={[styles.livePrimary, (!cameraReady || capturing || guidanceUnsupported) && { opacity: 0.55 }]}
@@ -1609,16 +1601,10 @@ const styles = StyleSheet.create({
   phoneLevelZone: { position: 'absolute', top: '50%', left: 42 },
   phoneLevelTarget: { position: 'absolute', top: '50%', left: 16, right: 16, height: 6, marginTop: -3, borderRadius: 3, backgroundColor: '#61EDAC', borderWidth: 1, borderColor: '#052C1B', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
   phoneLevelTargetCenter: { position: 'absolute', left: '50%', top: -7, marginLeft: -9, width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: '#61EDAC', backgroundColor: '#052C1B' },
-  phoneLevelTargetLabel: { position: 'absolute', top: '50%', right: 16, marginTop: 16, fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 15, fontWeight: '800', color: '#61EDAC', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.88)' },
   phoneLevelCurrent: { position: 'absolute', top: '50%', left: 42, right: 42, height: 30, marginTop: -15, alignItems: 'center', justifyContent: 'center' },
   phoneLevelCurrentBar: { width: '100%', height: 5, borderRadius: 3, borderWidth: 1, borderColor: '#111111', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
   phoneLevelCurrentLabel: { position: 'absolute', right: 0, top: -10, fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 15, fontWeight: '800', paddingHorizontal: 6, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.88)' },
   phoneLevelPhone: { position: 'absolute', width: 30, height: 30, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111111' },
-  phoneLevelLabel: { position: 'absolute', top: 14, left: 14, right: 14, alignItems: 'center', gap: 4, padding: 10, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.86)' },
-  phoneLevelLabelReady: { paddingVertical: 7 },
-  phoneLevelMessageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  phoneLevelMessage: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  phoneLevelHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, lineHeight: 17, textAlign: 'center' },
   footPlacementGuide: { position: 'absolute', bottom: 10, alignSelf: 'center', alignItems: 'center' },
   footPlacementLabel: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.82)' },
   outsideCaptureCueArea: { minHeight: 72, justifyContent: 'center', marginBottom: 8 },
