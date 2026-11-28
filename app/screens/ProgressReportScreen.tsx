@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import {
   Alert,
+  Modal,
   Platform,
   ScrollView,
   Share,
@@ -37,6 +38,7 @@ import ViewShot from 'react-native-view-shot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { getMealsForRange, isMealConsumed, type MealPlanEntry } from '../../services/mealPlanService';
 import { getRecipeById, getCompletionStats } from '../../src/store/recipes';
 import { calculateMacroTargets, getFitnessProfile, getBodyStatsHistory, type FitnessProfile, type BodyStatsEntry, type MacroTargets } from '../../services/fitnessProfileService';
@@ -62,6 +64,12 @@ const PROGRESS_PHOTOS_KEY = 'spicestrong_progress_photos';
 
 type Period = WorkoutProgressRange;
 type ProgressSection = 'nutrition' | 'training' | 'body';
+type NutritionAssessmentEntry = { status: 'ready'; summary: string } | { status: 'error'; message: string };
+type NutritionAssessmentView = NutritionAssessmentEntry | { status: 'loading' };
+// In-memory only: revisiting this report in the same app session reuses work.
+const nutritionAssessmentCache = new Map<string, NutritionAssessmentEntry>();
+const nutritionAssessmentRequests = new Map<string, Promise<string>>();
+let nutritionAssessmentOwner: string | undefined;
 const PERIODS: readonly Period[] = ['7D', '30D', '6M', '12M', 'All'];
 const PERIOD_DAYS: Record<Exclude<Period, 'All'>, number> = { '7D': 7, '30D': 30, '6M': 183, '12M': 365 };
 const periodName = (period: Period) => ({ '7D': '7-day', '30D': '30-day', '6M': '6-month', '12M': '12-month', All: 'all-time' })[period];
@@ -599,6 +607,7 @@ export default function ProgressReportScreen() {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
+  const focused = useIsFocused();
   const params = useLocalSearchParams<{ section?: string | string[]; selection?: string | string[] }>();
   const requestedSection = params.section === 'nutrition' || params.section === 'training' || params.section === 'body'
     ? params.section : undefined;
@@ -624,7 +633,22 @@ export default function ProgressReportScreen() {
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const reportLoading = loading || loadedContext !== loadContext;
-  const [aiSummary, setAiSummary] = useState('');
+  const assessmentCache = useRef(nutritionAssessmentCache);
+  const assessmentRequests = useRef(nutritionAssessmentRequests);
+  const assessmentMounted = useRef(true);
+  const [assessmentOpen, setAssessmentOpen] = useState(false);
+  const [assessmentView, setAssessmentView] = useState<{ key: string; value: NutritionAssessmentView } | null>(null);
+  // Only identical account, range and report inputs may reuse an assessment.
+  const assessmentKey = useMemo(() => owner && currentStats && previousStats
+    ? JSON.stringify([owner, period, currentStats, previousStats, profile]) : '', [owner, period, currentStats, previousStats, profile]);
+  const canRequestAssessment = !!owner && focused && activeSection === 'nutrition' && !reportLoading
+    && !!currentStats && currentStats.daysTracked > 0 && !!previousStats;
+  const assessmentContext = useRef({ owner, key: assessmentKey, allowed: canRequestAssessment });
+  assessmentContext.current = { owner, key: assessmentKey, allowed: canRequestAssessment };
+  const cachedAssessment = assessmentCache.current.get(assessmentKey);
+  const aiSummary = cachedAssessment?.status === 'ready' ? cachedAssessment.summary
+    : assessmentView?.key === assessmentKey && assessmentView.value.status === 'ready' ? assessmentView.value.summary : '';
+  const currentAssessment = cachedAssessment ?? (assessmentView?.key === assessmentKey ? assessmentView.value : undefined);
   // Format the existing assessment without changing the AI's wording.
   const summaryCopy = aiSummary.trim();
   const summaryLineEnd = summaryCopy.indexOf('\n');
@@ -645,6 +669,92 @@ export default function ProgressReportScreen() {
   const trainingProgress = useMemo(() => trainingCompletion(workoutAttempts, workoutVideoCompletions, period), [workoutAttempts, workoutVideoCompletions, period]);
   const bodyProgress = useMemo(() => bodyGoalProgress(profile, bodyHistory, period), [profile, bodyHistory, period]);
 
+  useEffect(() => {
+    assessmentMounted.current = true;
+    return () => { assessmentMounted.current = false; };
+  }, []);
+  useEffect(() => {
+    if (nutritionAssessmentOwner !== owner) {
+      assessmentCache.current.clear();
+      nutritionAssessmentOwner = owner;
+    }
+    setAssessmentView(null);
+    setAssessmentOpen(false);
+  }, [owner]);
+  useEffect(() => { setAssessmentOpen(false); }, [assessmentKey, activeSection]);
+
+  const closeAssessment = () => setAssessmentOpen(false);
+  // This function is called only by the assessment button and its explicit Retry.
+  const openAssessment = (retry = false) => {
+    if (!canRequestAssessment || !owner || !currentStats || !previousStats || !photoScreenActive.current) return;
+    const key = assessmentKey;
+    const requestOwner = owner;
+    const currentS = currentStats, previousS = previousStats, prof = profile;
+    const current = () => assessmentMounted.current && photoScreenActive.current
+      && assessmentContext.current.owner === requestOwner && assessmentContext.current.key === key && assessmentContext.current.allowed;
+    setAssessmentOpen(true);
+    const cached = assessmentCache.current.get(key);
+    if (cached?.status === 'ready' || (cached?.status === 'error' && !retry)) {
+      setAssessmentView({ key, value: cached });
+      return;
+    }
+    if (cached?.status === 'error') assessmentCache.current.delete(key);
+    setAssessmentView({ key, value: { status: 'loading' } });
+    const remember = (entry: NutritionAssessmentEntry) => {
+      if (nutritionAssessmentOwner !== requestOwner) return;
+      assessmentCache.current.set(key, entry);
+      // Bound this screen's memory without persisting account nutrition data.
+      while (assessmentCache.current.size > 12) {
+        const oldest = assessmentCache.current.keys().next().value;
+        if (oldest === undefined) break;
+        assessmentCache.current.delete(oldest);
+      }
+    };
+    let request = assessmentRequests.current.get(key);
+    if (!request) {
+      const pending = (async () => {
+        try {
+          await assertAccount(requestOwner);
+          // A blur/account/range/data change before admission must not spend.
+          if (!current()) throw new Error('assessment-context-changed');
+          const data = await invokeAnthropicMessages<{ content?: { text?: string }[] }>({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 200,
+            messages: [{ role: 'user', content: `Fitness coach — give a 2-3 sentence ${periodName(period)} progress report. Be encouraging but honest.
+
+Selected range: ${currentS.avgCalories} calories/day average, ${currentS.avgProteinG}g protein/day average, tracked ${currentS.daysTracked}/${currentS.totalDays} days, hit protein goal ${currentS.proteinGoalHits}/${currentS.daysTracked} tracked days.
+${period === 'All' ? '' : `Previous matching range: ${previousS.avgCalories} calories/day average, ${previousS.avgProteinG}g protein/day average, tracked ${previousS.daysTracked}/${previousS.totalDays} days.`}
+${prof ? `Goal: ${prof.goal}, Target: ~${Math.round(prof.weightKg * 2)}g protein/day` : ''}
+
+Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvements or concerns.` }],
+          });
+          await assertAccount(requestOwner);
+          const summary = data.content?.[0]?.text?.trim();
+          if (!summary) throw new Error('assessment-response-empty');
+          // A completed request may be reused after closing or revisiting the
+          // same report, but it cannot populate another account's cache.
+          remember({ status: 'ready', summary });
+          return summary;
+        } catch (error) {
+          if (!(error instanceof Error && error.message === 'assessment-context-changed')) {
+            remember({ status: 'error', message: 'Could not prepare your assessment. Please try again when you are ready.' });
+          }
+          throw error;
+        }
+      })();
+      // Register synchronously before another tap can start a duplicate request.
+      assessmentRequests.current.set(key, pending);
+      const release = () => { if (assessmentRequests.current.get(key) === pending) assessmentRequests.current.delete(key); };
+      void pending.then(release, release);
+      request = pending;
+    }
+    void request.then(summary => {
+      if (current()) setAssessmentView({ key, value: { status: 'ready', summary } });
+    }, () => {
+      if (current()) setAssessmentView({ key, value: { status: 'error', message: 'Could not prepare your assessment. Please try again when you are ready.' } });
+    });
+  };
+
   const loadData = useCallback(async () => {
     const generation = ++loadGeneration.current;
     const context = `${owner ?? ''}:${period}`;
@@ -657,14 +767,13 @@ export default function ProgressReportScreen() {
     setWorkoutAttempts([]);
     setWorkoutVideoCompletions([]);
     setBodyHistory([]);
-    setAiSummary('');
     setPhotos([]);
     if (!owner) {
       if (current()) { setLoadedContext(context); setLoading(false); }
       return;
     }
 
-    // Local photos and the optional AI assessment never hold the report's data spinner.
+    // Local photos never hold the report's data spinner.
     const photosAtRevision = photoRevision.current;
     void readProgressPhotos().then(async saved => {
       await assertAccount(owner);
@@ -731,23 +840,6 @@ export default function ProgressReportScreen() {
     setLoadedContext(context);
     setLoading(false);
 
-    // AI summary
-    if (currentS.daysTracked > 0) {
-      void (async () => { try {
-        const data = await invokeAnthropicMessages({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 200,
-          messages: [{ role: 'user', content: `Fitness coach — give a 2-3 sentence ${periodName(period)} progress report. Be encouraging but honest.
-
-Selected range: ${currentS.avgCalories} calories/day average, ${currentS.avgProteinG}g protein/day average, tracked ${currentS.daysTracked}/${currentS.totalDays} days, hit protein goal ${currentS.proteinGoalHits}/${currentS.daysTracked} tracked days.
-${period === 'All' ? '' : `Previous matching range: ${previousS.avgCalories} calories/day average, ${previousS.avgProteinG}g protein/day average, tracked ${previousS.daysTracked}/${previousS.totalDays} days.`}
-${prof ? `Goal: ${prof.goal}, Target: ~${Math.round(prof.weightKg * 2)}g protein/day` : ''}
-
-Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvements or concerns.` }],
-        });
-        if (current()) setAiSummary(data.content?.[0]?.text || '');
-      } catch {} })();
-    }
     } catch {
       if (current()) {
         setLoadedContext(context);
@@ -760,7 +852,11 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
   useFocusEffect(useCallback(() => {
     photoScreenActive.current = true;
     void loadData();
-    return () => { photoScreenActive.current = false; loadGeneration.current += 1; };
+    return () => {
+      photoScreenActive.current = false;
+      loadGeneration.current += 1;
+      if (assessmentMounted.current) setAssessmentOpen(false);
+    };
   }, [loadData]));
 
   async function calculatePeriodStats(dates: string[], prof: FitnessProfile | null, byDay: Map<string, MealPlanEntry[]>, readRecipe: typeof getRecipeById): Promise<PeriodStats> {
@@ -1015,17 +1111,20 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
           {currentStats && <MacroAverageRings stats={currentStats} targets={getFallbackTargets(profile)} period={period} />}
 
-          {/* AI Summary */}
-          {aiSummary ? (
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryHeader}>
-                <View style={styles.summaryIcon}><Ionicons name="sparkles" size={20} color="#FFFFFF" accessible={false} /></View>
-                <Text style={styles.summaryEyebrow}>AI nutrition assessment</Text>
-              </View>
-              <Text accessibilityRole="header" style={styles.summaryHeadline}>{summaryHeadline}</Text>
-              {!!summaryDetails && <Text style={styles.summaryText}>{summaryDetails}</Text>}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="AI nutrition assessment"
+            accessibilityHint="Opens an assessment for the selected nutrition report."
+            accessibilityState={{ disabled: !canRequestAssessment, busy: currentAssessment?.status === 'loading' }}
+            disabled={!canRequestAssessment} onPress={() => openAssessment()}
+            style={[styles.assessmentButton, !canRequestAssessment && styles.assessmentDisabled]} activeOpacity={0.8}>
+            <View style={styles.summaryIcon}><Ionicons name="sparkles" size={20} color="#FFFFFF" accessible={false} /></View>
+            <View style={styles.assessmentButtonCopy}>
+              <Text style={[styles.summaryHeadline, { fontSize: 16 }]}>AI nutrition assessment</Text>
+              <Text style={styles.assessmentHint}>{aiSummary ? 'Saved for this report.' : currentAssessment?.status === 'loading'
+                ? 'Your assessment is being prepared.' : 'Prepared only when you ask.'}</Text>
             </View>
-          ) : null}
+            <Ionicons name="chevron-forward" size={20} color={themeColor('#FFFFFF')} accessible={false} />
+          </TouchableOpacity>
+          {!currentStats?.daysTracked && <Text style={styles.assessmentUnavailable}>Track a meal in this range to request an assessment.</Text>}
 
           {/* Macro Comparison Table */}
           {currentStats && previousStats && period !== 'All' && (
@@ -1149,6 +1248,31 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         </View>
       ))}
       </ScrollView>
+      <Modal visible={assessmentOpen && canRequestAssessment} transparent animationType="fade" onRequestClose={closeAssessment}>
+        <View style={[styles.assessmentBackdrop, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }]}>
+          <View accessibilityViewIsModal onAccessibilityEscape={closeAssessment} style={styles.assessmentDialog}>
+            <View style={styles.summaryHeader}>
+              <Text accessibilityRole="header" style={[styles.summaryHeadline, { flex: 1 }]}>AI nutrition assessment</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close nutrition assessment" onPress={closeAssessment} style={styles.assessmentClose}>
+                <Ionicons name="close" size={24} color={themeColor('#FFFFFF')} accessible={false} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.assessmentScroll} contentContainerStyle={styles.assessmentBody} keyboardShouldPersistTaps="handled">
+              {currentAssessment?.status === 'loading' ? <View accessibilityLiveRegion="polite" style={styles.assessmentLoading}>
+                <ProcessingRing label="Preparing your nutrition assessment…" expectedMs={6000} />
+              </View> : currentAssessment?.status === 'ready' ? <>
+                <Text style={styles.summaryHeadline}>{summaryHeadline}</Text>
+                {!!summaryDetails && <Text style={styles.summaryText}>{summaryDetails}</Text>}
+              </> : currentAssessment?.status === 'error' ? <>
+                <Text accessibilityRole="alert" style={styles.summaryText}>{currentAssessment.message}</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry nutrition assessment" style={styles.assessmentRetry} onPress={() => openAssessment(true)}>
+                  <Text style={styles.assessmentRetryText}>Retry assessment</Text>
+                </TouchableOpacity>
+              </> : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       {!reportLoading && currentStats && previousStats ? (
         <View style={styles.hiddenShareSlide} pointerEvents="none">
           <ViewShot ref={shareSlideRef} options={{ format: 'png', quality: 1 }}>
@@ -1237,13 +1361,23 @@ const styles = StyleSheet.create({
 
   scroll: { paddingHorizontal: 20, paddingTop: 12 },
 
-  // AI Summary
-  summaryCard: { backgroundColor: '#1D1814', borderRadius: 20, borderWidth: 1.5, borderLeftWidth: 4, borderColor: ORANGE,
-    padding: 18, gap: 12, marginBottom: 14, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 8, elevation: 3 },
+  // On-demand AI assessment
+  assessmentButton: { backgroundColor: '#1D1814', borderRadius: 18, borderWidth: 1, borderColor: ORANGE,
+    padding: 14, gap: 12, minHeight: 68, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
+  assessmentButtonCopy: { flex: 1, gap: 3 },
+  assessmentHint: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.68)' },
+  assessmentDisabled: { opacity: 0.5 },
+  assessmentUnavailable: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.68)', marginTop: -6, marginBottom: 14 },
+  assessmentBackdrop: { flex: 1, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.68)' },
+  assessmentDialog: { width: '100%', maxHeight: '85%', backgroundColor: '#1D1814', borderRadius: 20, borderWidth: 1, borderColor: ORANGE, padding: 18, gap: 12 },
+  assessmentClose: { width: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: SURFACE },
+  assessmentScroll: { flexGrow: 0, flexShrink: 1 },
+  assessmentBody: { gap: 12, paddingBottom: 4 },
+  assessmentLoading: { minHeight: 150, alignItems: 'center', justifyContent: 'center' },
+  assessmentRetry: { minHeight: 46, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  assessmentRetryText: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700', color: '#FFFFFF' },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   summaryIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
-  summaryEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8,
-    textTransform: 'uppercase', color: 'rgba(255,255,255,0.72)', flex: 1 },
   summaryHeadline: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: '800', color: '#FFFFFF' },
   summaryText: { fontFamily: Typography.fontFamily, fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
   macroAverageCard: { backgroundColor: '#17212D', borderRadius: 20, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
