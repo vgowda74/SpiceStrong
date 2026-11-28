@@ -976,6 +976,9 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         <HomeButton />
       </View>
 
+      <ScrollView key={`${activeSection}:${period}`} style={styles.reportScroller}
+        contentContainerStyle={[styles.reportContent, { paddingBottom: insets.bottom + 40 }]}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
       <View style={styles.progressTabs} accessibilityRole="tablist">
         {([{ key: 'nutrition', label: 'Nutrition' }, { key: 'training', label: 'Training' }, { key: 'body', label: 'Body' }] as const).map(tab => (
           <TouchableOpacity key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: activeSection === tab.key }}
@@ -995,8 +998,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         count={currentStats === null ? null : activeSection === 'nutrition' ? currentStats.daysTracked : trainingProgress.completed}
         totalDays={currentStats?.totalDays} loading={reportLoading} trainingSessions={trainingProgress.sessionCounts} />}
 
-      {/* One fixed summary slot for every tab/range. AI content only changes the
-          scrolling details below this header, never the summary's position. */}
+      {/* The selectors, achievement, summary and details share one scroll area. */}
       <View style={styles.overallSummaryHeader}>
         {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
           : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
@@ -1009,7 +1011,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       {activeSection === 'nutrition' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.scroll}>
 
           {currentStats && <MacroAverageRings stats={currentStats} targets={getFallbackTargets(profile)} period={period} />}
 
@@ -1123,19 +1125,19 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
               <Text style={styles.shareBtnText}>{sharingReport ? 'Creating Image...' : 'Share Report'}</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
+        </View>
       ))}
       {activeSection === 'training' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.scroll}>
           <WorkoutProgressCharts history={workoutHistory} range={period} showSummary={false} />
-        </ScrollView>
+        </View>
       ))}
       {activeSection === 'body' && (reportLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.scroll}>
           <View style={styles.fitnessBodySection}>
             <Text style={styles.cardTitle}>Body Measurements</Text>
             <Text style={styles.bodyIntro}>Add or update your measurements, then review your trends below.</Text>
@@ -1144,8 +1146,9 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           <View style={styles.fitnessBodySection}>
             <BodyMeasurementTrendCharts history={bodyHistory} period={period} />
           </View>
-        </ScrollView>
+        </View>
       ))}
+      </ScrollView>
       {!reportLoading && currentStats && previousStats ? (
         <View style={styles.hiddenShareSlide} pointerEvents="none">
           <ViewShot ref={shareSlideRef} options={{ format: 'png', quality: 1 }}>
@@ -1167,7 +1170,9 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  reportScroller: { flex: 1 },
+  reportContent: { flexGrow: 1 },
+  center: { minHeight: 180, paddingVertical: 24, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(248,241,232,0.12)',
