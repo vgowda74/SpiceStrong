@@ -307,6 +307,44 @@ const BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRo
   },
 ];
 
+const BEGINNER_FULL_BODY_GYM_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'full-body-1', name: 'Full Body 1', description: 'Machine presses, pulldowns and prone leg curls.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Machine leg press', libraryId: 'movekit:machine-leg-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Machine chest press', libraryId: 'movekit:machine-chest-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Cable lat pulldown', libraryId: 'movekit:lat-pulldown', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Lying machine leg curl', libraryId: 'movekit:lying-leg-curl', sets: 3, reps: { min: 12, max: 15 } },
+    ],
+  },
+  {
+    id: 'full-body-2', name: 'Full Body 2', description: 'Seated rows, leg extensions, chest and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Seated cable V-grip row', libraryId: 'movekit:machine-seated-cable-row', sets: 3, reps: { min: 10, max: 12 },
+        variantNote: 'Use a V-grip handle at a seated cable row station with a foot platform.' },
+      { sourceName: 'Machine leg extension', libraryId: 'movekit:machine-leg-extension', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+      { sourceName: 'Machine pec fly', libraryId: 'movekit:machine-pec-fly', sets: 3, reps: { min: 15, max: 20 } },
+      { sourceName: 'Standing machine calf raise', libraryId: 'movekit:standing-calf-raise-machine', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'full-body-3', name: 'Full Body 3', description: 'Seated shoulder presses, split squats, glutes and core.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Seated dumbbell shoulder press', libraryId: 'movekit:dumbbell-seated-overhead-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Bodyweight Bulgarian split squat', libraryId: 'movekit:bulgarian-split-squat', sets: 3, reps: null,
+        variantNote: 'Beginner bodyweight alternative to the reference dumbbell Bulgarian split squat. Complete the displayed repetitions on each side before logging one set. Source effort: RPE 7 (about three reps in reserve).' },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Kneeling machine glute kickback', libraryId: 'movekit:glute-kickback-machine', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Complete 15–20 repetitions on each leg before logging one set.' },
+      { sourceName: 'Plank', libraryId: 'movekit:front-plank', sets: 3, seconds: null },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -407,6 +445,19 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     requiredEquipment: requiredEquipment(BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES),
     equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
     notes: [], routines: BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES,
+  },
+  {
+    id: 'beginner-full-body-gym', name: 'Beginner Full Body · Gym',
+    description: 'Three beginner gym routines combining machines, cables, dumbbells and bodyweight exercises.',
+    level: 'beginner', location: 'gym', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_FULL_BODY_GYM_ROUTINES),
+    equipmentNotes: [
+      'Cable stations with a wide pulldown bar and thigh pad, plus a seated row station with a V-grip handle and foot platform.',
+      'Leg press, chest press, prone leg curl, leg extension, pec fly and shoulder-loaded standing calf raise machines.',
+      'A kneeling glute kickback machine with a torso pad, support for the nonworking knee and a padded heel roller.',
+      'Dumbbells, a back-supported bench for seated presses, and a stable bench for rear-foot-elevated bodyweight split squats.',
+    ],
+    notes: [], routines: BEGINNER_FULL_BODY_GYM_ROUTINES,
   },
 ];
 

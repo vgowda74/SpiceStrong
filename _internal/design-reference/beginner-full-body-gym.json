@@ -1,0 +1,57 @@
+{
+  "purpose": "Source transcription for the eighth SpiceStrong workout program adaptation",
+  "programId": "beginner-full-body-gym",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "4260CBEA-97EF-4AE8-992D-14372C67C2C4",
+  "title": "Beginner Full-Body (Gym Equipment)",
+  "weeklyRoutines": 3, "level": "beginner", "location": "gym", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Full Body 1", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Leg Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Chest Press (Machine)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lat Pulldown (Cable)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Lying Leg Curl (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } }
+      ]
+    },
+    {
+      "name": "Full Body 2", "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Seated Cable Row - V Grip (Cable)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Leg Extension (Machine)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Butterfly (Pec Deck)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Standing Calf Raise (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Full Body 3", "sourceFile": "4-Photo-4.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Shoulder Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 }, "demonstration": "Seated with back support" },
+        { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 3, "reps": null, "durationSeconds": null, "sourceEffort": "RPE 7: approximately three repetitions in reserve" },
+        { "name": "Shrug (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Glute Kickback (Machine)", "sets": 3, "reps": { "min": 15, "max": 20 } },
+        { "name": "Plank", "sets": 3, "reps": null, "durationSeconds": null }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Weekdays", "Loads", "Per-set targets within each range", "Rest durations", "Progression", "Warm-up details",
+    "Bulgarian split squat repetition count", "Both plank hold durations", "Whether unilateral rep targets are per side"
+  ],
+  "adaptation": [
+    "Retain all 14 main slots in routine order and all supplied set counts and rep ranges, totaling 45 sets (14, 15 and 16 by day).",
+    "Use exact library variants for seated cable V-grip row, prone lying machine leg curl, seated back-supported dumbbell press, pec fly, standing machine calf raise and supported glute-kickback machine.",
+    "Use the beginner bodyweight Bulgarian split squat with a bench as a labelled alternative to the intermediate dumbbell-and-box demonstration. Complete the displayed repetitions on each side before logging a set. Preserve the reference RPE7 note as effort guidance rather than inventing a source rep range.",
+    "The missing Bulgarian split squat target uses a labelled editable 10-rep app default; each plank uses a labelled editable 30-second default. Missing source targets remain null in the source transcription.",
+    "Complete both legs for glute kickbacks before logging each set. Machine calf raises use the bilateral standing-machine demonstration.",
+    "Equipment notes list the specific machines, cable stations with pulldown bar and V-grip, a back-supported bench and dumbbells. No barbell, rack, box or unrequested alternative exercise is added.",
+    "Use existing guided bodyweight warm-up/cool-down sections at 30 seconds per segment, each targeting four to five minutes, and the exact-three-day scheduler.",
+    "Use original SpiceStrong artwork with a distinct rose and charcoal palette. Preserve the compact 40 percent image and 60 percent details package-card layout."
+  ]
+}

@@ -15,6 +15,7 @@ const PROGRAM_COVERS: Readonly<Record<string, { source: number; background: stri
   'beginner-full-body-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-full-body-dumbbells-ivory-v1.png'), background: '#F5E9D9' },
   'beginner-upper-lower-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-upper-lower-dumbbells-gold-v1.png'), background: '#F6B900' },
   'beginner-push-pull-legs-dumbbells-home': { source: require('@/assets/images/workout-programs/beginner-push-pull-legs-dumbbells-aqua-v1.png'), background: '#00DEE5' },
+  'beginner-full-body-gym': { source: require('@/assets/images/workout-programs/beginner-full-body-gym-rose-v1.png'), background: '#F655AF' },
 };
 
 const LEVEL_LABEL_COLORS = {

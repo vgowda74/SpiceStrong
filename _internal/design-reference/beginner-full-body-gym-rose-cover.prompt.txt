@@ -1,0 +1,30 @@
+Asset: assets/images/workout-programs/beginner-full-body-gym-rose-v1.png
+Mode: built-in image_gen generation followed by one built-in image_gen framing refinement. No CLI or Fal generation.
+Style guidance: premium realistic athletic poster family used in the other original program covers. New composition and rose-pink palette, not a duplicate of blue Full Body art.
+Pose/equipment references viewed locally: assets/images/workouts/movekit/machine-leg-press.jpg and assets/images/workouts/movekit/lat-pulldown.jpg. Used to understand authentic exercise setup; not direct image inputs in initial generation.
+Palette: dominant bright rose pink with pale-pink tonal geometry, charcoal typography, clothing and gym equipment.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-f727592b-9e2b-4043-b67c-e52ec4bc7659.png
+Selected refined output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-9c0b4cc9-2e79-4644-ba0b-e28d76538e09.png
+Refinement reason: initial left machine frame, rightmost foot and BODY baseline were too near the canvas edges. Final framing targets the inner 10–90 percent rectangle to retain generous safe margins.
+Visual review: exactly two separate complete adult athletes, woman in a recognizable angled leg-press machine and man doing a seated cable lat pulldown; complete heads, hands, feet and simplified machine silhouettes; no intersecting frames or limbs through machines; exact large two-line FULL / BODY text; opaque rose-pink background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original premium SpiceStrong Beginner Full Body Gym workout-program cover, portrait 4:5, opaque raster.
+Create a new composition in a premium realistic athletic poster family: convincing photographic adult athletes, authentic simple gym machinery, natural anatomy and grips, clean sculpted lighting, crisp charcoal fabric and steel details, and bold athletic typography. Do not copy the blue Full Body cover composition.
+Palette: dominant bright ROSE PINK with subtle pale-pink tonal variation, deep CHARCOAL typography and restrained ink accents. The entire cover must read as a distinct pink program, with charcoal/silver machines and charcoal workout clothing. Professional and polished, not playful or cluttered.
+Exactly TWO separate complete fit adult athletes using authentic machines, each as a clearly separated vignette in the upper approximately 60 percent:
+LEFT: adult woman seated/reclined in a recognizable 45-degree sled LEG PRESS machine, back and hips against the padded seat, both knees naturally bent, both shoe soles on the broad footplate, hands holding the handles beside the seat. Show the simple angled sled rails, footplate, a small number of side-mounted plates, padded backrest and full grounded base. All her head, hands, legs and feet must be visible and anatomically plausible. The frame must support the sled; no limbs or weight pins passing through the machine.
+RIGHT: adult man seated at a simple CABLE LAT-PULLDOWN machine, feet planted on the floor, thighs under a padded restraint, both hands gripping a wide curved bar with an overhand grip, elbows pulling down and back as the bar approaches the upper chest. Cable goes from center of bar up to overhead pulley and a modest visible weight stack behind. Show his whole head, torso, legs, both hands and feet, plus the complete simplified machine silhouette, overhead crosspiece and grounded base.
+Keep these TWO machine/athlete groups separate, with visible pink negative space between them; no shared parts, intersecting frames, overlapping bodies or extra people. Prefer simple readable believable machine silhouettes over dense complex machinery. Arrange the left leg-press vignette somewhat lower than the tall right pulldown vignette if needed, while both machine bases stay above the title region.
+Safe framing: every head, hand, foot, bar, weight, cable crosspiece and machine frame must fit inside generous margins at least 7 percent from ALL canvas edges. Aim for the highest machine point below a 10-percent top inset. No machine or body part cropped or touching a frame edge.
+Reserve the lower 28–32 percent for huge bold slightly italic CHARCOAL uppercase text, exactly TWO lines:
+FULL
+BODY
+These are the ONLY words anywhere. Correct spelling, instantly legible at small mobile-thumbnail size, with generous side and bottom padding. Keep all text clear of figures and equipment.
+Opaque rose-pink background, subtle pale-pink geometry and studio shadows, minimal graphic accents. No logos, badges, watermarks, extra text, panels or borders. Realistic normal anatomy, no duplicated limbs, no awkward handles or impossible cables. Desired aspect ratio exactly 4:5.
+
+EXACT REFINEMENT PROMPT:
+Refine ONLY the safe-area framing of this rose-pink Full Body gym cover. Preserve the same two realistic adult athletes, correct leg-press and seated cable lat-pulldown poses, simple authentic machine structures, bright rose/pale-pink palette, charcoal clothing and exact two-line FULL / BODY type. The current left machine frame, rightmost shoe and BODY baseline are too close to the outer canvas edges. Uniformly scale and reposition the complete machine/athlete groups AND the typography so every machine frame, cable crosspiece, weight plate, head, hand, foot and letter fits inside a generous inner rectangle from 10% to 90% of canvas width and 10% to 90% of canvas height. Leave visible pink breathing space along all four borders. Keep equipment geometry intact rather than shortening rails or clipping supports; both athletes and their two machines remain separate and fully visible. Keep the left leg press and right pulldown above the title region with negative space between them. Full bodies, normal limbs, no pins or feet passing through machinery. No new subjects, words, logos, badges or border. Keep near-4:5 portrait format and an opaque background. This is a restrained margin correction, not a redesign.
+
+Refinement image input: initial generated output listed above. transparent_background=false for both calls.
