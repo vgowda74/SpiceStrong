@@ -1,0 +1,36 @@
+Asset: assets/images/workout-programs/beginner-push-pull-legs-dumbbells-aqua-v1.png
+Mode: built-in image_gen generation plus two built-in image_gen framing refinements. No CLI or Fal generation.
+Style reference: premium realistic athletic program-cover family; assets/images/workout-programs/intermediate-full-body-blue-v2.png was viewed locally earlier in the session as general family guidance. No direct reference-image input in initial generation.
+Palette: dominant bright aqua/cyan, charcoal typography, clothing and restrained ink graphic accents.
+Initial generated output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-482c69d3-97e6-4c5d-a3b6-127310a02098.png
+First framing refinement: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-0113d0cf-f765-432b-9312-cedcded681e3.png
+Selected final output: C:/Users/v_gow/.codex/generated_images/01a21f13-2527-71c1-b241-9632ba86ed34/exec-826d7b86-1b47-41a1-8638-d49958aa84c9.png
+Refinement reasons: initial rower's head and bottom lettering were too close to edges; after the first refinement the top head margin still needed additional clearance. Final composition uses an inner 10–90 percent framing target, exceeding the requested 7 percent safe inset.
+Visual review: exactly three distinct complete adult athletes with normal anatomy; two-arm bent-over dumbbell row, dumbbell goblet squat, and dumbbell floor press on a thin mat; no bench, box, racks or machines. Exact high-contrast three-line PUSH / PULL / LEGS typography with clear negative space and an opaque aqua/cyan background.
+
+EXACT INITIAL PROMPT:
+Use case: ads-marketing.
+Asset type: original SpiceStrong premium home dumbbell workout-program cover, portrait 4:5, opaque raster.
+Create a NEW realistic athletic graphic composition for Beginner Push/Pull/Legs Dumbbells. Professional premium fitness-poster family: convincing fit adult human anatomy, photographic athletic rendering, crisp fabric and dumbbells, clean studio lighting and bold sports typography. Do not copy an existing composition.
+Palette: dominant bright AQUA and CYAN with deep CHARCOAL typography and restrained ink-colored graphic accents. Clean energetic turquoise/aqua, clearly different from copper, royal blue, violet, green, ivory and gold cover palettes. Minimal charcoal diagonal accents and subtle aqua tonal gradients, no clutter.
+Exactly THREE separate fit adult figures in the upper approximately 57 percent, all full-body and anatomically normal. All heads, hands, feet and dumbbells must stay completely inside a generous minimum 7-percent inset from ALL canvas edges. Use three distinct, separated vignette positions with visible cyan negative space between the figures, without overlapping any limbs:
+1. Upper-left: an adult man doing a two-arm bent-over DUMBBELL ROW, flat back, hips hinged, knees softly bent, dumbbell in each hand pulled toward the ribs, full head and both feet visible.
+2. Upper-right: an adult woman doing a one-dumbbell GOBLET SQUAT, dumbbell held vertically at the chest, chest upright, both feet on the floor, complete head/hands/feet visible.
+3. Below those two, still ABOVE the title region: an adult athlete doing a two-dumbbell FLOOR PRESS lying directly on a thin exercise mat, knees bent with feet flat, dumbbells held above the chest, whole head, body, hands and feet visible.
+These are three separate exercise demonstrations, not a connected group. Only dumbbells, floor and a thin mat. NO bench, box, rack, barbell, cable, exercise machine, chair or other support. All exercise grips and limbs must be plausible. Professional charcoal workout clothing with small cyan details, natural skin tones, clearly defined silhouettes at mobile-thumbnail size.
+Keep all athlete content above the title region. Reserve the lower approximately 30–35 percent for huge bold slightly italic CHARCOAL uppercase type on aqua, exactly THREE lines:
+PUSH
+PULL
+LEGS
+These are the ONLY words. Correct spelling, very high contrast, clean typography, no text through any body. Leave at least 7 percent blank breathing space beneath LEGS and at both sides of every word. The title should be large and instantly readable as a small mobile card.
+All subjects and letters fully inset, not cropped or touching borders. Distinct new three-vignette layout with clean negative space. No extra words, badges, logos, watermarks, icons or borders. Opaque background, desired aspect ratio exactly 4:5.
+
+EXACT FIRST REFINEMENT PROMPT:
+Refine ONLY safe margins and spacing in this aqua/cyan Push Pull Legs cover. Preserve the same premium realistic style, dominant bright aqua/cyan and charcoal palette, exact THREE separate adult athletes and authentic exercise poses, and exact three-line PUSH / PULL / LEGS typography. Current issue: the rower's head is too near the top edge and LEGS is too near the bottom. Scale the complete athlete montage and typography down slightly and reposition to provide a clear minimum 7-percent empty aqua safe inset around ALL heads, hands, feet, dumbbells and letters on ALL FOUR canvas edges. Bring the top two athletes DOWN away from the top, and the entire three-line title UP away from the bottom, with visible breathing space below LEGS. Keep the two upper poses separated (two-arm bent-over dumbbell row left, goblet squat right); keep the full dumbbell floor-press athlete and mat in a separate vignette below them and above all title text, with NO overlaps. All THREE figures complete, anatomically normal and clear. Only dumbbells, floor, thin mat; no bench, box, racks or machines. Do not change any words, add text, or add equipment or a border. Retain near-4:5 portrait format, ideally exactly 4:5. This is a restrained composition/margin correction, not a redesign.
+
+First refinement image input: initial generated output listed above.
+
+EXACT SECOND REFINEMENT PROMPT:
+Make only a final safe-area framing correction. Keep the same three distinct athletes, exercise poses, full bodies, aqua/cyan and charcoal colors, realistic rendering, and exact PUSH / PULL / LEGS three-line lettering. Fit the ENTIRE group of athletes, equipment and lettering within an inner rectangle spanning 10% to 90% of canvas width and 10% to 90% of canvas height. In particular, there must be an obvious empty cyan band at least 10% of the canvas height ABOVE the rower's highest hair/head; the top figure currently begins slightly too high. Scale the full montage uniformly a little smaller rather than squeezing or cropping a head. Keep the two upper exercise figures separate, the floor press below them, and all three title words below the athletes. Keep substantial cyan space below LEGS. Do not change anatomy, clothing, text, motifs or equipment; do not add anything. No bench or other support. Preserve portrait near-4:5 format.
+
+Second refinement image input: first framing refinement listed above. transparent_background=false for all three calls.

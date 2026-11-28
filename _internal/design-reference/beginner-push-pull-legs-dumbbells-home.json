@@ -1,0 +1,56 @@
+{
+  "purpose": "Source transcription for the seventh SpiceStrong workout program adaptation",
+  "programId": "beginner-push-pull-legs-dumbbells-home",
+  "source": "Four user-provided reference screenshots, received 2026-11-27",
+  "sourceFiles": ["1-Photo-1.jpg", "2-Photo-2.jpg", "3-Photo-3.jpg", "4-Photo-4.jpg"],
+  "attachmentFolder": "D3523507-B826-4357-AB35-89A469B21212",
+  "title": "Beginner Push/Pull/Legs (Dumbbells)",
+  "weeklyRoutines": 3, "level": "beginner", "location": "home", "goal": "Gain Muscle",
+  "routines": [
+    {
+      "name": "Push", "sourceFile": "3-Photo-3.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Floor Press (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Shoulder Press (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 }, "demonstration": "Seated on a bench" },
+        { "name": "Kneeling Push Up", "sets": 3, "reps": null, "durationSeconds": null },
+        { "name": "Lateral Raise (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Pull", "sourceFile": "2-Photo-2.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bent Over Row (Dumbbell)", "sets": 4, "reps": { "min": 10, "max": 12 } },
+        { "name": "Dumbbell Row", "sets": 3, "reps": { "min": 10, "max": 12 }, "demonstration": "One-arm row supported on a bench" },
+        { "name": "Shrug (Dumbbell)", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Rear Delt Reverse Fly (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    },
+    {
+      "name": "Legs", "sourceFile": "1-Photo-1.jpg",
+      "warmup": { "sourceSetCount": 1, "sourceDurationSeconds": null },
+      "exercises": [
+        { "name": "Bulgarian Split Squat (Dumbbell)", "sets": 3, "reps": null, "durationSeconds": null, "demonstration": "Rear foot elevated on a bench" },
+        { "name": "Romanian Deadlift (Dumbbell)", "sets": 3, "reps": { "min": 10, "max": 12 } },
+        { "name": "Goblet Squat", "sets": 3, "reps": { "min": 12, "max": 15 } },
+        { "name": "Standing Calf Raise (Dumbbell)", "sets": 3, "reps": { "min": 15, "max": 20 } }
+      ]
+    }
+  ],
+  "unspecifiedByReference": [
+    "Weekdays", "Loads", "Per-set targets within each range", "Rest durations", "Progression", "Warm-up details",
+    "Knee push-up and Bulgarian split squat rep targets", "Whether unilateral rep targets are per side"
+  ],
+  "adaptation": [
+    "Retain all 12 main slots in routine order and all supplied set counts and rep ranges, totaling 38 sets (13 push, 13 pull, 12 legs).",
+    "Use the beginner standing dumbbell overhead press as a labelled bench-free alternative to the seated reference shoulder press.",
+    "Use a clearly named two-arm neutral-grip bent-over row in place of the bench-supported reference row. Preserve both source row slots.",
+    "Use the beginner dumbbell goblet split squat, with both feet on the floor, as a labelled alternative to the rear-foot-elevated Bulgarian split squat. Complete the displayed repetitions on each side before logging a set.",
+    "The stable dumbbell-deadlift identity has a Dumbbell Romanian Deadlift alias and its reviewed instructions describe a controlled hip hinge.",
+    "Use the beginner flat-floor single-leg standing calf raise with dumbbells. Complete 15–20 repetitions on each side before logging one set; no plates, rack or step are required.",
+    "Missing targets remain unspecified in the source and use labelled editable 10-rep defaults in the saved plan.",
+    "Use Bodyweight and Dumbbells only, existing guided bodyweight warm-up/cool-down sections and the exact-three-day scheduler.",
+    "Use original SpiceStrong artwork with a distinct aqua and charcoal palette. Preserve the compact 40 percent image and 60 percent details package-card layout."
+  ]
+}

@@ -270,6 +270,43 @@ const BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRouti
   },
 ];
 
+const BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES: readonly WorkoutProgramRoutine[] = [
+  {
+    id: 'push', name: 'Push', description: 'Floor presses, standing shoulder presses and lateral raises.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell floor press', libraryId: 'movekit:floor-press', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Standing dumbbell overhead press', libraryId: 'movekit:standing-dumbbell-overhead-press', sets: 3, reps: { min: 12, max: 15 },
+        variantNote: 'Standing, bench-free alternative to the reference seated shoulder press.' },
+      { sourceName: 'Knee push-up', libraryId: 'movekit:bodyweight-knee-push-ups', sets: 3, reps: null },
+      { sourceName: 'Dumbbell lateral raise', libraryId: 'movekit:dumbbell-lateral-raise', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'pull', name: 'Pull', description: 'Standing rows, shrugs and rear-delt flies.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Two-arm dumbbell bent-over row', libraryId: 'movekit:dumbbell-row-bilateral', sets: 4, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell neutral-grip bent-over row', libraryId: 'movekit:dumbbell-neutral-grip-bent-over-row', sets: 3, reps: { min: 10, max: 12 },
+        variantNote: 'Two-arm, bench-free alternative to the reference row.' },
+      { sourceName: 'Dumbbell shrug', libraryId: 'movekit:dumbbell-shrug', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Standing bent-over dumbbell reverse fly', libraryId: 'movekit:dumbbell-rear-delt-fly', sets: 3, reps: { min: 15, max: 20 } },
+    ],
+  },
+  {
+    id: 'legs', name: 'Legs', description: 'Floor-based split squats, hinges, goblet squats and calves.',
+    warmup: { sets: 1, durationSeconds: null },
+    exercises: [
+      { sourceName: 'Dumbbell goblet split squat', libraryId: 'movekit:dumbbell-goblet-split-squat', sets: 3, reps: null,
+        variantNote: 'Bench-free alternative to the reference Bulgarian split squat. Complete the displayed repetitions on each side before logging one set.' },
+      { sourceName: 'Dumbbell Romanian deadlift', libraryId: 'movekit:dumbbell-deadlift', sets: 3, reps: { min: 10, max: 12 } },
+      { sourceName: 'Dumbbell goblet squat', libraryId: 'movekit:dumbbell-goblet-squat', sets: 3, reps: { min: 12, max: 15 } },
+      { sourceName: 'Single-leg standing calf raise', libraryId: 'movekit:single-leg-standing-calf-raise', sets: 3, reps: { min: 15, max: 20 },
+        variantNote: 'Use a flat floor and complete 15–20 repetitions per side before logging one set.' },
+    ],
+  },
+];
+
 /** No alias fallback; target kind and bounds must match the exact main exercise demo. */
 export function getWorkoutProgramExerciseTemplate(specification: WorkoutProgramExercise): MoveKitExercise {
   const exercise = getMoveKitExercise(specification.libraryId);
@@ -362,6 +399,14 @@ export const WORKOUT_PROGRAMS: readonly WorkoutProgram[] = [
     requiredEquipment: requiredEquipment(BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES),
     equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
     notes: [], routines: BEGINNER_UPPER_LOWER_DUMBBELLS_HOME_ROUTINES,
+  },
+  {
+    id: 'beginner-push-pull-legs-dumbbells-home', name: 'Beginner Push / Pull / Legs · Dumbbells',
+    description: 'Three beginner home routines for Push, Pull and Legs using dumbbells and floor-based bodyweight exercises.',
+    level: 'beginner', location: 'home', goal: 'Gain muscle',
+    requiredEquipment: requiredEquipment(BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES),
+    equipmentNotes: ['A single dumbbell for goblet work, a pair for the other loaded exercises, and floor space. No bench, rack, box or weight plate.'],
+    notes: [], routines: BEGINNER_PUSH_PULL_LEGS_DUMBBELLS_HOME_ROUTINES,
   },
 ];
 
