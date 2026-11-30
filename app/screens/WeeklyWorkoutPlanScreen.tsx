@@ -13,7 +13,7 @@ import { validatePlan } from '@/src/workouts/domain';
 import { MUSCLE_FOCUS_OPTIONS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import { WORKOUT_EQUIPMENT, HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
-import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
+import { HEALTH_RESTRICTION_OPTIONS, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getSavedWorkoutEquipment } from '@/services/workoutSetupPreferences';
 import { getWorkoutPlan, saveWorkoutPlan } from '@/services/workoutPlannerService';
 import { getOnboardingDraft, updateOnboardingDraft } from '@/services/onboardingDraftService';
@@ -70,12 +70,11 @@ export default function WeeklyWorkoutPlanScreen() {
   const [minutes, setMinutes] = useState(DEFAULT_WORKOUT_DURATION);
   const [intensity, setIntensity] = useState<WorkoutIntensity>('basic');
   const [equipment, setEquipment] = useState<string[]>(['Bodyweight', 'Dumbbells']);
-  const [cardio, setCardio] = useState<CardioPreferenceId[]>([]);
   const [restrictions, setRestrictions] = useState<HealthRestrictionId[]>([]);
   const [equipmentReady, setEquipmentReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [selector, setSelector] = useState<'equipment' | 'cardio' | 'restrictions' | null>(null);
+  const [selector, setSelector] = useState<'equipment' | 'restrictions' | null>(null);
 
   useEffect(() => {
     if (isOnboarding || !owner || !id) return;
@@ -109,7 +108,6 @@ export default function WeeklyWorkoutPlanScreen() {
       if (first.running) setRunSettings(first.running);
       if (first.intensity) setIntensity(first.intensity);
       if (first.availableEquipment?.length) setEquipment(first.availableEquipment);
-      setCardio(first.cardioPreferences ?? []);
       setRestrictions(first.healthRestrictions ?? []);
     }).catch(() => { if (active) setError('Could not load your workout preview. You can choose your preferences again.'); })
       .finally(() => { if (active) setPlanReady(true); });
@@ -171,7 +169,7 @@ export default function WeeklyWorkoutPlanScreen() {
         const location = equipment.some(value => !HOME_EQUIPMENT_OPTIONS.some(option => option.id === value)) ? 'gym' : 'home';
         const recommendation = createRecommendedWorkout({ location, targetMinutes: minutes, intensity,
           availableEquipment: equipment, area: focus.area, targetMuscles: focus.muscles,
-          cardioPreferences: cardio, healthRestrictions: restrictions });
+          cardioPreferences: [], healthRestrictions: restrictions });
         return { ...recommendation.plan, name: `${focus.title} · ${minutes} min`, weekdays: [weekday], updatedAt: new Date().toISOString() };
       });
       if (isOnboarding) {
@@ -245,7 +243,6 @@ export default function WeeklyWorkoutPlanScreen() {
       {question(5, 'options-outline', 'Make it yours', equipmentReady ? <View style={[s.preferences, { borderTopColor: 'transparent' }]}>
         {preferenceRow('Available equipment', `${equipment.length} selected`, () => setSelector('equipment'))}
         {preferenceRow('Movements to avoid', restrictions.length ? `${restrictions.length} selected` : 'None', () => setSelector('restrictions'))}
-        {preferenceRow('Cardio finisher', cardio.length ? `${cardio.length} selected` : 'None', () => setSelector('cardio'))}
       </View> : <ActivityIndicator color={c.accent} />)}
       </>}
       <Text style={[s.note, { color: c.muted }]}>{isOnboarding ? 'This creates a preview only. Nothing is scheduled and no workout starts.' : workoutType === 'running' ? 'Your plan repeats on the selected days. Voice cues guide run and recovery intervals until your session ends.' : 'We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.'}</Text>
@@ -268,11 +265,7 @@ export default function WeeklyWorkoutPlanScreen() {
       onClose={() => setSelector(null)} onApply={values => {
         setRestrictions(HEALTH_RESTRICTION_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
       }} />}
-    {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Finisher" options={CARDIO_TRAINING_OPTIONS}
-      selected={cardio} description="Choose any cardio movements you want included. Leave all unchecked for no cardio."
-      onClose={() => setSelector(null)} onApply={values => {
-        setCardio(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
-      }} />}
+
   </View>;
 }
 
