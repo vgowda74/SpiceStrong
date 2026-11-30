@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import { Ionicons } from '@expo/vector-icons';
 import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { Colors } from '@/src/theme';
 import { formatSet } from '@/src/workouts/domain';
@@ -113,6 +114,7 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
 
 function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: number; onGoal: () => void; onHide: () => void }) {
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const entries = [...item.entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const currentMax = Math.max(...entries.map(entry => entry.value), 0);
@@ -124,8 +126,16 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
   const points = entries.map((entry, index) => ({ x: entries.length === 1 ? 150 : span ? 15 + (new Date(entry.date).getTime() - start) / span * 270 : 15 + index / (entries.length - 1) * 270, y: y(entry.value) }));
   const currentUnit = item.unit === 'lb' ? 'lb' : 'reps';
   return <View style={[s.card, { padding: 16, gap: 12 }]}>
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${item.name}. ${open ? 'Collapse' : 'Expand'} progress`}
+      onPress={() => { setOpen(value => !value); setExpanded(false); }}
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Text style={[s.heading, { flex: 1, minWidth: 0 }]}>{item.name}</Text>
+      <Ionicons accessible={false} name={open ? 'chevron-up' : 'chevron-down'} size={22} color={color(Colors.primaryLight)} />
+    </TouchableOpacity>
+    {open && <>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-      <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.equipment}{item.basis === 'per_hand' ? ' · per hand' : item.basis === 'total' ? ' · total load' : ''}</Text></View>
+      <View style={{ flex: 1, gap: 4 }}><Text style={s.muted}>{item.equipment}{item.basis === 'per_hand' ? ' · per hand' : item.basis === 'total' ? ' · total load' : ''}</Text></View>
       <Text style={[s.muted, { textAlign: 'right', fontSize: 12 }]}>Current max</Text>
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -152,6 +162,7 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
       <TouchableOpacity accessibilityRole="button" onPress={onGoal} style={[s.button, { flexDirection: 'row', alignItems: 'center', gap: 7, borderColor: YELLOW }]}><Text style={{ color: YELLOW, fontSize: 18 }}>◎</Text><Text style={s.label}>Modify Goal</Text></TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" onPress={onHide} style={[s.button, { flexDirection: 'row', alignItems: 'center', gap: 7, borderColor: color(Colors.border) }]}><Text style={s.label}>Remove from progress</Text></TouchableOpacity>
     </View>
+    </>}
   </View>;
 }
 
@@ -222,7 +233,7 @@ export function WorkoutProgressCharts({ history, range: controlledRange, onRange
     </ScrollView>}
     {showSummary && <ActivitySummary history={summary} />}
     <Text style={s.heading}>Exercise Graphs</Text>
-    <Text style={s.muted}>Track your best recorded load or reps for each exercise. Goals and personal records are marked on each graph.</Text>
+    <Text style={s.muted}>Tap an exercise to see its progress graph, goals, and recorded sessions.</Text>
     {visibleSeries.map(item => <ExerciseGraph key={item.key} item={item} goal={goals[item.key]} onGoal={() => openGoal(item)} onHide={() => removeTrend(item)} />)}
     {!visibleSeries.length && <Text style={s.muted}>Complete strength workouts in this time range to see exercise progress.</Text>}
     {!!hidden.length && <View style={s.card}><Text style={s.label}>Removed from Progress</Text>{hidden.map(key => <TouchableOpacity key={key} accessibilityRole="button" onPress={() => { const next = hidden.filter(value => value !== key); setHidden(next); void AsyncStorage.setItem(HIDDEN_KEY, JSON.stringify(next)).catch(() => setHidden(hidden)); }}><Text style={{ color: color(Colors.primaryLight), paddingVertical: 5 }}>Restore exercise trend</Text></TouchableOpacity>)}</View>}
