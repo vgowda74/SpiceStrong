@@ -129,7 +129,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const landscape = screenWidth > screenHeight;
-  const landscapePanelWidth = Math.min(280, Math.max(220, screenWidth * 0.3));
+  const landscapePanelWidth = Math.min(340, Math.max(240, screenWidth * 0.36));
   const [workoutViewportHeight, setWorkoutViewportHeight] = useState(0);
   const [pagerAtCurrentExercise, setPagerAtCurrentExercise] = useState(false);
   const [session, setSession] = useState<WorkoutSession | null>(null);
@@ -1170,13 +1170,13 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       </TouchableOpacity></View>
     </View>
   </View> : activeExercise ? <TouchableOpacity accessibilityRole="button"
-    accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : `Complete ${activeExercise.stage}`}
+    accessibilityLabel={activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} completed` : `Complete ${activeExercise.stage}`}
     accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => {
       void mainNarration.stop();
       if (activeExercise.stage === 'strength') completeSet(activeExercise);
       else completeActivity(activeExercise);
     }} style={[s.button, s.primary, { minHeight: 58, flexDirection: 'row', gap: 10, alignSelf: 'stretch' }, busy && s.disabled]}>
-    <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} completed` : 'Complete'}</Text>
+    <Text style={s.primaryText}>{activeExercise.stage === 'strength' ? setAlreadyComplete && session!.setIndex + 1 === activeExercise.sets.length ? 'Log workout' : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} completed` : 'Complete'}</Text>
     <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
   </TouchableOpacity> : null;
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
@@ -1202,7 +1202,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
                 <Text numberOfLines={landscape ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
                 {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
                   {guided.enabled ? `${activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · ${activeSet.seconds} seconds`
-                    : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
+                    : targetFor(activeSet) || 'Complete this set'}
                 </Text>}
               </View>
               {renderSwapControl()}
@@ -1233,7 +1233,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
       {!minimalGuidedWarmup && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.heading, { color: SLIDESHOW_TEXT, fontSize: 17, flex: 1 }]}>
-        {activeExercise.name}{activeExercise.stage === 'strength' && activeSet ? ` (Set ${session!.setIndex + 1} of ${activeExercise.sets.length})` : ''}
+        {activeExercise.name}
       </Text>
       {renderSwapControl()}
       {activeExercise.stage === 'strength' && <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />}
@@ -1292,12 +1292,12 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     </View>
   </View> : <View style={[s.screen, { paddingTop: insets.top, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }]}>
     {owner && focused && appState === 'active' && session?.status === 'active' && <SessionKeepAwake scope="workout" />}
-    <View style={{ paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right), paddingTop: landscape ? 2 : 10, paddingBottom: landscape ? 2 : 8, gap: landscape ? 2 : 8, flexDirection: landscape ? 'row' : 'column', alignItems: landscape ? 'center' : undefined }}>
+    <View style={{ paddingLeft: Math.max(16, insets.left), paddingRight: landscape ? insets.right + 12 : Math.max(16, insets.right), paddingTop: landscape ? 2 : 10, paddingBottom: landscape ? 2 : 8, gap: landscape ? 2 : 8, flexDirection: landscape ? 'row' : 'column', alignItems: landscape ? 'center' : undefined }}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: SLIDESHOW_TEXT, fontSize: landscape ? 14 : 18, flex: landscape ? 1 : 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
       {watchInstalled && !landscape && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{watchNeedsManualOpen
         ? 'Open SpiceStrong on your Watch · keep this workout screen open'
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: landscape ? landscapePanelWidth : undefined }}>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: landscape ? landscapePanelWidth - 24 : undefined }}>
         <TouchableOpacity accessibilityRole="button"
           accessibilityLabel={session ? `Workout summary, ${completedCount} of ${session.plan.exercises.length} completed${skippedCount ? `, ${skippedCount} skipped` : ''}` : 'Workout summary'}
           accessibilityHint="View completed exercises and choose an unfinished exercise"
