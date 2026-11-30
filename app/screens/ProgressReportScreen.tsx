@@ -205,14 +205,14 @@ function trainingCompletion(history: WorkoutSession[], videos: WorkoutVideoCompl
   const total = attempts.length + videoCount;
   const meditation = meditationSummary(completedVideos);
   const sessionCounts = [
-    { label: 'Strength', count: completedSessions.filter(session => session.plan.workoutType !== 'running').length
-        + completedVideos.filter(video => video.category === 'strength').length },
+    { label: 'Strength + Cardio', count: completedSessions.filter(session => session.plan.workoutType !== 'running').length
+        + completedVideos.filter(video => ['strength', 'cardio', 'calisthenics'].includes(video.category)).length },
     { label: 'Yoga', count: completedVideos.filter(video => video.category === 'yoga').length },
     { label: 'Meditation', count: meditation.completed },
     ...[
       { label: 'Running', count: completedSessions.filter(session => session.plan.workoutType === 'running').length
           + completedVideos.filter(video => video.category === 'running').length },
-      { label: 'Other', count: completedVideos.filter(video => !['strength', 'running', 'yoga', 'meditation'].includes(video.category)).length },
+      { label: 'Other', count: completedVideos.filter(video => !['strength', 'cardio', 'calisthenics', 'running', 'yoga', 'meditation'].includes(video.category)).length },
     ].filter(category => category.count > 0),
   ];
   // Video health is mirrored onto its explicit completion. Do not add the raw
