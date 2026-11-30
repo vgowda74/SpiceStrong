@@ -41,10 +41,10 @@ import { discardActiveWorkout, finishWorkout, getActiveWorkout, getWorkoutHistor
 import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { getFitnessProfile } from '@/services/fitnessProfileService';
 import { workoutVideoEmbedUrl } from '@/services/workoutVideoPreview';
-import { interpretWorkoutNote } from '@/services/workoutVoiceService';
+import { interpretWorkoutNote, interpretPlannedWorkoutNote } from '@/services/workoutVoiceService';
 import { chooseWorkoutMusic } from '@/services/workoutMusicService';
 import { publishWatchWorkoutExerciseImage } from '@/services/watchWorkoutImageService';
-import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, watchWorkoutAvailable, type WatchWorkoutCommand } from '@/services/watchWorkoutService';
+import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, transcribeWatchSetAudio, watchWorkoutAvailable, type WatchWorkoutCommand } from '@/services/watchWorkoutService';
 import { syncCompletedWatchWorkoutHealthSummary, watchWorkoutHealthMetrics } from '@/services/watchWorkoutHealthService';
 import { getMoveKitVideoSource } from '@/services/moveKitVideoService';
 
@@ -116,12 +116,12 @@ function withCompletedSet(current: WorkoutSession, exerciseId: string, setId: st
 type SetEntry = SetValues & { sessionId: string; exerciseId: string; setId: string; setNumber: number; timed: boolean; source: 'manual' | 'voice' };
 
 export default function WorkoutSessionScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, planId } = useLocalSearchParams<{ id?: string; planId?: string }>();
   const { session } = useAuth(); const owner = session?.user.id;
-  return <WorkoutSessionContent key={`${owner ?? 'signed-out'}:${id ?? ''}`} owner={owner} id={id} />;
+  return <WorkoutSessionContent key={`${owner ?? 'signed-out'}:${id ?? ''}`} owner={owner} id={id} planId={planId} />;
 }
 
-function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: string | undefined }) {
+function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefined; id: string | undefined; planId?: string }) {
   const router = useRouter(); const navigation = useNavigation(); const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const [appState, setAppState] = useState(AppState.currentState);
@@ -155,7 +155,8 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   const [watchInstalled, setWatchInstalled] = useState(false);
   const [watchNeedsManualOpen, setWatchNeedsManualOpen] = useState(false);
   const [liveHeartRate, setLiveHeartRate] = useState<{ bpm: number; capturedAt: number } | null>(null);
-  const [watchActionReceipt, setWatchActionReceipt] = useState<{ id: string; error?: string } | null>(null);
+  const [watchActionReceipt, setWatchActionReceipt] = useState<{ id: string; error?: string;
+    setDraft?: { exerciseId: string; setId: string; reps: number | null; seconds: number | null; weight: number | null } } | null>(null);
   const [watchVoiceReview, setWatchVoiceReview] = useState<{ id: string; exerciseId: string; transcript: string; rows: WorkoutVoiceDraft[] } | null>(null);
   const [finishedSession, setFinishedSession] = useState<WorkoutSession | null>(null);
   const wasResting = useRef(false);
@@ -186,6 +187,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
   }, [screenWidth, trackPagerOffset]);
   const alive = useRef(true); const locked = useRef(false); const allowLeave = useRef(false);
   const watchProcessing = useRef(false); const watchReviewRef = useRef<typeof watchVoiceReview>(null);
+  const watchMovementControl = useRef<((action: 'pauseMovement' | 'resumeMovement' | 'skipMovement', exerciseId: string) => Promise<void>) | null>(null);
   const watchStartRequested = useRef<string | null>(null);
   const sessionRef = useRef<WorkoutSession | null>(null);
   sessionRef.current = session;
@@ -201,10 +203,15 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     // never delay restoring the authoritative session and its paused timers.
     void getWorkoutHistory(owner).then(pastSessions => { if (current) setHistory(pastSessions); })
       .catch(() => { if (current) setHistory([]); });
-    void (id ? getWorkoutSession(owner, id) : getActiveWorkout(owner)).then(async loadedSession => {
+    // The planner already knows the plan ID. Fetch both records concurrently,
+    // but trust the restored session's plan ID if another edit changed it.
+    void Promise.all([
+      id ? getWorkoutSession(owner, id) : getActiveWorkout(owner),
+      planId ? getWorkoutPlan(owner, planId) : Promise.resolve(null),
+    ]).then(async ([loadedSession, prefetchedPlan]) => {
       let value = loadedSession;
       if (value?.status === 'active') {
-        const latestPlan = await getWorkoutPlan(owner, value.plan.id);
+        const latestPlan = planId === value.plan.id ? prefetchedPlan : await getWorkoutPlan(owner, value.plan.id);
         if (latestPlan) {
           const activeSession = value;
           value = { ...value, plan: { ...value.plan, exercises: value.plan.exercises.map(exercise => {
@@ -263,7 +270,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Could not load this workout.'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; alive.current = false; };
-  }, [owner, id, retry]);
+  }, [owner, id, planId, retry]);
   useEffect(() => {
     if (!owner || !session || session.status !== 'active') return;
     const expireIfDayPassed = () => {
@@ -619,6 +626,11 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         // This is a transient sensor display, not a saved workout measurement.
         setLiveHeartRate(previous => !previous || next.capturedAt > previous.capturedAt ? next : previous);
       }
+    } else if (command.type === 'pauseMovement' || command.type === 'resumeMovement' || command.type === 'skipMovement') {
+      const exercise = current.plan.exercises[current.exerciseIndex];
+      if (!exercise || exercise.id !== command.exerciseId || getGuidedMovementSeconds(exercise) === null
+        || !watchMovementControl.current) throw new Error('This movement changed. Wait for the Watch to update.');
+      await watchMovementControl.current(command.type, exercise.id);
     } else if (command.type === 'skipRest') {
       if (current.restUntil !== null || current.restPausedSeconds !== null) {
         await save({ ...current, restUntil: null, restPausedSeconds: null });
@@ -693,8 +705,38 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       if (metrics) await save({ ...current, healthMetrics: { ...current.healthMetrics, ...metrics } });
     } else if (command.type === 'voiceNote') {
       const exercise = current.plan.exercises.find(item => item.id === command.exerciseId);
-      if (!exercise || !command.transcript?.trim()) throw new Error('The Watch did not send a workout note.');
+      if (!exercise) throw new Error('The Watch exercise changed. Try again.');
       if (getGuidedMovementSeconds(exercise) !== null) throw new Error('Guided warm-ups and cool-downs do not need set logging.');
+      if (command.dictatingSet) {
+        const set = exercise.sets[current.setIndex];
+        if (exercise.stage !== 'strength' || current.plan.exercises[current.exerciseIndex]?.id !== exercise.id
+          || !set || set.id !== command.setId) throw new Error('This set changed. Dictate the current set again.');
+        const transcript = command.audioBase64 ? await transcribeWatchSetAudio(command.audioBase64) : command.transcript?.trim();
+        if (!transcript) throw new Error('No speech was recognized. Try again.');
+        const rows = await interpretPlannedWorkoutNote(transcript, exercise);
+        if (rows.length !== 1 || ![1, current.setIndex + 1].includes(rows[0].setNumber)) {
+          throw new Error('Describe only this set, for example: 10 reps at 20 pounds.');
+        }
+        const row = rows[0];
+        if (row.reps == null && row.seconds == null && row.weight == null) throw new Error('No reps, duration or weight recognized. Try again.');
+        if (row.basis && row.basis !== 'unspecified' && row.basis !== command.basis) {
+          throw new Error('Use the weight basis shown on your Watch, then try again.');
+        }
+        const latest = sessionRef.current;
+        if (latest?.id !== current.id || latest.plan.exercises[latest.exerciseIndex]?.id !== exercise.id
+          || latest.plan.exercises[latest.exerciseIndex]?.sets[latest.setIndex]?.id !== set.id) {
+          throw new Error('This set changed while interpreting your note.');
+        }
+        let weight = row.weight;
+        if (weight != null && row.unit && row.unit !== command.unit) {
+          weight = command.unit === 'kg' ? weight / 2.2046226218 : weight * 2.2046226218;
+        }
+        if (weight != null && weight > 2000) throw new Error('That weight is outside the supported range.');
+        await acknowledgeWatchWorkoutCommand(command.id);
+        return { setDraft: { exerciseId: exercise.id, setId: set.id, reps: row.reps, seconds: row.seconds,
+          weight: weight == null ? null : Math.round(weight) } };
+      }
+      if (!command.transcript?.trim()) throw new Error('The Watch did not send a workout note.');
       const rows = await interpretWorkoutNote(command.transcript, exercise);
       if (!rows.length) throw new Error('No set details were recognized. Please dictate the sets again.');
       const review = { id: command.id, exerciseId: exercise.id, transcript: command.transcript, rows };
@@ -749,7 +791,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
           try {
             const applied = await processWatchCommand(command);
             if (applied !== false && current && command.type !== 'heartRate' && command.sessionId === sessionRef.current?.id) {
-              setWatchActionReceipt({ id: command.id });
+              setWatchActionReceipt({ id: command.id, ...(typeof applied === 'object' ? applied : {}) });
             }
           }
           catch (failure) {
@@ -825,6 +867,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest && !swapTarget,
     disabled: busy || activeCooldownLocked, voiceEnabled,
     persist: (next, expected) => save(next, false, undefined, false, expected) });
+  watchMovementControl.current = guided.controlFromWatch;
   const coachingScript = activeExercise ? getExerciseFormCoaching(activeExercise, { context: 'workout' }).narration : '';
   const narrationBaseKey = session && activeExercise ? JSON.stringify([owner, session.id, activeExercise.id]) : undefined;
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
@@ -928,6 +971,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       <Ionicons name="information-circle-outline" size={24} color={color(Colors.primary)} />
       <Text style={[s.label, { fontSize: 11 }]}>Info</Text>
     </TouchableOpacity>
+    <View style={{ flex: 1, alignItems: 'center' }}>{renderHeartRate(false, true)}</View>
     {renderVoiceControl()}
   </View>;
   useEffect(() => {
@@ -988,6 +1032,10 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       awaitingLog: !!exercise && exerciseAwaitsLog(session, exercise),
       canFinish: !loggingId && !setEntry && session.plan.exercises.length > 0 && session.plan.exercises.every(item => isWorkoutExerciseComplete(session, item)),
       restUntil: session.restUntil, restPausedSeconds: session.restPausedSeconds, age: profileAge,
+      guidedMovement: !!exercise && getGuidedMovementSeconds(exercise) !== null,
+      movementPaused: guided.paused,
+      movementUntil: session.movementUntil, movementPausedSeconds: session.movementPausedSeconds,
+      movementSeconds: exercise ? getGuidedMovementSeconds(exercise) : null,
       actionReceipt: watchActionReceipt,
       voiceReview: watchVoiceReview }).then(accepted => {
       if (accepted && alive.current && watchFocused.current && sessionRef.current?.id === session.id
@@ -998,7 +1046,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         });
       }
     });
-  }, [session, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry, focused]);
+  }, [session, guided.paused, profileAge, watchVoiceReview, watchActionReceipt, loggingId, !!setEntry, focused]);
   const imageExercise = activeExercise;
   const targetFor = (set: NonNullable<typeof activeSet>) => [
     set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds} sec` : '',
@@ -1152,14 +1200,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
               {renderSwapControl()}
               <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
             </View>
-            {renderExerciseActions()}
             {mainNarration.error && <Text accessibilityRole="alert" style={{ color: '#9D3324', fontSize: 13 }}>
               Voice could not play. Turn the speaker off and on to retry.
             </Text>}
           </View>}
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             {!minimalGuidedWarmup && <>
-            <View pointerEvents="box-none" style={{ alignSelf: 'flex-start' }}>{renderHeartRate(false, true)}</View>
             {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
               <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
             </View>}
@@ -1184,14 +1230,12 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       {renderSwapControl()}
       {activeExercise.stage === 'strength' && <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />}
       </View>}
-      {!minimalGuidedWarmup && key === 'exercise-current' && renderExerciseActions()}
       {showInlineVideo && key === 'exercise-current' && activeVideoUrl && activeEmbedUrl ? <View style={{ width: screenWidth - 24, alignSelf: 'center' }}>
         <WorkoutInlineVideo key={activeVideoKey} url={activeVideoUrl} embedUrl={activeEmbedUrl}
           height={Math.max(200, Math.min(screenHeight * 0.4, 380) - 104)} onShowImage={() => {
             resumeMoveKit(inlineMoveKitKey.current); inlineMoveKitKey.current = null; setInlineVideoKey(null);
           }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56 }}>
-          {renderHeartRate(false, true)}
           <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <Text numberOfLines={2} style={[s.muted, { color: SLIDESHOW_MUTED, fontSize: 12, flexShrink: 1 }]}>{activeExercise.muscle || 'Full body'}</Text>
             <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={52} />
@@ -1201,7 +1245,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
           useMoveKitMedia={imageExercise?.id === activeExercise.id}
           width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
-        {!minimalGuidedWarmup && renderHeartRate(true)}
       </View>}
       {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), borderColor: color(Colors.primary), borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
@@ -1275,6 +1318,7 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
       </View>
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
+      {activeExercise && <View style={{ paddingHorizontal: 12, paddingVertical: 6 }}>{renderExerciseActions()}</View>}
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
         onLayout={event => {
           setWorkoutViewportHeight(Math.round(event.nativeEvent.layout.height));
@@ -1308,7 +1352,6 @@ function WorkoutSessionContent({ owner, id }: { owner: string | undefined; id: s
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 }}>
             <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>{afterGuidedWarmup ? 'Warm-up complete' : 'Rest'}{session.restPausedSeconds !== null ? ' · paused' : ''}</Text>
             {afterGuidedWarmup && <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>Rest before your workout starts</Text>}
-            {renderHeartRate()}
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rest by 15 seconds" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => adjustRest(-15)}
                 style={[s.button, { width: 64, minHeight: 48, flexShrink: 0, paddingHorizontal: 4, backgroundColor: color(Colors.surfaceLight) }, busy && s.disabled]}>
