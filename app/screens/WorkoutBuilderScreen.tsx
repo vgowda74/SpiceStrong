@@ -235,7 +235,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
-      {STAGES.map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
+      {STAGES.filter(stage => stage.id !== 'cardio' || plan.exercises.some(exercise => exercise.stage === 'cardio')).map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
         {stage.id === 'strength' && plan.customTemplate && MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
           && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option =>
           <View key={`slot:${option.id}`} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>

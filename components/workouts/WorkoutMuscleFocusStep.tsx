@@ -7,24 +7,22 @@ import { useAppTheme } from '@/src/theme/AppTheme';
 import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WORKOUT_INTENSITIES, type WorkoutIntensity } from '@/src/workouts/setup';
 import { WORKOUT_EQUIPMENT } from '@/src/workouts/equipmentCatalog';
-import { CARDIO_TRAINING_OPTIONS, HEALTH_RESTRICTION_OPTIONS, type CardioPreferenceId, type HealthRestrictionId } from '@/src/workouts/preferences';
+import { HEALTH_RESTRICTION_OPTIONS, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { WorkoutPreferenceSelector } from './WorkoutPreferenceSelector';
 import { WorkoutEquipmentSelector } from './WorkoutEquipmentSelector';
 import type { WorkoutArea } from '@/src/workouts/types';
 
 /** Embeddable fields; the parent owns the only page header, scroll and action. */
-export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equipment, cardioPreferences, healthRestrictions,
-  onIntensityChange, onEquipmentChange, onCardioChange, onRestrictionsChange, onAreaChange, onToggleMuscle, muscleSelectionOnly = false }: {
+export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equipment, healthRestrictions,
+  onIntensityChange, onEquipmentChange, onRestrictionsChange, onAreaChange, onToggleMuscle, muscleSelectionOnly = false }: {
   area: WorkoutArea;
   selectedMuscles: readonly MuscleFocusId[];
   intensity: WorkoutIntensity;
   equipment: readonly string[];
-  cardioPreferences: readonly CardioPreferenceId[];
   healthRestrictions: readonly HealthRestrictionId[];
   muscleSelectionOnly?: boolean;
   onIntensityChange: (value: WorkoutIntensity) => void;
   onEquipmentChange: (values: string[]) => void;
-  onCardioChange: (values: CardioPreferenceId[]) => void;
   onRestrictionsChange: (values: HealthRestrictionId[]) => void;
   onAreaChange: (area: WorkoutArea) => void;
   onToggleMuscle: (muscle: MuscleFocusId) => void;
@@ -38,11 +36,10 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
   const imageSize = Math.max(48, Math.min(96, Math.floor((Math.min(width, 720) - 24 - 16) / 3) - 4));
   const preset = WORKOUT_FOCUS_PRESETS.find(option => option.area === area) ?? WORKOUT_FOCUS_PRESETS[0];
   const muscles = MUSCLE_FOCUS_OPTIONS.filter(option => preset.muscleIds.some(id => id === option.id));
-  const [selector, setSelector] = useState<'cardio' | 'equipment' | 'restrictions' | null>(null);
-  const cardioCount = CARDIO_TRAINING_OPTIONS.filter(option => cardioPreferences.includes(option.id)).length;
+  const [selector, setSelector] = useState<'equipment' | 'restrictions' | null>(null);
   const equipmentCount = WORKOUT_EQUIPMENT.filter(value => equipment.includes(value)).length;
   const restrictionCount = HEALTH_RESTRICTION_OPTIONS.filter(option => healthRestrictions.includes(option.id)).length;
-  const preferenceRow = (key: 'cardio' | 'equipment' | 'restrictions', label: string, count: string) =>
+  const preferenceRow = (key: 'equipment' | 'restrictions', label: string, count: string) =>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label}, ${count} selected`}
       accessibilityHint={`Choose ${label.toLowerCase()}`} onPress={() => setSelector(key)}
       style={[s.preferenceRow, { borderBottomColor: colors.border }]}>
@@ -109,15 +106,9 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
         <Text style={[s.intensityHelp, { color: colors.muted }]}>Suggested reps and hold times change with intensity. Sets adapt to your time; choose your own weight.</Text>
       </View>
       <View style={s.preferences}>
-        {preferenceRow('cardio', 'Cardio Training', `${cardioCount} of ${CARDIO_TRAINING_OPTIONS.length}`)}
         {preferenceRow('equipment', 'Equipment', `${equipmentCount} of ${WORKOUT_EQUIPMENT.length}`)}
         {preferenceRow('restrictions', 'Health Restrictions', restrictionCount ? String(restrictionCount) : 'None')}
       </View>
-    {selector === 'cardio' && <WorkoutPreferenceSelector title="Cardio Training" options={CARDIO_TRAINING_OPTIONS}
-      selected={cardioPreferences} description="Choose optional cardio movements. They share your target workout time and may be left out if they conflict with your restrictions or do not fit."
-      onClose={() => setSelector(null)} onApply={values => {
-        onCardioChange(CARDIO_TRAINING_OPTIONS.filter(option => values.includes(option.id)).map(option => option.id)); setSelector(null);
-      }} />}
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
         const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));

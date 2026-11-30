@@ -10,7 +10,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { DEFAULT_WORKOUT_DURATION, WORKOUT_DURATIONS, type WorkoutIntensity } from '@/src/workouts/setup';
 import { HOME_EQUIPMENT_OPTIONS } from '@/src/workouts/equipmentCatalog';
-import type { CardioPreferenceId, HealthRestrictionId } from '@/src/workouts/preferences';
+import type { HealthRestrictionId } from '@/src/workouts/preferences';
 import { parseWorkoutFocus, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WorkoutMuscleFocusFields } from '@/components/workouts/WorkoutMuscleFocusStep';
 import type { WorkoutArea } from '@/src/workouts/types';
@@ -62,7 +62,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
     });
   };
 
-  const [cardioPreferences, setCardioPreferences] = useState<CardioPreferenceId[]>([]);
   const [healthRestrictions, setHealthRestrictions] = useState<HealthRestrictionId[]>([]);
   const [focus, setFocus] = useState(() => parseWorkoutFocus('full', undefined));
   const canCreate = focus.targetMuscles.length > 0 && (createBlank || (!equipmentLoading && equipment.length > 0));
@@ -86,7 +85,7 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
           pathname: '/screens/WorkoutBuilderScreen',
           params: { location, equipment: selectedEquipment.join(','),
             ...(!emptyTemplate ? { minutes: String(minutes), intensity,
-              cardio: cardioPreferences.join(','), restrictions: healthRestrictions.join(',') } : {}),
+              cardio: '', restrictions: healthRestrictions.join(',') } : {}),
             ...(selectedDay !== undefined ? { day: selectedDay } : {}),
             area: focus.area, muscles: focus.targetMuscles.join(','), fromSetup: '1',
             ...(emptyTemplate ? { template: '1' } : { recommend: '1' }) },
@@ -138,7 +137,6 @@ function CreateWorkoutContent({ owner }: { owner: string | undefined }) {
       <WorkoutMuscleFocusFields area={focus.area} selectedMuscles={focus.targetMuscles}
         muscleSelectionOnly={createBlank}
         intensity={intensity} onIntensityChange={setIntensity} equipment={equipment} onEquipmentChange={changeEquipment}
-        cardioPreferences={cardioPreferences} onCardioChange={setCardioPreferences}
         healthRestrictions={healthRestrictions} onRestrictionsChange={setHealthRestrictions}
         onAreaChange={changeArea} onToggleMuscle={toggleMuscle} />
     </ScrollView>
