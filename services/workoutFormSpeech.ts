@@ -1,5 +1,5 @@
 import * as Speech from 'expo-speech';
-import { Audio, type AVPlaybackSource, type AVPlaybackStatus } from 'expo-av';
+import { Audio, InterruptionModeIOS, InterruptionModeAndroid, type AVPlaybackSource, type AVPlaybackStatus } from 'expo-av';
 import { getWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
 import { isWorkoutCoachingAudioSourceCurrent, retainWorkoutCoachingAudioSource } from './workoutCoachingAudioCache';
 import { supabase } from './supabase';
@@ -27,12 +27,27 @@ type RecordedPlayback = {
   sound: Audio.Sound;
   loaded: boolean;
   cancelled: boolean;
+  ducking: boolean;
   loadTask: Promise<AVPlaybackStatus> | null;
   disposeTask?: Promise<void>;
   releaseSource: () => void;
 };
 let recordedPlayback: RecordedPlayback | null = null;
 let pendingStop: Promise<void> = Promise.resolve();
+let audioModeTask: Promise<void> = Promise.resolve();
+function setGuidanceDucking(enabled: boolean): Promise<void> {
+  const update = audioModeTask.catch(() => {}).then(() => Audio.setAudioModeAsync({
+    playsInSilentModeIOS: true,
+    allowsRecordingIOS: false,
+    staysActiveInBackground: false,
+    interruptionModeIOS: enabled ? InterruptionModeIOS.DuckOthers : InterruptionModeIOS.MixWithOthers,
+    interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+    shouldDuckAndroid: true,
+    playThroughEarpieceAndroid: false,
+  }));
+  audioModeTask = update;
+  return update;
+}
 const narrated = new Set<string>();
 const MAX_NARRATED_KEYS = 256;
 let preferredVoice: Promise<string | undefined> | undefined;
@@ -71,7 +86,11 @@ function releaseRecorded(playback: RecordedPlayback): Promise<void> {
       try {
         if (playback.loaded) await playback.sound.stopAsync().catch(() => {});
         await playback.sound.unloadAsync().catch(() => {});
-      } finally { playback.releaseSource(); }
+      } finally {
+        playback.releaseSource();
+        // Restore mixing after this cue stops, including cancellation or failure.
+        if (playback.ducking) await setGuidanceDucking(false).catch(() => {});
+      }
     });
   }
   return playback.disposeTask;
@@ -175,7 +194,7 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
       if (!valid()) { finish('stopped'); return; }
       if (speakingElsewhere) { finish('error'); return; }
       const playback: RecordedPlayback = { owner, token, sound: new Audio.Sound(),
-        loaded: false, cancelled: false, loadTask: null, releaseSource: current.pendingSourceRelease ?? (() => {}) };
+        loaded: false, cancelled: false, ducking: false, loadTask: null, releaseSource: current.pendingSourceRelease ?? (() => {}) };
       current.pendingSourceRelease = undefined;
       recordedPlayback = playback;
       let started = false;
@@ -200,6 +219,9 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
         playback.loaded = status.isLoaded;
         if (!valid() || playback.cancelled) { stopRecorded(playback); if (!fallingBack) finish('stopped'); return; }
         if (!status.isLoaded) { fallback(); return; }
+        playback.ducking = true;
+        await setGuidanceDucking(true);
+        if (!valid() || playback.cancelled) { stopRecorded(playback); if (!fallingBack) finish('stopped'); return; }
         const playing = await playback.sound.playAsync();
         if (!valid() || playback.cancelled) { stopRecorded(playback); if (!fallingBack) finish('stopped'); return; }
         if (!playing.isLoaded) { fallback(); return; }
