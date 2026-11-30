@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -70,6 +70,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [hasStepsValue, setHasSteps] = useState(false);
   const [sleepValue, setSleep] = useState('Connect sleep');
   const [healthConnections, setHealthConnections] = useState({ calories: false, steps: false, sleep: false });
+  const [healthRefreshRequest, setHealthRefreshRequest] = useState(0);
   const [allowanceValue, setAllowance] = useState<DailyActivityAllowance | null>(null);
   const allowanceGeneration = useRef(0);
   const displayedDay = useRef<string | null>(null);
@@ -111,6 +112,21 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         if (alive && generation === healthGeneration) { setBurnedCalories('Unavailable'); setHasBurnedCalories(false); }
       });
       refreshAllowance(latestHealth);
+      void readDailySteps(selectedDay).then(async result => {
+        await assertAccount(owner);
+        if (alive && generation === healthGeneration && displayedDay.current === selectedDay) {
+          setSteps(result.status === 'ready' ? result.count.toLocaleString() : result.status === 'disconnected' ? 'Connect' : result.status === 'no_data' ? 'No data' : result.status === 'unavailable' ? 'Unavailable' : 'Try again');
+          setHasSteps(result.status === 'ready');
+        }
+      }).catch(() => {
+        if (alive && generation === healthGeneration) { setSteps('Try again'); setHasSteps(false); }
+      });
+      void readDailySleep(selectedDay).then(async result => {
+        await assertAccount(owner);
+        if (alive && generation === healthGeneration && displayedDay.current === selectedDay) setSleep(sleepSummary(result));
+      }).catch(() => {
+        if (alive && generation === healthGeneration) setSleep('Try again');
+      });
     };
     const load = () => {
       const today = selectedDay; lastDate = trackerDateKey(new Date());
@@ -131,15 +147,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         if (current()) setHealthConnections({ calories: false, steps: false, sleep: false });
       });
       refreshHealth();
-      void readDailySteps(today).then(result => {
-        if (current()) {
-          setSteps(result.status === 'ready' ? result.count.toLocaleString() : result.status === 'disconnected' ? 'Connect' : result.status === 'no_data' ? 'No data' : result.status === 'unavailable' ? 'Unavailable' : 'Try again');
-          setHasSteps(result.status === 'ready');
-        }
-      });
-      void readDailySleep(today).then(result => {
-        if (current()) setSleep(sleepSummary(result));
-      });
       void getFitnessProfile().then(async profile => {
         await assertAccount(owner);
         if (current()) setTarget(profile ? calculateMacroTargets(profile) : null);
@@ -192,6 +199,12 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       }).catch(() => { if (current()) { setWorkoutNames([]); setWorkout('Workouts unavailable. Open Workout Planner to retry.'); } });
     };
     load();
+    const appStateListener = AppState.addEventListener('change', state => {
+      if (state !== 'active') return;
+      const today = trackerDateKey(new Date());
+      if (today !== lastDate && selectedDay === lastDate) setSelectedDay(today);
+      else load();
+    });
     const allowanceListener = DeviceEventEmitter.addListener(ACTIVITY_ALLOWANCE_CHANGED, (changedOwner: string) => {
       if (!alive || changedOwner !== owner) return;
       if (latestHealth) refreshAllowance(latestHealth);
@@ -202,8 +215,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       if (current !== lastDate) { if (selectedDay === lastDate) setSelectedDay(current); else load(); }
       else if (selectedDay === current) refreshHealth();
     }, 60000);
-    return () => { alive = false; loadGeneration += 1; healthGeneration += 1; allowanceGeneration.current += 1; allowanceListener.remove(); clearInterval(timer); };
-  }, [owner, selectedDay]));
+    return () => { alive = false; loadGeneration += 1; healthGeneration += 1; allowanceGeneration.current += 1; allowanceListener.remove(); appStateListener.remove(); clearInterval(timer); };
+  }, [owner, selectedDay, healthRefreshRequest]));
   // Gate the first render of a newly selected date, before its focus effect runs.
   const showingSelectedDay = displayedDay.current === selectedDay;
   const nutrition = showingSelectedDay ? nutritionValue : 'Loading meals…';
@@ -213,8 +226,15 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const burnedCalories = showingSelectedDay ? burnedCaloriesValue : 'Loading…';
   const hasBurnedCalories = showingSelectedDay && hasBurnedCaloriesValue;
   const steps = showingSelectedDay ? stepsValue : 'Loading…';
+  const refreshHealthCards = () => {
+    setBurnedCalories('Loading…'); setSteps('Loading…'); setSleep('Loading…');
+    setHealthRefreshRequest(value => value + 1);
+  };
+  const stepsNeedsRefresh = steps === 'Try again' || steps === 'Unavailable';
   const hasSteps = showingSelectedDay && hasStepsValue;
   const sleep = showingSelectedDay ? sleepValue : 'Loading…';
+  const sleepHasNoData = sleep.startsWith('No sleep data');
+  const sleepNeedsRefresh = sleep === 'Sleep unavailable' || sleep.includes('requires an updated app build') || sleep === 'Health Connect is unavailable' || sleep === 'Try again';
   const activityExtra = showingSelectedDay && allowanceValue?.day === selectedDay && allowanceValue.enabled && allowanceValue.status === 'ready'
     && Number.isFinite(allowanceValue.extraCalories) ? Math.max(0, allowanceValue.extraCalories) : 0;
   const goals = showingSelectedDay && target ? { ...target, calories: target.calories + activityExtra } : null;
@@ -222,7 +242,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
   return <View style={s.card}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-      <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
+      <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</Text>
       <TrackingDayCounters owner={owner} />
     </View>
     <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
@@ -235,7 +255,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
           style={{ width: 48, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
-          <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10 }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+          <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10 }, selected && { fontWeight: '900', color: color(Colors.primary) }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           <View style={[s.button, { width: 30, height: 30, minHeight: 30, paddingHorizontal: 0, paddingVertical: 0, borderRadius: 15 }, selected && s.selected]}>
             <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{date.getDate()}</Text>
           </View>
@@ -298,7 +318,12 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
         </View>
-        <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '700', color: hasSteps ? '#3488F5' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{steps}</Text>
+        {stepsNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh steps"
+          onPress={event => { event.stopPropagation(); refreshHealthCards(); }}
+          style={{ minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
+          <Ionicons name="refresh-outline" size={15} color={color(Colors.primary)} />
+          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Refresh</Text>
+        </TouchableOpacity> : <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '700', color: hasSteps ? '#3488F5' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{steps}</Text>}
       </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <View
@@ -307,7 +332,17 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>
         </View>
-        <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '700', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{sleep}</Text>
+        {sleepHasNoData ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="No sleep data available. Open Health settings"
+          onPress={event => { event.stopPropagation(); openHealthPanel(); }}
+          style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={s.muted}>—</Text>
+          <Ionicons name="information-circle-outline" size={18} color={color(Colors.textSecondary)} />
+        </TouchableOpacity> : sleepNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh sleep"
+          onPress={event => { event.stopPropagation(); refreshHealthCards(); }}
+          style={{ minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
+          <Ionicons name="refresh-outline" size={15} color={color(Colors.primary)} />
+          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Refresh</Text>
+        </TouchableOpacity> : <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '700', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{sleep}</Text>}
       </View>
     </TouchableOpacity>
   </View>;
@@ -318,6 +353,7 @@ function sleepSummary(result: DailySleep): string {
   if (result.status === 'unavailable') return Platform.OS === 'ios' ? 'Sleep requires an updated app build' : 'Health Connect is unavailable';
   if (result.status === 'no_data') return `No sleep data · Check ${Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect'}`;
   if (result.status === 'error') return 'Sleep unavailable';
+  if (result.status !== 'ready') return 'Sleep unavailable';
   const hours = Math.floor(result.minutes / 60);
   // Simple duration-only wellness label, not Apple’s sleep score or a sleep-quality assessment.
   return hours >= 7 ? 'Good' : hours >= 6 ? 'Average' : 'Bad';
