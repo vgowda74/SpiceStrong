@@ -128,6 +128,8 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const watchFocused = useRef(focused); watchFocused.current = focused;
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const landscape = screenWidth > screenHeight;
+  const landscapePanelWidth = Math.min(280, Math.max(220, screenWidth * 0.3));
   const [workoutViewportHeight, setWorkoutViewportHeight] = useState(0);
   const [pagerAtCurrentExercise, setPagerAtCurrentExercise] = useState(false);
   const [session, setSession] = useState<WorkoutSession | null>(null);
@@ -1083,7 +1085,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       upcomingTargets[0]].filter(Boolean).join(' · ');
   const upcomingMedia = upcomingExercise ? getMoveKitMedia(upcomingExercise) : undefined;
   // Give the landscape poster room to show the exercise, without cropping it.
-  const upcomingPosterStyle = { width: Math.min(152, Math.round((screenWidth - 48) * 0.44)),
+  const upcomingPosterStyle = { width: landscape ? 64 : Math.min(152, Math.round((screenWidth - 48) * 0.44)),
     aspectRatio: 16 / 9, flexShrink: 0, borderRadius: 12 };
   const renderUpcomingExercise = () => upcomingExercise && !guided.enabled ? <View accessible
     accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
@@ -1123,6 +1125,9 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     {!addableMuscles.length && !!session.plan.targetMuscles?.length && <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>All selected muscle groups have an exercise. You can finish now or reopen the workout list to continue an unfinished one.</Text>}
     {!session.plan.targetMuscles?.length && <View style={{ backgroundColor: color(Colors.surface) }}><WorkoutButton title="Add strength exercise" onPress={() => setAddExerciseRequest({ stage: 'strength', muscle: 'Full body' })} /></View>}
   </View> : null;
+  useEffect(() => {
+    scrollPagerTo(restActive ? 1 : 0, false);
+  }, [screenWidth]);
   useEffect(() => {
     if (restActive) {
       wasResting.current = true;
@@ -1177,28 +1182,31 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
     {activeMoveKit && !showInlineVideo && key === 'exercise-current' && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ flexGrow: 1, minHeight: workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
+      <View style={{ flexGrow: 1, height: landscape ? workoutViewportHeight : undefined, minHeight: landscape ? undefined : workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
         <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel={`Open form guide for ${activeExercise.name}`}
-          onPress={openFormGuide} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+          onPress={openFormGuide} style={{ position: 'absolute', top: 0, right: landscape ? landscapePanelWidth + insets.right : 0, bottom: 0, left: landscape ? insets.left : 0 }}>
           <MoveKitDemoVideo key={activeMoveKitKey} slug={activeMoveKit.slug} poster={activeMoveKit.poster} title={activeMoveKit.name}
             backgroundColor={activeMoveKit.backgroundColor} fill active={showMoveKitVideo} paused={guided.enabled && guided.paused} requiresPlayback={guided.enabled} onReadyChange={ready => {
               if (alive.current) setVideoReadyKey(current => ready ? activeMoveKitKey : current === activeMoveKitKey ? null : current);
             }} />
         </TouchableOpacity>
-        <View pointerEvents="box-none" style={{ flexGrow: 1, justifyContent: minimalGuidedWarmup ? 'flex-end' : 'space-between', gap: 20, padding: 12, paddingBottom: insets.bottom + 12 }}>
+        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={landscape}
+          style={{ flex: 1, width: landscape ? landscapePanelWidth + insets.right : undefined, alignSelf: landscape ? 'flex-end' : 'stretch', backgroundColor: landscape ? activeMoveKit.backgroundColor : undefined }}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: minimalGuidedWarmup ? 'flex-end' : 'space-between', gap: landscape ? 8 : 20, padding: 12, paddingRight: landscape ? insets.right + 12 : 12, paddingBottom: insets.bottom + 12 }}>
+          {landscape && renderExerciseActions()}
           {!minimalGuidedWarmup && <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View
               style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
               flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
+                <Text numberOfLines={landscape ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
                 {activeSet && <Text style={[s.label, { fontSize: 15 }]}>
                   {guided.enabled ? `${activeExercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} · ${activeSet.seconds} seconds`
                     : `Set ${session!.setIndex + 1} of ${activeExercise.sets.length} · ${targetFor(activeSet) || 'Complete this set'}`}
                 </Text>}
               </View>
               {renderSwapControl()}
-              <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={64} />
+              <WorkoutMuscleImage muscle={activeExercise.muscle || 'Full body'} size={landscape ? 40 : 64} />
             </View>
             {mainNarration.error && <Text accessibilityRole="alert" style={{ color: '#9D3324', fontSize: 13 }}>
               Voice could not play. Turn the speaker off and on to retry.
@@ -1219,7 +1227,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
             </>}
             {renderSetCompletion()}
           </View>
-        </View>
+        </ScrollView>
       </View>
     </ScrollView> : activeExercise ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
@@ -1284,41 +1292,41 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     </View>
   </View> : <View style={[s.screen, { paddingTop: insets.top, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }]}>
     {owner && focused && appState === 'active' && session?.status === 'active' && <SessionKeepAwake scope="workout" />}
-    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: SLIDESHOW_TEXT, fontSize: 18, flex: 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
-      {watchInstalled && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{watchNeedsManualOpen
+    <View style={{ paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right), paddingTop: landscape ? 2 : 10, paddingBottom: landscape ? 2 : 8, gap: landscape ? 2 : 8, flexDirection: landscape ? 'row' : 'column', alignItems: landscape ? 'center' : undefined }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: SLIDESHOW_TEXT, fontSize: landscape ? 14 : 18, flex: landscape ? 1 : 0 }]}>{session?.plan.name ?? 'My workout'}</Text>
+      {watchInstalled && !landscape && <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>{watchNeedsManualOpen
         ? 'Open SpiceStrong on your Watch · keep this workout screen open'
         : 'Apple Watch controls · keep this workout screen open'}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: landscape ? landscapePanelWidth : undefined }}>
         <TouchableOpacity accessibilityRole="button"
           accessibilityLabel={session ? `Workout summary, ${completedCount} of ${session.plan.exercises.length} completed${skippedCount ? `, ${skippedCount} skipped` : ''}` : 'Workout summary'}
           accessibilityHint="View completed exercises and choose an unfinished exercise"
           accessibilityState={{ disabled: busy || !session }} disabled={busy || !session}
           onPress={() => { void mainNarration.stop(); setShowExerciseList(true); }}
-          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (busy || !session) && s.disabled]}>
+          style={[s.button, { flex: 1, minHeight: landscape ? 40 : 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (busy || !session) && s.disabled]}>
           <View accessible={false} style={{ gap: 4 }}>
-            {[0, 1, 2].map(line => <View key={line} style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: color(Colors.primary) }} />)}
+            {[0, 1, 2].map(line => <View key={line} style={{ width: 18, height: 2, borderRadius: 2, backgroundColor: color(Colors.primary) }} />)}
           </View>
-          <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Workout summary</Text>
+          <Text style={[s.label, { fontSize: landscape ? 10 : 12, textAlign: 'center' }]}>Workout summary</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change workout music app"
           accessibilityState={{ disabled: !owner || busy }} disabled={!owner || busy}
           onPress={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); if (owner) void chooseWorkoutMusic(owner, { chooseAgain: true }).catch(() => {
             Alert.alert('Music unavailable', 'Could not load your music choice. Try again, or open your music app manually and return to SpiceStrong. Your workout is ready.');
           }).finally(() => resumeMoveKit(activeMoveKitKey)); }}
-          style={[s.button, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (!owner || busy) && s.disabled]}>
+          style={[s.button, { flex: 1, minHeight: landscape ? 40 : 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (!owner || busy) && s.disabled]}>
           <Ionicons accessible={false} name="musical-notes" size={22} color={color(Colors.primary)} />
-          <Text style={[s.label, { fontSize: 12, textAlign: 'center' }]}>Music</Text>
+          <Text style={[s.label, { fontSize: landscape ? 10 : 12, textAlign: 'center' }]}>Music</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave session"
           accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); requestLeaveSession(); }}
-          style={[s.button, s.primary, { flex: 1, minHeight: 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
+          style={[s.button, s.primary, { flex: 1, minHeight: landscape ? 40 : 60, paddingHorizontal: 6, paddingVertical: 6 }, busy && s.disabled]}>
           <Text style={[s.primaryText, { fontSize: 14, textAlign: 'center' }]}>Leave session</Text>
         </TouchableOpacity>
       </View>
     </View>
     {loading ? <ActivityIndicator color={color(Colors.primary)} /> : session ? <>
-      {activeExercise && <View style={{ paddingHorizontal: 12, paddingVertical: 6 }}>{renderExerciseActions()}</View>}
+      {activeExercise && (!landscape || !activeMoveKit || showInlineVideo || restActive) && <View style={{ paddingHorizontal: Math.max(12, insets.left), paddingVertical: landscape ? 2 : 6 }}>{renderExerciseActions()}</View>}
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} scrollEnabled={restActive}
         onLayout={event => {
           setWorkoutViewportHeight(Math.round(event.nativeEvent.layout.height));

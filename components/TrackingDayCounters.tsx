@@ -84,14 +84,14 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { marginLeft: 'auto', maxWidth: '100%' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
+  container: { marginLeft: 'auto', maxWidth: '78%', flexShrink: 1 },
+  row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
   touchTarget: { minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center' },
-  badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,
+  badge: { flexDirection: 'row', minHeight: 32, maxWidth: '100%', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 3,
     borderRadius: 8, borderWidth: 1 },
   emblem: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { position: 'absolute', left: 4, top: 4 },
-  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
-  unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 10, textAlign: 'center', marginTop: 3 },
+  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
+  unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
+  period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 9, textAlign: 'center', marginTop: 2 },
 });

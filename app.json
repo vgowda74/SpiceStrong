@@ -3,7 +3,7 @@
     "name": "SpiceStrong",
     "slug": "SpiceStrong",
     "version": "1.0.13",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon_resized.png",
     "scheme": "spicestrong",
     "userInterfaceStyle": "automatic",
