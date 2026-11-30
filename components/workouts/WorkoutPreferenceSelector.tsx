@@ -4,6 +4,7 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { MovementAvoidanceGraphic } from './MovementAvoidanceGraphic';
 
 export type WorkoutPreferenceOption = {
   id: string;
@@ -83,6 +84,7 @@ export function WorkoutPreferenceSelector({ title, options, selected, minimumSel
             accessibilityHint={option.disabled ? 'Not available.' : minimumLocked ? 'Select another choice before removing this selection.' : undefined}
             accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => toggle(option)} activeOpacity={0.7}
             style={[s.option, { borderBottomColor: colors.border, backgroundColor: checked ? colors.selected : colors.background }, option.disabled && s.disabled]}>
+            <MovementAvoidanceGraphic id={option.id} color={colors.accent} background={colors.selected} />
             <View style={s.optionText}>
               <Text style={[s.label, { color: colors.text }]}>{option.label}</Text>
               {!!option.description && <Text style={[s.optionDescription, { color: colors.muted }]}>{option.description}</Text>}
