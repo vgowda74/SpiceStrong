@@ -19,6 +19,7 @@ import { MoveKitDemoVideo } from '@/components/workouts/MoveKitDemoVideo';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { getExerciseFormCoaching } from '@/src/workouts/formCoaching';
 import { useWorkoutFormNarration } from '@/hooks/useWorkoutFormNarration';
+import { useWorkoutProgressionNarration } from '@/hooks/useWorkoutProgressionNarration';
 import { useWorkoutSetReminder } from '@/hooks/useWorkoutSetReminder';
 import { prefetchWorkoutCoachingAudio } from '@/src/workouts/workoutCoachingAudio';
 import coachingShared from '@/src/workouts/coachingShared.json';
@@ -872,6 +873,9 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
   const mainNarration = useWorkoutFormNarration({ text: coachingScript, onceKey: narrationKey,
     active: !guided.enabled && voiceEnabled && showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
+  useWorkoutProgressionNarration({ owner, exercise: activeExercise, history, sessionId: session?.id,
+    active: !guided.enabled && voiceEnabled && showMoveKitVideo && session?.setIndex === 0
+      && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey });
   const nextAudioIndex = session ? nextSessionExerciseIndex(session, session.exerciseIndex) : -1;
   const nextAudioExercise = session && nextAudioIndex >= 0 ? session.plan.exercises[nextAudioIndex] : undefined;
   const audioStartText = (exercise: WorkoutExercise | undefined) => {
