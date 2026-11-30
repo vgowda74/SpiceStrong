@@ -11,8 +11,8 @@ import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { healthCaloriesEnabled, healthProvider, readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
 import { ACTIVITY_ALLOWANCE_CHANGED, getDailyActivityAllowance, type DailyActivityAllowance } from '@/services/activityCalorieAllowanceService';
-import { connectDailySteps, dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
-import { connectDailySleep, dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
+import { disconnectDailySteps, dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
+import { disconnectDailySleep, dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import { WorkoutPlanCover } from './workouts/WorkoutPlanCover';
 import { getMealPlanForDate, isMealConsumed, trackerDateKey } from '@/services/mealPlanService';
@@ -70,7 +70,6 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const [hasStepsValue, setHasSteps] = useState(false);
   const [sleepValue, setSleep] = useState('Connect sleep');
   const [healthConnections, setHealthConnections] = useState({ calories: false, steps: false, sleep: false });
-  const [healthRefreshRequest, setHealthRefreshRequest] = useState(0);
   const [allowanceValue, setAllowance] = useState<DailyActivityAllowance | null>(null);
   const allowanceGeneration = useRef(0);
   const displayedDay = useRef<string | null>(null);
@@ -216,7 +215,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       else if (selectedDay === current) refreshHealth();
     }, 60000);
     return () => { alive = false; loadGeneration += 1; healthGeneration += 1; allowanceGeneration.current += 1; allowanceListener.remove(); appStateListener.remove(); clearInterval(timer); };
-  }, [owner, selectedDay, healthRefreshRequest]));
+  }, [owner, selectedDay]));
   // Gate the first render of a newly selected date, before its focus effect runs.
   const showingSelectedDay = displayedDay.current === selectedDay;
   const nutrition = showingSelectedDay ? nutritionValue : 'Loading meals…';
@@ -226,19 +225,19 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const burnedCalories = showingSelectedDay ? burnedCaloriesValue : 'Loading…';
   const hasBurnedCalories = showingSelectedDay && hasBurnedCaloriesValue;
   const steps = showingSelectedDay ? stepsValue : 'Loading…';
-  const refreshHealthCards = async () => {
-    setBurnedCalories('Loading…'); setSteps('Loading…'); setSleep('Loading…');
-    // Preferences follow the account, but health permissions belong to this device.
-    // Only a deliberate Refresh may reopen an unfinished authorization request.
-    for (const [enabled, connect] of [
-      [dailyStepsEnabled, connectDailySteps], [dailySleepEnabled, connectDailySleep],
-    ] as const) {
-      try {
-        await assertAccount(owner);
-        if (await enabled()) await connect();
-      } catch { /* The following read supplies the current card state. */ }
+  const reconnectHealth = async (kind: 'steps' | 'sleep') => {
+    try {
+      await assertAccount(owner);
+      if (kind === 'steps') await disconnectDailySteps();
+      else await disconnectDailySleep();
+      await assertAccount(owner);
+      if (kind === 'steps') setSteps('Connect');
+      else setSleep('Connect sleep');
+      router.push('/screens/HealthConnectionScreen');
+    } catch {
+      if (kind === 'steps') setSteps('Try again');
+      else setSleep('Try again');
     }
-    setHealthRefreshRequest(value => value + 1);
   };
   const stepsNeedsRefresh = steps === 'Try again' || steps === 'Unavailable';
   const hasSteps = showingSelectedDay && hasStepsValue;
@@ -329,11 +328,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
         </View>
-        {stepsNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh steps"
-          onPress={event => { event.stopPropagation(); refreshHealthCards(); }}
+        {stepsNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reconnect steps"
+          onPress={event => { event.stopPropagation(); void reconnectHealth('steps'); }}
           style={{ minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
           <Ionicons name="refresh-outline" size={15} color={color(Colors.primary)} />
-          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Refresh</Text>
+          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Reconnect</Text>
         </TouchableOpacity> : <Text style={[s.muted, { fontSize: Typography.label - 1, textAlign: 'center', fontWeight: hasSteps ? '900' : '700', color: hasSteps ? '#3488F5' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{steps}</Text>}
       </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
@@ -348,11 +347,11 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={s.muted}>—</Text>
           <Ionicons name="information-circle-outline" size={18} color={color(Colors.textSecondary)} />
-        </TouchableOpacity> : sleepNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh sleep"
-          onPress={event => { event.stopPropagation(); refreshHealthCards(); }}
+        </TouchableOpacity> : sleepNeedsRefresh ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reconnect sleep"
+          onPress={event => { event.stopPropagation(); void reconnectHealth('sleep'); }}
           style={{ minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
           <Ionicons name="refresh-outline" size={15} color={color(Colors.primary)} />
-          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Refresh</Text>
+          <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Reconnect</Text>
         </TouchableOpacity> : <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '700', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{sleep}</Text>}
       </View>
     </TouchableOpacity>
