@@ -11,8 +11,8 @@ import { Colors } from '@/src/theme';
 import { calculateMacroTargets, getFitnessProfile, type MacroTargets } from '@/services/fitnessProfileService';
 import { healthCaloriesEnabled, healthProvider, readHealthCalories, type HealthCalories } from '@/services/healthCaloriesService';
 import { ACTIVITY_ALLOWANCE_CHANGED, getDailyActivityAllowance, type DailyActivityAllowance } from '@/services/activityCalorieAllowanceService';
-import { dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
-import { dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
+import { connectDailySteps, dailyStepsEnabled, readDailySteps } from '@/services/dailyStepsService';
+import { connectDailySleep, dailySleepEnabled, readDailySleep, type DailySleep } from '@/services/dailySleepService';
 import { describeWorkoutVideoReference } from '@/services/workoutVideoPreview';
 import { WorkoutPlanCover } from './workouts/WorkoutPlanCover';
 import { getMealPlanForDate, isMealConsumed, trackerDateKey } from '@/services/mealPlanService';
@@ -226,8 +226,18 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const burnedCalories = showingSelectedDay ? burnedCaloriesValue : 'Loading…';
   const hasBurnedCalories = showingSelectedDay && hasBurnedCaloriesValue;
   const steps = showingSelectedDay ? stepsValue : 'Loading…';
-  const refreshHealthCards = () => {
+  const refreshHealthCards = async () => {
     setBurnedCalories('Loading…'); setSteps('Loading…'); setSleep('Loading…');
+    // Preferences follow the account, but health permissions belong to this device.
+    // Only a deliberate Refresh may reopen an unfinished authorization request.
+    for (const [enabled, connect] of [
+      [dailyStepsEnabled, connectDailySteps], [dailySleepEnabled, connectDailySleep],
+    ] as const) {
+      try {
+        await assertAccount(owner);
+        if (await enabled()) await connect();
+      } catch { /* The following read supplies the current card state. */ }
+    }
     setHealthRefreshRequest(value => value + 1);
   };
   const stepsNeedsRefresh = steps === 'Try again' || steps === 'Unavailable';

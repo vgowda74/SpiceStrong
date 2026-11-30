@@ -33,7 +33,15 @@ public class HealthCaloriesModule: Module {
         end: Date(timeIntervalSince1970: endMs / 1000), options: .strictStartDate)
       return try await withCheckedThrowingContinuation { continuation in
         let query = HKStatisticsQuery(quantityType: energy, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, statistics, error in
-          if let error = error { continuation.resume(throwing: error); return }
+          if let error = error {
+            let healthError = error as NSError
+            if healthError.domain == HKErrorDomain && healthError.code == HKError.Code.errorNoData.rawValue {
+              continuation.resume(returning: nil)
+            } else {
+              continuation.resume(throwing: error)
+            }
+            return
+          }
           // No accessible samples is unknown, never a fabricated zero.
           continuation.resume(returning: statistics?.sumQuantity()?.doubleValue(for: .kilocalorie()))
         }
@@ -59,7 +67,15 @@ public class HealthCaloriesModule: Module {
         end: Date(timeIntervalSince1970: endMs / 1000), options: .strictStartDate)
       return try await withCheckedThrowingContinuation { continuation in
         let query = HKStatisticsQuery(quantityType: steps, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, statistics, error in
-          if let error = error { continuation.resume(throwing: error); return }
+          if let error = error {
+            let healthError = error as NSError
+            if healthError.domain == HKErrorDomain && healthError.code == HKError.Code.errorNoData.rawValue {
+              continuation.resume(returning: nil)
+            } else {
+              continuation.resume(throwing: error)
+            }
+            return
+          }
           continuation.resume(returning: statistics?.sumQuantity()?.doubleValue(for: .count()))
         }
         self.healthStore.execute(query)
@@ -86,7 +102,15 @@ public class HealthCaloriesModule: Module {
       let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: [])
       return try await withCheckedThrowingContinuation { continuation in
         let query = HKSampleQuery(sampleType: sleep, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
-          if let error = error { continuation.resume(throwing: error); return }
+          if let error = error {
+            let healthError = error as NSError
+            if healthError.domain == HKErrorDomain && healthError.code == HKError.Code.errorNoData.rawValue {
+              continuation.resume(returning: nil)
+            } else {
+              continuation.resume(throwing: error)
+            }
+            return
+          }
           let intervals = (samples as? [HKCategorySample] ?? []).compactMap { sample -> (TimeInterval, TimeInterval)? in
             guard self.isAsleep(sample.value) else { return nil }
             let clippedStart = max(startDate.timeIntervalSince1970, sample.startDate.timeIntervalSince1970)
