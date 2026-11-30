@@ -10,6 +10,8 @@ import { MUSCLE_FOCUS_OPTIONS } from '@/src/workouts/muscleFocus';
 import { avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, type HealthRestrictionId } from '@/src/workouts/preferences';
 import { getWorkoutProgram, getWorkoutProgramExerciseTemplate, type WorkoutProgram } from '@/src/workouts/programs';
 import { exerciseTracksWeight } from '@/src/workouts/setRules';
+import { withStartingLoads } from '@/src/workouts/startingLoads';
+import { prepareWorkoutStartingLoads } from './workoutStartingLoadService';
 import type { WorkoutExercise, WorkoutPlan } from '@/src/workouts/types';
 import { createAlternatingWorkoutCycles, getWorkoutRepeatWeekdays, isWorkoutRepeatCycle,
   nextAlternatingWeekAnchor, validateWorkoutWeekdays } from '@/src/workouts/calendar';
@@ -95,7 +97,7 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
   });
   const primaryMuscles = new Set(templates.flatMap(({ template }) => [...template.primaryMuscles]));
   const targetMuscles = MUSCLE_FOCUS_OPTIONS.filter(option => option.muscles.some(muscle => primaryMuscles.has(muscle))).map(option => option.id);
-  return validatePlan({
+  return validatePlan(withStartingLoads({
     id, version: 1, name: `${program.name} · ${routine.name}`, area: 'full', location: program.location, workoutType: 'strength',
     programSource: { programId: program.id, routineId: routine.id, guidedRevision: 2 },
     availableEquipment: equipment, targetMuscles, healthRestrictions: preferences.healthRestrictions,
@@ -105,7 +107,7 @@ export function createRoutinePlan(program: WorkoutProgram, routineId: string, we
       ...cooldown.map((slot, index) => guidedMovement('cooldown', slot, id, index)),
     ],
     updatedAt: new Date().toISOString(),
-  }, { requireWeights: false });
+  }), { requireWeights: false });
 }
 
 /** JSONB may reorder object keys; arrays and every saved field remain significant. */
@@ -282,8 +284,9 @@ async function saveAlternatingWorkoutProgram(owner: string, program: WorkoutProg
     return [validatePlan({ ...draft, weekdays: [], repeatCycle: cycles[index] }, { requireWeights: false })];
   });
   if (missing.length) {
+    const prepared = await prepareWorkoutStartingLoads(owner, missing);
     await assertAccount(owner);
-    await saveRecords(owner, missing.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
+    await saveRecords(owner, prepared.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
     await assertAccount(owner);
   }
   for (const routine of program.routines) await upgradeSavedProgramRoutine(owner, program, routine.id);
@@ -331,8 +334,9 @@ export async function saveWorkoutProgram(owner: string, programId: string, days:
       healthRestrictions: preferences.healthRestrictions,
       ...(latest?.hasUnknownHealthRestrictions || preferences.hasUnknownHealthRestrictions ? { hasUnknownHealthRestrictions: true as const } : {}),
     }));
+    const prepared = await prepareWorkoutStartingLoads(owner, drafts);
     await assertAccount(owner);
-    await saveRecords(owner, drafts.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
+    await saveRecords(owner, prepared.map(plan => ({ kind: 'workout_plan', id: plan.id, value: plan })), true);
     await assertAccount(owner);
   }
   for (const routine of program.routines) await upgradeSavedProgramRoutine(owner, program, routine.id);

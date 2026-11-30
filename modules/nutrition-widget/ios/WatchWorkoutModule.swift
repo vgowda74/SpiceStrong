@@ -2,6 +2,7 @@ import ExpoModulesCore
 import Foundation
 import WatchConnectivity
 import HealthKit
+import Speech
 
 public final class WatchWorkoutModule: Module {
   // Expo's BaseModule is a pure Swift class. Objective-C delegates must live
@@ -27,6 +28,9 @@ public final class WatchWorkoutModule: Module {
 
     AsyncFunction("startWatchWorkout") { () async -> Bool in
       await self.bridge.startWatchWorkout()
+    }
+    AsyncFunction("transcribeSetAudio") { (base64: String) async throws -> String in
+      try await self.bridge.transcribeSetAudio(base64)
     }
 
     AsyncFunction("pendingCommands") { () -> String in
@@ -233,6 +237,55 @@ private final class WatchWorkoutBridge: NSObject, WCSessionDelegate {
     return await withCheckedContinuation { continuation in
       healthStore.startWatchApp(with: configuration) { success, _ in
         continuation.resume(returning: success)
+      }
+    }
+  }
+
+  func transcribeSetAudio(_ base64: String) async throws -> String {
+    guard base64.count <= 60_000, let data = Data(base64Encoded: base64), !data.isEmpty, data.count <= 40_000 else {
+      throw NSError(domain: "WatchWorkout", code: 1, userInfo: [NSLocalizedDescriptionKey: "Try a shorter voice recording."])
+    }
+    let permission = await withCheckedContinuation { (continuation: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+      DispatchQueue.main.async {
+        SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+      }
+    }
+    guard permission == .authorized else {
+      throw NSError(domain: "WatchWorkout", code: 2, userInfo: [NSLocalizedDescriptionKey: "Allow Speech Recognition for SpiceStrong in iPhone Settings, then try again."])
+    }
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("watch-set-\(UUID().uuidString).m4a")
+    try data.write(to: file, options: .atomic)
+    defer { try? FileManager.default.removeItem(at: file) }
+    return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+      DispatchQueue.main.async {
+        let locale = Locale(identifier: Locale.preferredLanguages.first ?? "en-US")
+        guard let recognizer = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.isAvailable else {
+          continuation.resume(throwing: NSError(domain: "WatchWorkout", code: 3, userInfo: [NSLocalizedDescriptionKey: "Speech recognition is unavailable. Try again shortly."]))
+          return
+        }
+        recognizer.queue = .main
+        let request = SFSpeechURLRecognitionRequest(url: file)
+        request.shouldReportPartialResults = false
+        request.taskHint = .dictation
+        var task: SFSpeechRecognitionTask?
+        var finished = false
+        let finish: (String?, Error?) -> Void = { text, error in
+          guard !finished else { return }
+          finished = true
+          task?.cancel()
+          if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continuation.resume(returning: text) }
+          else { continuation.resume(throwing: error ?? NSError(domain: "WatchWorkout", code: 4, userInfo: [NSLocalizedDescriptionKey: "No speech was recognized. Try saying 12 reps at 20 pounds."])) }
+        }
+        task = recognizer.recognitionTask(with: request) { result, error in
+          DispatchQueue.main.async {
+            if let error { finish(nil, error) }
+            else if let result, result.isFinal { finish(result.bestTranscription.formattedString, nil) }
+          }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+          _ = recognizer // Retain the recognizer until completion or timeout.
+          finish(nil, NSError(domain: "WatchWorkout", code: 5, userInfo: [NSLocalizedDescriptionKey: "Speech recognition took too long. Try again."]))
+        }
       }
     }
   }

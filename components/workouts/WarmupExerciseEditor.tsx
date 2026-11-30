@@ -6,6 +6,7 @@ import { useThemedStyles } from '@/src/theme/AppTheme';
 import { emptyPlan, newId, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutActionFooter } from './WorkoutActionFooter';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 import { getMoveKitStageTemplates } from '@/src/workouts/moveKitCatalog';
 import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
@@ -118,7 +119,7 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         <WorkoutButton title="Cancel" onPress={close} />
         <Text accessibilityRole="header" style={[s.title, local.title]}>{title}</Text>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, local.content, { paddingBottom: 24 }]}>
         <Text style={s.label}>{stage === 'cardio' ? 'Duration per set (seconds)' : 'Duration (seconds)'}</Text>
         {stage === 'cardio' && original.sets.length > 1 && <Text style={s.muted}>{original.sets.length} sets. Changing the duration updates each set.</Text>}
         <TextInput accessibilityLabel={`${title} duration${stage === 'cardio' ? ' per set' : ''} in seconds`} keyboardType="number-pad" maxLength={4}
@@ -132,9 +133,11 @@ export function WarmupExerciseEditor({ owner, exercise, onSave, onCancel, onDele
         </View>)}
         {libraryOpen && !choices.length && <Text style={s.muted}>No {startWithLibraryOpen ? 'other ' : ''}library exercises match your equipment and movement restrictions.</Text>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-        <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
         {onDelete && <WorkoutButton title={`Delete ${title.toLowerCase()}`} onPress={onDelete} />}
       </ScrollView>
+      <WorkoutActionFooter>
+        <WorkoutButton title={applying ? 'Saving…' : `Apply ${title.toLowerCase()}`} disabled={applying} primary onPress={() => void save()} />
+      </WorkoutActionFooter>
     </KeyboardAvoidingView>
   </Modal>;
 }

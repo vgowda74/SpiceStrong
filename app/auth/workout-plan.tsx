@@ -1,1 +1,1 @@
-export { default } from '../screens/WeeklyWorkoutPlanScreen';
+export { default } from '../screens/WorkoutOnboardingScreen';

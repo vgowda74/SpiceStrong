@@ -43,11 +43,13 @@ function ReferencePicture({ reference, index, label }: { reference: BodyAppearan
   </View>;
 }
 
-export function BodyAppearancePicker({ gender, value, onChange, showUnsure = true }: {
+export function BodyAppearancePicker({ gender, value, onChange, showUnsure = true, accentColor, selectedColor }: {
   gender: Gender;
   value?: BodyAppearanceSelection;
   onChange: (value: BodyAppearanceSelection | undefined) => void;
   showUnsure?: boolean;
+  accentColor?: string;
+  selectedColor?: string;
 }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -56,8 +58,8 @@ export function BodyAppearancePicker({ gender, value, onChange, showUnsure = tru
     muted: light ? '#46566B' : '#D8C8B8',
     card: light ? '#FFFFFF' : '#231D18',
     border: light ? '#D7E0EC' : '#584335',
-    selected: light ? '#FFF0E6' : '#3B2418',
-    accent: light ? '#A94724' : '#E8A87C',
+    selected: selectedColor ?? (light ? '#FFF0E6' : '#3B2418'),
+    accent: accentColor ?? (light ? '#A94724' : '#E8A87C'),
   };
   // No additional sex question. Undisclosed profiles can use either reference set.
   const references: BodyAppearanceSelection['reference'][] = gender === 'other' ? ['male', 'female'] : [gender];

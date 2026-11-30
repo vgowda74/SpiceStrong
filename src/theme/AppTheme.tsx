@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Alert } from 'react-native';
 
 export type ThemeId = 'classic' | 'performance';
+export const DEFAULT_APP_THEME: ThemeId = 'performance';
 const STORAGE_KEY = 'spicestrong_theme';
 export const APP_THEMES = [
   { id: 'classic' as const, name: 'SpiceStrong Classic', description: 'Warm copper, espresso surfaces, and cream text.', swatches: ['#0D0B09', '#8F3A1F', '#F8F1E8'] },
@@ -30,9 +31,11 @@ function recolor(value: unknown, property?: string): unknown {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, recolor(entry, key)]));
   return value;
 }
-const ThemeContext = createContext({ theme: 'classic' as ThemeId, ready: false, setTheme: async (_theme: ThemeId) => {} });
+const ThemeContext = createContext<{ theme: ThemeId; ready: boolean; setTheme: (theme: ThemeId) => Promise<void> }>({
+  theme: DEFAULT_APP_THEME, ready: false, setTheme: async (_theme: ThemeId) => {},
+});
 export function AppThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, updateTheme] = useState<ThemeId>('classic');
+  const [theme, updateTheme] = useState<ThemeId>(DEFAULT_APP_THEME);
   const [ready, setReady] = useState(false);
   const { session, ready: accountReady } = useAuth();
   const owner = session?.user.id;
@@ -40,7 +43,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     setReady(false);
     if (!accountReady) return;
-    updateTheme('classic');
+    updateTheme(DEFAULT_APP_THEME);
     if (!owner) { setReady(true); return; }
     accountPreferences.getItem(STORAGE_KEY).then(saved => {
       if (active && (saved === 'classic' || saved === 'performance')) updateTheme(saved);

@@ -32,6 +32,14 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
   @Published var heartRate: Double?
   @Published var heartRateAt: Date?
   @Published var finishingWorkout = false
+  @Published private(set) var dictatingSet = false
+  @Published private(set) var voiceLevel: Double = 0
+  private var voiceRecorder: AVAudioRecorder?
+  private var voiceRecordingURL: URL?
+  private var voiceRecordingDraft: WatchSetEntryDraft?
+  private var voiceRecordingToken: UUID?
+  private var voiceMeterTimer: Timer?
+  private var voiceLimitTimer: Timer?
   @Published private(set) var setEntry: WatchSetEntryDraft?
   @Published private var imagePaths: [String: String] = [:]
   private var recorder: WatchHealthRecorder?
@@ -193,6 +201,16 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
   var setNumber: Int { snapshot["setNumber"] as? Int ?? 1 }
   var setCount: Int { snapshot["setCount"] as? Int ?? 1 }
   var stage: String { snapshot["stage"] as? String ?? "strength" }
+  var interpretingSet: Bool { pendingCommand?["dictatingSet"] as? Bool == true }
+  var guidedMovement: Bool { snapshot["guidedMovement"] as? Bool ?? false }
+  var movementPaused: Bool { snapshot["movementPaused"] as? Bool ?? false }
+  func movementRemaining(at date: Date) -> Int {
+    if let paused = snapshot["movementPausedSeconds"] as? Int { return max(0, paused) }
+    if let until = snapshot["movementUntil"] as? Double {
+      return max(0, Int(ceil(until / 1000 - date.timeIntervalSince1970)))
+    }
+    return snapshot["movementSeconds"] as? Int ?? 0
+  }
   var canFinish: Bool { snapshot["canFinish"] as? Bool ?? false }
   var awaitingLog: Bool { snapshot["awaitingLog"] as? Bool ?? false }
   var muscle: String { snapshot["muscle"] as? String ?? "" }
@@ -230,7 +248,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
     UserDefaults.standard.set(stoppedVideoSessions, forKey: "stoppedVideoWorkoutSessions")
   }
   func connectionNeedsRetry(at date: Date) -> Bool {
-    pendingActionId != nil && date.timeIntervalSince(pendingSince ?? date) >= 8
+    pendingActionId != nil && date.timeIntervalSince(pendingSince ?? date) >= (interpretingSet ? 45 : 8)
   }
 
   nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
@@ -301,6 +319,17 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
       pendingCommand = nil
       pendingSince = nil
       if actionError.isEmpty {
+        if let proposal = receipt["setDraft"] as? [String: Any], var draft = setEntry,
+           proposal["exerciseId"] as? String == draft.exerciseId,
+           proposal["setId"] as? String == draft.setId,
+           snapshot["sessionId"] as? String == draft.sessionId {
+          if let reps = proposal["reps"] as? NSNumber { draft.reps = min(1000, max(1, reps.doubleValue.rounded())) }
+          if let seconds = proposal["seconds"] as? NSNumber { draft.seconds = min(7200, max(1, seconds.doubleValue.rounded())) }
+          if draft.tracksWeight, let weight = proposal["weight"] as? NSNumber {
+            draft.weight = min(2000, max(0, weight.doubleValue.rounded()))
+          }
+          setEntry = draft
+        }
         if savedSet { setEntry = nil }
         WKInterfaceDevice.current().play(.success)
       }
@@ -312,6 +341,7 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
     }
     if oldSession != next["sessionId"] as? String || oldSet != setId || oldExercise != exerciseId
       || !active || awaitingLog || canFinish || restRemaining(at: Date()) > 0 {
+      stopSetRecording(send: false)
       setEntry = nil
     }
     if shouldRecord, oldSession != next["sessionId"] as? String || (runningMode && recorder == nil) {
@@ -392,11 +422,11 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
       basis: snapshot["basis"] as? String ?? "unspecified",
       reps: plannedReps.isFinite ? min(1000, max(1, plannedReps.rounded())) : 8,
       seconds: plannedSeconds.isFinite ? min(7200, max(1, plannedSeconds.rounded())) : 30,
-      weight: plannedWeight.isFinite ? min(2000, max(0, plannedWeight)) : 0)
+      weight: plannedWeight.isFinite ? min(2000, max(0, plannedWeight.rounded())) : 0)
   }
 
   func updateSetEntry(_ update: (inout WatchSetEntryDraft) -> Void) {
-    guard pendingActionId == nil, var draft = setEntry else { return }
+    guard !dictatingSet, pendingActionId == nil, var draft = setEntry else { return }
     update(&draft)
     setEntry = draft
     actionError = ""
@@ -404,12 +434,101 @@ final class WatchWorkoutModel: NSObject, ObservableObject, WCSessionDelegate, AV
 
   func cancelSetEntry() {
     guard pendingActionId == nil else { return }
+    stopSetRecording(send: false)
     setEntry = nil
     actionError = ""
   }
 
+  func dictateCurrentSet() {
+    if dictatingSet { stopSetRecording(send: true); return }
+    guard pendingActionId == nil, let draft = setEntry, active,
+          snapshot["sessionId"] as? String == draft.sessionId,
+          exerciseId == draft.exerciseId, setId == draft.setId else { return }
+    let token = UUID()
+    voiceRecordingToken = token
+    voiceRecordingDraft = draft
+    dictatingSet = true
+    actionError = ""
+    runningSpeech.stopSpeaking(at: .immediate)
+    AVAudioSession.sharedInstance().requestRecordPermission { [weak self] allowed in
+      Task { @MainActor in
+        guard let self, self.voiceRecordingToken == token else { return }
+        guard allowed else {
+          self.stopSetRecording(send: false)
+          self.actionError = "Allow microphone access in Watch Settings to record."
+          return
+        }
+        guard self.active, self.setEntry?.sessionId == draft.sessionId,
+              self.setEntry?.exerciseId == draft.exerciseId, self.setEntry?.setId == draft.setId else {
+          self.stopSetRecording(send: false); return
+        }
+        do {
+          let audio = AVAudioSession.sharedInstance()
+          try audio.setCategory(.record, mode: .default, options: [])
+          try audio.setActive(true)
+          let url = FileManager.default.temporaryDirectory.appendingPathComponent("set-\(token.uuidString).m4a")
+          self.voiceRecordingURL = url
+          let recording = try AVAudioRecorder(url: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 16_000,
+            AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 16_000,
+            AVEncoderAudioQualityKey: AVAudioQuality.low.rawValue
+          ])
+          recording.isMeteringEnabled = true
+          self.voiceRecorder = recording
+          guard recording.prepareToRecord(), recording.record() else {
+            self.stopSetRecording(send: false)
+            self.actionError = "Recording could not start. Tap the mic to try again."
+            return
+          }
+          self.voiceMeterTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+              guard let self, self.voiceRecordingToken == token, let recording = self.voiceRecorder else { return }
+              recording.updateMeters()
+              self.voiceLevel = min(1, max(0, pow(10, Double(recording.averagePower(forChannel: 0)) / 30)))
+            }
+          }
+          // A hard limit avoids accidentally leaving the microphone running.
+          self.voiceLimitTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+              guard let self, self.voiceRecordingToken == token else { return }
+              self.stopSetRecording(send: true)
+            }
+          }
+        } catch {
+          self.stopSetRecording(send: false)
+          self.actionError = "Recording failed. Please try again."
+        }
+      }
+    }
+  }
+
+  func stopSetRecording(send: Bool) {
+    guard voiceRecordingToken != nil else { return }
+    let draft = voiceRecordingDraft
+    let url = voiceRecordingURL
+    let duration = voiceRecorder?.currentTime ?? 0
+    voiceRecorder?.stop()
+    voiceRecorder = nil
+    voiceMeterTimer?.invalidate(); voiceMeterTimer = nil
+    voiceLimitTimer?.invalidate(); voiceLimitTimer = nil
+    voiceRecordingToken = nil; voiceRecordingURL = nil; voiceRecordingDraft = nil
+    voiceLevel = 0; dictatingSet = false
+    try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    defer { if let url { try? FileManager.default.removeItem(at: url) } }
+    guard send, let draft, let url, self.active,
+          setEntry?.sessionId == draft.sessionId, setEntry?.exerciseId == draft.exerciseId,
+          setEntry?.setId == draft.setId, snapshot["sessionId"] as? String == draft.sessionId,
+          exerciseId == draft.exerciseId, setId == draft.setId else { return }
+    guard duration >= 0.3, let data = try? Data(contentsOf: url), !data.isEmpty, data.count <= 40_000 else {
+      actionError = "Record a short phrase, such as 12 reps at 20 pounds."
+      return
+    }
+    performAction("voiceNote", fields: ["exerciseId": draft.exerciseId, "setId": draft.setId,
+      "audioBase64": data.base64EncodedString(), "dictatingSet": true, "unit": draft.unit, "basis": draft.basis])
+  }
+
   func saveSetEntry() {
-    guard let draft = setEntry, pendingActionId == nil, draft.isValid,
+    guard let draft = setEntry, !dictatingSet, pendingActionId == nil, draft.isValid,
           active, !awaitingLog, !canFinish, restRemaining(at: Date()) == 0,
           snapshot["sessionId"] as? String == draft.sessionId,
           exerciseId == draft.exerciseId, setId == draft.setId else { return }
@@ -582,11 +701,12 @@ struct WatchWorkoutView: View {
           || (!model.actionError.isEmpty && geometry.size.height < 220)
         let tight = geometry.size.height < 150
         let buttonHeight: CGFloat = tight ? 32 : compact ? 36 : 40
-        let showsExerciseArtwork = model.setEntry == nil && !model.canFinish && !model.awaitingLog
-          && !model.exerciseId.isEmpty && model.restRemaining(at: context.date) == 0
         VStack(spacing: compact ? 2 : 3) {
-          if model.runningMode {
+          if model.active || model.runningMode || model.videoMode {
             heartRateBadge(at: context.date, prominent: true, compact: compact)
+              .frame(maxWidth: .infinity, alignment: .center)
+          }
+          if model.runningMode {
             Text(model.runningEnded ? "Run finished" : model.runningPhase == "walk" ? "Walk / Recover" : "Running")
               .font(.system(size: compact ? 14 : 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             Text(clock(model.runningEnded ? model.runningElapsed(at: context.date, total: true) : model.runningRemaining(at: context.date)))
@@ -612,11 +732,8 @@ struct WatchWorkoutView: View {
           } else if model.videoMode {
             videoTrackingView(at: context.date, compact: compact, tight: tight, buttonHeight: buttonHeight)
           } else if model.active {
-            if !showsExerciseArtwork && model.setEntry == nil {
-              heartRateBadge(at: context.date, prominent: false, compact: compact).frame(height: compact ? 16 : 20)
-            }
             if let entry = model.setEntry {
-              WatchSetEntryView(entry: entry, compact: compact, tight: tight, heartRate: model.currentHeartRate(at: context.date))
+              WatchSetEntryView(entry: entry, compact: compact, tight: tight)
                 .id("\(entry.sessionId):\(entry.exerciseId):\(entry.setId)")
             } else if model.canFinish {
               Spacer(minLength: 0)
@@ -674,23 +791,31 @@ struct WatchWorkoutView: View {
             } else {
               exerciseArtwork
                 .frame(maxWidth: .infinity)
-                .frame(height: min(compact ? 52 : 76, max(tight ? 24 : 32, geometry.size.height * (compact ? 0.2 : 0.24))))
+                .frame(minHeight: tight ? 24 : 40, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel("\(model.exerciseName) exercise image")
-                .overlay(alignment: .topTrailing) {
-                  heartRateBadge(at: context.date, prominent: true, compact: compact).padding(.top, 1).padding(.trailing, 3)
-                }
-              Text(model.exerciseName).font(.system(size: compact ? 13 : 15, weight: .bold))
-                .lineLimit(tight ? 1 : 2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+              Text(model.exerciseName).font(.system(size: compact ? 12 : 14, weight: .bold))
+                .lineLimit(1).minimumScaleFactor(0.65).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-              if !model.muscle.isEmpty && !compact {
-                Text(model.muscle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-              }
-              Spacer(minLength: 0)
               if model.stage == "strength" {
                 Text("Set \(model.setNumber) of \(model.setCount) · \(model.completedSetNumbers.count) done")
                   .font(.system(size: compact ? 10 : 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
               }
+              if model.guidedMovement {
+                Text("\(clock(model.movementRemaining(at: context.date)))\(model.movementPaused ? " · Paused" : "")")
+                  .font(.system(size: compact ? 11 : 12, weight: .semibold, design: .rounded))
+                  .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 6) {
+                  Button {
+                    model.performAction(model.movementPaused ? "resumeMovement" : "pauseMovement", fields: ["exerciseId": model.exerciseId])
+                  } label: {
+                    actionLabel(model.movementPaused ? "Resume" : "Pause", height: buttonHeight, compact: compact)
+                  }
+                  Button { model.performAction("skipMovement", fields: ["exerciseId": model.exerciseId]) } label: {
+                    actionLabel("Skip", height: buttonHeight, compact: compact, primary: false)
+                  }.accessibilityLabel("Skip current movement")
+                }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
+              } else {
               Button {
                 model.completeCurrentSet()
               } label: {
@@ -702,6 +827,7 @@ struct WatchWorkoutView: View {
                   .background(.orange, in: RoundedRectangle(cornerRadius: 12))
                   .foregroundStyle(.white)
               }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
+              }
             }
             if !model.actionError.isEmpty && model.setEntry == nil {
               Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
@@ -748,7 +874,6 @@ struct WatchWorkoutView: View {
         .font(.system(size: tight ? 24 : compact ? 27 : 34, weight: .semibold, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.75)
         .accessibilityLabel("Tracking time \(clock(model.videoElapsed(at: date)))")
-      if !model.videoTrackingEnded { heartRateBadge(at: date, prominent: true, compact: compact) }
       if !compact || (!tight && model.actionError.isEmpty) || model.videoTrackingEnded {
         Text(model.videoTrackingEnded ? "Tracking ended"
           : model.status == "Allow Health access to capture heart rate" ? "Allow Health access on Watch" : "Watch heart rate")
@@ -776,10 +901,10 @@ struct WatchWorkoutView: View {
     let bpm = model.currentHeartRate(at: date)
     return HStack(spacing: 4) {
       Image(systemName: "heart.fill")
-        .font(.system(size: prominent ? (compact ? 15 : 19) : (compact ? 11 : 13))).foregroundStyle(.red)
+        .font(.system(size: prominent ? (compact ? 18 : 22) : (compact ? 11 : 13))).foregroundStyle(.red)
       Text(bpm.map { String($0) } ?? "—")
-        .font(.system(size: prominent ? (compact ? 18 : 22) : (compact ? 12 : 15), weight: .bold, design: .rounded))
-        .monospacedDigit().lineLimit(1).foregroundStyle(.white)
+        .font(.system(size: prominent ? (compact ? 26 : 30) : (compact ? 12 : 15), weight: .bold, design: .rounded))
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white)
     }
     .padding(.horizontal, prominent ? 6 : 4).padding(.vertical, prominent ? 2 : 0)
     .background(Color.black.opacity(prominent ? 0.75 : 0), in: RoundedRectangle(cornerRadius: 8))
@@ -803,12 +928,12 @@ struct WatchWorkoutView: View {
 
 struct WatchSetEntryView: View {
   @EnvironmentObject private var model: WatchWorkoutModel
+  @Environment(\.scenePhase) private var scenePhase
   let entry: WatchSetEntryDraft
   let compact: Bool
   let tight: Bool
-  let heartRate: Int?
 
-  private var saving: Bool { model.pendingActionId != nil }
+  private var saving: Bool { model.pendingActionId != nil || model.dictatingSet }
   private var effort: Binding<Double> {
     Binding(get: { entry.timed ? model.setEntry?.seconds ?? entry.seconds : model.setEntry?.reps ?? entry.reps },
       set: { value in model.updateSetEntry { draft in
@@ -825,14 +950,9 @@ struct WatchSetEntryView: View {
     VStack(spacing: compact ? 2 : 4) {
       Text(entry.exerciseName).font(.system(size: compact ? 12 : 13, weight: .semibold))
         .lineLimit(1).minimumScaleFactor(0.7)
-      HStack(spacing: 4) {
+      if !tight {
         Text("Set \(entry.setNumber)").font(.system(size: compact ? 10 : 11)).foregroundStyle(.secondary)
           .lineLimit(1).minimumScaleFactor(0.8)
-        Spacer(minLength: 0)
-        Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(.red).accessibilityHidden(true)
-        Text(heartRate.map { String($0) } ?? "—").font(.system(size: 12, weight: .semibold, design: .rounded))
-          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
-          .accessibilityLabel(heartRate.map { "\($0) beats per minute" } ?? "Heart rate unavailable")
       }
       HStack(spacing: 6) {
         WatchSetNumberField(title: entry.timed ? "Seconds" : "Reps", unit: entry.timed ? "sec" : "reps",
@@ -840,36 +960,59 @@ struct WatchSetEntryView: View {
           compact: compact, height: tight ? 44 : compact ? 48 : 58)
         if entry.tracksWeight {
           WatchSetNumberField(title: "Weight", unit: entry.unit, value: weight,
-            limits: 0...2000, step: 0.5, initiallyFocused: false, disabled: saving,
+            limits: 0...2000, step: 1, initiallyFocused: false, disabled: saving,
             compact: compact, height: tight ? 44 : compact ? 48 : 58)
         }
       }
       if !model.actionError.isEmpty {
         Text(model.actionError).font(.system(size: 10)).foregroundStyle(.red)
           .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: compact ? 20 : 24)
-      } else {
+      } else if !tight {
         Text(entry.tracksWeight && entry.weight <= 0 ? "Set weight · swipe ↑↓" : "Swipe ↑↓ · turn Crown")
           .font(.system(size: 9)).foregroundStyle(entry.tracksWeight && entry.weight <= 0 ? Color.orange : Color.secondary)
           .lineLimit(1).minimumScaleFactor(0.8)
       }
       Spacer(minLength: 0)
       HStack(spacing: 6) {
-        Button { model.cancelSetEntry() } label: {
-          Image(systemName: "chevron.backward").frame(width: 34, height: tight ? 32 : 36)
-        }.buttonStyle(.plain).background(.gray.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
-          .accessibilityLabel("Cancel set entry").disabled(saving)
-        Button { model.saveSetEntry() } label: {
-          Text(saving ? "Saving…" : "Save set").font(.system(size: 13, weight: .semibold))
-            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: tight ? 32 : 36)
+        Button { model.dictateCurrentSet() } label: {
+          Group {
+            if model.dictatingSet {
+              VStack(spacing: 3) {
+                Image(systemName: "stop.fill").font(.system(size: 10, weight: .bold))
+                HStack(alignment: .center, spacing: 3) {
+                  ForEach(0..<5, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2)
+                      .frame(width: 3, height: CGFloat(3 + model.voiceLevel * [9.0, 18.0, 23.0, 16.0, 10.0][index]))
+                  }
+                }.frame(height: 26).animation(.linear(duration: 0.1), value: model.voiceLevel)
+              }
+            } else {
+              Image(systemName: "mic.fill").font(.system(size: tight ? 23 : 26, weight: .semibold))
+            }
+          }
+          .frame(width: tight ? 52 : 56, height: tight ? 48 : 52)
+          .foregroundStyle(model.dictatingSet ? Color.red : Color.orange)
+          .background(model.dictatingSet ? Color.red.opacity(0.2) : Color.orange.opacity(0.22),
+            in: RoundedRectangle(cornerRadius: model.dictatingSet ? 12 : 28))
+        }.buttonStyle(.plain).disabled(model.pendingActionId != nil)
+          .accessibilityLabel(model.dictatingSet ? "Stop recording and fill repetitions and weight" : "Record repetitions and weight")
+          .accessibilityHint(model.dictatingSet ? "Tap again to stop. Then review values before saving." : "Tap to record on this screen.")
+      Button { model.saveSetEntry() } label: {
+          Text(model.dictatingSet ? "Recording…" : model.interpretingSet ? "Converting…" : saving ? "Saving…" : "Save set").font(.system(size: 13, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: tight ? 44 : 48)
             .background(.orange, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(.white)
-        }.buttonStyle(.plain).disabled(saving || !entry.isValid).opacity(entry.isValid ? 1 : 0.45)
+      }.buttonStyle(.plain).disabled(saving || !entry.isValid).opacity(entry.isValid ? 1 : 0.45)
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      .onDisappear { model.stopSetRecording(send: false) }
+      .onChange(of: scenePhase) { phase in
+        if phase == .background { model.stopSetRecording(send: false) }
+      }
   }
 }
 
-/// A compact number field with relative Crown steps so an existing precise
-/// load, such as 12.25 lb, stays unchanged until the person adjusts it.
+/// A whole-number wheel with an absolute Crown position, avoiding accumulated
+/// delta drift when focus changes or touch and Crown input are mixed.
 struct WatchSetNumberField: View {
   let title: String
   let unit: String
@@ -882,12 +1025,11 @@ struct WatchSetNumberField: View {
   let height: CGFloat
   @FocusState private var focused: Bool
   @State private var crownTicks = 0.0
-  @State private var lastCrownTicks = 0.0
   @State private var dragStart: Double?
 
   private func formatted(_ number: Double) -> String {
     let formatter = NumberFormatter()
-    formatter.maximumFractionDigits = 3
+    formatter.maximumFractionDigits = 0
     formatter.minimumFractionDigits = 0
     return formatter.string(from: NSNumber(value: number)) ?? String(number)
   }
@@ -904,8 +1046,9 @@ struct WatchSetNumberField: View {
 
   private func setValue(_ next: Double) {
     guard !disabled, next.isFinite else { return }
-    let bounded = min(limits.upperBound, max(limits.lowerBound, next))
+    let bounded = min(limits.upperBound, max(limits.lowerBound, (next / step).rounded() * step))
     if bounded != value { value = bounded }
+    if crownTicks != bounded { crownTicks = bounded }
   }
 
   // Keep the modifier groups separate so Swift can type-check each opaque view
@@ -914,7 +1057,7 @@ struct WatchSetNumberField: View {
     Text(neighbor(offset).map { formatted($0) } ?? " ")
       .font(.system(size: tightWheel ? 9 : compact ? 10 : 12, weight: .medium, design: .rounded))
       .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      .foregroundStyle(Color.white.opacity(0.6))
+      .foregroundStyle(Color.white.opacity(0.75))
       .scaleEffect(0.88)
       .frame(maxWidth: .infinity).frame(height: neighborHeight)
   }
@@ -940,7 +1083,7 @@ struct WatchSetNumberField: View {
         Spacer(minLength: 0)
         Image(systemName: "chevron.down")
       }
-      .font(.system(size: 6, weight: .semibold))
+      .font(.system(size: 9, weight: .bold))
       .foregroundStyle(focused ? Color.orange : Color.white.opacity(0.55))
       .padding(.vertical, 3).padding(.trailing, 3)
       .allowsHitTesting(false)
@@ -975,10 +1118,13 @@ struct WatchSetNumberField: View {
     fieldSurface
       .focusable(!disabled)
       .focused($focused)
-      .digitalCrownRotation($crownTicks, from: -10000.0, through: 10000.0, by: 1.0,
+      .digitalCrownRotation($crownTicks, from: limits.lowerBound, through: limits.upperBound, by: step,
         sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
       .onChange(of: crownTicks) { _, next in crownChanged(next) }
       .onChange(of: focused) { _, selected in focusChanged(selected) }
+      .onChange(of: value) { _, next in
+        if focused && crownTicks != next { crownTicks = next }
+      }
   }
 
   private var adjustmentGesture: some Gesture {
@@ -991,7 +1137,7 @@ struct WatchSetNumberField: View {
     crownInput
       .onTapGesture { if !disabled { focused = true } }
       .gesture(adjustmentGesture)
-      .onAppear { if initiallyFocused && !disabled { focused = true } }
+      .onAppear { crownTicks = value; if initiallyFocused && !disabled { focused = true } }
   }
 
   var body: some View {
@@ -1005,20 +1151,18 @@ struct WatchSetNumberField: View {
   }
 
   private func crownChanged(_ next: Double) {
-    let change: Double = next - lastCrownTicks
-    lastCrownTicks = next
-    if focused && !disabled { setValue(value + change * step) }
+    if focused && !disabled { setValue(next) }
   }
 
   private func focusChanged(_ selected: Bool) {
-    if selected { lastCrownTicks = 0; crownTicks = 0 }
+    if selected { crownTicks = value }
   }
 
   private func dragChanged(_ gesture: DragGesture.Value) {
     guard !disabled else { return }
     focused = true
     if dragStart == nil { dragStart = value }
-    let steps: Double = (-Double(gesture.translation.height) / 18.0).rounded(.towardZero)
+    let steps: Double = (-Double(gesture.translation.height) / 24.0).rounded(.towardZero)
     setValue((dragStart ?? value) + steps * step)
   }
 

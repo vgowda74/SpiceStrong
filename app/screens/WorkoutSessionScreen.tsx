@@ -135,6 +135,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [showExerciseList, setShowExerciseList] = useState(false);
+  const [showLeaveConfirmation, setShowLeaveConfirmation] = useState(false);
   const [formGuideExerciseId, setFormGuideExerciseId] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [voiceReplayAttempts, setVoiceReplayAttempts] = useState<Record<string, number>>({});
@@ -563,7 +564,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     const current = sessionRef.current;
     if (!owner || !current || locked.current || setEntrySaving.current) return;
     if (watchProcessing.current) {
-      Alert.alert('Syncing workout', 'Please try again once the current Watch update finishes.');
+      setError('Syncing your Watch update. Please try leaving again in a moment.');
       return;
     }
     try {
@@ -590,12 +591,8 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const requestLeaveSession = () => {
     if (busy || locked.current) return;
     if (!sessionRef.current) { router.back(); return; }
-    Alert.alert('Leave session?',
-      'Save and exit marks this workout completed for today using the work you logged. Discard and exit deletes this session and its logged sets. Your workout plan stays saved.',
-      [{ text: 'Cancel', style: 'cancel', onPress: () => resumeMoveKit(activeMoveKitKey) },
-        { text: 'Discard and exit', style: 'destructive', onPress: () => { void exitSession(true).finally(() => resumeMoveKit(activeMoveKitKey)); } },
-        { text: 'Save and exit', onPress: () => { void exitSession(false).finally(() => resumeMoveKit(activeMoveKitKey)); } }],
-      { cancelable: true, onDismiss: () => resumeMoveKit(activeMoveKitKey) });
+    setError('');
+    setShowLeaveConfirmation(true);
   };
   const processWatchCommand = async (command: WatchWorkoutCommand) => {
     if (!owner) return false;
@@ -847,7 +844,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     if (alive.current) setMoveKitSuppressedKey(current => current === expectedKey ? null : current);
   }, []);
   const canOpenFormGuide = focused && appState === 'active' && session?.status === 'active' && !loading && !finishedSession
-    && !activeCooldownLocked && !restActive && !busy && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
+    && !activeCooldownLocked && !restActive && !busy && !showLeaveConfirmation && !showExerciseList && !loggingId && !setEntry && !addExerciseRequest && !swapTarget && setVoicePhase === 'none';
   const canShowInlineVideo = canOpenFormGuide && !formGuideExerciseId;
   const formGuideExercise = formGuideExerciseId === activeExercise?.id && canOpenFormGuide && !watchVoiceReview ? activeExercise : undefined;
   useEffect(() => {
@@ -865,7 +862,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     && activeMoveKitKey !== moveKitSuppressedKey && !showInlineVideo;
   const guided = useGuidedRoutinePlayback({ owner, session, exercise: activeExercise,
     visible: showMoveKitVideo, playable: showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey,
-    screenActive: focused && appState === 'active' && !loading && !finishedSession && !showExerciseList
+    screenActive: focused && appState === 'active' && !loading && !finishedSession && !showLeaveConfirmation && !showExerciseList
       && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest && !swapTarget,
     disabled: busy || activeCooldownLocked, voiceEnabled,
     persist: (next, expected) => save(next, false, undefined, false, expected) });
@@ -1479,5 +1476,23 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
       onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
+    {showLeaveConfirmation && <View accessibilityViewIsModal importantForAccessibility="yes"
+      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100,
+        backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center',
+        paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12,
+        paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
+      <ScrollView style={{ flexGrow: 0, width: '100%', maxWidth: 500, borderRadius: 18, backgroundColor: color(Colors.surface) }}
+        contentContainerStyle={{ padding: 18, gap: 12 }}>
+        <Text accessibilityRole="header" style={s.heading}>Leave session?</Text>
+        <Text style={s.text}>Save and exit completes today's workout using only the work you logged. Discard and exit deletes this session and its logged sets. Your workout plan stays saved.</Text>
+        {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+        {busy && <ActivityIndicator accessibilityLabel="Saving workout" color={color(Colors.primary)} />}
+        <WorkoutButton title="Save and exit" primary disabled={busy} onPress={() => { void exitSession(false); }} />
+        <WorkoutButton title="Discard and exit" disabled={busy} onPress={() => { void exitSession(true); }} />
+        <WorkoutButton title="Keep working" disabled={busy} onPress={() => {
+          setShowLeaveConfirmation(false); resumeMoveKit(activeMoveKitKey);
+        }} />
+      </ScrollView>
+    </View>}
   </View>;
 }

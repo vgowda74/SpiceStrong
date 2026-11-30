@@ -15,9 +15,10 @@ import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
 import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
+import { BrandLockup } from '@/components/BrandName';
+import { plannedLoadLabel, startingLoadNote } from '@/src/workouts/startingLoads';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 export default function OnboardingWorkoutPreviewScreen() {
   const { ready, session } = useAuth();
@@ -29,6 +30,7 @@ function WorkoutPreviewContent() {
   const router = useRouter();
   const focused = useIsFocused();
   const [infoTarget, setInfoTarget] = useState<{ planId: string; exerciseId: string } | null>(null);
+  const [expandedSections, setExpandedSections] = useState({ warmup: false, cooldown: false });
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const color = useAppThemeColor();
@@ -63,17 +65,19 @@ function WorkoutPreviewContent() {
   useFocusEffect(useCallback(() => {
     let active = true;
     setStatus('loading'); setPlans([]); setInfoTarget(null);
+    setExpandedSections({ warmup: false, cooldown: false });
     void getOnboardingDraft().then(draft => {
       if (!active) return;
       const saved = (draft?.workoutPlans ?? []).map(plan => validatePlan(plan, { requireWeights: false }));
       setPlans(saved);
-      setSelectedDay(WEEK.find(day => saved.some(plan => plan.weekdays.includes(day))) ?? 1);
+      setSelectedDay(saved[0]?.weekdays[0] ?? 1);
       setStatus(saved.length ? 'ready' : 'empty');
     }).catch(() => { if (active) setStatus('error'); });
     return () => { active = false; setInfoTarget(null); };
   }, [retry]));
 
-  const selectedPlans = plans.filter(plan => plan.weekdays.includes(selectedDay));
+  // Keep every day in the draft, but expose only Day 1 before authentication.
+  const selectedPlans = plans.slice(0, 1);
   const infoExercise = selectedPlans.find(plan => plan.id === infoTarget?.planId)?.exercises.find(exercise => exercise.id === infoTarget?.exerciseId);
   useEffect(() => { setInfoTarget(null); }, [selectedDay]);
   const trainingDays = new Set(plans.flatMap(plan => plan.weekdays)).size;
@@ -83,9 +87,10 @@ function WorkoutPreviewContent() {
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout questions" onPress={goBack} style={s.back}>
         <Ionicons name="arrow-back" size={25} color={c.text} />
       </TouchableOpacity>
-      <Text style={[s.headerTitle, { color: c.text }]}>Your workout preview</Text>
+      <BrandLockup fontSize={23} style={{ flex: 1 }} />
+      <Text style={[s.metadata, { color: c.muted }]}>Day 1 preview</Text>
     </View>
-    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
       {status === 'loading' ? <ActivityIndicator accessibilityLabel="Loading workout preview" color={c.accent} />
         : status !== 'ready' ? <View style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
           <Text accessibilityRole={status === 'error' ? 'alert' : 'header'} style={[s.sectionTitle, { color: c.text }]}>
@@ -99,18 +104,19 @@ function WorkoutPreviewContent() {
             <Text style={[s.buttonText, { color: '#FFFFFF' }]}>Back to workout questions</Text>
           </TouchableOpacity>
         </View> : <>
-          <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>A week built around you</Text>
+          <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>Your first training day</Text>
           <Text style={[s.body, { color: c.muted }]}>{trainingDays} training {trainingDays === 1 ? 'day' : 'days'} · Preview only</Text>
           <View accessibilityRole="tablist" style={s.days}>
-            {WEEK.map(day => {
-              const selected = day === selectedDay;
-              const hasWorkout = plans.some(plan => plan.weekdays.includes(day));
-              return <TouchableOpacity key={day} accessibilityRole="tab" accessibilityState={{ selected }}
-                accessibilityLabel={`${DAYS[day]}, ${hasWorkout ? 'workout day' : 'recovery day'}`}
-                onPress={() => setSelectedDay(day)}
+            {plans.map((plan, index) => {
+              const selected = index === 0;
+              const locked = index > 0;
+              return <TouchableOpacity key={plan.id} accessibilityRole="tab" accessibilityState={{ selected, disabled: locked }} disabled={locked}
+                accessibilityLabel={`Day ${index + 1}, ${plan.name}`}
+                accessibilityHint={locked ? 'Other days are available after signing in.' : 'Day 1 preview'}
+                onPress={() => { if (!locked) setSelectedDay(plan.weekdays[0]); }}
                 style={[s.day, { backgroundColor: selected ? c.accent : c.card, borderColor: selected ? c.accent : c.border }]}>
-                <Text style={[s.dayText, { color: selected ? '#FFFFFF' : c.text }]}>{DAYS[day]}</Text>
-                <View style={[s.dayDot, { backgroundColor: hasWorkout ? selected ? '#FFFFFF' : c.accent : 'transparent' }]} />
+                <Text style={[s.dayText, { color: selected ? '#FFFFFF' : c.text }]}>Day {index + 1}</Text>
+                {locked && <Ionicons name="lock-closed-outline" size={14} color={c.muted} />}
               </TouchableOpacity>;
             })}
           </View>
@@ -158,9 +164,20 @@ function WorkoutPreviewContent() {
             </View> : STAGES.map(stage => {
               const exercises = plan.exercises.filter(exercise => exercise.stage === stage.id);
               if (!exercises.length) return null;
-              return <View key={stage.id} style={s.stageSection}>
-                <Text accessibilityRole="header" style={[s.stageTitle, { color: c.text }]}>{stage.label}</Text>
-                {exercises.map(exercise => {
+              const collapsible = stage.id === 'warmup' || stage.id === 'cooldown';
+              const expanded = stage.id === 'warmup' ? expandedSections.warmup : expandedSections.cooldown;
+              return <View key={stage.id} style={[s.stageSection, collapsible && s.card,
+                collapsible && { backgroundColor: c.card, borderColor: c.border }]}>
+                {collapsible ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }}
+                  accessibilityLabel={`${stage.label}, ${exercises.length} exercises`}
+                  onPress={() => setExpandedSections(previous => stage.id === 'warmup'
+                    ? { ...previous, warmup: !previous.warmup } : { ...previous, cooldown: !previous.cooldown })}
+                  style={s.sectionToggle}>
+                  <View style={{ flex: 1, gap: 4 }}><Text style={[s.stageTitle, { color: c.text }]}>{stage.label}</Text>
+                    <Text style={[s.metadata, { color: c.muted }]}>{exercises.length} exercises · {expanded ? 'Tap to collapse' : 'Tap to expand'}</Text></View>
+                  <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={22} color={c.accent} />
+                </TouchableOpacity> : <Text accessibilityRole="header" style={[s.stageTitle, { color: c.text }]}>{stage.label}</Text>}
+                {(!collapsible || expanded) && exercises.map(exercise => {
                   const heading = <>
                     <Text accessibilityRole="header" style={[s.exerciseName, { color: c.text }]}>{exercise.name}</Text>
                     <Text style={[s.metadata, { color: c.muted }]}>{exercise.muscle || 'Full body'} · {exercise.equipment}</Text>
@@ -178,9 +195,11 @@ function WorkoutPreviewContent() {
                   </View>;
                   return <View key={exercise.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
                   {heading}
+                  {!!startingLoadNote(exercise) && <Text style={[s.metadata, { color: c.muted }]}>{startingLoadNote(exercise)}</Text>}
                   <View style={[s.exerciseContent, stackExercise && s.stackedExercise]}>
                     <View style={[s.plannedSets, stackExercise && s.stackedPlannedSets]}>
                       {setBadge}
+                      {exercise.sets.map((set, index) => <Text key={set.id} style={[s.metadata, { color: c.muted }]}>Set {index + 1}: {set.seconds != null ? `${set.seconds} sec` : `${set.reps ?? '—'} reps`} · {plannedLoadLabel(set)}</Text>)}
                     </View>
                     <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight}
                       onPress={() => { if (focused) setInfoTarget({ planId: plan.id, exerciseId: exercise.id }); }} />
@@ -191,12 +210,19 @@ function WorkoutPreviewContent() {
             })}
           </View>;
           })}
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth/join')}
-            style={[s.button, { backgroundColor: c.accent }]}>
-            <Text style={[s.buttonText, { color: '#FFFFFF' }]}>Sign in or create an account</Text>
-          </TouchableOpacity>
+          <View style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Text style={[s.sectionTitle, { color: c.text }]}>Make it work for you</Text>
+            <Text style={[s.body, { color: c.muted }]}>Choose exercises that suit your comfort level and physical limitations. After signing in, use Swap to choose an alternative. If you’re unsure what is suitable, seek qualified guidance.</Text>
+          </View>
+          <Text style={[s.body, { color: c.muted }]}>Your complete plan stays with your answers. Sign up or sign in to keep it and access every training day.</Text>
         </>}
     </ScrollView>
+    {status === 'ready' && <View style={[s.footer, { backgroundColor: c.background, borderColor: c.border, paddingBottom: Math.max(insets.bottom, 14) }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth/join')}
+        style={[s.button, s.footerButton, { backgroundColor: c.accent }]}>
+        <Text style={[s.buttonText, { color: '#FFFFFF' }]}>Sign in or create an account</Text>
+      </TouchableOpacity>
+    </View>}
     {infoExercise && <WorkoutExerciseFormGuide key={`${infoTarget?.planId}:${infoExercise.id}`} exercise={infoExercise} guestPreview
       active={focused} onClose={() => setInfoTarget(null)} />}
   </View>;
@@ -214,6 +240,7 @@ const s = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
   planSection: { gap: 12 },
   stageSection: { gap: 10 },
+  sectionToggle: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stageTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   bodyMapRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   stackedBodyMaps: { flexDirection: 'column', alignItems: 'stretch' },
@@ -239,6 +266,8 @@ const s = StyleSheet.create({
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
   detail: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
   button: { minHeight: 56, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12 },
+  footerButton: { width: '100%', maxWidth: 656, alignSelf: 'center' },
   buttonText: { fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
   secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

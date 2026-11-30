@@ -15,7 +15,6 @@ import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { useIsFocused } from '@react-navigation/native';
-import { MoveKitOfflineLibraryCard } from '@/components/workouts/MoveKitPreparationCard';
 import { WorkoutHistoryCalendar } from '@/components/workouts/WorkoutHistoryCalendar';
 import { AppleWatchSetupGuide } from '@/components/workouts/AppleWatchSetupGuide';
 import { isWorkoutScheduledOn, nextWorkoutScheduledDate, type ScheduledWorkoutVideo, type WorkoutVideoCompletion } from '@/src/workouts/calendar';
@@ -284,7 +283,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         if (!visible.current) return false;
         // Prepare the workout before switching apps so it is ready on return.
         setBusy(false);
-        router.push({ pathname: savedSession.plan.workoutType === 'running' ? '/screens/RunningSessionScreen' : '/screens/WorkoutSessionScreen', params: { id } } as Href);
+        router.push({ pathname: savedSession.plan.workoutType === 'running' ? '/screens/RunningSessionScreen' : '/screens/WorkoutSessionScreen', params: { id, planId: savedSession.plan.id } } as Href);
         return true;
       } });
     } catch (failure) {
@@ -497,7 +496,6 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
       </TouchableOpacity>}
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}
       {loading ? <ActivityIndicator color={color(Colors.primary)} /> : <>
-        {tab === 'plans' && <MoveKitOfflineLibraryCard active={!!owner && !loading && focused} />}
         {tab === 'plans' && <>
           <WorkoutWeekdayPicker value={[day]} multiple={false} startFromToday onChange={days => setDay(days[0])} />
           <Text style={s.heading}>{FULL_WEEKDAYS[day]}</Text>

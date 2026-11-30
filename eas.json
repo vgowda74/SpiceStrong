@@ -46,6 +46,10 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxZ2hua3R4cmhzdmRrZ2Nqc21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0OTg4MjEsImV4cCI6MjA4OTA3NDgyMX0.EEgckXvrnHv-Y4-b79uWmpfbPUZZZ-WOKNyeuc-Vf8s"
       }
     },
+    "testflight-release": {
+      "extends": "production",
+      "resourceClass": "medium"
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",
@@ -66,6 +70,14 @@
     }
   },
   "submit": {
+    "internal-testing": {
+      "extends": "production",
+      "android": {
+        "serviceAccountKeyPath": "$GOOGLE_PLAY_SERVICE_ACCOUNT",
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    },
     "production-fastlane": {
       "extends": "production",
       "ios": {

@@ -12,12 +12,16 @@ type WatchWorkoutNative = {
   status(): Promise<WatchWorkoutAvailability>;
   publishSnapshot(json: string): Promise<boolean>;
   startWatchWorkout?(): Promise<boolean>;
+  transcribeSetAudio?(base64: string): Promise<string>;
   pendingCommands(): Promise<string>;
   acknowledgeCommand(id: string): Promise<void>;
 };
 export type WatchWorkoutCommand = {
-  id: string; sessionId: string; type: 'runningUpdate' | 'logSet' | 'completeSet' | 'completeActivity' | 'skipRest' | 'adjustRest' | 'finish' | 'voiceNote' | 'confirmVoiceDraft' | 'discardVoiceDraft' | 'healthSummary' | 'heartRate';
+  id: string; sessionId: string; type: 'runningUpdate' | 'logSet' | 'completeSet' | 'completeActivity' | 'pauseMovement' | 'resumeMovement' | 'skipMovement' | 'skipRest' | 'adjustRest' | 'finish' | 'voiceNote' | 'confirmVoiceDraft' | 'discardVoiceDraft' | 'healthSummary' | 'heartRate';
   runningEvents?: RunningEvent[];
+  // Dictation proposes values for one current set; it never logs automatically.
+  dictatingSet?: boolean;
+  audioBase64?: string;
   watchControls?: boolean;
   exerciseId?: string; setId?: string; reps?: number; weight?: number; seconds?: number;
   unit?: 'lb' | 'kg'; basis?: 'per_hand' | 'total' | 'bodyweight' | 'unspecified'; transcript?: string;
@@ -30,6 +34,11 @@ export type WatchWorkoutCommand = {
 };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<WatchWorkoutNative>('WatchWorkout') : null;
+export async function transcribeWatchSetAudio(base64: string): Promise<string> {
+  if (!native?.transcribeSetAudio) throw new Error('Update the iPhone and Watch apps together to use voice recording.');
+  if (!base64 || base64.length > 60_000) throw new Error('Try a shorter voice recording.');
+  return native.transcribeSetAudio(base64);
+}
 export const watchWorkoutAvailable = (): Promise<WatchWorkoutAvailability> => native?.status()
   ?? Promise.resolve({ supported: false, paired: false, installed: false, reachable: false, videoTrackingSupported: false });
 let latestSnapshotSession: string | null = null;

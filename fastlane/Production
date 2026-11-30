@@ -28,7 +28,18 @@ def production_build(platform, existing_id = nil)
   app = JSON.parse(File.read(File.join(PROJECT_ROOT, "app.json"))).fetch("expo")
   project = build["project"] || build.fetch("app")
   UI.user_error!("Build belongs to a different EAS project.") unless project.fetch("id") == app.fetch("extra").fetch("eas").fetch("projectId")
-  unless build["status"] == "FINISHED" && build["platform"].to_s.downcase == platform && build["buildProfile"] == "production"
+  profile = build["buildProfile"]
+  production_profile = profile == "production"
+  if profile == "testflight-release"
+    # This candidate inherits production settings and differs only in machine
+    # size. It can be promoted after testing without rebuilding the binary.
+    profiles = JSON.parse(File.read(File.join(PROJECT_ROOT, "eas.json"))).fetch("build")
+    candidate = profiles.fetch(profile)
+    production_profile = candidate["extends"] == "production" &&
+      (candidate.keys - %w[extends resourceClass]).empty? &&
+      profiles.fetch("production").fetch("env").fetch("EXPO_PUBLIC_ENABLE_ADMIN_TOOLS") == "false"
+  end
+  unless build["status"] == "FINISHED" && build["platform"].to_s.downcase == platform && production_profile
     UI.user_error!("Expected a finished production #{platform} build.")
   end
   UI.important("Release build ID: #{build.fetch('id')}. Resume with build_id:#{build.fetch('id')} if needed.")
@@ -45,6 +56,39 @@ end
 
 def prepare_release_screenshots
   require "digest"
+  tour_root = File.join(PROJECT_ROOT, "output/store-onboarding-drafts")
+  tour_manifest = File.join(tour_root, "manifest.json")
+  approval_file = File.join(PROJECT_ROOT, "output/approved-store-artwork-upload.json")
+  if File.file?(tour_manifest) && File.file?(approval_file) &&
+      JSON.parse(File.read(approval_file))["approvedSet"] == "eight-screen app tour"
+    entries = JSON.parse(File.read(tour_manifest)).fetch("files")
+    sizes = { "apple-iphone-medium" => [1206, 2622], "apple-iphone-large" => [1320, 2868],
+      "apple-ipad-13" => [2064, 2752], "google-phone" => [1080, 1920] }
+    sizes.each_key do |profile|
+      UI.user_error!("Expected eight approved tour images for #{profile}.") unless entries.count { |entry| entry["profile"] == profile } == 8
+    end
+    entries.each do |entry|
+      source = File.expand_path(entry.fetch("file"), PROJECT_ROOT)
+      UI.user_error!("Invalid approved artwork path.") unless source.start_with?(tour_root + File::SEPARATOR)
+      UI.user_error!("Approved artwork changed after rendering.") unless Digest::SHA256.file(source).hexdigest == entry.fetch("sha256")
+      header = File.binread(source, 26)
+      UI.user_error!("Invalid approved artwork dimensions or transparency.") unless header.byteslice(0, 8) == "\x89PNG\r\n\x1A\n".b &&
+        header.byteslice(16, 8).unpack("NN") == sizes.fetch(entry.fetch("profile")) && header.getbyte(25) == 2
+    end
+    apple = File.join(PROJECT_ROOT, "fastlane/apple-screenshots/en-US")
+    android = File.join(PROJECT_ROOT, "fastlane/android-metadata/en-US/images/phoneScreenshots")
+    [apple, android].each do |directory|
+      FileUtils.mkdir_p(directory)
+      Dir.glob(File.join(directory, "*.png")).each { |file| File.delete(file) }
+    end
+    entries.each do |entry|
+      source = File.expand_path(entry.fetch("file"), PROJECT_ROOT)
+      name = File.basename(source)
+      destination = entry.fetch("profile") == "google-phone" ? File.join(android, name) : File.join(apple, "#{entry.fetch('profile')}-#{name}")
+      FileUtils.cp(source, destination)
+    end
+    return
+  end
   manifest_path = File.join(PROJECT_ROOT, "fastlane/store-screenshots/manifest.json")
   UI.user_error!("Generate current store screenshots first.") unless File.file?(manifest_path)
   entries = JSON.parse(File.read(manifest_path)).fetch("files")

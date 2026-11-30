@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
   const darkTheme = theme === 'classic';
   const focused = useIsFocused();
   const [infoExerciseId, setInfoExerciseId] = useState<string | null>(null);
+  const [expandedSections, setExpandedSections] = useState({ warmup: false, cooldown: false });
   useEffect(() => { if (!focused) setInfoExerciseId(null); }, [focused]);
   const { width: windowWidth } = useWindowDimensions();
   const stackSetDetails = windowWidth < 360;
@@ -145,11 +146,12 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
     <ScrollView contentContainerStyle={s.content}>{loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && totals && <>
-        <Text style={s.heading}>{session.plan.name}</Text><Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
-        {session.status === 'completed' && !!session.finishedAt && <View style={s.actions}>
-          <WorkoutButton title={sharing ? 'Preparing PDF...' : 'Share PDF'} primary
-            disabled={sharing || session.plan.workoutType !== 'running' && comparisonStatus === 'loading'} onPress={() => { void sharePdf(); }} />
-        </View>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={[s.heading, { flex: 1, minWidth: 0 }]}>{session.plan.name}</Text>
+          {session.status === 'completed' && !!session.finishedAt && <WorkoutButton title={sharing ? 'Preparing…' : 'Share PDF'} primary
+            disabled={sharing || session.plan.workoutType !== 'running' && comparisonStatus === 'loading'} onPress={() => { void sharePdf(); }} />}
+        </View>
+        <Text style={s.muted}>{new Date(session.startedAt).toLocaleString()}</Text>
         {session.plan.workoutType === 'running' ? <><RunningSummary session={session} />
           {!session.runningFeedback && session.status === 'completed' && <WorkoutButton title="Add run feedback" onPress={() => router.push({ pathname: '/screens/RunningSessionScreen', params: { id: session.id } } as Href)} />}
         </> : <View style={s.card}>
@@ -180,8 +182,22 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
           <Text style={s.muted}>Previous results could not be loaded. Set comparisons are unavailable.</Text>
           <WorkoutButton title="Retry comparisons" onPress={() => setComparisonAttempt(attempt => attempt + 1)} />
         </View>}
-        {STAGES.map(stage => <View key={stage.id}>{session.plan.exercises.some(exercise => exercise.stage === stage.id) && <Text style={s.heading}>{stage.label}</Text>}
-          {session.plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => {
+        {STAGES.map(stage => {
+          const exercises = session.plan.exercises.filter(exercise => exercise.stage === stage.id);
+          if (!exercises.length) return null;
+          const collapsible = stage.id === 'warmup' || stage.id === 'cooldown';
+          const expanded = stage.id === 'warmup' ? expandedSections.warmup : expandedSections.cooldown;
+          return <View key={stage.id} style={collapsible ? s.card : undefined}>
+          {collapsible ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }}
+            accessibilityLabel={`${stage.label}, ${exercises.length} exercises`}
+            onPress={() => setExpandedSections(previous => stage.id === 'warmup'
+              ? { ...previous, warmup: !previous.warmup } : { ...previous, cooldown: !previous.cooldown })}
+            style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{stage.label}</Text>
+              <Text style={s.muted}>{exercises.length} exercises · {expanded ? 'Tap to collapse' : 'Tap to expand'}</Text></View>
+            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={22} color={color(Colors.primary)} />
+          </TouchableOpacity> : <Text style={s.heading}>{stage.label}</Text>}
+          {(!collapsible || expanded) && exercises.map(exercise => {
             const actual = session.results.filter(row => row.exerciseId === exercise.id);
             const actualBySetId = new Map(actual.filter(row => row.setId).map(row => [row.setId, row] as const));
             const orderedSetIds = [...new Set([...exercise.sets.map(set => set.id).filter(Boolean), ...actualBySetId.keys()])];
@@ -261,7 +277,8 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
               {session.notes.filter(note => note.exerciseId === exercise.id).map((note, index) => <View key={`${note.recordedAt}:${index}`} style={s.divider}><Text style={s.label}>Confirmed workout note</Text><Text selectable style={s.text}>{note.transcript}</Text></View>)}
             </View>;
           })}
-        </View>)}
+        </View>;
+        })}
       </>}
     </ScrollView>
     {infoExercise && <WorkoutExerciseFormGuide key={`${id}:${infoExercise.id}`} exercise={infoExercise}

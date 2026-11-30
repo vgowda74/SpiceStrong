@@ -17,6 +17,7 @@ export type CompletedWorkoutReport = {
   title: string; started: string; finished: string; endedEarly: boolean; kind: 'strength' | 'running';
   metrics: WorkoutReportMetric[]; muscles: string[]; exercises: WorkoutReportExercise[];
   warmup?: { status: 'Completed' | 'Partially completed' | 'Skipped' | 'Not completed' };
+  cooldown?: { status: 'Completed' | 'Partially completed' | 'Skipped' | 'Not completed' };
   comparisonUnavailable: boolean;
   heartRate?: NonNullable<WorkoutSession['healthMetrics']>;
   running?: { run: string; recovery: string; intervals: { label: string; duration: string }[];
@@ -85,17 +86,17 @@ export function createCompletedWorkoutReport(session: WorkoutSession, options: W
   const muscles = [...new Set(session.plan.exercises.filter(exercise => exercise.stage === 'strength'
     && (session.completedExercises?.some(marker => marker.exerciseId === exercise.id && !marker.skipped)
       || session.results.some(row => row.exerciseId === exercise.id))).map(exercise => exercise.muscle).filter(Boolean))];
-  const warmups = allExercises.filter(exercise => exercise.stage === stageLabels.warmup);
-  const warmupIds = new Set(session.plan.exercises.filter(exercise => exercise.stage === 'warmup').map(exercise => exercise.id));
-  const warmupHasActivity = warmups.some(exercise => exercise.status === 'Completed' || exercise.status === 'In progress')
-    || session.results.some(row => warmupIds.has(row.exerciseId))
-    || !!session.completedSets?.some(row => warmupIds.has(row.exerciseId));
-  const warmup: CompletedWorkoutReport['warmup'] = !warmups.length ? undefined : {
-    status: warmups.every(exercise => exercise.status === 'Completed') ? 'Completed'
-      : warmupHasActivity ? 'Partially completed'
-        : warmups.every(exercise => exercise.status === 'Skipped') ? 'Skipped' : 'Not completed',
+  const routineSummary = (stage: 'warmup' | 'cooldown'): CompletedWorkoutReport['warmup'] => {
+    const entries = allExercises.filter(exercise => exercise.stage === stageLabels[stage]);
+    if (!entries.length) return undefined;
+    const ids = new Set(session.plan.exercises.filter(exercise => exercise.stage === stage).map(exercise => exercise.id));
+    const hasActivity = entries.some(exercise => exercise.status === 'Completed' || exercise.status === 'In progress')
+      || session.results.some(row => ids.has(row.exerciseId)) || !!session.completedSets?.some(row => ids.has(row.exerciseId));
+    return { status: entries.every(exercise => exercise.status === 'Completed') ? 'Completed'
+      : hasActivity ? 'Partially completed' : entries.every(exercise => exercise.status === 'Skipped') ? 'Skipped' : 'Not completed' };
   };
-  const exercises = allExercises.filter(exercise => exercise.stage !== stageLabels.warmup);
+  const warmup = routineSummary('warmup'), cooldown = routineSummary('cooldown');
+  const exercises = allExercises.filter(exercise => exercise.stage !== stageLabels.warmup && exercise.stage !== stageLabels.cooldown);
   const completed = allExercises.filter(exercise => exercise.status === 'Completed').length;
   const running = session.plan.workoutType === 'running';
   const metrics: WorkoutReportMetric[] = [
@@ -112,7 +113,7 @@ export function createCompletedWorkoutReport(session: WorkoutSession, options: W
   const heart = session.healthMetrics;
   const heartRate = heart && (finite(heart.averageHeartRate) || finite(heart.maxHeartRate) || heart.heartRateZoneMinutes !== undefined) ? { ...heart } : undefined;
   return { title: session.plan.name, started: dateText(session.startedAt, locale), finished: dateText(session.finishedAt, locale),
-    endedEarly: !!session.endedEarly, kind: running ? 'running' : 'strength', metrics, muscles, exercises, ...(warmup ? { warmup } : {}),
+    endedEarly: !!session.endedEarly, kind: running ? 'running' : 'strength', metrics, muscles, exercises, ...(warmup ? { warmup } : {}), ...(cooldown ? { cooldown } : {}),
     comparisonUnavailable: !!options.comparisonUnavailable, ...(heartRate ? { heartRate } : {}),
     ...(running && options.running ? { running: {
       run: workoutReportDuration(options.running.runSeconds), recovery: workoutReportDuration(options.running.walkSeconds),

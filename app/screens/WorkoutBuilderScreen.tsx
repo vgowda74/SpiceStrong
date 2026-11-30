@@ -29,6 +29,9 @@ import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle }
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import { parseWorkoutSetup } from '@/src/workouts/setup';
 import { createRecommendedWorkout } from '@/src/workouts/recommendations';
+import { prepareWorkoutStartingLoads } from '@/services/workoutStartingLoadService';
+import { startingLoadNote } from '@/src/workouts/startingLoads';
+import { WorkoutActionFooter } from '@/components/workouts/WorkoutActionFooter';
 import { getGuidedMovementSeconds } from '@/src/workouts/guidedRoutineSession';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus } from '@/src/workouts/muscleFocus';
 import { CARDIO_EXERCISE_TEMPLATES, avoidedMovementTags, getMovementProfile, movementProfileAllows, parseWorkoutPreferences, getWorkoutPreferenceConflicts } from '@/src/workouts/preferences';
@@ -110,6 +113,17 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     overlayRef.current = next; setExerciseOverlay(next);
   };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!owner || id || recommend !== '1') return;
+    let active = true;
+    const original = plan;
+    void prepareWorkoutStartingLoads(owner, [original]).then(([prepared]) => {
+      if (active) setPlan(current => current === original ? prepared : current);
+    }).catch(() => {});
+    return () => { active = false; };
+    // Only seed the freshly created draft; subsequent edits remain authoritative.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner, id, recommend]);
   useEffect(() => {
     if (!focused && overlayRef.current?.kind === 'info') closeExerciseOverlay();
   }, [focused]);
@@ -211,7 +225,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       : loading ? <ActivityIndicator color={color(Colors.primary)} />
       : !loaded ? <View style={s.content}><Text accessibilityRole="alert" style={s.error}>{error || 'Could not load this workout.'}</Text>
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
-      </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+      </View> : <>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
         <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Choose equipment and exercises for each selected muscle group, then review your sets and weights.' : 'Here are your suggested workouts.'}</Text>
         <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
@@ -244,7 +259,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {preferenceConflicts.map((message, index) => <Text accessibilityRole="alert" key={index} style={s.error}>{message}</Text>)}
       </View>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-      <Text style={s.label}>{hasRotation ? 'Alternating two-week schedule' : 'Repeat on these days'}</Text>
+      {hasRotation && <Text style={s.label}>Alternating two-week schedule</Text>}
       {!!plan.exercises.length && <MoveKitWorkoutPreparation exercises={plan.exercises} active={loaded && !!owner && focused} autoStart={!id} />}
       {hasRotation ? <View style={s.card}>{rotation ? <>
         <Text style={s.label}>Week 1: {rotationWeekDays(plan, 0)}</Text>
@@ -253,11 +268,19 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         {nextRotationDate && <Text style={s.muted}>Next session: {scheduleDateLabel(nextRotationDate)}</Text>}
         <Text style={s.muted}>To change training days, delete both saved A/B routines, then add the program again.</Text>
       </> : <Text accessibilityRole="alert" style={s.error}>This saved alternating schedule is invalid. Reopen its program before saving.</Text>}
-      </View> : <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />}
-      {!id && !plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
-      <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
-        disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!id && !plan.weekdays.length)} onPress={() => void save()} />
-    </ScrollView>}
+      </View> : null}
+    </ScrollView>
+      <View style={{ paddingHorizontal: Spacing.md, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12),
+        gap: 8, backgroundColor: color(Colors.surface), borderTopWidth: 1, borderTopColor: color(Colors.border) }}>
+        {!hasRotation && <>
+          <Text style={s.label}>Repeat on these days</Text>
+          <WorkoutWeekdayPicker value={plan.weekdays} disabled={busy} onChange={weekdays => change({ ...plan, weekdays })} />
+          {!plan.weekdays.length && <Text style={s.error}>Choose at least one day for your plan.</Text>}
+        </>}
+        <WorkoutButton title={busy ? 'Saving…' : 'Save plan'} primary
+          disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!hasRotation && !plan.weekdays.length)} onPress={() => void save()} />
+      </View>
+    </>}
     {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={`${owner}:${editing.id}`} owner={owner} exercise={editing}
       startWithLibraryOpen={exerciseOverlay?.kind === 'warmup-swap'}
       availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
@@ -442,7 +465,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       : graphicalLibrary && templates && selectedEquipment !== undefined ? <WorkoutExerciseLibraryPicker options={libraryChoices} muscles={muscles} equipment={selectedEquipment}
         onSelect={chooseTemplate} onEquipment={() => setChoosingEquipment(true)} onClose={() => setTemplates(false)} /> : <>
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       {graphicalLibrary && <View style={s.card}>
         <Text style={s.heading}>1. Choose equipment</Text>
         <WorkoutButton title={selectedEquipment === undefined ? 'Choose equipment' : 'Change equipment'} onPress={() => setChoosingEquipment(true)} />
@@ -473,8 +496,8 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
         <Text style={s.muted}>{matchingTemplates.length} matching {matchingTemplates.length === 1 ? 'exercise' : 'exercises'}</Text>
         {!matchingTemplates.length && <Text style={s.muted}>{exerciseTemplates.length ? 'No exercises match your search.' : 'No library exercise matches this muscle group and your workout preferences. Enter your exercise below.'}</Text>}
         {matchingTemplates.map(item => <WorkoutButton key={item.id} title={`${item.name} · ${item.equipment}`} onPress={() => {
-        setDraft(old => ({ ...old, libraryId: item.id, name: item.name, muscle: 'primaryMuscles' in item
-          ? muscles.find(muscle => item.primaryMuscles.includes(muscle)) ?? item.muscle : item.muscle, equipment: item.equipment,
+        setDraft(old => ({ ...old, libraryId: item.id, name: item.name,
+          muscle: muscles.find(muscle => item.primaryMuscles.includes(muscle)) ?? item.muscle, equipment: item.equipment,
           ...('description' in item && typeof item.description === 'string' ? { description: item.description } : {}),
           sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || old.stage === 'cooldown' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: exerciseTracksWeight({ stage: old.stage, name: item.name, libraryId: item.id, equipment: item.equipment }) ? 'unspecified' : 'bodyweight' })) })); setTemplates(false);
       }} />)}</View>}
@@ -509,6 +532,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
           </TouchableOpacity>)}
         </ScrollView>
       </>}
+      {!!startingLoadNote(draft) && <Text style={s.muted}>{startingLoadNote(draft)}</Text>}
       {draft.stage !== 'cooldown' && (draft.stage === 'strength' ? <PlannedSetRows sets={draft.sets} defaultRestSeconds={draft.restSeconds} allowWeight={exerciseTracksWeight(draft)} timed={exerciseUsesTimedSets(draft)} onChange={sets => setDraft({ ...draft, sets })} /> : <>
       <Text style={s.heading}>Planned sets</Text>
       {draft.sets.map((set, index) => <View key={set.id} style={s.card}><Text style={s.label}>Set {index + 1}</Text><SetEditor label={`Planned set ${index + 1}`} value={set} onChange={value => setDraft({ ...draft, sets: draft.sets.map(item => item.id === set.id ? { ...item, ...value } : item) })} />
@@ -522,7 +546,7 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
       </>)}
       {addingExercise && !draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
-      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}<WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying} primary onPress={() => void save()} />
+      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} onPress={onDelete}
         style={[s.button, { flexDirection: 'row', gap: 8, borderColor: color(Colors.primaryLight) }]}>
         <Ionicons accessible={false} name="trash-outline" size={20} color={color(Colors.primaryLight)} />
@@ -531,6 +555,9 @@ function ExerciseEditor({ exercise, muscles, availableEquipment, savedExercises,
       </>}
       <View style={{ height: Spacing.md }} />
     </ScrollView>
+    {(!graphicalLibrary || selectedEquipment !== undefined) && <WorkoutActionFooter>
+      <WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying} primary onPress={() => void save()} />
+    </WorkoutActionFooter>}
     </>}
     </View>
   </KeyboardAvoidingView></Modal>;

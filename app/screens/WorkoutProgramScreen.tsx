@@ -16,6 +16,7 @@ import { getWorkoutProgram, getWorkoutProgramTrainingDayCount, type WorkoutProgr
 import { getWorkoutRepeatWeekdays, nextAlternatingWeekAnchor, nextWorkoutScheduledDate } from '@/src/workouts/calendar';
 import type { WorkoutExercise } from '@/src/workouts/types';
 import { createRoutinePlan, saveWorkoutProgram } from '@/services/workoutProgramService';
+import { plannedLoadLabel, startingLoadNote } from '@/src/workouts/startingLoads';
 
 const weekday = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -253,6 +254,8 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
                     <Text style={[styles.exerciseName, { color: colors.text }]}>{entry.sourceName}</Text>
                     <Text style={[styles.small, { color: colors.muted }]}>{exercise.muscle}</Text>
                     <Text style={[styles.target, { color: colors.primary }]}>{target}</Text>
+                    {exercise.sets[0] && <Text style={[styles.small, { color: colors.muted }]}>{plannedLoadLabel(exercise.sets[0])}</Text>}
+                    {!!startingLoadNote(exercise) && <Text style={[styles.small, { color: colors.muted }]}>{startingLoadNote(exercise)}</Text>}
                   </View>
                   <Ionicons name="information-circle-outline" size={21} color={colors.primary} />
                 </TouchableOpacity>

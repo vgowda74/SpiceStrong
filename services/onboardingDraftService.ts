@@ -4,6 +4,7 @@ import type { WorkoutPlan } from '@/src/workouts/types';
 import type { FitnessProfile } from './fitnessProfileService';
 import type { MealSlot } from './mealPlanService';
 import { assertAccount } from './accountData';
+import type { OnboardingWorkoutChoices } from '@/src/workouts/onboardingJourney';
 
 export interface OnboardingMealPlan {
   startDate: string;
@@ -25,6 +26,10 @@ export interface OnboardingDraft {
   pantryNames?: string[];
   mealPlan?: OnboardingMealPlan;
   workoutPlans?: WorkoutPlan[];
+  workoutOnboardingChoices?: OnboardingWorkoutChoices;
+  workoutOnboardingStep?: number;
+  workoutOnboardingInputs?: Partial<FitnessProfile>;
+  workoutOnboardingDisplay?: { heightImperial: boolean; weightImperial: boolean; targetSkipped: boolean; bodyFatMode: 'pictures' | 'number' | 'skip' };
 }
 
 const DRAFT_KEY = 'spicestrong_onboarding_preview_v1';
@@ -87,7 +92,7 @@ export function onboardingMealInputKey(draft: OnboardingDraft): string {
     draft.dietPreference, draft.dietaryRestrictions, draft.pantryNames]);
 }
 
-export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames' | 'mealPlanProteinIds' | 'onboardingDietaryPreferencesEnabled'>>, expectedId?: string, expectedMealInputKey?: string): Promise<void> {
+export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames' | 'mealPlanProteinIds' | 'onboardingDietaryPreferencesEnabled' | 'workoutOnboardingChoices' | 'workoutOnboardingStep' | 'workoutOnboardingInputs' | 'workoutOnboardingDisplay'>>, expectedId?: string, expectedMealInputKey?: string): Promise<void> {
   return serialize(async () => {
     const previous = await readDraft();
     if (!previous) throw new Error('Please restart onboarding to create your preview.');

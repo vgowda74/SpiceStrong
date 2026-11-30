@@ -1,0 +1,13 @@
+{
+  "tool": "Built-in image_gen",
+  "images": [
+    {
+      "file": "goal-recomposition.png",
+      "prompt": "Use case: photorealistic-natural. Asset type: small square photo card in a premium fitness app onboarding, goal 'Body Recomposition'. Create a natural editorial gym photograph of a fit but realistically proportioned adult man and woman in modest opaque blue and charcoal athletic tops and shorts or leggings, doing controlled dumbbell strength training together. Show upper bodies, hips and dumbbells clearly in a balanced medium-wide shot, faces and equipment completely inside the central 80% safe crop. Welcoming modern bright gym, soft daylight, clean uncluttered background. Emphasize strength and general fitness, no extreme bodybuilding, no before-and-after comparisons, no transformation promises, no exposed abdomen, no text, logos, watermarks, charts or UI. Square composition."
+    },
+    {
+      "file": "goal-maintenance.png",
+      "prompt": "Use case: photorealistic-natural. Asset type: square onboarding fitness-goal card for 'Maintenance'. An approachable adult woman with realistic proportions in a modest opaque teal athletic top and dark leggings doing a gentle standing side stretch on a yoga mat in a bright clean workout studio, arms visible in frame, relaxed expression, full head and body comfortably inside the central 80 percent crop. Natural editorial fitness photography, soft daylight, uncluttered light neutral background. No walking, stairs, desk, physical labor or running scene. No extreme muscular definition, no exposed abdomen, no text, logos, watermarks or UI. Square composition."
+    }
+  ]
+}

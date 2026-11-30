@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { publishWatchWorkoutSnapshot } from './watchWorkoutService';
 import { isWorkoutDate, isWorkoutRepeatCycle, isWorkoutScheduledOn } from '@/src/workouts/calendar';
 import { requireGuidedWorkoutAccess } from './workoutAllowanceService';
+import { prepareWorkoutStartingLoads } from './workoutStartingLoadService';
 import { assertCooldownEntry, normalizeCooldownPosition } from '@/src/workouts/sessionStages';
 
 export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
@@ -15,6 +16,13 @@ export async function getWorkoutPlans(owner: string): Promise<WorkoutPlan[]> {
 export async function getWorkoutPlan(owner: string, id: string) { return readRecord<WorkoutPlan>(owner, 'workout_plan', id); }
 export async function saveWorkoutPlan(owner: string, plan: WorkoutPlan, options: { requireWeights?: boolean; requireTargets?: boolean; requireName?: boolean } = {}) {
   const existing = await getWorkoutPlan(owner, plan.id);
+  const addedExercises = plan.exercises.filter(exercise => !existing?.exercises.some(previous =>
+    previous.id === exercise.id && previous.libraryId === exercise.libraryId));
+  if (addedExercises.length) {
+    const [prepared] = await prepareWorkoutStartingLoads(owner, [{ ...plan, exercises: addedExercises }]);
+    const replacements = new Map(prepared.exercises.map(exercise => [exercise.id, exercise]));
+    plan = { ...plan, exercises: plan.exercises.map(exercise => replacements.get(exercise.id) ?? exercise) };
+  }
   if (existing?.repeatCycle !== undefined) {
     if (!isWorkoutRepeatCycle(existing.repeatCycle) || plan.oneTimeDate
       || plan.repeatCycle !== undefined && (!isWorkoutRepeatCycle(plan.repeatCycle)

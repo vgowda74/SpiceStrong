@@ -9,13 +9,12 @@ import { WorkoutButton } from './WorkoutUi';
 import { WorkoutIconButton } from './WorkoutIconButton';
 
 const WATCH_GUIDE = 'https://support.apple.com/en-us/109023';
-const TESTFLIGHT_GUIDE = 'https://testflight.apple.com';
 
 /** Instructions only: installation and permission prompts remain user actions. */
 export function AppleWatchSetupGuide({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = useThemedStyles(styles); const color = useAppThemeColor();
   const insets = useSafeAreaInsets(); const { height } = useWindowDimensions();
-  const [testing, setTesting] = useState(false); const [error, setError] = useState(''); const [opening, setOpening] = useState(false);
+  const [error, setError] = useState(''); const [opening, setOpening] = useState(false);
   const mounted = useRef(true); const revision = useRef(0); const openingLock = useRef(false); const isVisible = useRef(visible);
   isVisible.current = visible;
   useEffect(() => {
@@ -24,9 +23,8 @@ export function AppleWatchSetupGuide({ visible, onClose }: { visible: boolean; o
   }, []);
   useEffect(() => {
     revision.current += 1; openingLock.current = false; setOpening(false); setError('');
-    if (visible) setTesting(false);
   }, [visible]);
-  const openGuide = async (url: typeof WATCH_GUIDE | typeof TESTFLIGHT_GUIDE) => {
+  const openGuide = async (url: typeof WATCH_GUIDE) => {
     if (!visible || openingLock.current) return;
     openingLock.current = true; setOpening(true); setError(''); const current = revision.current;
     try { await Linking.openURL(url); }
@@ -48,18 +46,6 @@ export function AppleWatchSetupGuide({ visible, onClose }: { visible: boolean; o
           <Step number={1} title="Pair your Watch" description="Pair Apple Watch with your iPhone, then keep them nearby." />
           <Step number={2} title="Install from the Watch app" description="On iPhone, open Watch → My Watch → Apps. Under Available Apps, tap Install next to SpiceStrong." />
           <Step number={3} title="Open SpiceStrong on Watch" description="Start a workout in My Workout on your iPhone. Allow the Health permissions shown on your Watch to track heart rate and workouts." />
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: testing }}
-            onPress={() => setTesting(value => !value)} style={s.testingToggle}>
-            <Text style={s.sectionTitle}>Testing with TestFlight?</Text>
-            <Ionicons name={testing ? 'chevron-up' : 'chevron-down'} size={17} color={color(Colors.textSecondary)} />
-          </TouchableOpacity>
-          {testing && <View style={s.testingContent}>
-            <Text style={s.body}>Install SpiceStrong on iPhone first. In TestFlight, open SpiceStrong → App Details in the Information section. Tap the Watch Install or Update button when available.</Text>
-            <TouchableOpacity accessibilityRole="link" accessibilityLabel="Open the official TestFlight guide" disabled={opening}
-              onPress={() => void openGuide(TESTFLIGHT_GUIDE)} style={[s.link, opening && s.disabled]}>
-              <Text style={s.linkLabel}>TestFlight guide</Text><Ionicons name="open-outline" size={16} color={color(Colors.text)} />
-            </TouchableOpacity>
-          </View>}
           <View style={s.note}>
             <Text style={s.sectionTitle}>SpiceStrong not listed?</Text>
             <Text style={s.body}>Your iPhone version of SpiceStrong must include Apple Watch support. If it is missing, install a compatible update when available, then check again.</Text>
@@ -97,8 +83,7 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, minWidth: 0, gap: 4 },
   sectionTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   body: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  testingToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  testingContent: { gap: 8 }, note: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: Colors.surfaceLight },
+  note: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: Colors.surfaceLight },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, paddingHorizontal: 10 },
   linkLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600' },
   error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: 12, lineHeight: 18 },

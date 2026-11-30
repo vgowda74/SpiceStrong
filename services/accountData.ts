@@ -45,6 +45,8 @@ type RecordSnapshot = { owner: string; kind: string; revision: string; day: stri
 type RecordRequest = { owner: string; kind: string; revision: string; promise: Promise<string> };
 const recordSnapshots = new Map<string, RecordSnapshot>();
 const recordRequests = new Map<string, RecordRequest>();
+// Share simultaneous reads only; do not cache active workout authorization.
+const singleRecordRequests = new Map<string, { revision: string; promise: Promise<string | null> }>();
 const recordRevisions = new Map<string, number>();
 let recordMutation = 0;
 let recordAuthGeneration = 0;
@@ -110,7 +112,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   if (recordAuthOwner === next) return;
   recordAuthOwner = next;
   recordAuthGeneration += 1;
-  recordSnapshots.clear(); recordRequests.clear(); recordRevisions.clear();
+  recordSnapshots.clear(); recordRequests.clear(); singleRecordRequests.clear(); recordRevisions.clear();
   for (const reads of preferenceReads.values()) {
     reads.revision += 1; reads.cache.clear(); reads.pending.clear();
   }
@@ -238,11 +240,30 @@ export async function listRecords<T>(owner: string, kind: string, filters: Accou
 }
 
 export async function readRecord<T>(owner: string, kind: string, id: string): Promise<T | null> {
-  const { data, error } = await supabase.from('account_records').select('value')
-    .eq('user_id', owner).eq('kind', kind).eq('id', id).maybeSingle();
-  if (error) throw new Error(error.message);
   await assertAccount(owner);
-  return data?.value ?? null;
+  const key = JSON.stringify([owner, kind, id]);
+  for (;;) {
+    const revision = getAccountDataRevision(owner, kind);
+    let request = singleRecordRequests.get(key);
+    if (!request || request.revision !== revision) {
+      const promise = (async () => {
+        const { data, error } = await supabase.from('account_records').select('value')
+          .eq('user_id', owner).eq('kind', kind).eq('id', id).maybeSingle();
+        if (error) throw new Error(error.message);
+        await assertAccount(owner);
+        return data?.value == null ? null : JSON.stringify(data.value);
+      })();
+      const entry = { revision, promise };
+      singleRecordRequests.set(key, entry);
+      const release = () => { if (singleRecordRequests.get(key) === entry) singleRecordRequests.delete(key); };
+      void promise.then(release, release);
+      request = entry;
+    }
+    const json = await request.promise;
+    await assertAccount(owner);
+    if (getAccountDataRevision(owner, kind) !== revision) continue;
+    return json === null ? null : JSON.parse(json) as T;
+  }
 }
 
 export async function latestRecord<T>(owner: string, kind: string): Promise<T | null> {

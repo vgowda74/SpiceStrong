@@ -1,6 +1,7 @@
 import { STAGES, emptyPlan, newId } from './domain';
 import { EXERCISE_TEMPLATES, TIMED_EXERCISE_IDS, exerciseTemplateMatchesMuscle } from './exercises';
 import { exerciseTracksWeight } from './setRules';
+import { withStartingLoads } from './startingLoads';
 import { MUSCLE_FOCUS_OPTIONS, parseWorkoutFocus, type MuscleFocusId } from './muscleFocus';
 import { parseWorkoutSetup, type WorkoutIntensity, type WorkoutLocation } from './setup';
 import { avoidedMovementTags, getMovementProfile, movementProfileAllows, resolveCardioPreferenceExercise,
@@ -242,5 +243,5 @@ export function createRecommendedWorkout(options: WorkoutRecommendationOptions):
   notes.push('Generated movements use beginner catalog variants; intensity changes set targets, not technical difficulty. Other variants remain available for deliberate selection.');
   if (!ordered.length) notes.push('No strength movements matched your focus, equipment and movement filters. Your choices were kept.');
   if (!exercises.length) notes.push('No catalog movements matched these selections. Adjust your choices or add your own exercises.');
-  return { plan, uncoveredMuscles, estimatedMinutes: estimateWorkoutMinutes(plan), notes };
+  return { plan: withStartingLoads(plan), uncoveredMuscles, estimatedMinutes: estimateWorkoutMinutes(plan), notes };
 }

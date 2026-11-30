@@ -5,6 +5,7 @@ import { Colors, Spacing } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import { Typography } from '@/src/theme/typography';
 import type { WorkoutExercise } from '@/src/workouts/types';
+import { startingLoadNote } from '@/src/workouts/startingLoads';
 import { WorkoutMuscleImage } from './WorkoutMuscleImage';
 
 /** Planned values only; live progress and completed-set comparisons belong elsewhere. */
@@ -46,6 +47,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
       disabled={disabled} onPress={onInfo} style={s.titleButton}>
       <Text style={s.title}>{title}</Text>
     </TouchableOpacity>
+    {!!startingLoadNote(exercise) && <Text style={s.details}>{startingLoadNote(exercise)}</Text>}
     <View style={[s.setsWithPoster, stacked && s.stacked]}>
       <View style={[s.setRows, !durationOnly && !stacked && exercise.sets.length === 3 && { minHeight: posterHeight, justifyContent: 'space-between' }, stacked && s.fullWidthRows]}>
         {renderActions()}
@@ -54,7 +56,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
         </View> : exercise.sets.map((set, index) => {
           const effort = [set.reps !== null ? `${set.reps} reps` : '', set.seconds !== null ? `${set.seconds}s` : ''].filter(Boolean).join(' · ') || '—';
           const load = set.basis === 'bodyweight' ? 'Bodyweight'
-            : set.weight !== null ? `${set.weight} ${set.unit}${set.basis === 'per_hand' ? '/hand' : set.basis === 'total' ? ' total' : ''}` : '—';
+            : set.weight !== null ? `${set.weight} ${set.unit}${set.basis === 'per_hand' ? '/hand' : set.basis === 'total' ? ' total' : ''}` : 'Choose load';
           return <View key={set.id} style={s.setRow}>
             <Text style={[s.setText, s.setLabel]}>Set {index + 1}</Text>
             <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.setText, s.setValue]}>{effort}</Text>

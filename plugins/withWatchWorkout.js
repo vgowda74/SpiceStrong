@@ -37,6 +37,7 @@ module.exports = function withWatchWorkout(config) {
       WKRunsIndependentlyOfCompanionApp: false, WKWatchOnly: false,
       // watchOS declares workout processing and background audio in separate keys.
       WKBackgroundModes: ['workout-processing'],
+      NSMicrophoneUsageDescription: 'SpiceStrong records a short voice note when you tap the microphone to enter repetitions and weight.',
       UIBackgroundModes: ['audio'],
       NSHealthShareUsageDescription: 'SpiceStrong reads heart rate and active calories during workouts for your workout summary.',
       NSHealthUpdateUsageDescription: 'SpiceStrong saves a workout to Apple Health when you finish a Watch workout.',

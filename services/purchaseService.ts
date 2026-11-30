@@ -4,7 +4,7 @@
  * RevenueCat integration for IAP subscription management.
  * Handles: initialization, purchase flow, restore, subscription status.
  *
- * Product: com.spicestrong.premium.yearly ($29.99/year)
+ * Prices and introductory offers are read from the active store products.
  *
  * Setup required:
  * 1. App Store Connect: create subscription product
@@ -159,6 +159,32 @@ export async function getAllOfferings(): Promise<{ annual: PurchasesPackage | nu
     console.error('[SpiceStrong] Get all offerings failed:', e);
     return { annual: null, monthly: null };
   }
+}
+
+export type PaywallPricing = {
+  annual: PurchasesPackage | null;
+  monthly: PurchasesPackage | null;
+  annualTrialDays: number;
+};
+
+/** Only advertise the annual trial when the store confirms the offer and eligibility. */
+export async function getPaywallPricing(): Promise<PaywallPricing> {
+  const offerings = await getAllOfferings();
+  const annual = offerings.annual?.product;
+  let annualTrialDays = 0;
+  if (annual && Platform.OS === 'ios' && annual.introPrice?.price === 0) {
+    const { Purchases } = getPurchasesModule();
+    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([annual.identifier]);
+    const intro = annual.introPrice;
+    const days = intro.periodUnit === 'DAY' ? intro.periodNumberOfUnits
+      : intro.periodUnit === 'WEEK' ? intro.periodNumberOfUnits * 7 : 0;
+    if (eligibility[annual.identifier]?.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+      && intro.cycles === 1 && days === 7) annualTrialDays = days;
+  } else if (annual && Platform.OS === 'android') {
+    const phase = annual.defaultOption?.freePhase;
+    if (phase && phase.billingCycleCount === 1 && ['P7D', 'P1W'].includes(phase.billingPeriod.iso8601)) annualTrialDays = 7;
+  }
+  return { ...offerings, annualTrialDays };
 }
 
 /**

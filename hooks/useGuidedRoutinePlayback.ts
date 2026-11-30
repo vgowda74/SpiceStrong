@@ -137,7 +137,7 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
       announcedNext.current.add(key);
       const nextIndex = nextSessionExerciseIndex(session, session.exerciseIndex);
       const next = nextIndex >= 0 ? session.plan.exercises[nextIndex] : undefined;
-      setCue({ key: `${key}:next`, boundary: false, text: next?.guidedRoutine?.kind === exercise.guidedRoutine?.kind
+      setCue({ key: `${key}:next`, boundary: false, text: next && next.guidedRoutine?.kind === exercise.guidedRoutine?.kind
         ? `Next, ${guidedMovementLabel(next)}.`
         : `${exercise.stage === 'warmup' ? 'Warm-up' : 'Cool-down'} finishes in ${remaining} ${remaining === 1 ? 'second' : 'seconds'}.` });
     }
@@ -168,7 +168,44 @@ export function useGuidedRoutinePlayback({ owner, session, exercise, visible, pl
       if (mounted.current) { setSkipping(false); setNow(Date.now()); }
     });
   };
-  return { enabled: seconds !== null, paused, remaining, failure, narration, skipping, transitioning, skipCurrent,
+  const controlFromWatch = async (action: 'pauseMovement' | 'resumeMovement' | 'skipMovement', exerciseId: string) => {
+    const current = latest.current;
+    if (!key || current.key !== key || !current.session || !current.exercise || current.exercise.id !== exerciseId
+      || !current.screenActive || !current.visible || current.disabled || inFlight.current
+      || isWorkoutExerciseComplete(current.session, current.exercise)) {
+      throw new Error('Keep the current movement open on your iPhone and try again.');
+    }
+    const before = current.session;
+    const next = action === 'skipMovement' ? skipGuidedMovement(before, exerciseId)
+      : action === 'resumeMovement' ? startGuidedMovement(before, exerciseId)
+      : before.movementExerciseId === exerciseId && before.movementUntil != null
+        ? pauseGuidedMovement(before, exerciseId)
+        : { ...before, movementExerciseId: exerciseId, movementUntil: null,
+          movementPausedSeconds: before.movementExerciseId === exerciseId
+            ? before.movementPausedSeconds ?? seconds : seconds };
+    if (action === 'skipMovement' && next === before) throw new Error('This movement cannot be skipped right now. Try again.');
+    const generation = ++visit.current.generation;
+    const expected: GuidedMovementPosition = { sessionId: before.id, exerciseId,
+      movementExerciseId: before.movementExerciseId ?? null, until: before.movementUntil,
+      paused: before.movementPausedSeconds, ...(action === 'skipMovement' ? { action: 'skip' as const } : {}),
+      isCurrent: () => mounted.current && latest.current.key === key && visit.current.generation === generation
+        && latest.current.screenActive && latest.current.visible };
+    inFlight.current = true;
+    pendingDeadline.current = null; suspension.current = null;
+    setPausedKey(action === 'resumeMovement' ? null : key);
+    setFailure('');
+    if (action !== 'resumeMovement') { setCue(null); void narration.stop(); }
+    try {
+      if (next !== before) await current.persist(next, expected);
+    } catch (error) {
+      setPausedKey(key);
+      throw error;
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setNow(Date.now());
+    }
+  };
+  return { enabled: seconds !== null, paused, remaining, failure, narration, skipping, transitioning, skipCurrent, controlFromWatch,
     waitingForVideo: seconds !== null && !paused && !playable,
     togglePause: () => { if (!key) return; setFailure(''); setPausedKey(current => current === key ? null : key); },
   };

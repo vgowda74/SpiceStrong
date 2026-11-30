@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup } from '@/components/BrandName';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -11,6 +12,7 @@ import { signIn, type SignInProvider } from '@/services/authService';
 import { assertAccount } from '@/services/accountData';
 import { adoptOnboardingDraft } from '@/services/onboardingAdoptionService';
 import { clearOnboardingDraft, getOnboardingDraft, type OnboardingDraft } from '@/services/onboardingDraftService';
+import { ONBOARDING_ART, onboardingImageSource, prepareOnboardingArtwork } from '@/src/workouts/onboardingArtwork';
 
 export default function JoinAfterPreview() {
   const auth = useAuth();
@@ -24,6 +26,7 @@ export default function JoinAfterPreview() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<SignInProvider | 'save' | null>(null);
   const [error, setError] = useState('');
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const working = useRef(false);
   const mounted = useRef(true);
   const owner = auth.session?.user.id;
@@ -31,7 +34,10 @@ export default function JoinAfterPreview() {
   currentOwner.current = owner;
   useEffect(() => {
     mounted.current = true;
-    void getOnboardingDraft().then(value => { if (mounted.current) setDraft(value); })
+    void getOnboardingDraft().then(async value => {
+      await prepareOnboardingArtwork([value?.profile?.gender === 'female' ? ONBOARDING_ART.female : ONBOARDING_ART.male]);
+      if (mounted.current) setDraft(value);
+    })
       .catch(() => { if (mounted.current) setError('Could not load your preview. Please go back and try again.'); })
       .finally(() => { if (mounted.current) setLoading(false); });
     return () => { mounted.current = false; };
@@ -74,9 +80,15 @@ export default function JoinAfterPreview() {
         onPress={() => router.replace('/auth/workout-preview')} style={s.back}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity>
       <BrandLockup fontSize={25} />
     </View>
-    <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>{canSavePreview ? 'Your plan is ready.' : lockedPreview && !owner ? 'Sign in to continue.' : 'Prepare your plan preview.'}</Text>
-    <Text style={[s.body, { color: c.muted }]}>Sign in or create an account to save your plans and start using SpiceStrong.</Text>
-    {!owner && <>
+    <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>{canSavePreview ? 'Make it yours' : lockedPreview && !owner ? 'Sign in to continue.' : 'Prepare your plan preview.'}</Text>
+    <Text style={[s.body, { color: c.muted }]}>Keep your answers and unlock your complete plan.</Text>
+    {!owner && <Image source={onboardingImageSource(draft?.profile?.gender === 'female' ? ONBOARDING_ART.female : ONBOARDING_ART.male)}
+      cachePolicy="memory-disk" transition={0} contentFit="contain" contentPosition="center" accessible={false} style={s.hero} />}
+    {!owner && !creatingAccount && !lockedPreview && <TouchableOpacity accessibilityRole="button" onPress={() => setCreatingAccount(true)}
+      style={[s.button, { backgroundColor: c.accent }]}><Text style={[s.buttonText, { color: '#FFFFFF' }]}>Create an account</Text></TouchableOpacity>}
+    {!owner && !creatingAccount && <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/auth/sign-in')}
+      style={[s.button, { borderColor: c.accent, borderWidth: 1 }]}><Text style={[s.buttonText, { color: light ? c.accent : '#FFC09C' }]}>Sign in</Text></TouchableOpacity>}
+    {!owner && (creatingAccount || lockedPreview) && <>
       <Text style={[s.note, { color: c.muted }]}>New here? Continuing with Apple or Google creates your account. Already a member? Use the same account you used before.</Text>
       {(['apple', 'google'] as const).map(provider => <TouchableOpacity key={provider} accessibilityRole="button"
         accessibilityState={{ disabled: !!busy, busy: busy === provider }} disabled={!!busy} onPress={() => void connect(provider)}
@@ -87,12 +99,12 @@ export default function JoinAfterPreview() {
     </>}
     {owner && <>
       <Text style={[s.body, { color: c.text }]}>{auth.session?.user.email ? `Signed in as ${auth.session.user.email}` : 'You are signed in.'}</Text>
-      <Text style={[s.note, { color: c.muted }]}>Save the preview plans to this account. Existing meals, workouts, and daily goals will stay unchanged.</Text>
+      <Text style={[s.note, { color: c.muted }]}>Continue to add the entire preview plan to this account. Existing meals, workouts, and daily goals will stay unchanged.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !!busy || !canSavePreview, busy: busy === 'save' }}
         disabled={!!busy || !canSavePreview} onPress={() => void finish()}
         style={[s.button, { backgroundColor: c.accent, opacity: busy || !canSavePreview ? 0.55 : 1 }]}>
         {busy === 'save' ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="checkmark-circle-outline" size={23} color="#FFFFFF" />}
-        <Text style={[s.buttonText, { color: '#FFFFFF' }]}>{busy === 'save' ? 'Saving your plans…' : 'Save plans & continue'}</Text>
+        <Text style={[s.buttonText, { color: '#FFFFFF' }]}>{busy === 'save' ? 'Preparing your account…' : 'Continue to SpiceStrong'}</Text>
       </TouchableOpacity>
     </>}
     {wrongOwner && <Text accessibilityRole="alert" style={[s.note, { color: c.error }]}>This preview belongs to another account. Restart onboarding to create a preview for this account.</Text>}
@@ -106,6 +118,7 @@ export default function JoinAfterPreview() {
 }
 
 const s = StyleSheet.create({
+  hero: { width: '100%', height: 260, borderRadius: 20 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, paddingHorizontal: 24, gap: 20, maxWidth: 640, width: '100%', alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },

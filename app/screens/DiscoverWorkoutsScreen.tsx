@@ -378,8 +378,8 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
             <WorkoutCategoryDropdown key={groupVideo?.id} value={groupChoice} onChange={setGroupChoice} disabled={savingGroup}
               colors={{ text: p.ink, secondary: p.muted, primary: p.accent, border: p.border, card: p.card }} />
             {!!groupError && <Text accessibilityRole="alert" style={{ color: p.accent }}>{groupError}</Text>}
-            <WorkoutButton title={savingGroup ? 'Saving…' : 'Save group'} primary disabled={savingGroup || !groupChoice} onPress={() => { void saveGroup(); }} />
           </ScrollView>
+          <View style={{ paddingTop: 12 }}><WorkoutButton title={savingGroup ? 'Saving…' : 'Save group'} primary disabled={savingGroup || !groupChoice} onPress={() => { void saveGroup(); }} /></View>
         </View>
       </View>
     </Modal>
@@ -391,8 +391,8 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
             <Text style={{ color: p.muted }}>Choose the days to repeat this video each week.</Text>
             <WorkoutWeekdayPicker value={selectedDays} onChange={setSelectedDays} disabled={savingSchedule} />
             {!!scheduleError && <Text accessibilityRole="alert" style={{ color: p.accent }}>{scheduleError}</Text>}
-            <WorkoutButton title={savingSchedule ? 'Saving…' : 'Save to Schedule'} primary disabled={savingSchedule || !selectedDays.length} onPress={() => { void saveSchedule(); }} />
           </ScrollView>
+          <View style={{ paddingTop: 12 }}><WorkoutButton title={savingSchedule ? 'Saving…' : 'Save to Schedule'} primary disabled={savingSchedule || !selectedDays.length} onPress={() => { void saveSchedule(); }} /></View>
         </View>
       </View>
     </Modal>

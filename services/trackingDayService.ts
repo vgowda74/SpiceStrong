@@ -40,7 +40,7 @@ function trackingDay(kind: TrackingKind, row: TrackingRow): string | null {
   return validDay(row.completedDate) ? row.completedDate : row.day;
 }
 
-async function readTrackingDays(owner: string, kind: TrackingKind, through: string): Promise<Set<string>> {
+async function readTrackingDays(owner: string, kind: TrackingKind, through: string, since?: string, videoGroup?: 'mindBody' | 'physical'): Promise<Set<string>> {
   const days = new Set<string>();
   let lastId: string | null = null;
   for (;;) {
@@ -51,13 +51,16 @@ async function readTrackingDays(owner: string, kind: TrackingKind, through: stri
       .select('id,day,consumption,mealDate:value->>date,mealConsumption:value->>consumptionStatus,status:value->>status,startedAt:value->>startedAt,finishedAt:value->>finishedAt,completedDate:value->>completedDate,completedAt:value->>completedAt')
       .eq('user_id', owner).eq('kind', kind).order('id').limit(250);
     if (lastId !== null) query = query.gt('id', lastId);
+    if (kind === 'workout_video_completion') query = videoGroup === 'mindBody'
+      ? query.in('value->>category', ['yoga', 'meditation'])
+      : query.in('value->>category', ['strength', 'running', 'calisthenics', 'cardio', 'pilates', 'zumba', 'stretching', 'imported']);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
     await assertAccount(owner);
     const rows = (data ?? []) as TrackingRow[];
     for (const row of rows) {
       const day = trackingDay(kind, row);
-      if (validDay(day) && day <= through) days.add(day);
+      if (validDay(day) && day <= through && (!since || day >= since)) days.add(day);
     }
     if (rows.length < 250) return days;
     lastId = rows[rows.length - 1].id;
@@ -65,16 +68,21 @@ async function readTrackingDays(owner: string, kind: TrackingKind, through: stri
 }
 
 /** All saved consumed-meal dates, independent of the dashboard's selected date. */
-export async function getCalorieTrackingDays(owner: string, through: string): Promise<number> {
-  return (await readTrackingDays(owner, 'meal', through)).size;
+export async function getCalorieTrackingDays(owner: string, through: string, since?: string): Promise<number> {
+  return (await readTrackingDays(owner, 'meal', through, since)).size;
 }
 
-/** Strength, running and video completions share one distinct-date count. */
-export async function getWorkoutTrackingDays(owner: string, through: string): Promise<number> {
+/** Completed guided sessions and physical video workouts share one distinct-date count. */
+export async function getWorkoutTrackingDays(owner: string, through: string, since?: string): Promise<number> {
   const [sessions, videos] = await Promise.all([
-    readTrackingDays(owner, 'workout_session', through),
-    readTrackingDays(owner, 'workout_video_completion', through),
+    readTrackingDays(owner, 'workout_session', through, since),
+    readTrackingDays(owner, 'workout_video_completion', through, since, 'physical'),
   ]);
   await assertAccount(owner);
   return new Set([...sessions, ...videos]).size;
+}
+
+/** Yoga and meditation share one distinct completed-date count. */
+export async function getMindBodyTrackingDays(owner: string, through: string, since: string): Promise<number> {
+  return (await readTrackingDays(owner, 'workout_video_completion', through, since, 'mindBody')).size;
 }

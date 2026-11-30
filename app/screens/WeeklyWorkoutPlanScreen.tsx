@@ -204,7 +204,7 @@ export default function WeeklyWorkoutPlanScreen() {
   };
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
     <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Auto Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
-    <ScrollView contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: insets.bottom + 24 }]}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 26, lineHeight: 33 }]}>Let's build your workout plan</Text>
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>
@@ -250,11 +250,14 @@ export default function WeeklyWorkoutPlanScreen() {
       </View> : <ActivityIndicator color={c.accent} />)}
       </>}
       <Text style={[s.note, { color: c.muted }]}>{isOnboarding ? 'This creates a preview only. Nothing is scheduled and no workout starts.' : workoutType === 'running' ? 'Your plan repeats on the selected days. Voice cues guide run and recovery intervals until your session ends.' : 'We assign the muscle groups and exercises. Your plan repeats on the weekdays you selected; you can edit or delete any workout later.'}</Text>
+      </>}
+    </ScrollView>
+    {workoutType && planReady && <View style={{ paddingHorizontal: 16, paddingTop: 8,
+      paddingBottom: Math.max(insets.bottom, 12), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
       <TouchableOpacity accessibilityRole="button" disabled={(!isOnboarding && !owner) || saving || (workoutType === 'strength' && (!equipmentReady || !equipment.length)) || weekdays.length !== daysPerWeek} onPress={() => void generate()} style={[s.submit, { backgroundColor: c.accent, opacity: (!isOnboarding && !owner) || saving || weekdays.length !== daysPerWeek ? 0.55 : 1 }]}>
         {saving ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={isOnboarding ? 'eye-outline' : 'calendar-outline'} size={20} color="#FFF" /><Text style={s.submitText}>{isOnboarding ? 'Preview my workout plan' : editing ? 'Save running schedule' : workoutType === 'running' ? 'Create My Running Plan' : 'Create and schedule my plan'}</Text></>}
       </TouchableOpacity>
-      </>}
-    </ScrollView>
+    </View>}
     {selector === 'equipment' && <WorkoutEquipmentSelector selected={equipment}
       onClose={() => setSelector(null)} onApply={values => {
         const supported = WORKOUT_EQUIPMENT.filter(value => values.includes(value));

@@ -49,7 +49,10 @@ export async function readDailySleep(day: string): Promise<DailySleep> {
     const until = Math.min(end.getTime(), Date.now());
     let minutes: number | null;
     if (Platform.OS === 'ios') {
-      if (!apple?.readSleepDuration) return { status: 'unavailable' };
+      if (!apple?.readSleepDuration) {
+        if (__DEV__) console.warn('[Health sleep] Native readSleepDuration method is missing from this installed build.');
+        return { status: 'unavailable' };
+      }
       minutes = await apple.readSleepDuration(start.getTime(), until);
     } else if (Platform.OS === 'android') {
       const hc = await import('react-native-health-connect');
@@ -82,7 +85,8 @@ export async function readDailySleep(day: string): Promise<DailySleep> {
     return typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0
       ? { status: 'ready', minutes: Math.round(minutes) }
       : { status: 'no_data' };
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[Health sleep] Read failed:', error instanceof Error ? error.message : 'Unknown error');
     return { status: 'error' };
   }
 }

@@ -5,6 +5,7 @@ import { recipeMicronutrients } from '@/src/utils/micronutrients';
 import { validatePlan } from '@/src/workouts/domain';
 import type { MealPlanEntry } from './mealPlanService';
 import { calculateMacroTargets, type FitnessProfile } from './fitnessProfileService';
+import { prepareWorkoutStartingLoads } from './workoutStartingLoadService';
 
 export interface AdoptedOnboarding {
   draftId: string;
@@ -76,7 +77,8 @@ async function saveDraft(owner: string): Promise<AdoptedOnboarding> {
       mealCount++;
     }
   }
-  for (const [index, plan] of (draft.workoutPlans ?? []).entries()) {
+  const workoutPlans = await prepareWorkoutStartingLoads(owner, draft.workoutPlans ?? []);
+  for (const [index, plan] of workoutPlans.entries()) {
     const valid = validatePlan({ ...plan, id: `${draft.id}:workout:${index}` },
       { requireName: false, requireTargets: false, requireWeights: false });
     add({ kind: 'workout_plan', id: valid.id, value: valid });

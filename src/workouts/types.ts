@@ -10,6 +10,8 @@ export type WeightBasis = 'per_hand' | 'total' | 'bodyweight' | 'unspecified';
 export type SetValues = { reps: number | null; weight: number | null; seconds: number | null; unit: WeightUnit; basis: WeightBasis };
 export type PlannedSet = SetValues & { id: string; addedDuringSession?: boolean; restSeconds?: number };
 export interface WorkoutExercise {
+  /** Editable plan suggestions, never a completed set or a physiological estimate. */
+  startingLoad?: { source: 'light_default' | 'logged'; libraryId: string; weight: number; unit: WeightUnit; basis: 'per_hand' | 'total'; recordedAt?: string };
   id: string; libraryId?: string; addedDuringSession?: boolean; imageUri?: string; name: string; description: string;
   stage: WorkoutStage; muscle: string; equipment: string;
   video: { source: 'external' | 'spicestrong'; url: string } | null;

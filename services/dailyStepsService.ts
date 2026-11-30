@@ -40,7 +40,10 @@ export async function readDailySteps(day?: string): Promise<DailySteps> {
     const end = new Date(Math.min(now.getTime(), new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime()));
     let count: number | null;
     if (Platform.OS === 'ios') {
-      if (!apple?.readSteps) return { status: 'unavailable' };
+      if (!apple?.readSteps) {
+        if (__DEV__) console.warn('[Health steps] Native readSteps method is missing from this installed build.');
+        return { status: 'unavailable' };
+      }
       count = await apple.readSteps(start.getTime(), end.getTime());
     } else if (Platform.OS === 'android') {
       const hc = await import('react-native-health-connect');
@@ -51,5 +54,8 @@ export async function readDailySteps(day?: string): Promise<DailySteps> {
       count = result.dataOrigins?.length ? result.COUNT_TOTAL : null;
     } else return { status: 'unavailable' };
     return count !== null && Number.isFinite(count) && count >= 0 ? { status: 'ready', count: Math.round(count) } : { status: 'no_data' };
-  } catch { return { status: 'error' }; }
+  } catch (error) {
+    if (__DEV__) console.warn('[Health steps] Read failed:', error instanceof Error ? error.message : 'Unknown error');
+    return { status: 'error' };
+  }
 }

@@ -12,6 +12,7 @@ import { EQUIPMENT, emptyPlan, newExercise, newId, readNumber, validatePlan } fr
 import { exerciseTracksWeight, exerciseUsesTimedSets } from '@/src/workouts/setRules';
 import type { WeightUnit, WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutButton, workoutStyles } from './WorkoutUi';
+import { WorkoutActionFooter } from './WorkoutActionFooter';
 import { keepWorkoutExercisePhoto } from '@/services/workoutExercisePhotoFiles';
 import { getWorkoutPlans } from '@/services/workoutPlannerService';
 import { getMoveKitExercise, getMoveKitStageTemplates, exerciseTemplateMatchesMuscle, type MoveKitExercise } from '@/src/workouts/moveKitCatalog';
@@ -194,7 +195,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
             </TouchableOpacity>
           </View>
         </View>
-      </View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
+      </View> : <><ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
         <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : 'Set up this exercise now. Planned weight is optional; enter the actual load when you log your sets.'}</Text>
         <WorkoutButton title={libraryOpen ? 'Hide exercise library' : 'Choose from exercise library'} onPress={() => setLibraryOpen(value => !value)} />
         {libraryOpen && <View style={s.card}>
@@ -272,8 +273,10 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
         </>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      </ScrollView>
+      <WorkoutActionFooter>
         <WorkoutButton title={busy ? 'Saving…' : stage === 'warmup' ? 'Save warm-up and start' : 'Save exercise and start'} primary disabled={busy} onPress={() => void save()} />
-      </ScrollView>}
+      </WorkoutActionFooter></>}
     </KeyboardAvoidingView>
   </Modal>;
 }

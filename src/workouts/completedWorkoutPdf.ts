@@ -30,13 +30,12 @@ export async function renderCompletedWorkoutPdf(report: CompletedWorkoutReport, 
     }).join('');
   const images: Partial<Record<'front' | 'back', PDFImage>> = {};
   for (const view of ['front', 'back'] as const) if (report.muscles.length && artwork[view]) {
-    try { images[view] = await document.embedPng(artwork[view]!); } catch { /* Keep the muscle labels if bundled artwork is unavailable. */ }
+    images[view] = await document.embedPng(artwork[view]!);
   }
   const embedRasters = async (sources: Readonly<Record<string, WorkoutPdfRaster>> | undefined) => {
     const embedded = new Map<string, PDFImage>();
     for (const [key, raster] of Object.entries(sources ?? {})) {
-      try { embedded.set(key, await (raster.format === 'jpg' ? document.embedJpg(raster.data) : document.embedPng(raster.data))); }
-      catch { /* A missing thumbnail never prevents sharing recorded results. */ }
+      embedded.set(key, await (raster.format === 'jpg' ? document.embedJpg(raster.data) : document.embedPng(raster.data)));
     }
     return embedded;
   };
@@ -130,10 +129,7 @@ export async function renderCompletedWorkoutPdf(report: CompletedWorkoutReport, 
   paragraph(`Started: ${report.started}`, 9);
   paragraph(`Finished: ${report.finished}`, 9); y -= 6;
   paragraph(report.endedEarly ? 'Finished for today - some exercises were left incomplete.' : 'Completed workout', 9, report.endedEarly ? palette.copper : palette.green);
-  y -= 12; metricGrid(report.metrics, report.kind === 'running' ? 2 : 4);
-  if (report.kind === 'strength') {
-    paragraph('Load volume uses recorded weight x reps. Load per minute includes elapsed rest. Per-hand loads are counted as entered.', 8); y -= 5;
-  }
+  y -= 12;
   if (report.muscles.length && images.front && images.back) {
     const names = lines(report.muscles.join(' / '), INNER, 9);
     ensure(275 + names.length * 14); heading('Muscles trained');
@@ -149,6 +145,10 @@ export async function renderCompletedWorkoutPdf(report: CompletedWorkoutReport, 
     heading('Muscles trained', 65); paragraph(report.muscles.join(' / '), 10); y -= 6;
   }
 
+  metricGrid(report.metrics, report.kind === 'running' ? 2 : 4);
+  if (report.kind === 'strength') {
+    paragraph('Load volume uses recorded weight x reps. Load per minute includes elapsed rest. Per-hand loads are counted as entered.', 8); y -= 5;
+  }
   if (report.heartRate) {
     ensure(254); heading('Heart rate summary');
     const heart = report.heartRate;
@@ -185,13 +185,22 @@ export async function renderCompletedWorkoutPdf(report: CompletedWorkoutReport, 
     }
   }
 
-  if (report.warmup) {
+  const routineStatus = (title: string, summary: NonNullable<CompletedWorkoutReport['warmup']>) => {
     ensure(53);
-    const status = report.warmup.status;
+    const status = summary.status;
     page.drawRectangle({ x: M, y: y - 39, width: INNER, height: 39, color: palette.paper, borderColor: palette.line, borderWidth: 0.7 });
-    write('Warm-up', M + 12, y - 24, 12, bold);
+    write(title, M + 12, y - 24, 12, bold);
     write(status, M + 152, y - 24, 10, bold, status === 'Completed' ? palette.green : status === 'Skipped' ? palette.muted : palette.copper);
     y -= 53;
+  };
+  if (report.warmup) {
+    // Warm-up belongs to the exercise section, never the tail of the first
+    // summary page. Reserve room for the first strength card as well.
+    const first = report.exercises[0];
+    const firstCard = first ? Math.max(330, 170 + Math.min(first.sets.length, 5) * 40) : 0;
+    ensure(53 + 42 + firstCard);
+    if (document.getPageCount() === 1) newPage();
+    routineStatus('Warm-up', report.warmup);
   }
   if (report.exercises.length) {
     const setRowHeight = (row: WorkoutReportSet) => Math.max(23, Math.max(lines(row.effort, 154, 9).length, lines(row.load, 174, 9).length) * 12 + 10);
@@ -245,6 +254,7 @@ export async function renderCompletedWorkoutPdf(report: CompletedWorkoutReport, 
       y -= 14;
     }
   }
+  if (report.cooldown) routineStatus('Cooldown', report.cooldown);
   if (usedTextFallback) {
     y -= 6; paragraph('Some characters use a simple display fallback. The original text is preserved in the attached workout record.', 8);
     await document.attach(utf8Bytes(JSON.stringify(report, null, 2)), 'original-workout-record.json', {

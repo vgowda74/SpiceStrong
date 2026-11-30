@@ -100,11 +100,20 @@ async function placeText(layers, text, left, top, width, size, color, bold = fal
   layers.push({ input: image.data, left: Math.round(left + (width - image.info.width) / 2), top: Math.round(top) });
   return top + image.info.height;
 }
-async function circleImage(file, size, crop) {
+async function circleImage(file, size, crop, contain = false) {
   await inventory(file);
   let pipeline = sharp(path.join(ROOT, file));
   if (crop) pipeline = pipeline.extract(crop);
-  return pipeline.resize(size, size, { fit: 'cover' }).composite([
+  if (contain) {
+    const metadata = crop || await sharp(path.join(ROOT, file)).metadata();
+    const factor = size * 0.92 / Math.hypot(metadata.width, metadata.height);
+    const width = Math.round(metadata.width * factor), height = Math.round(metadata.height * factor);
+    const fitted = await pipeline.resize(width, height, { fit: 'inside' }).png().toBuffer();
+    const canvas = await sharp({ create: { width: size, height: size, channels: 4, background: '#FFFFFF' } })
+      .composite([{ input: fitted, left: Math.round((size - width) / 2), top: Math.round((size - height) / 2) }]).png().toBuffer();
+    pipeline = sharp(canvas);
+  } else pipeline = pipeline.resize(size, size, { fit: 'cover' });
+  return pipeline.composite([
     { input: svg(size, size, `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="white"/>`), blend: 'dest-in' },
   ]).png().toBuffer();
 }
@@ -118,7 +127,8 @@ async function journey(layers, profile, top, bottom, features) {
   const radiusY = artworkHeight * 0.32;
   const size = Math.round(Math.min(240 * scale, artworkHeight * 0.20));
   const nodes = profile.platform === 'android'
-    ? features.filter(feature => feature.id !== 'body-scan')
+    ? features.map(feature => feature.id === 'body-scan' ? { ...feature, id: 'progress', caption: 'Track your\nProgress',
+      image: 'assets/images/onboarding/progress-nutrition-v1.jpg' } : feature)
     : features;
   const positions = nodes.length === 6
     ? [[-0.63, -1], [0.63, -1], [-1, 0], [1, 0], [-0.63, 1], [0.63, 1]]
@@ -131,6 +141,7 @@ async function journey(layers, profile, top, bottom, features) {
   layers.push({ input: await circleImage(LOGO, logoSize), left: Math.round(cx - logoSize / 2), top: Math.round(cy - hub * 0.34) });
   await placeText(layers, 'SpiceStrong', cx - hub / 2, cy + hub * 0.18, hub, Math.round(hub * 0.12), COLORS.ink, true);
   await placeText(layers, 'ONE APP', cx - hub / 2, cy + hub * 0.34, hub, Math.round(hub * 0.08), COLORS.accent, true);
+  const receipts = [];
   for (let i = 0; i < nodes.length; i++) {
     const feature = nodes[i];
     const [px, py] = positions[i];
@@ -138,18 +149,18 @@ async function journey(layers, profile, top, bottom, features) {
     const y = Math.round(cy + py * radiusY - size / 2 - 20 * scale);
     // The original feature photos contain an iPhone. Android uses only the
     // existing interior UI pixels, excluding hardware and system chrome.
+    const original = await inventory(feature.image);
     const crop = profile.platform !== 'android' ? undefined
       : feature.id === 'tracker' ? { left: 142, top: 90, width: 250, height: 480 }
-        : feature.id === 'scan-label' ? { left: 270, top: 105, width: 360, height: 680 } : undefined;
-    layers.push({ input: await circleImage(feature.image, size, crop), left: x, top: y });
+        : feature.id === 'scan-label' ? { left: 270, top: 105, width: 360, height: 680 }
+          : feature.id === 'progress' ? { left: 0, top: 78, width: original.width, height: original.height - 78 } : undefined;
+    layers.push({ input: await circleImage(feature.image, size, crop, ['tracker', 'scan-label', 'progress'].includes(feature.id)), left: x, top: y });
     await placeText(layers, feature.caption, x - size * 0.18, y + size + 18 * scale, size * 1.36,
       Math.max(24, Math.round(35 * scale)), COLORS.ink, true);
+    receipts.push({ source: feature.image, crop: crop ?? null,
+      fit: ['tracker', 'scan-label', 'progress'].includes(feature.id) ? 'contain within circle' : 'cover' });
   }
-  return nodes.map(feature => ({ source: feature.image,
-    crop: profile.platform !== 'android' ? null
-      : feature.id === 'tracker' ? { left: 142, top: 90, width: 250, height: 480 }
-        : feature.id === 'scan-label' ? { left: 270, top: 105, width: 360, height: 680 } : null,
-  }));
+  return receipts;
 }
 
 async function uiImage(screenshot, profile) {
@@ -159,13 +170,14 @@ async function uiImage(screenshot, profile) {
   // in all reviewed 588px-wide source files.
   // Dashboard has no system chrome; mirror the tour's repeated-header crop.
   const top = name === 'dashboard-stats-v1.jpg' ? Math.floor(source.height * 0.11) : 78;
-  let segments = [{ left: 0, top, width: source.width, height: source.height - top }];
+  const end = name === 'workout-planner-v1.jpg' ? Math.min(1206, source.height) : source.height;
+  let segments = [{ left: 0, top, width: source.width, height: end - top }];
   if (profile.platform === 'android' && name === 'workout-planner-v1.jpg') {
     // Remove the complete Apple Watch setup block and its outer whitespace.
     // Preserve the actual UI above and below; do not fabricate a replacement card.
     segments = [
       { left: 0, top, width: source.width, height: 608 - top },
-      { left: 0, top: 790, width: source.width, height: source.height - 790 },
+      { left: 0, top: 790, width: source.width, height: end - 790 },
     ];
   }
   const height = segments.reduce((total, segment) => total + segment.height, 0);
@@ -204,10 +216,12 @@ async function gallery(layers, feature, profile, top, bottom) {
       await placeText(layers, highlight.body, left, end + 12 * scale, size.width,
         Math.max(21, Math.round(29 * scale)), COLORS.muted);
     }
+    if (image.label && feature.label === 'WORKOUT PLANNER') await placeText(layers, image.label, left - 5, y - 62 * scale,
+      size.width + 10, Math.max(23, Math.round(34 * scale)), COLORS.muted, true);
     layers.push({ input: svg(profile.width, profile.height,
       rect(left - 9, y - 9, size.width + 18, size.height + 18, '#FFFFFF', Math.round(26 * scale), COLORS.border, 3)), left: 0, top: 0 });
     layers.push({ input: await sharp(image.image).resize(size.width, size.height).png().toBuffer(), left, top: y });
-    if (image.label) await placeText(layers, image.label, left - 5, y + size.height + 25 * scale,
+    if (image.label && feature.label !== 'WORKOUT PLANNER') await placeText(layers, image.label, left - 5, y + size.height + 25 * scale,
       size.width + 10, Math.max(23, Math.round(34 * scale)), COLORS.muted, true);
     receipts.push({ source: image.source, sourceSegments: image.segments, outputRect: { left, top: y, ...size }, upscale: Number(maxScale.toFixed(3)), label: image.label, description: image.description, highlight });
     left += size.width + gap;
@@ -221,8 +235,15 @@ async function renderSlide(feature, index, profile, heroFeatures) {
   const textWidth = profile.width - 2 * margin;
   const layers = [];
   const headerTop = Math.round(profile.height * 0.045);
-  let y = await placeText(layers, 'SpiceStrong', margin, headerTop, textWidth, Math.round(40 * scale), COLORS.accent, true);
-  y += 55 * scale;
+  const logoSize = Math.round(96 * scale), brandGap = Math.round(16 * scale);
+  const brand = await textImage('SpiceStrong', textWidth - logoSize - brandGap, Math.round(64 * scale), COLORS.accent, true);
+  const brandLeft = Math.round((profile.width - logoSize - brandGap - brand.info.width) / 2);
+  const zoomedLogo = await sharp(path.join(ROOT, LOGO)).resize(Math.round(logoSize * 1.4), Math.round(logoSize * 1.4)).png().toBuffer();
+  const logo = await sharp(zoomedLogo).extract({ left: Math.round(logoSize * 0.2), top: Math.round(logoSize * 0.2), width: logoSize, height: logoSize })
+    .composite([{ input: svg(logoSize, logoSize, rect(0, 0, logoSize, logoSize, 'white', logoSize * 0.28)), blend: 'dest-in' }]).png().toBuffer();
+  layers.push({ input: logo, left: brandLeft, top: headerTop });
+  layers.push({ input: brand.data, left: brandLeft + logoSize + brandGap, top: Math.round(headerTop + (logoSize - brand.info.height) / 2) });
+  let y = headerTop + logoSize + 45 * scale;
   const titleSize = Math.round((profile.width / profile.height > 0.6 ? 95 : 82) * scale);
   y = await placeText(layers, feature.title, margin, y, textWidth, titleSize, COLORS.ink, true);
   y += 35 * scale;
@@ -254,7 +275,7 @@ async function renderSlide(feature, index, profile, heroFeatures) {
     alt: `${feature.label}: ${feature.title}`.slice(0, 140),
     platformAdaptations: profile.platform === 'android' ? [
       'iOS system status bars omitted from all UI sources.',
-      ...(index === 0 ? ['Body Scan 360 omitted from intro copy and illustration pending Android support verification.'] : []),
+      ...(index === 0 ? ['Progress supplies the sixth circle on Android; the iOS-only guided Body Scan camera is not advertised.'] : []),
       ...(index === 0 ? ['Intro tracker and label-scan photos cropped to interior UI pixels to exclude iPhone hardware and iOS system chrome.'] : []),
       ...(index === 6 ? ['Apple Watch setup block omitted; original app UI above and below joined without replacement UI.'] : []),
     ] : ['Source iOS status bars omitted; dashboard repeated header cropped as in the tour.'],
@@ -311,7 +332,7 @@ async function main() {
       'Most UI source images are 588x1280. Some exports enlarge them; approve sharpness at final display size or supply higher-resolution source images.',
       'iPad exports use supplied phone UI panels; actual iPad layout has not been captured or verified.',
       'Android UI fidelity and feature availability, including health data and activity allowance, require release-build verification.',
-      'Android Body Scan 360 availability is unverified; it is deliberately omitted from the Android intro pending verification.',
+      'The Android intro uses Progress for its sixth circle because guided Body Scan requires the iOS native camera.',
       'The Android workout panel joins two original source segments to exclude an Apple Watch-only block; approve against the Android release UI.',
       'Progress source metrics and dates are preserved exactly; final marketing copy and data review is pending.',
     ],
