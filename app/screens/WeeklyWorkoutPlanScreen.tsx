@@ -197,7 +197,6 @@ export default function WeeklyWorkoutPlanScreen() {
       <View style={visual.questionHeader}>
         <View style={[visual.questionIcon, { backgroundColor: tone.soft }]}><Ionicons name={icon} size={23} color={tone.ink} /></View>
         <Text accessibilityRole="header" style={[visual.questionTitle, { color: c.text }]}>{title}</Text>
-        <Text style={[visual.questionNumber, { color: tone.ink }]}>{String(number).padStart(2, '0')}</Text>
       </View>
       {children}
     </View>;
@@ -282,7 +281,6 @@ const visual = StyleSheet.create({
   questionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   questionIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   questionTitle: { flex: 1, minWidth: 0, fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  questionNumber: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700' },
   typeChoices: { flexDirection: 'row', gap: 8 },
   typeTile: { flex: 1, minWidth: 0, height: 174, borderWidth: 2, borderRadius: 15,
     overflow: 'hidden', backgroundColor: '#172334' },
