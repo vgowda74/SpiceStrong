@@ -70,6 +70,14 @@
     }
   },
   "submit": {
+    "play-production": {
+      "extends": "production",
+      "android": {
+        "serviceAccountKeyPath": "$GOOGLE_PLAY_SERVICE_ACCOUNT",
+        "track": "production",
+        "releaseStatus": "completed"
+      }
+    },
     "internal-testing": {
       "extends": "production",
       "android": {
