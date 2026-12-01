@@ -12,8 +12,8 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
   const { width, fontScale } = useWindowDimensions();
   const [available, setAvailable] = useState(Math.max(0, width - 32));
   const color = useAppThemeColor();
-  const columns = fontScale > 1.8 ? 1 : fontScale > 1.3 || available < 330 ? 2 : available >= 640 ? 4 : 3;
-  const imageSize = Math.max(40, Math.floor(available / columns) - 18);
+  const columns = fontScale > 1.8 || available < 260 ? 1 : 2;
+  const imageSize = Math.max(40, Math.floor(available / columns) - 14);
   return <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}
     style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
     {exercises.map(exercise => {
@@ -21,11 +21,11 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
       const uniform = exercise.sets.every(set => set.reps === first?.reps && set.seconds === first?.seconds);
       const target = uniform && first ? first.seconds != null ? `${first.seconds} sec` : first.reps != null ? `${first.reps} reps` : '' : 'Targets vary';
       const content = <>
-        <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} />
-        <Text style={{ color: color(Colors.text), fontSize: 13, fontWeight: '700', textAlign: 'center' }}>{exercise.name}</Text>
+        <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" />
+        <Text style={{ color: color(Colors.text), fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{exercise.name}</Text>
         <Text style={{ color: color(Colors.textSecondary), fontSize: 12, textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
       </>;
-      const style = { flex: 1, padding: 5, gap: 6, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) };
+      const style = { flex: 1, padding: 2, paddingBottom: 8, gap: 6, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) };
       return <View key={exercise.id} style={{ width: `${100 / columns}%`, padding: 4 }}>
         {onPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${exercise.name} details`}
           disabled={disabled} onPress={() => onPress(exercise)} style={style}>{content}</TouchableOpacity>
