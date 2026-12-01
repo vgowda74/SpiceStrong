@@ -6,11 +6,12 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 
 /** The saved exercise supplies both images; adding a badge never rewrites history. */
-export function WorkoutExerciseThumbnail({ exercise, width, height, contentFit = 'contain', onPress }: {
+export function WorkoutExerciseThumbnail({ exercise, width, height, contentFit = 'contain', fillPoster = false, onPress }: {
   exercise: WorkoutExercise;
   width: number;
   height: number;
   contentFit?: 'contain' | 'cover';
+  fillPoster?: boolean;
   onPress?: () => void;
 }) {
   const s = useThemedStyles(styles);
@@ -18,7 +19,7 @@ export function WorkoutExerciseThumbnail({ exercise, width, height, contentFit =
   const inset = badgeSize < 40 ? 3 : 6;
   const content = <>
     <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} exercise={exercise}
-      width={width} height={height} contentFit={contentFit} decorative />
+      width={width} height={height} contentFit={contentFit} fillPoster={fillPoster} decorative />
     <View pointerEvents="none" style={[s.muscleInset, { right: inset, bottom: inset }]}>
       <WorkoutMuscleImage muscle={exercise.muscle || 'Full body'} size={badgeSize} useMoveKitMedia={false} decorative />
     </View>

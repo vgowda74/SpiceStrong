@@ -21,7 +21,7 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
       const uniform = exercise.sets.every(set => set.reps === first?.reps && set.seconds === first?.seconds);
       const target = uniform && first ? first.seconds != null ? `${first.seconds} sec` : first.reps != null ? `${first.reps} reps` : '' : 'Targets vary';
       const content = <>
-        <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" />
+        <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
         <Text style={{ color: color(Colors.text), fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{exercise.name}</Text>
         <Text style={{ color: color(Colors.textSecondary), fontSize: 12, textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
       </>;
