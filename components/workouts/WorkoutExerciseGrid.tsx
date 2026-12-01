@@ -24,7 +24,8 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
         <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6,
           paddingVertical: 8, backgroundColor: color(Colors.primary) }}>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{index + 1}</Text>
-          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{exercise.name}</Text>
+          <Text numberOfLines={2} style={{ flex: 1, color: '#FFFFFF', fontSize: 14, lineHeight: 19,
+            minHeight: 38 * Math.max(1, fontScale), fontWeight: '800', textAlignVertical: 'center' }}>{exercise.name}</Text>
         </View>
         <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
         <Text style={{ color: color(Colors.textSecondary), fontSize: 12, textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
