@@ -11,7 +11,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
-import { DetailedMuscleOverview, preferredMuscleOverviewView } from '@/components/workouts/DetailedMuscleOverview';
+import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
@@ -253,13 +253,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
                 const exercise = newExercise('strength');
                 openExerciseOverlay('edit', { ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
                   sets: exercise.sets.map(set => ({ ...set, reps: null, seconds: null, basis: 'unspecified' })) }, true);
-              }} style={[s.card, { flex: 1, minHeight: 140, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8, gap: 6, opacity: busy ? 0.5 : 1 }]}>
-              <DetailedMuscleOverview selectedMuscles={[option.id]} view={preferredMuscleOverviewView(option.id)} size={slotFigureSize} />
+              }} style={[s.card, { flex: 1, minHeight: 140, borderRadius: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8, gap: 6, opacity: busy ? 0.5 : 1 }]}>
+              <MuscleFocusIcon muscle={option.id} selected focused accent="#355CFF" size={slotFigureSize} />
               <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Ionicons accessible={false} name="add-circle-outline" size={16} color={color(Colors.primary)} />
-                <Text style={[s.muted, { textAlign: 'center', flexShrink: 1 }]}>Add exercise</Text>
-              </View>
             </TouchableOpacity>
           </View>)}
         </View>}
