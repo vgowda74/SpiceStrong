@@ -1,0 +1,108 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "whey",
+  "concept": "Chocolate Whey Baked Oat Cups",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Chocolate Whey Baked Oat Cups",
+    "description": "Breakfast; baked, no raw egg or raw flour serving, no supplement health claims. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "whey",
+    "cuisine": "American-inspired",
+    "mealType": "breakfast",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 37,
+    "ingredients": [
+      {
+        "name": "whey protein powder, chocolate flavored",
+        "qtySmall": "80 g",
+        "qtyLarge": "160 g"
+      },
+      {
+        "name": "rolled oats, dry",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "whole eggs, raw, without shells",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "plain nonfat Greek yogurt",
+        "qtySmall": "250 g",
+        "qtyLarge": "500 g"
+      },
+      {
+        "name": "milk, skim",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "banana, peeled and mashed",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "cocoa powder, unsweetened",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "baking powder",
+        "qtySmall": "4 g",
+        "qtyLarge": "8 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "5 g",
+        "qtyLarge": "10 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare oven",
+        "description": "Ingredients for this step: 5 g olive oil. Heat oven to 180 C / 350 F. Grease ten muffin wells with the measured oil, brushing it evenly over their bases and sides.",
+        "ingredientsUsed": "olive oil",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Mix dry ingredients",
+        "description": "Ingredients for this step: 80 g whey protein powder, chocolate flavored, 100 g rolled oats, dry, 10 g cocoa powder, unsweetened, 4 g baking powder. Mix whey powder, rolled oats, cocoa and baking powder in a bowl, breaking up powder lumps. Use whey powder with a declared nutrition label.",
+        "ingredientsUsed": "whey protein powder, chocolate flavored, rolled oats, dry, cocoa powder, unsweetened, baking powder",
+        "timerMinutes": 3,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Mix batter",
+        "description": "Ingredients for this step: 100 g whole eggs, raw, without shells, 250 g plain nonfat Greek yogurt, 150 g milk, skim, 100 g banana, peeled and mashed. Whisk eggs, yogurt, skim milk and mashed banana in a separate bowl. Fold into the dry mix just until combined and divide among the ten wells. Do not taste raw batter.",
+        "ingredientsUsed": "whole eggs, raw, without shells, plain nonfat Greek yogurt, milk, skim, banana, peeled and mashed",
+        "timerMinutes": 4,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Bake oat cups",
+        "description": "Bake until centers are set and reach 71 C / 160 F. Cool in the pan for 5 minutes before lifting out. Makes ten cups: four cups per serving, 2.5 servings per batch. Contains milk and egg; use certified gluten-free oats if required.",
+        "ingredientsUsed": "",
+        "timerMinutes": 25,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  },
+  "reviewFlags": [
+    "Verify whey brand label. Total time includes five-minute cooling; test baking time and moisture before publication."
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "protein": "lamb",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 444.7,
+    "protein": 47.6,
+    "carbs": 42.9,
+    "fat": 10.9,
+    "fiber": 9.9,
+    "sugar": 9.7,
+    "sodium": 672.1,
+    "cholesterol": 105.6,
+    "saturatedFat": 3.4,
+    "iron": 8.2,
+    "calcium": 135.9
+  },
+  "proteinGramsPer100Calories": 10.7,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "lamb leg, raw, lean meat only, finely minced",
+      "qtySmall": "400 g",
+      "qtyLarge": "800 g",
+      "query": "400 g lamb leg lean meat raw",
+      "nutrients": {
+        "calories": 496,
+        "protein": 87.6,
+        "carbs": 0.84,
+        "fat": 15.960000000000003,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 324,
+        "cholesterol": 264,
+        "saturatedFat": 7.000000000000001,
+        "iron": 8.8,
+        "calcium": 56.00000000000001
+      },
+      "weightG": 400,
+      "matchedFoods": []
+    },
+    {
+      "name": "red lentils, dry, rinsed",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g red lentils, dry, rinsed",
+      "nutrients": {
+        "calories": 352,
+        "protein": 24.6,
+        "carbs": 63.4,
+        "fat": 1.06,
+        "fiber": 10.7,
+        "sugar": 2.03,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.154,
+        "iron": 6.510000000000001,
+        "calcium": 35
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "carrots, diced",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g carrots, diced",
+      "nutrients": {
+        "calories": 61.50000000000001,
+        "protein": 1.3950000000000002,
+        "carbs": 14.37,
+        "fat": 0.36,
+        "fiber": 4.199999999999999,
+        "sugar": 7.11,
+        "sodium": 103.50000000000001,
+        "cholesterol": 0,
+        "saturatedFat": 0.048,
+        "iron": 0.45,
+        "calcium": 49.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "onion, diced",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g onion, diced",
+      "nutrients": {
+        "calories": 40,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7000000000000002,
+        "sugar": 4.24,
+        "sodium": 4,
+        "cholesterol": 0,
+        "saturatedFat": 0.042,
+        "iron": 0.21,
+        "calcium": 23
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g garlic, minced",
+      "nutrients": {
+        "calories": 11.92,
+        "protein": 0.5088,
+        "carbs": 2.648,
+        "fat": 0.04,
+        "fiber": 0.168,
+        "sugar": 0.08,
+        "sodium": 1.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.00712,
+        "iron": 0.136,
+        "calcium": 14.48
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "ground cumin",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g ground cumin",
+      "nutrients": {
+        "calories": 11.25,
+        "protein": 0.534,
+        "carbs": 1.326,
+        "fat": 0.669,
+        "fiber": 0.315,
+        "sugar": 0.0675,
+        "sodium": 5.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.046200000000000005,
+        "iron": 1.992,
+        "calcium": 27.93
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chopped tomatoes",
+      "qtySmall": "400 g",
+      "qtyLarge": "800 g",
+      "query": "400 g canned chopped tomatoes",
+      "nutrients": {
+        "calories": 64,
+        "protein": 3.16,
+        "carbs": 13.88,
+        "fat": 1,
+        "fiber": 7.6,
+        "sugar": 10.2,
+        "sodium": 460.00000000000006,
+        "cholesterol": 0,
+        "saturatedFat": 0.136,
+        "iron": 2.28,
+        "calcium": 132
+      },
+      "weightG": 400,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "650 g",
+      "qtyLarge": "1300 g",
+      "query": "650 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g lemon juice",
+      "nutrients": {
+        "calories": 4.4,
+        "protein": 0.06999999999999999,
+        "carbs": 1.3800000000000001,
+        "fat": 0.047999999999999994,
+        "fiber": 0.06,
+        "sugar": 0.504,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 0.008,
+        "iron": 0.016,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    }
+  ]
+}

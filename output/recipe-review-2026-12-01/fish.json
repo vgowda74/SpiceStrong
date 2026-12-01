@@ -1,0 +1,105 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "fish",
+  "concept": "Mustard Dill Cod with Warm Lentil Salad",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Mustard Dill Cod with Warm Lentil Salad",
+    "description": "Baked cod with mustard and dill; ready-cooked lentil and cucumber salad; no tomato-olive fish stew. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "fish",
+    "cuisine": "Nordic-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 26,
+    "ingredients": [
+      {
+        "name": "cod fillets, raw",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "Dijon mustard",
+        "qtySmall": "12 g",
+        "qtyLarge": "24 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "cooked lentils, drained",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "cucumber, diced",
+        "qtySmall": "180 g",
+        "qtyLarge": "360 g"
+      },
+      {
+        "name": "cherry tomatoes, halved",
+        "qtySmall": "120 g",
+        "qtyLarge": "240 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "25 g",
+        "qtyLarge": "50 g"
+      },
+      {
+        "name": "fresh dill, chopped",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Heat oven",
+        "description": "Ingredients for this step: 500 g cod fillets, raw, 12 g Dijon mustard, 10 g olive oil, 2 g salt. Heat oven to 200 C / 400 F. Place fish in a baking dish; coat with mustard and oil and season. Keep raw fish away from salad ingredients.",
+        "ingredientsUsed": "cod fillets, raw, Dijon mustard, olive oil, salt",
+        "timerMinutes": 5,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Bake cod",
+        "description": "Bake the prepared cod until it flakes and its thickest part reaches 63 C / 145 F. Thickness changes the cooking time; extend it if needed.",
+        "ingredientsUsed": "",
+        "timerMinutes": 14,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Warm lentils",
+        "description": "Ingredients for this step: 300 g cooked lentils, drained. Warm the cooked lentils in a covered pan over medium-low heat, stirring. Do not use dry lentils in this quick recipe.",
+        "ingredientsUsed": "cooked lentils, drained",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Assemble salad",
+        "description": "Ingredients for this step: 180 g cucumber, diced, 120 g cherry tomatoes, halved, 25 g lemon juice, 8 g fresh dill, chopped. Toss the warm lentils with cucumber, tomatoes, lemon juice and dill. Serve with baked cod and divide into 2.5 equal portions.",
+        "ingredientsUsed": "cucumber, diced, cherry tomatoes, halved, lemon juice, fresh dill, chopped",
+        "timerMinutes": 4,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "protein": "tofu",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 548.5,
+    "protein": 47.9,
+    "carbs": 43.6,
+    "fat": 24.8,
+    "fiber": 13.6,
+    "sugar": 6.7,
+    "sodium": 539.1,
+    "cholesterol": 0,
+    "saturatedFat": 5.3,
+    "iron": 11.6,
+    "calcium": 1501.7
+  },
+  "proteinGramsPer100Calories": 8.7,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "extra firm tofu, drained and cubed",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g extra firm tofu, drained and cubed",
+      "nutrients": {
+        "calories": 720,
+        "protein": 86.50000000000001,
+        "carbs": 13.899999999999999,
+        "fat": 43.60000000000001,
+        "fiber": 11.5,
+        "sugar": 0,
+        "sodium": 70,
+        "cholesterol": 0,
+        "saturatedFat": 6.3,
+        "iron": 13.3,
+        "calcium": 3415
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "red lentils, dry, rinsed",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g red lentils, dry, rinsed",
+      "nutrients": {
+        "calories": 352,
+        "protein": 24.6,
+        "carbs": 63.4,
+        "fat": 1.06,
+        "fiber": 10.7,
+        "sugar": 2.03,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.154,
+        "iron": 6.510000000000001,
+        "calcium": 35
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "light coconut milk",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g light coconut milk",
+      "nutrients": {
+        "calories": 79,
+        "protein": 0,
+        "carbs": 1.8000000000000003,
+        "fat": 7.000000000000001,
+        "fiber": 0,
+        "sugar": 1.8000000000000003,
+        "sodium": 21,
+        "cholesterol": 0,
+        "saturatedFat": 5.3,
+        "iron": 0,
+        "calcium": 0
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chopped tomatoes",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g canned chopped tomatoes",
+      "nutrients": {
+        "calories": 48,
+        "protein": 2.37,
+        "carbs": 10.41,
+        "fat": 0.75,
+        "fiber": 5.7,
+        "sugar": 7.6499999999999995,
+        "sodium": 345.00000000000006,
+        "cholesterol": 0,
+        "saturatedFat": 0.10200000000000001,
+        "iron": 1.7099999999999997,
+        "calcium": 99
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "onion, diced",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g onion, diced",
+      "nutrients": {
+        "calories": 40,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7000000000000002,
+        "sugar": 4.24,
+        "sodium": 4,
+        "cholesterol": 0,
+        "saturatedFat": 0.042,
+        "iron": 0.21,
+        "calcium": 23
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "baby spinach",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g baby spinach",
+      "nutrients": {
+        "calories": 34.5,
+        "protein": 4.29,
+        "carbs": 5.445,
+        "fat": 0.5850000000000001,
+        "fiber": 3.3000000000000003,
+        "sugar": 0.63,
+        "sodium": 118.5,
+        "cholesterol": 0,
+        "saturatedFat": 0.0945,
+        "iron": 4.0649999999999995,
+        "calcium": 148.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh ginger, grated",
+      "qtySmall": "12 g",
+      "qtyLarge": "24 g",
+      "query": "12 g fresh ginger, grated",
+      "nutrients": {
+        "calories": 9.600000000000001,
+        "protein": 0.2184,
+        "carbs": 2.136,
+        "fat": 0.09,
+        "fiber": 0.24,
+        "sugar": 0.20400000000000001,
+        "sodium": 1.56,
+        "cholesterol": 0,
+        "saturatedFat": 0.02436,
+        "iron": 0.07200000000000001,
+        "calcium": 1.92
+      },
+      "weightG": 12,
+      "matchedFoods": []
+    },
+    {
+      "name": "ground cumin",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g ground cumin",
+      "nutrients": {
+        "calories": 11.25,
+        "protein": 0.534,
+        "carbs": 1.326,
+        "fat": 0.669,
+        "fiber": 0.315,
+        "sugar": 0.0675,
+        "sodium": 5.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.046200000000000005,
+        "iron": 1.992,
+        "calcium": 27.93
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "turmeric",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g turmeric",
+      "nutrients": {
+        "calories": 6.24,
+        "protein": 0.1936,
+        "carbs": 1.3419999999999999,
+        "fat": 0.065,
+        "fiber": 0.454,
+        "sugar": 0.06420000000000001,
+        "sodium": 0.54,
+        "cholesterol": 0,
+        "saturatedFat": 0.0368,
+        "iron": 1.1,
+        "calcium": 3.36
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "450 g",
+      "qtyLarge": "900 g",
+      "query": "450 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

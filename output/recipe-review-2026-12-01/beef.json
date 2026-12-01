@@ -1,0 +1,110 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "beef",
+  "concept": "Beef and Cabbage Ginger Skillet",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Beef and Cabbage Ginger Skillet",
+    "description": "East Asian-inspired lean beef strips and shredded cabbage, not chili. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "beef",
+    "cuisine": "East Asian-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 21,
+    "ingredients": [
+      {
+        "name": "beef sirloin, raw, trimmed, thin strips",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "green cabbage, shredded",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "carrots, grated",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "fresh ginger, grated",
+        "qtySmall": "15 g",
+        "qtyLarge": "30 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "reduced sodium soy sauce",
+        "qtySmall": "25 g",
+        "qtyLarge": "50 g"
+      },
+      {
+        "name": "rice vinegar",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "80 g",
+        "qtyLarge": "160 g"
+      },
+      {
+        "name": "spring onions, sliced",
+        "qtySmall": "15 g",
+        "qtyLarge": "30 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare beef",
+        "description": "Ingredients for this step: 500 g beef sirloin, raw, trimmed, thin strips, 15 g fresh ginger, grated, 8 g garlic, minced. Slice beef across the grain into thin strips. Prepare ginger and garlic separately from the raw beef; have all vegetables ready before heating the pan.",
+        "ingredientsUsed": "beef sirloin, raw, trimmed, thin strips, fresh ginger, grated, garlic, minced",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Sear strips",
+        "description": "Ingredients for this step: 10 g olive oil. Heat oil in a wide pan over medium-high heat. Sear beef in two batches until browned; cook to 63 C / 145 F and rest on a clean plate for at least 3 minutes.",
+        "ingredientsUsed": "olive oil",
+        "timerMinutes": 7,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Cook vegetables",
+        "description": "Ingredients for this step: 400 g green cabbage, shredded, 150 g carrots, grated, 25 g reduced sodium soy sauce, 20 g rice vinegar, 80 g water. Add cabbage and carrots to the pan with prepared ginger and garlic. Stir-fry briefly, then add soy sauce, vinegar and water. Cook until cabbage softens with a little bite remaining.",
+        "ingredientsUsed": "green cabbage, shredded, carrots, grated, reduced sodium soy sauce, rice vinegar, water",
+        "timerMinutes": 7,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Finish skillet",
+        "description": "Ingredients for this step: 15 g spring onions, sliced. Return the rested beef and its juices, toss briefly and top with spring onion. Divide into 2.5 servings. Contains soy; ordinary soy sauce may also contain wheat.",
+        "ingredientsUsed": "spring onions, sliced",
+        "timerMinutes": 2,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

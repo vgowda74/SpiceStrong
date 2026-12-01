@@ -1,0 +1,110 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "eggs",
+  "concept": "Egg Drop Soup with Silken Tofu and Spinach",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Egg Drop Soup with Silken Tofu and Spinach",
+    "description": "Brothy soup with whole eggs and egg whites streamed into simmering stock, silken tofu cubes and spinach; no steamed custard or shakshuka. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "eggs",
+    "cuisine": "East Asian-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 16,
+    "ingredients": [
+      {
+        "name": "whole eggs, raw, without shells",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "pasteurized liquid egg whites",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "silken tofu, drained",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "baby spinach",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "mushrooms, sliced",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "800 g",
+        "qtyLarge": "1600 g"
+      },
+      {
+        "name": "reduced sodium soy sauce",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "fresh ginger, grated",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "sesame oil",
+        "qtySmall": "5 g",
+        "qtyLarge": "10 g"
+      },
+      {
+        "name": "spring onions, sliced",
+        "qtySmall": "15 g",
+        "qtyLarge": "30 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Whisk eggs",
+        "description": "Ingredients for this step: 150 g whole eggs, raw, without shells, 300 g pasteurized liquid egg whites. Whisk whole eggs and pasteurized egg whites together in a clean jug. Keep raw egg away from serving bowls and garnish.",
+        "ingredientsUsed": "whole eggs, raw, without shells, pasteurized liquid egg whites",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Simmer broth",
+        "description": "Ingredients for this step: 100 g mushrooms, sliced, 800 g water, 20 g reduced sodium soy sauce, 10 g fresh ginger, grated. Bring water, soy sauce, ginger and sliced mushrooms to a steady simmer. Cook until mushrooms soften.",
+        "ingredientsUsed": "mushrooms, sliced, water, reduced sodium soy sauce, fresh ginger, grated",
+        "timerMinutes": 6,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Set egg ribbons",
+        "description": "Ingredients for this step: 300 g silken tofu, drained, 150 g baby spinach. Add cubed silken tofu and spinach to the broth. Stir the broth gently, then slowly pour in the whisked eggs. Simmer until the egg ribbons are fully set and the soup reaches 71 C / 160 F.",
+        "ingredientsUsed": "silken tofu, drained, baby spinach",
+        "timerMinutes": 5,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Finish soup",
+        "description": "Ingredients for this step: 5 g sesame oil, 15 g spring onions, sliced. Stir in sesame oil and spring onions. Serve immediately in 2.5 equal portions. Contains egg, soy and sesame; soy sauce may contain wheat.",
+        "ingredientsUsed": "sesame oil, spring onions, sliced",
+        "timerMinutes": 2,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

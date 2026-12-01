@@ -1,0 +1,110 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "prawns",
+  "concept": "Prawn and Chickpea Tomato Skillet",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Prawn and Chickpea Tomato Skillet",
+    "description": "Spanish-inspired paprika, chickpeas and peeled prawns. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "prawns",
+    "cuisine": "Spanish-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 22,
+    "ingredients": [
+      {
+        "name": "shrimp, raw, peeled and deveined",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "canned chickpeas, drained",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "canned chopped tomatoes",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "red bell pepper, diced",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "smoked paprika",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "parsley, chopped",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare prawns",
+        "description": "Ingredients for this step: 500 g shrimp, raw, peeled and deveined. Check peeled prawns for shell fragments and pat dry. Keep them chilled while preparing the vegetables; do not rinse raw seafood over ready-to-eat ingredients.",
+        "ingredientsUsed": "shrimp, raw, peeled and deveined",
+        "timerMinutes": 4,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Build sauce",
+        "description": "Ingredients for this step: 150 g red bell pepper, diced, 10 g olive oil, 10 g garlic, minced, 3 g smoked paprika, 2 g salt. Heat oil in a wide pan. Soften bell pepper, then stir in garlic, paprika and salt for 30 seconds without burning the spices.",
+        "ingredientsUsed": "red bell pepper, diced, olive oil, garlic, minced, smoked paprika, salt",
+        "timerMinutes": 6,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Simmer chickpeas",
+        "description": "Ingredients for this step: 300 g canned chickpeas, drained, 400 g canned chopped tomatoes. Add chickpeas and tomatoes and simmer until the sauce thickens and chickpeas are hot throughout.",
+        "ingredientsUsed": "canned chickpeas, drained, canned chopped tomatoes",
+        "timerMinutes": 7,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Cook prawns",
+        "description": "Ingredients for this step: 20 g lemon juice, 8 g parsley, chopped. Nestle prepared prawns into the sauce and turn once, cooking until pearly opaque and firm; a thermometer should read 63 C / 145 F. Finish with lemon and parsley. Divide into 2.5 servings. Contains crustacean shellfish.",
+        "ingredientsUsed": "lemon juice, parsley, chopped",
+        "timerMinutes": 5,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

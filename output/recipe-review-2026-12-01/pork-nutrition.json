@@ -1,0 +1,178 @@
+{
+  "protein": "pork",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 356.3,
+    "protein": 43.4,
+    "carbs": 19.6,
+    "fat": 11.5,
+    "fiber": 5.7,
+    "sugar": 12.8,
+    "sodium": 441,
+    "cholesterol": 130,
+    "saturatedFat": 3,
+    "iron": 2.9,
+    "calcium": 79.1
+  },
+  "proteinGramsPer100Calories": 12.2,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "pork tenderloin, raw, trimmed",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g pork tenderloin raw",
+      "nutrients": {
+        "calories": 600,
+        "protein": 103.00000000000001,
+        "carbs": 0,
+        "fat": 17.65,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 260,
+        "cholesterol": 325,
+        "saturatedFat": 5.8999999999999995,
+        "iron": 4.8500000000000005,
+        "calcium": 30
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g olive oil",
+      "nutrients": {
+        "calories": 88.4,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 10,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 1.3800000000000001,
+        "iron": 0.05600000000000001,
+        "calcium": 0.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "apple, cored and sliced",
+      "qtySmall": "200 g",
+      "qtyLarge": "400 g",
+      "query": "200 g apple, cored and sliced",
+      "nutrients": {
+        "calories": 104,
+        "protein": 0.52,
+        "carbs": 27.6,
+        "fat": 0.34,
+        "fiber": 4.8,
+        "sugar": 20.8,
+        "sodium": 2,
+        "cholesterol": 0,
+        "saturatedFat": 0.05600000000000001,
+        "iron": 0.24,
+        "calcium": 12
+      },
+      "weightG": 200,
+      "matchedFoods": []
+    },
+    {
+      "name": "green cabbage, thinly sliced",
+      "qtySmall": "350 g",
+      "qtyLarge": "700 g",
+      "query": "350 g green cabbage, thinly sliced",
+      "nutrients": {
+        "calories": 87.5,
+        "protein": 4.48,
+        "carbs": 20.299999999999997,
+        "fat": 0.35000000000000003,
+        "fiber": 8.75,
+        "sugar": 11.200000000000001,
+        "sodium": 63,
+        "cholesterol": 0,
+        "saturatedFat": 0.11900000000000001,
+        "iron": 1.645,
+        "calcium": 140
+      },
+      "weightG": 350,
+      "matchedFoods": []
+    },
+    {
+      "name": "caraway seeds",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g caraway seeds",
+      "nutrients": {
+        "calories": 6.66,
+        "protein": 0.396,
+        "carbs": 0.998,
+        "fat": 0.292,
+        "fiber": 0.76,
+        "sugar": 0.0128,
+        "sodium": 0.34,
+        "cholesterol": 0,
+        "saturatedFat": 0.0124,
+        "iron": 0.324,
+        "calcium": 13.780000000000001
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "apple cider vinegar",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g apple cider vinegar",
+      "nutrients": {
+        "calories": 4.2,
+        "protein": 0,
+        "carbs": 0.18600000000000003,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0.08,
+        "sodium": 1,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.04,
+        "calcium": 1.4000000000000001
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

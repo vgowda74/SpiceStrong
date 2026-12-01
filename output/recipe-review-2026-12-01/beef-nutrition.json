@@ -1,0 +1,220 @@
+{
+  "protein": "beef",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 546.6,
+    "protein": 43.7,
+    "carbs": 18.2,
+    "fat": 33,
+    "fiber": 6.1,
+    "sugar": 8.3,
+    "sodium": 534.7,
+    "cholesterol": 156,
+    "saturatedFat": 12.2,
+    "iron": 4.2,
+    "calcium": 148.4
+  },
+  "proteinGramsPer100Calories": 8,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "beef sirloin, raw, trimmed, thin strips",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g beef sirloin lean raw",
+      "nutrients": {
+        "calories": 1070,
+        "protein": 99.49999999999999,
+        "carbs": 0,
+        "fat": 71.50000000000001,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 255,
+        "cholesterol": 390,
+        "saturatedFat": 28.8,
+        "iron": 7.3,
+        "calcium": 125
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g olive oil",
+      "nutrients": {
+        "calories": 88.4,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 10,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 1.3800000000000001,
+        "iron": 0.05600000000000001,
+        "calcium": 0.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "green cabbage, shredded",
+      "qtySmall": "400 g",
+      "qtyLarge": "800 g",
+      "query": "400 g green cabbage, shredded",
+      "nutrients": {
+        "calories": 100,
+        "protein": 5.12,
+        "carbs": 23.2,
+        "fat": 0.4,
+        "fiber": 10,
+        "sugar": 12.8,
+        "sodium": 72,
+        "cholesterol": 0,
+        "saturatedFat": 0.136,
+        "iron": 1.8800000000000001,
+        "calcium": 160
+      },
+      "weightG": 400,
+      "matchedFoods": []
+    },
+    {
+      "name": "carrots, grated",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g carrots, grated",
+      "nutrients": {
+        "calories": 61.50000000000001,
+        "protein": 1.3950000000000002,
+        "carbs": 14.37,
+        "fat": 0.36,
+        "fiber": 4.199999999999999,
+        "sugar": 7.11,
+        "sodium": 103.50000000000001,
+        "cholesterol": 0,
+        "saturatedFat": 0.048,
+        "iron": 0.45,
+        "calcium": 49.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh ginger, grated",
+      "qtySmall": "15 g",
+      "qtyLarge": "30 g",
+      "query": "15 g fresh ginger, grated",
+      "nutrients": {
+        "calories": 12,
+        "protein": 0.273,
+        "carbs": 2.6700000000000004,
+        "fat": 0.11249999999999999,
+        "fiber": 0.3,
+        "sugar": 0.255,
+        "sodium": 1.9500000000000002,
+        "cholesterol": 0,
+        "saturatedFat": 0.03045,
+        "iron": 0.09,
+        "calcium": 2.4
+      },
+      "weightG": 15,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g garlic, minced",
+      "nutrients": {
+        "calories": 11.92,
+        "protein": 0.5088,
+        "carbs": 2.648,
+        "fat": 0.04,
+        "fiber": 0.168,
+        "sugar": 0.08,
+        "sodium": 1.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.00712,
+        "iron": 0.136,
+        "calcium": 14.48
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "reduced sodium soy sauce",
+      "qtySmall": "25 g",
+      "qtyLarge": "50 g",
+      "query": "25 g reduced sodium soy sauce",
+      "nutrients": {
+        "calories": 14.250000000000002,
+        "protein": 2.2625,
+        "carbs": 1.3975,
+        "fat": 0.075,
+        "fiber": 0.175,
+        "sugar": 0.125,
+        "sodium": 900,
+        "cholesterol": 0,
+        "saturatedFat": 0.00875,
+        "iron": 0.3375,
+        "calcium": 7.5
+      },
+      "weightG": 25,
+      "matchedFoods": []
+    },
+    {
+      "name": "rice vinegar",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g rice vinegar",
+      "nutrients": {
+        "calories": 3.5999999999999996,
+        "protein": 0,
+        "carbs": 0.008,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0.008,
+        "sodium": 0.4,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.005999999999999999,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "80 g",
+      "qtyLarge": "160 g",
+      "query": "80 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "spring onions, sliced",
+      "qtySmall": "15 g",
+      "qtyLarge": "30 g",
+      "query": "15 g spring onions, sliced",
+      "nutrients": {
+        "calories": 4.8,
+        "protein": 0.2745,
+        "carbs": 1.1010000000000002,
+        "fat": 0.0285,
+        "fiber": 0.39,
+        "sugar": 0.34950000000000003,
+        "sodium": 2.4,
+        "cholesterol": 0,
+        "saturatedFat": 0.0048000000000000004,
+        "iron": 0.222,
+        "calcium": 10.799999999999999
+      },
+      "weightG": 15,
+      "matchedFoods": []
+    }
+  ]
+}

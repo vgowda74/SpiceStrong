@@ -1,0 +1,100 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "pork",
+  "concept": "Pork Tenderloin with Apples and Caraway",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Pork Tenderloin with Apples and Caraway",
+    "description": "Lean pork medallions with softened apple, caraway and cabbage; no mustard cream sauce. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "pork",
+    "cuisine": "Central European-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 25,
+    "ingredients": [
+      {
+        "name": "pork tenderloin, raw, trimmed",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "apple, cored and sliced",
+        "qtySmall": "200 g",
+        "qtyLarge": "400 g"
+      },
+      {
+        "name": "green cabbage, thinly sliced",
+        "qtySmall": "350 g",
+        "qtyLarge": "700 g"
+      },
+      {
+        "name": "caraway seeds",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "apple cider vinegar",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Slice tenderloin",
+        "description": "Ingredients for this step: 500 g pork tenderloin, raw, trimmed, 2 g salt. Slice pork into 2 cm medallions and season. Slice the cabbage finely so it softens quickly; core the apples before weighing.",
+        "ingredientsUsed": "pork tenderloin, raw, trimmed, salt",
+        "timerMinutes": 5,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Sear pork",
+        "description": "Ingredients for this step: 10 g olive oil. Heat oil in a wide skillet over medium-high heat. Sear medallions on both sides. Transfer cooked pieces to a clean plate once centers reach 63 C / 145 F; rest for at least 3 minutes.",
+        "ingredientsUsed": "olive oil",
+        "timerMinutes": 8,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Soften cabbage",
+        "description": "Ingredients for this step: 200 g apple, cored and sliced, 350 g green cabbage, thinly sliced, 2 g caraway seeds, 20 g apple cider vinegar, 100 g water. Add apples, cabbage and caraway to the skillet, then vinegar and water. Cover and cook over medium heat until cabbage is tender but apples retain their shape.",
+        "ingredientsUsed": "apple, cored and sliced, green cabbage, thinly sliced, caraway seeds, apple cider vinegar, water",
+        "timerMinutes": 9,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Finish medallions",
+        "description": "Return the rested pork and juices to the vegetables and warm gently. Divide into 2.5 servings. If the pork has not reached its target temperature, continue cooking before serving.",
+        "ingredientsUsed": "",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

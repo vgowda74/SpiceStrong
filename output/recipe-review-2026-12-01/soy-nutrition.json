@@ -1,0 +1,220 @@
+{
+  "protein": "soy",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 337.9,
+    "protein": 31.5,
+    "carbs": 34.3,
+    "fat": 9.3,
+    "fiber": 14.5,
+    "sugar": 18.4,
+    "sodium": 660.2,
+    "cholesterol": 20.5,
+    "saturatedFat": 3.9,
+    "iron": 6.7,
+    "calcium": 471.5
+  },
+  "proteinGramsPer100Calories": 9.3,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "textured soy protein chunks, dry",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g textured vegetable protein dry",
+      "nutrients": {
+        "calories": 333,
+        "protein": 50,
+        "carbs": 28.999999999999996,
+        "fat": 0,
+        "fiber": 17,
+        "sugar": 12,
+        "sodium": 8,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 11.3,
+        "calcium": 333
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "bell peppers, halved and deseeded",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g bell peppers, halved and deseeded",
+      "nutrients": {
+        "calories": 130,
+        "protein": 4.95,
+        "carbs": 30.150000000000002,
+        "fat": 1.5,
+        "fiber": 10.5,
+        "sugar": 21,
+        "sodium": 20,
+        "cholesterol": 0,
+        "saturatedFat": 0.29500000000000004,
+        "iron": 2.15,
+        "calcium": 35
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chopped tomatoes",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g canned chopped tomatoes",
+      "nutrients": {
+        "calories": 48,
+        "protein": 2.37,
+        "carbs": 10.41,
+        "fat": 0.75,
+        "fiber": 5.7,
+        "sugar": 7.6499999999999995,
+        "sodium": 345.00000000000006,
+        "cholesterol": 0,
+        "saturatedFat": 0.10200000000000001,
+        "iron": 1.7099999999999997,
+        "calcium": 99
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "onion, diced",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g onion, diced",
+      "nutrients": {
+        "calories": 40,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7000000000000002,
+        "sugar": 4.24,
+        "sodium": 4,
+        "cholesterol": 0,
+        "saturatedFat": 0.042,
+        "iron": 0.21,
+        "calcium": 23
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g garlic, minced",
+      "nutrients": {
+        "calories": 11.92,
+        "protein": 0.5088,
+        "carbs": 2.648,
+        "fat": 0.04,
+        "fiber": 0.168,
+        "sugar": 0.08,
+        "sodium": 1.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.00712,
+        "iron": 0.136,
+        "calcium": 14.48
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "dried oregano",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g dried oregano",
+      "nutrients": {
+        "calories": 7.949999999999999,
+        "protein": 0.27,
+        "carbs": 2.067,
+        "fat": 0.12840000000000001,
+        "fiber": 1.275,
+        "sugar": 0.1227,
+        "sodium": 0.75,
+        "cholesterol": 0,
+        "saturatedFat": 0.04650000000000001,
+        "iron": 1.104,
+        "calcium": 48
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "part skim mozzarella, grated",
+      "qtySmall": "80 g",
+      "qtyLarge": "160 g",
+      "query": "80 g part skim mozzarella, grated",
+      "nutrients": {
+        "calories": 203.2,
+        "protein": 19.44,
+        "carbs": 2.216,
+        "fat": 12.72,
+        "fiber": 0,
+        "sugar": 0.9039999999999999,
+        "sodium": 495.20000000000005,
+        "cholesterol": 51.2,
+        "saturatedFat": 8.08,
+        "iron": 0.17600000000000002,
+        "calcium": 625.6
+      },
+      "weightG": 80,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "1000 g",
+      "qtyLarge": "2000 g",
+      "query": "1000 g water",
+      "nutrients": {}
+    }
+  ]
+}

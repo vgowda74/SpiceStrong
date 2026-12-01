@@ -1,0 +1,213 @@
+{
+  "protein": "fish",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 364.5,
+    "protein": 47.6,
+    "carbs": 29.8,
+    "fat": 6.2,
+    "fiber": 10.7,
+    "sugar": 4.9,
+    "sodium": 479.6,
+    "cholesterol": 86,
+    "saturatedFat": 0.9,
+    "iron": 5.4,
+    "calcium": 81.6
+  },
+  "proteinGramsPer100Calories": 13.1,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "cod fillets, raw",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g cod fillets, raw",
+      "nutrients": {
+        "calories": 410.00000000000006,
+        "protein": 89.00000000000001,
+        "carbs": 0,
+        "fat": 3.35,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 270,
+        "cholesterol": 215,
+        "saturatedFat": 0.6550000000000001,
+        "iron": 1.9,
+        "calcium": 80
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "Dijon mustard",
+      "qtySmall": "12 g",
+      "qtyLarge": "24 g",
+      "query": "12 g Dijon mustard",
+      "nutrients": {
+        "calories": 7.199999999999999,
+        "protein": 0.44880000000000003,
+        "carbs": 0.6996,
+        "fat": 0.4008,
+        "fiber": 0.48,
+        "sugar": 0.1104,
+        "sodium": 132,
+        "cholesterol": 0,
+        "saturatedFat": 0.02568,
+        "iron": 0.19319999999999998,
+        "calcium": 7.5600000000000005
+      },
+      "weightG": 12,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g olive oil",
+      "nutrients": {
+        "calories": 88.4,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 10,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 1.3800000000000001,
+        "iron": 0.05600000000000001,
+        "calcium": 0.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "cooked lentils, drained",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g cooked lentils, drained",
+      "nutrients": {
+        "calories": 348,
+        "protein": 27.060000000000002,
+        "carbs": 60.300000000000004,
+        "fat": 1.14,
+        "fiber": 23.7,
+        "sugar": 5.4,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.159,
+        "iron": 9.99,
+        "calcium": 57
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "cucumber, diced",
+      "qtySmall": "180 g",
+      "qtyLarge": "360 g",
+      "query": "180 g cucumber, diced",
+      "nutrients": {
+        "calories": 27,
+        "protein": 1.1700000000000002,
+        "carbs": 6.534,
+        "fat": 0.198,
+        "fiber": 0.9,
+        "sugar": 3.006,
+        "sodium": 3.6,
+        "cholesterol": 0,
+        "saturatedFat": 0.06659999999999999,
+        "iron": 0.5040000000000001,
+        "calcium": 28.8
+      },
+      "weightG": 180,
+      "matchedFoods": []
+    },
+    {
+      "name": "cherry tomatoes, halved",
+      "qtySmall": "120 g",
+      "qtyLarge": "240 g",
+      "query": "120 g cherry tomatoes, halved",
+      "nutrients": {
+        "calories": 21.599999999999998,
+        "protein": 1.056,
+        "carbs": 4.668,
+        "fat": 0.24,
+        "fiber": 1.44,
+        "sugar": 3.156,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.033600000000000005,
+        "iron": 0.324,
+        "calcium": 12
+      },
+      "weightG": 120,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "25 g",
+      "qtyLarge": "50 g",
+      "query": "25 g lemon juice",
+      "nutrients": {
+        "calories": 5.5,
+        "protein": 0.0875,
+        "carbs": 1.725,
+        "fat": 0.06,
+        "fiber": 0.075,
+        "sugar": 0.63,
+        "sodium": 0.25,
+        "cholesterol": 0,
+        "saturatedFat": 0.01,
+        "iron": 0.02,
+        "calcium": 1.5
+      },
+      "weightG": 25,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh dill, chopped",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g fresh dill, chopped",
+      "nutrients": {
+        "calories": 3.44,
+        "protein": 0.2768,
+        "carbs": 0.5616,
+        "fat": 0.08960000000000001,
+        "fiber": 0.168,
+        "sugar": 0,
+        "sodium": 4.88,
+        "cholesterol": 0,
+        "saturatedFat": 0.0048,
+        "iron": 0.5272,
+        "calcium": 16.64
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

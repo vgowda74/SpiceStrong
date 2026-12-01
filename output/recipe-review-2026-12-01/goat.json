@@ -1,0 +1,115 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "goat",
+  "concept": "Goat Burger Patties with Mint Yogurt",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Goat Burger Patties with Mint Yogurt",
+    "description": "Lean minced goat patties seared in a skillet; mint yogurt and crunchy vegetables, no curry or keema with peas. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "goat",
+    "cuisine": "Mediterranean-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 24,
+    "ingredients": [
+      {
+        "name": "ground goat meat, raw, lean",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "onion, finely minced",
+        "qtySmall": "40 g",
+        "qtyLarge": "80 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "ground cumin",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "plain nonfat Greek yogurt",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "fresh mint, chopped",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "cucumber, sliced",
+        "qtySmall": "200 g",
+        "qtyLarge": "400 g"
+      },
+      {
+        "name": "tomatoes, sliced",
+        "qtySmall": "200 g",
+        "qtyLarge": "400 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Mix patties",
+        "description": "Ingredients for this step: 500 g ground goat meat, raw, lean, 40 g onion, finely minced, 8 g garlic, minced, 3 g ground cumin, 2 g salt. Combine goat, onion, garlic, cumin and salt without overworking. Form five evenly thick patties, 1.5 cm thick. Wash hands and clean raw-meat utensils.",
+        "ingredientsUsed": "ground goat meat, raw, lean, onion, finely minced, garlic, minced, ground cumin, salt",
+        "timerMinutes": 6,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Cook patties",
+        "description": "Ingredients for this step: 8 g olive oil. Heat oil in a large nonstick skillet over medium heat. Cook the patties on both sides until browned and the centers reach 71 C / 160 F; use a thermometer rather than color.",
+        "ingredientsUsed": "olive oil",
+        "timerMinutes": 12,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Mix mint yogurt",
+        "description": "Ingredients for this step: 150 g plain nonfat Greek yogurt, 8 g fresh mint, chopped, 20 g lemon juice. Mix the yogurt, mint and lemon juice in a clean bowl. This dairy sauce is served cold; keep it separate from raw meat.",
+        "ingredientsUsed": "plain nonfat Greek yogurt, fresh mint, chopped, lemon juice",
+        "timerMinutes": 3,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Plate goat",
+        "description": "Ingredients for this step: 200 g cucumber, sliced, 200 g tomatoes, sliced. Serve the patties with sliced cucumber and tomatoes and the mint yogurt. The batch makes 2.5 servings of two patties each. Contains milk.",
+        "ingredientsUsed": "cucumber, sliced, tomatoes, sliced",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

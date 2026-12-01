@@ -1,0 +1,120 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "tofu",
+  "concept": "Tofu Red Lentil Coconut Curry",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Tofu Red Lentil Coconut Curry",
+    "description": "South Asian-inspired extra-firm tofu, red lentils and measured light coconut milk. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "tofu",
+    "cuisine": "South Asian-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 31,
+    "ingredients": [
+      {
+        "name": "extra firm tofu, drained and cubed",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "red lentils, dry, rinsed",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "light coconut milk",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "canned chopped tomatoes",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "onion, diced",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "baby spinach",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "fresh ginger, grated",
+        "qtySmall": "12 g",
+        "qtyLarge": "24 g"
+      },
+      {
+        "name": "ground cumin",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "turmeric",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "450 g",
+        "qtyLarge": "900 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare tofu",
+        "description": "Ingredients for this step: 500 g extra firm tofu, drained and cubed, 100 g red lentils, dry, rinsed. Drain tofu and pat it dry before cubing. Rinse red lentils in a sieve; the lentils are weighed dry, not cooked.",
+        "ingredientsUsed": "extra firm tofu, drained and cubed, red lentils, dry, rinsed",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Soften aromatics",
+        "description": "Ingredients for this step: 100 g onion, diced, 8 g olive oil, 12 g fresh ginger, grated, 3 g ground cumin, 2 g turmeric, 2 g salt. Heat oil in a pot. Soften onion with ginger, cumin, turmeric and salt over medium heat, stirring.",
+        "ingredientsUsed": "onion, diced, olive oil, fresh ginger, grated, ground cumin, turmeric, salt",
+        "timerMinutes": 6,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Simmer curry",
+        "description": "Ingredients for this step: 100 g light coconut milk, 300 g canned chopped tomatoes, 450 g water. Add rinsed lentils, tomatoes, light coconut milk and water. Simmer partly covered until lentils soften, stirring often; add the prepared tofu for the final 5 minutes.",
+        "ingredientsUsed": "light coconut milk, canned chopped tomatoes, water",
+        "timerMinutes": 18,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Wilt spinach",
+        "description": "Ingredients for this step: 150 g baby spinach. Fold spinach into the hot curry until wilted. Divide into 2.5 portions. Contains soy and coconut; do not substitute full-fat coconut milk without recalculating nutrition.",
+        "ingredientsUsed": "baby spinach",
+        "timerMinutes": 2,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

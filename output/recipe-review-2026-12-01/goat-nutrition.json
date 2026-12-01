@@ -1,0 +1,255 @@
+{
+  "protein": "goat",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 326.9,
+    "protein": 49.3,
+    "carbs": 12.1,
+    "fat": 8.6,
+    "fiber": 2.1,
+    "sugar": 6.3,
+    "sodium": 505.9,
+    "cholesterol": 117,
+    "saturatedFat": 2,
+    "iron": 7.4,
+    "calcium": 140.5
+  },
+  "proteinGramsPer100Calories": 15.1,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "ground goat meat, raw, lean",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g goat raw",
+      "nutrients": {
+        "calories": 545,
+        "protein": 103.00000000000001,
+        "carbs": 0,
+        "fat": 11.55,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 410.00000000000006,
+        "cholesterol": 285.00000000000006,
+        "saturatedFat": 3.55,
+        "iron": 14.15,
+        "calcium": 65
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "onion, finely minced",
+      "qtySmall": "40 g",
+      "qtyLarge": "80 g",
+      "query": "40 g onion, finely minced",
+      "nutrients": {
+        "calories": 16,
+        "protein": 0.44000000000000006,
+        "carbs": 3.7359999999999998,
+        "fat": 0.04,
+        "fiber": 0.68,
+        "sugar": 1.696,
+        "sodium": 1.6,
+        "cholesterol": 0,
+        "saturatedFat": 0.016800000000000002,
+        "iron": 0.08399999999999999,
+        "calcium": 9.200000000000001
+      },
+      "weightG": 40,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g garlic, minced",
+      "nutrients": {
+        "calories": 11.92,
+        "protein": 0.5088,
+        "carbs": 2.648,
+        "fat": 0.04,
+        "fiber": 0.168,
+        "sugar": 0.08,
+        "sodium": 1.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.00712,
+        "iron": 0.136,
+        "calcium": 14.48
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "ground cumin",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g ground cumin",
+      "nutrients": {
+        "calories": 11.25,
+        "protein": 0.534,
+        "carbs": 1.326,
+        "fat": 0.669,
+        "fiber": 0.315,
+        "sugar": 0.0675,
+        "sodium": 5.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.046200000000000005,
+        "iron": 1.992,
+        "calcium": 27.93
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "plain nonfat Greek yogurt",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g plain nonfat Greek yogurt",
+      "nutrients": {
+        "calories": 88.5,
+        "protein": 15.299999999999999,
+        "carbs": 5.4,
+        "fat": 0.5850000000000001,
+        "fiber": 0,
+        "sugar": 4.860000000000001,
+        "sodium": 54,
+        "cholesterol": 7.5,
+        "saturatedFat": 0.17550000000000002,
+        "iron": 0.10500000000000001,
+        "calcium": 165
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh mint, chopped",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g fresh mint, chopped",
+      "nutrients": {
+        "calories": 3.52,
+        "protein": 0.2632,
+        "carbs": 0.6728000000000001,
+        "fat": 0.0584,
+        "fiber": 0.544,
+        "sugar": 0,
+        "sodium": 2.4,
+        "cholesterol": 0,
+        "saturatedFat": 0.01528,
+        "iron": 0.9520000000000001,
+        "calcium": 15.92
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g lemon juice",
+      "nutrients": {
+        "calories": 4.4,
+        "protein": 0.06999999999999999,
+        "carbs": 1.3800000000000001,
+        "fat": 0.047999999999999994,
+        "fiber": 0.06,
+        "sugar": 0.504,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 0.008,
+        "iron": 0.016,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "cucumber, sliced",
+      "qtySmall": "200 g",
+      "qtyLarge": "400 g",
+      "query": "200 g cucumber, sliced",
+      "nutrients": {
+        "calories": 30,
+        "protein": 1.3,
+        "carbs": 7.26,
+        "fat": 0.22,
+        "fiber": 1,
+        "sugar": 3.34,
+        "sodium": 4,
+        "cholesterol": 0,
+        "saturatedFat": 0.074,
+        "iron": 0.56,
+        "calcium": 32
+      },
+      "weightG": 200,
+      "matchedFoods": []
+    },
+    {
+      "name": "tomatoes, sliced",
+      "qtySmall": "200 g",
+      "qtyLarge": "400 g",
+      "query": "200 g tomatoes, sliced",
+      "nutrients": {
+        "calories": 36,
+        "protein": 1.76,
+        "carbs": 7.780000000000001,
+        "fat": 0.4,
+        "fiber": 2.4,
+        "sugar": 5.26,
+        "sodium": 10,
+        "cholesterol": 0,
+        "saturatedFat": 0.05600000000000001,
+        "iron": 0.54,
+        "calcium": 20
+      },
+      "weightG": 200,
+      "matchedFoods": []
+    }
+  ]
+}

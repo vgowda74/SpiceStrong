@@ -1,0 +1,105 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "milk",
+  "concept": "Savory Greek Yogurt Chickpea Breakfast Bowl",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Savory Greek Yogurt Chickpea Breakfast Bowl",
+    "description": "Cold Mediterranean-inspired savory breakfast, cucumber, chickpeas, herbs, measured oil. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "milk",
+    "cuisine": "Mediterranean-inspired",
+    "mealType": "breakfast",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 12,
+    "ingredients": [
+      {
+        "name": "plain nonfat Greek yogurt",
+        "qtySmall": "600 g",
+        "qtyLarge": "1200 g"
+      },
+      {
+        "name": "canned chickpeas, drained",
+        "qtySmall": "250 g",
+        "qtyLarge": "500 g"
+      },
+      {
+        "name": "cucumber, diced",
+        "qtySmall": "200 g",
+        "qtyLarge": "400 g"
+      },
+      {
+        "name": "cherry tomatoes, halved",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "fresh dill, chopped",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "ground cumin",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare produce",
+        "description": "Ingredients for this step: 200 g cucumber, diced, 150 g cherry tomatoes, halved. Wash and dry cucumber and tomatoes before dicing or halving. Use a clean chopping board and keep the yogurt refrigerated until needed.",
+        "ingredientsUsed": "cucumber, diced, cherry tomatoes, halved",
+        "timerMinutes": 4,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Season yogurt",
+        "description": "Ingredients for this step: 600 g plain nonfat Greek yogurt, 20 g lemon juice, 8 g fresh dill, chopped, 2 g salt. Stir lemon juice, dill and salt into the cold yogurt. Use plain nonfat Greek yogurt rather than sweetened or regular thin yogurt.",
+        "ingredientsUsed": "plain nonfat Greek yogurt, lemon juice, fresh dill, chopped, salt",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Dress chickpeas",
+        "description": "Ingredients for this step: 250 g canned chickpeas, drained, 8 g olive oil, 2 g ground cumin. Toss drained and rinsed chickpeas with olive oil and cumin in a separate bowl. Canned chickpeas are already cooked.",
+        "ingredientsUsed": "canned chickpeas, drained, olive oil, ground cumin",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Assemble bowls",
+        "description": "Divide the seasoned yogurt, dressed chickpeas and prepared vegetables into 2.5 servings. Serve cold and refrigerate promptly. Contains milk.",
+        "ingredientsUsed": "",
+        "timerMinutes": 2,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

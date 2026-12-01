@@ -1,0 +1,255 @@
+{
+  "protein": "paneer",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 278.6,
+    "protein": 23.3,
+    "carbs": 31.3,
+    "fat": 7.9,
+    "fiber": 7.9,
+    "sugar": 16.1,
+    "sodium": 820.6,
+    "cholesterol": 19.2,
+    "saturatedFat": 2.6,
+    "iron": 3.2,
+    "calcium": 254.9
+  },
+  "proteinGramsPer100Calories": 8.4,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "low fat paneer, diced",
+      "qtySmall": "400 g",
+      "qtyLarge": "800 g",
+      "query": "400 g low fat paneer",
+      "nutrients": {
+        "calories": 324,
+        "protein": 41.6,
+        "carbs": 19.04,
+        "fat": 9.08,
+        "fiber": 0,
+        "sugar": 16,
+        "sodium": 1232,
+        "cholesterol": 48,
+        "saturatedFat": 4.96,
+        "iron": 0.52,
+        "calcium": 444.00000000000006
+      },
+      "weightG": 400,
+      "matchedFoods": []
+    },
+    {
+      "name": "green peas, frozen",
+      "qtySmall": "200 g",
+      "qtyLarge": "400 g",
+      "query": "200 g green peas, frozen",
+      "nutrients": {
+        "calories": 162,
+        "protein": 10.84,
+        "carbs": 28.800000000000004,
+        "fat": 0.8,
+        "fiber": 11.4,
+        "sugar": 11.34,
+        "sodium": 10,
+        "cholesterol": 0,
+        "saturatedFat": 0.142,
+        "iron": 2.94,
+        "calcium": 50
+      },
+      "weightG": 200,
+      "matchedFoods": []
+    },
+    {
+      "name": "onion, diced",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g onion, diced",
+      "nutrients": {
+        "calories": 60,
+        "protein": 1.6500000000000001,
+        "carbs": 14.01,
+        "fat": 0.15,
+        "fiber": 2.5500000000000003,
+        "sugar": 6.36,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.063,
+        "iron": 0.315,
+        "calcium": 34.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "tomato, diced",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g tomato, diced",
+      "nutrients": {
+        "calories": 27,
+        "protein": 1.32,
+        "carbs": 5.835000000000001,
+        "fat": 0.3,
+        "fiber": 1.8,
+        "sugar": 3.9450000000000003,
+        "sodium": 7.5,
+        "cholesterol": 0,
+        "saturatedFat": 0.042,
+        "iron": 0.405,
+        "calcium": 15
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh ginger, grated",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g fresh ginger, grated",
+      "nutrients": {
+        "calories": 6.4,
+        "protein": 0.1456,
+        "carbs": 1.4240000000000002,
+        "fat": 0.06,
+        "fiber": 0.16,
+        "sugar": 0.136,
+        "sodium": 1.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.01624,
+        "iron": 0.048,
+        "calcium": 1.28
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "ground cumin",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g ground cumin",
+      "nutrients": {
+        "calories": 11.25,
+        "protein": 0.534,
+        "carbs": 1.326,
+        "fat": 0.669,
+        "fiber": 0.315,
+        "sugar": 0.0675,
+        "sodium": 5.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.046200000000000005,
+        "iron": 1.992,
+        "calcium": 27.93
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "garam masala",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g garam masala",
+      "nutrients": {
+        "calories": 5.26,
+        "protein": 0.1218,
+        "carbs": 1.442,
+        "fat": 0.17379999999999998,
+        "fiber": 0.43200000000000005,
+        "sugar": 0,
+        "sodium": 1.54,
+        "cholesterol": 0,
+        "saturatedFat": 0.051,
+        "iron": 0.1412,
+        "calcium": 13.22
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "romaine lettuce leaves, washed and dried",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g romaine lettuce leaves, washed and dried",
+      "nutrients": {
+        "calories": 25.500000000000004,
+        "protein": 1.845,
+        "carbs": 4.935,
+        "fat": 0.45,
+        "fiber": 3.1500000000000004,
+        "sugar": 1.785,
+        "sodium": 12,
+        "cholesterol": 0,
+        "saturatedFat": 0.058499999999999996,
+        "iron": 1.455,
+        "calcium": 49.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g lemon juice",
+      "nutrients": {
+        "calories": 4.4,
+        "protein": 0.06999999999999999,
+        "carbs": 1.3800000000000001,
+        "fat": 0.047999999999999994,
+        "fiber": 0.06,
+        "sugar": 0.504,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 0.008,
+        "iron": 0.016,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "protein": "milk",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 337.8,
+    "protein": 32.9,
+    "carbs": 37.5,
+    "fat": 7.3,
+    "fiber": 7.7,
+    "sugar": 14.9,
+    "sodium": 650.8,
+    "cholesterol": 12,
+    "saturatedFat": 1,
+    "iron": 2.4,
+    "calcium": 342.6
+  },
+  "proteinGramsPer100Calories": 9.7,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "plain nonfat Greek yogurt",
+      "qtySmall": "600 g",
+      "qtyLarge": "1200 g",
+      "query": "600 g plain nonfat Greek yogurt",
+      "nutrients": {
+        "calories": 354,
+        "protein": 61.199999999999996,
+        "carbs": 21.6,
+        "fat": 2.3400000000000003,
+        "fiber": 0,
+        "sugar": 19.440000000000005,
+        "sodium": 216,
+        "cholesterol": 30,
+        "saturatedFat": 0.7020000000000001,
+        "iron": 0.42000000000000004,
+        "calcium": 660
+      },
+      "weightG": 600,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chickpeas, drained",
+      "qtySmall": "250 g",
+      "qtyLarge": "500 g",
+      "query": "250 g canned chickpeas, drained",
+      "nutrients": {
+        "calories": 347.50000000000006,
+        "protein": 17.625,
+        "carbs": 56.25,
+        "fat": 6.925000000000001,
+        "fiber": 16,
+        "sugar": 10.024999999999999,
+        "sodium": 615,
+        "cholesterol": 0,
+        "saturatedFat": 0.535,
+        "iron": 2.6750000000000003,
+        "calcium": 112.5
+      },
+      "weightG": 250,
+      "matchedFoods": []
+    },
+    {
+      "name": "cucumber, diced",
+      "qtySmall": "200 g",
+      "qtyLarge": "400 g",
+      "query": "200 g cucumber, diced",
+      "nutrients": {
+        "calories": 30,
+        "protein": 1.3,
+        "carbs": 7.26,
+        "fat": 0.22,
+        "fiber": 1,
+        "sugar": 3.34,
+        "sodium": 4,
+        "cholesterol": 0,
+        "saturatedFat": 0.074,
+        "iron": 0.56,
+        "calcium": 32
+      },
+      "weightG": 200,
+      "matchedFoods": []
+    },
+    {
+      "name": "cherry tomatoes, halved",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g cherry tomatoes, halved",
+      "nutrients": {
+        "calories": 27,
+        "protein": 1.32,
+        "carbs": 5.835000000000001,
+        "fat": 0.3,
+        "fiber": 1.8,
+        "sugar": 3.9450000000000003,
+        "sodium": 7.5,
+        "cholesterol": 0,
+        "saturatedFat": 0.042,
+        "iron": 0.405,
+        "calcium": 15
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g olive oil",
+      "nutrients": {
+        "calories": 70.72,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.16,
+        "cholesterol": 0,
+        "saturatedFat": 1.104,
+        "iron": 0.044800000000000006,
+        "calcium": 0.08
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g lemon juice",
+      "nutrients": {
+        "calories": 4.4,
+        "protein": 0.06999999999999999,
+        "carbs": 1.3800000000000001,
+        "fat": 0.047999999999999994,
+        "fiber": 0.06,
+        "sugar": 0.504,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 0.008,
+        "iron": 0.016,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh dill, chopped",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g fresh dill, chopped",
+      "nutrients": {
+        "calories": 3.44,
+        "protein": 0.2768,
+        "carbs": 0.5616,
+        "fat": 0.08960000000000001,
+        "fiber": 0.168,
+        "sugar": 0,
+        "sodium": 4.88,
+        "cholesterol": 0,
+        "saturatedFat": 0.0048,
+        "iron": 0.5272,
+        "calcium": 16.64
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "ground cumin",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g ground cumin",
+      "nutrients": {
+        "calories": 7.5,
+        "protein": 0.35600000000000004,
+        "carbs": 0.8840000000000001,
+        "fat": 0.446,
+        "fiber": 0.21,
+        "sugar": 0.045,
+        "sodium": 3.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.0308,
+        "iron": 1.328,
+        "calcium": 18.62
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "protein": "eggs",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 291.8,
+    "protein": 35.3,
+    "carbs": 9.8,
+    "fat": 13.3,
+    "fiber": 3.1,
+    "sugar": 3.1,
+    "sodium": 637.7,
+    "cholesterol": 223.2,
+    "saturatedFat": 3.2,
+    "iron": 5.1,
+    "calcium": 351.2
+  },
+  "proteinGramsPer100Calories": 12.1,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "whole eggs, raw, without shells",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g egg whole raw",
+      "nutrients": {
+        "calories": 214.5,
+        "protein": 18.9,
+        "carbs": 1.08,
+        "fat": 14.265,
+        "fiber": 0,
+        "sugar": 0.555,
+        "sodium": 213,
+        "cholesterol": 558,
+        "saturatedFat": 4.695,
+        "iron": 2.6250000000000004,
+        "calcium": 84.00000000000001
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "pasteurized liquid egg whites",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g egg white raw",
+      "nutrients": {
+        "calories": 156,
+        "protein": 32.7,
+        "carbs": 2.19,
+        "fat": 0.51,
+        "fiber": 0,
+        "sugar": 2.13,
+        "sodium": 498.00000000000006,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.24000000000000002,
+        "calcium": 21.000000000000004
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "silken tofu, drained",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g silken tofu, drained",
+      "nutrients": {
+        "calories": 234,
+        "protein": 27.119999999999997,
+        "carbs": 8.55,
+        "fat": 12.51,
+        "fiber": 2.7,
+        "sugar": 1.8,
+        "sodium": 36,
+        "cholesterol": 0,
+        "saturatedFat": 2.3790000000000004,
+        "iron": 4.83,
+        "calcium": 603.0000000000001
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "baby spinach",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g baby spinach",
+      "nutrients": {
+        "calories": 34.5,
+        "protein": 4.29,
+        "carbs": 5.445,
+        "fat": 0.5850000000000001,
+        "fiber": 3.3000000000000003,
+        "sugar": 0.63,
+        "sodium": 118.5,
+        "cholesterol": 0,
+        "saturatedFat": 0.0945,
+        "iron": 4.0649999999999995,
+        "calcium": 148.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "mushrooms, sliced",
+      "qtySmall": "100 g",
+      "qtyLarge": "200 g",
+      "query": "100 g mushrooms, sliced",
+      "nutrients": {
+        "calories": 22,
+        "protein": 3.09,
+        "carbs": 3.26,
+        "fat": 0.34,
+        "fiber": 1,
+        "sugar": 1.9800000000000002,
+        "sodium": 5,
+        "cholesterol": 0,
+        "saturatedFat": 0.05,
+        "iron": 0.5,
+        "calcium": 3
+      },
+      "weightG": 100,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "800 g",
+      "qtyLarge": "1600 g",
+      "query": "800 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "reduced sodium soy sauce",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g reduced sodium soy sauce",
+      "nutrients": {
+        "calories": 11.400000000000002,
+        "protein": 1.8100000000000003,
+        "carbs": 1.1179999999999999,
+        "fat": 0.06,
+        "fiber": 0.13999999999999999,
+        "sugar": 0.1,
+        "sodium": 720,
+        "cholesterol": 0,
+        "saturatedFat": 0.007000000000000001,
+        "iron": 0.27,
+        "calcium": 6
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "fresh ginger, grated",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g fresh ginger, grated",
+      "nutrients": {
+        "calories": 8,
+        "protein": 0.182,
+        "carbs": 1.7800000000000002,
+        "fat": 0.075,
+        "fiber": 0.2,
+        "sugar": 0.17,
+        "sodium": 1.3,
+        "cholesterol": 0,
+        "saturatedFat": 0.020300000000000002,
+        "iron": 0.06,
+        "calcium": 1.6
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "sesame oil",
+      "qtySmall": "5 g",
+      "qtyLarge": "10 g",
+      "query": "5 g sesame oil",
+      "nutrients": {
+        "calories": 44.2,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0,
+        "cholesterol": 0,
+        "saturatedFat": 0.71,
+        "iron": 0,
+        "calcium": 0
+      },
+      "weightG": 5,
+      "matchedFoods": []
+    },
+    {
+      "name": "spring onions, sliced",
+      "qtySmall": "15 g",
+      "qtyLarge": "30 g",
+      "query": "15 g spring onions, sliced",
+      "nutrients": {
+        "calories": 4.8,
+        "protein": 0.2745,
+        "carbs": 1.1010000000000002,
+        "fat": 0.0285,
+        "fiber": 0.39,
+        "sugar": 0.34950000000000003,
+        "sodium": 2.4,
+        "cholesterol": 0,
+        "saturatedFat": 0.0048000000000000004,
+        "iron": 0.222,
+        "calcium": 10.799999999999999
+      },
+      "weightG": 15,
+      "matchedFoods": []
+    }
+  ]
+}

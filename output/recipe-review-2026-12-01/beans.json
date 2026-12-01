@@ -1,0 +1,110 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "beans",
+  "concept": "Lentil and Edamame Stuffed Portobello Caps",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Lentil and Edamame Stuffed Portobello Caps",
+    "description": "Vegetarian, cooked lentils and shelled edamame are primary proteins; baked mushroom caps, nonfat Greek yogurt supports protein density. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "beans",
+    "cuisine": "Mediterranean-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 30,
+    "ingredients": [
+      {
+        "name": "cooked lentils, drained",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "edamame, shelled, frozen",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "portobello mushrooms, stems removed",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "plain nonfat Greek yogurt",
+        "qtySmall": "250 g",
+        "qtyLarge": "500 g"
+      },
+      {
+        "name": "onion, diced",
+        "qtySmall": "80 g",
+        "qtyLarge": "160 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "parsley, chopped",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare mushrooms",
+        "description": "Ingredients for this step: 400 g portobello mushrooms, stems removed. Heat oven to 200 C / 400 F. Wipe mushroom caps clean, remove tough stems and place gill-side up on a lined baking tray.",
+        "ingredientsUsed": "portobello mushrooms, stems removed",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Warm filling",
+        "description": "Ingredients for this step: 300 g cooked lentils, drained, 300 g edamame, shelled, frozen, 80 g onion, diced, 8 g olive oil, 8 g garlic, minced, 2 g salt. Heat oil in a skillet and soften onion and garlic. Add lentils and edamame; cook until edamame is tender and hot throughout, following its package cooking instructions.",
+        "ingredientsUsed": "cooked lentils, drained, edamame, shelled, frozen, onion, diced, olive oil, garlic, minced, salt",
+        "timerMinutes": 8,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Bake stuffed caps",
+        "description": "Spoon the warm filling into the prepared mushrooms. Bake until mushrooms soften and the filling reaches 74 C / 165 F; do not leave undercooked frozen edamame in the centers.",
+        "ingredientsUsed": "",
+        "timerMinutes": 14,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Add yogurt sauce",
+        "description": "Ingredients for this step: 250 g plain nonfat Greek yogurt, 20 g lemon juice, 8 g parsley, chopped. Mix yogurt, lemon juice and parsley. Spoon over the cooked mushrooms at serving time and divide into 2.5 portions. Contains soy and milk.",
+        "ingredientsUsed": "plain nonfat Greek yogurt, lemon juice, parsley, chopped",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

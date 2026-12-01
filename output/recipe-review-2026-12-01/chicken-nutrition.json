@@ -1,0 +1,220 @@
+{
+  "protein": "chicken",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 413.8,
+    "protein": 54.5,
+    "carbs": 25.9,
+    "fat": 9.9,
+    "fiber": 6.6,
+    "sugar": 0.9,
+    "sodium": 978.8,
+    "cholesterol": 146,
+    "saturatedFat": 1.8,
+    "iron": 5.8,
+    "calcium": 157.9
+  },
+  "proteinGramsPer100Calories": 13.2,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "skinless chicken breast, raw, thin cutlets",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g chicken breast skinless boneless raw",
+      "nutrients": {
+        "calories": 600,
+        "protein": 112.5,
+        "carbs": 0,
+        "fat": 13.100000000000001,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 225,
+        "cholesterol": 365,
+        "saturatedFat": 2.815,
+        "iron": 1.85,
+        "calcium": 25
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g olive oil",
+      "nutrients": {
+        "calories": 88.4,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 10,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 1.3800000000000001,
+        "iron": 0.05600000000000001,
+        "calcium": 0.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g garlic, minced",
+      "nutrients": {
+        "calories": 11.92,
+        "protein": 0.5088,
+        "carbs": 2.648,
+        "fat": 0.04,
+        "fiber": 0.168,
+        "sugar": 0.08,
+        "sodium": 1.36,
+        "cholesterol": 0,
+        "saturatedFat": 0.00712,
+        "iron": 0.136,
+        "calcium": 14.48
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned white beans, drained",
+      "qtySmall": "250 g",
+      "qtyLarge": "500 g",
+      "query": "250 g canned white beans, drained",
+      "nutrients": {
+        "calories": 285.00000000000006,
+        "protein": 18.15,
+        "carbs": 53,
+        "fat": 0.725,
+        "fiber": 12,
+        "sugar": 0.725,
+        "sodium": 850,
+        "cholesterol": 0,
+        "saturatedFat": 0.185,
+        "iron": 7.4750000000000005,
+        "calcium": 182.5
+      },
+      "weightG": 250,
+      "matchedFoods": []
+    },
+    {
+      "name": "water",
+      "qtySmall": "120 g",
+      "qtyLarge": "240 g",
+      "query": "120 g water",
+      "nutrients": {}
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "30 g",
+      "qtyLarge": "60 g",
+      "query": "30 g lemon juice",
+      "nutrients": {
+        "calories": 6.6,
+        "protein": 0.10499999999999998,
+        "carbs": 2.0700000000000003,
+        "fat": 0.072,
+        "fiber": 0.09,
+        "sugar": 0.756,
+        "sodium": 0.3,
+        "cholesterol": 0,
+        "saturatedFat": 0.012,
+        "iron": 0.024,
+        "calcium": 1.7999999999999998
+      },
+      "weightG": 30,
+      "matchedFoods": []
+    },
+    {
+      "name": "capers, drained",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g capers, drained",
+      "nutrients": {
+        "calories": 4.6000000000000005,
+        "protein": 0.472,
+        "carbs": 0.978,
+        "fat": 0.172,
+        "fiber": 0.64,
+        "sugar": 0.08199999999999999,
+        "sodium": 470,
+        "cholesterol": 0,
+        "saturatedFat": 0.0466,
+        "iron": 0.33399999999999996,
+        "calcium": 8
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "baby spinach",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g baby spinach",
+      "nutrients": {
+        "calories": 34.5,
+        "protein": 4.29,
+        "carbs": 5.445,
+        "fat": 0.5850000000000001,
+        "fiber": 3.3000000000000003,
+        "sugar": 0.63,
+        "sodium": 118.5,
+        "cholesterol": 0,
+        "saturatedFat": 0.0945,
+        "iron": 4.0649999999999995,
+        "calcium": 148.5
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "parsley, chopped",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g parsley, chopped",
+      "nutrients": {
+        "calories": 3.5999999999999996,
+        "protein": 0.29700000000000004,
+        "carbs": 0.633,
+        "fat": 0.07900000000000001,
+        "fiber": 0.33,
+        "sugar": 0.085,
+        "sodium": 5.6000000000000005,
+        "cholesterol": 0,
+        "saturatedFat": 0.0132,
+        "iron": 0.6200000000000001,
+        "calcium": 13.8
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}

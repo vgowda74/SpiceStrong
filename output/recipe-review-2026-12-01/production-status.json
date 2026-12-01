@@ -1,0 +1,18 @@
+{
+  "status": "14_authored_drafts_not_published",
+  "regularRecipeCount": 14,
+  "liveNewMealPrepCount": 2,
+  "recipeDirectory": "output\\recipe-review-2026-12-01",
+  "nutritionEvidence": "*-nutrition.json and protein-nutrition-summary.json",
+  "heroImagesReady": [
+    "chicken"
+  ],
+  "remaining": [
+    "Review provider ingredient matches; correct paneer mismatch and brand-specific whey",
+    "Review semantic duplicates against 355 catalog records",
+    "Verify recipe timing and step instructions",
+    "Generate and inspect 13 remaining hero images and all step images",
+    "Publish only after quality checks pass"
+  ],
+  "scheduledProduction": "Daily at 8am America/Los_Angeles for ten runs; automation expand-spicestrong-recipe-catalog"
+}

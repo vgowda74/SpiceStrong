@@ -1,0 +1,114 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "chicken",
+  "concept": "Chicken Piccata with White Beans",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Chicken Piccata with White Beans",
+    "description": "Italian-inspired lemon-caper skillet, no cream. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "chicken",
+    "cuisine": "Italian",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 22,
+    "ingredients": [
+      {
+        "name": "skinless chicken breast, raw, thin cutlets",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "canned white beans, drained",
+        "qtySmall": "250 g",
+        "qtyLarge": "500 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "120 g",
+        "qtyLarge": "240 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "30 g",
+        "qtyLarge": "60 g"
+      },
+      {
+        "name": "capers, drained",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "baby spinach",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "parsley, chopped",
+        "qtySmall": "10 g",
+        "qtyLarge": "20 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare cutlets",
+        "description": "Ingredients for this step: 500 g skinless chicken breast, raw, thin cutlets, 2 g salt. Pat the chicken dry, slice evenly to 1 cm thickness and season. Use a separate board for raw poultry.",
+        "ingredientsUsed": "skinless chicken breast, raw, thin cutlets, salt",
+        "timerMinutes": 4,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Sear chicken",
+        "description": "Ingredients for this step: 10 g olive oil. Heat the oil in a wide skillet over medium-high heat. Sear the seasoned cutlets in two batches, turning once; transfer to a clean plate. Check thickest pieces reach 74 C / 165 F, cooking longer if needed.",
+        "ingredientsUsed": "olive oil",
+        "timerMinutes": 10,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Simmer bean sauce",
+        "description": "Ingredients for this step: 8 g garlic, minced, 250 g canned white beans, drained, 120 g water, 30 g lemon juice, 20 g capers, drained. Reduce heat to medium. Stir in garlic for 30 seconds, then beans, water, lemon juice and capers. Simmer, scraping browned bits from the pan.",
+        "ingredientsUsed": "garlic, minced, canned white beans, drained, water, lemon juice, capers, drained",
+        "timerMinutes": 5,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Finish chicken",
+        "description": "Ingredients for this step: 150 g baby spinach, 10 g parsley, chopped. Fold the spinach into the sauce until wilted. Return the cooked chicken and its juices, heat through, and scatter parsley. Divide the finished batch into 2.5 equal servings.",
+        "ingredientsUsed": "baby spinach, parsley, chopped",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  },
+  "heroImage": "assets/images/recipes/protein-review/chicken-piccata-hero.png",
+  "reviewFlags": [
+    "Hero image includes lemon slices; add measured garnish and recalculate nutrition or revise illustration before publishing. Step images pending."
+  ]
+}

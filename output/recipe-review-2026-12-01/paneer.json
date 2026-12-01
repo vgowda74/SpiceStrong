@@ -1,0 +1,119 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "paneer",
+  "concept": "Low-Fat Paneer and Green Pea Lettuce Cups",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Low-Fat Paneer and Green Pea Lettuce Cups",
+    "description": "Indian-inspired warm paneer filling and crisp lettuce, low-fat paneer. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "paneer",
+    "cuisine": "Indian-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 22,
+    "ingredients": [
+      {
+        "name": "low fat paneer, diced",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "green peas, frozen",
+        "qtySmall": "200 g",
+        "qtyLarge": "400 g"
+      },
+      {
+        "name": "onion, diced",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "tomato, diced",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "fresh ginger, grated",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "ground cumin",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "garam masala",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "romaine lettuce leaves, washed and dried",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare cups",
+        "description": "Ingredients for this step: 400 g low fat paneer, diced, 150 g romaine lettuce leaves, washed and dried. Dice paneer into small cubes. Separate washed lettuce leaves and pat dry so they hold the warm filling. Use low-fat paneer, not standard full-fat paneer, for the intended nutrition.",
+        "ingredientsUsed": "low fat paneer, diced, romaine lettuce leaves, washed and dried",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Soften aromatics",
+        "description": "Ingredients for this step: 150 g onion, diced, 8 g olive oil, 8 g fresh ginger, grated, 3 g ground cumin, 2 g salt. Heat oil in a pan over medium heat. Soften onion with ginger, cumin and salt, stirring without scorching.",
+        "ingredientsUsed": "onion, diced, olive oil, fresh ginger, grated, ground cumin, salt",
+        "timerMinutes": 6,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Cook filling",
+        "description": "Ingredients for this step: 200 g green peas, frozen, 150 g tomato, diced, 2 g garam masala. Stir in tomato, peas and garam masala. Cover briefly until peas are hot and tender, then fold in the prepared paneer and warm gently without drying it out.",
+        "ingredientsUsed": "green peas, frozen, tomato, diced, garam masala",
+        "timerMinutes": 8,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Fill lettuce cups",
+        "description": "Ingredients for this step: 20 g lemon juice. Remove from the heat and add lemon juice. Spoon into prepared lettuce leaves just before eating and divide into 2.5 servings. Contains milk.",
+        "ingredientsUsed": "lemon juice",
+        "timerMinutes": 3,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  },
+  "reviewFlags": [
+    "Provider matched low-fat paneer to an implausible 81 kcal / 10.4g protein per 100g, likely cottage cheese. Do not publish this nutrition. Official Amul high-protein paneer page declares 85 kcal, 12.5g protein and 3g fat per 50g; obtain full label for remaining nutrients or use conservative verified paneer data and specify the ingredient."
+  ],
+  "primaryLabelSource": "https://shop.amul.com/product/amul-high-protein-paneer-400-g-or-pack-of-2"
+}

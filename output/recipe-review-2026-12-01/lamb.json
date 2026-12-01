@@ -1,0 +1,115 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "lamb",
+  "concept": "Lean Lamb and Red Lentil Soup",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Lean Lamb and Red Lentil Soup",
+    "description": "One-pot lean minced lamb with quick-cooking red lentils and carrots; no kofta, kebab or slow braise. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis. Use lean leg meat trimmed of visible fat and finely minced, not standard fatty ground lamb.",
+    "proteinType": "lamb",
+    "cuisine": "Middle Eastern-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 32,
+    "ingredients": [
+      {
+        "name": "lamb leg, raw, lean meat only, finely minced",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "red lentils, dry, rinsed",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "carrots, diced",
+        "qtySmall": "150 g",
+        "qtyLarge": "300 g"
+      },
+      {
+        "name": "onion, diced",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "ground cumin",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "canned chopped tomatoes",
+        "qtySmall": "400 g",
+        "qtyLarge": "800 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "650 g",
+        "qtyLarge": "1300 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "lemon juice",
+        "qtySmall": "20 g",
+        "qtyLarge": "40 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Prepare vegetables",
+        "description": "Ingredients for this step: 150 g carrots, diced, 100 g onion, diced, 8 g garlic, minced. Dice carrots into 1 cm pieces and finely chop onion and garlic. Rinse the lentils separately until the water runs clearer.",
+        "ingredientsUsed": "carrots, diced, onion, diced, garlic, minced",
+        "timerMinutes": 5,
+        "cookingMethod": "prep",
+        "tip": null
+      },
+      {
+        "title": "Brown lamb",
+        "description": "Ingredients for this step: 400 g lamb leg, raw, lean meat only, finely minced, 8 g olive oil, 3 g ground cumin, 2 g salt. Heat oil in a pot. Brown lamb with onion, garlic, cumin and salt, breaking it into small pieces; check the ground meat reaches 71 C / 160 F.",
+        "ingredientsUsed": "lamb leg, raw, lean meat only, finely minced, olive oil, ground cumin, salt",
+        "timerMinutes": 7,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Simmer lentils",
+        "description": "Ingredients for this step: 100 g red lentils, dry, rinsed, 400 g canned chopped tomatoes, 650 g water. Add the rinsed lentils, tomatoes, water and diced carrots. Bring to a boil, then simmer partly covered until lentils collapse and carrots are tender. Stir frequently to stop sticking.",
+        "ingredientsUsed": "red lentils, dry, rinsed, canned chopped tomatoes, water",
+        "timerMinutes": 18,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Finish soup",
+        "description": "Ingredients for this step: 20 g lemon juice. Stir in lemon juice and remove from the heat. Divide into 2.5 portions; the soup thickens as it cools. All the measured oil remains included in the recipe.",
+        "ingredientsUsed": "lemon juice",
+        "timerMinutes": 2,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

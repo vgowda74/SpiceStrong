@@ -1,0 +1,110 @@
+{
+  "status": "authored_draft_requires_nutrition_images_and_review",
+  "expectedProtein": "soy",
+  "concept": "Soy Chunk Stuffed Bell Peppers",
+  "duplicateCheck": {
+    "catalogSize": 355,
+    "semanticReviewRequired": true
+  },
+  "safetySources": [
+    "https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling"
+  ],
+  "recipe": {
+    "recipeName": "Soy Chunk Stuffed Bell Peppers",
+    "description": "Mediterranean-inspired tomato-herb soy chunks, oven baked pepper halves. Quantities make exactly 2.5 servings; nutrition is pending ingredient analysis.",
+    "proteinType": "soy",
+    "cuisine": "Mediterranean-inspired",
+    "mealType": "lunch/dinner",
+    "difficulty": "Beginner",
+    "spiceLevel": "Low",
+    "servings": 2.5,
+    "cookingTime": 35,
+    "ingredients": [
+      {
+        "name": "textured soy protein chunks, dry",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "bell peppers, halved and deseeded",
+        "qtySmall": "500 g",
+        "qtyLarge": "1000 g"
+      },
+      {
+        "name": "canned chopped tomatoes",
+        "qtySmall": "300 g",
+        "qtyLarge": "600 g"
+      },
+      {
+        "name": "onion, diced",
+        "qtySmall": "100 g",
+        "qtyLarge": "200 g"
+      },
+      {
+        "name": "olive oil",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "garlic, minced",
+        "qtySmall": "8 g",
+        "qtyLarge": "16 g"
+      },
+      {
+        "name": "dried oregano",
+        "qtySmall": "3 g",
+        "qtyLarge": "6 g"
+      },
+      {
+        "name": "part skim mozzarella, grated",
+        "qtySmall": "80 g",
+        "qtyLarge": "160 g"
+      },
+      {
+        "name": "salt",
+        "qtySmall": "2 g",
+        "qtyLarge": "4 g"
+      },
+      {
+        "name": "water",
+        "qtySmall": "1000 g",
+        "qtyLarge": "2000 g"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Hydrate soy",
+        "description": "Ingredients for this step: 100 g textured soy protein chunks, dry, 1000 g water. Heat oven to 200 C / 400 F. Bring water to a boil, add soy chunks and simmer according to the package for at least 5 minutes. Drain thoroughly, cool enough to handle, squeeze dry and chop finely; discard the cooking water.",
+        "ingredientsUsed": "textured soy protein chunks, dry, water",
+        "timerMinutes": 8,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Cook filling",
+        "description": "Ingredients for this step: 300 g canned chopped tomatoes, 100 g onion, diced, 8 g olive oil, 8 g garlic, minced, 3 g dried oregano, 2 g salt. Heat oil in a skillet, soften onion and garlic, then add tomatoes, oregano, salt and hydrated soy. Simmer until the filling is thick rather than watery.",
+        "ingredientsUsed": "canned chopped tomatoes, onion, diced, olive oil, garlic, minced, dried oregano, salt",
+        "timerMinutes": 8,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Fill peppers",
+        "description": "Ingredients for this step: 500 g bell peppers, halved and deseeded, 80 g part skim mozzarella, grated. Place pepper halves cut-side up in a baking dish. Divide soy filling among them and scatter mozzarella on top.",
+        "ingredientsUsed": "bell peppers, halved and deseeded, part skim mozzarella, grated",
+        "timerMinutes": 4,
+        "cookingMethod": "simmer",
+        "tip": null
+      },
+      {
+        "title": "Bake peppers",
+        "description": "Bake until the peppers are tender and the filling reaches 74 C / 165 F. Divide into 2.5 portions. Contains soy and milk; dry soy chunks must be rehydrated before eating.",
+        "ingredientsUsed": "",
+        "timerMinutes": 15,
+        "cookingMethod": "simmer",
+        "tip": null
+      }
+    ],
+    "nutrition": null
+  }
+}

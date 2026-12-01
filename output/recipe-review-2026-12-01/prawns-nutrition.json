@@ -1,0 +1,234 @@
+{
+  "protein": "prawns",
+  "source": "Edamam ingredient queries",
+  "portions": 2.5,
+  "status": "provider_estimate_requires_match_review",
+  "nutritionEstimate": {
+    "calories": 425.6,
+    "protein": 51.1,
+    "carbs": 38.9,
+    "fat": 9.1,
+    "fiber": 12.6,
+    "sugar": 11.8,
+    "sodium": 1033.4,
+    "cholesterol": 322,
+    "saturatedFat": 1.1,
+    "iron": 4,
+    "calcium": 254.1
+  },
+  "proteinGramsPer100Calories": 12,
+  "highProteinDensityPass": true,
+  "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
+  "ingredients": [
+    {
+      "name": "shrimp, raw, peeled and deveined",
+      "qtySmall": "500 g",
+      "qtyLarge": "1000 g",
+      "query": "500 g shrimp, raw, peeled and deveined",
+      "nutrients": {
+        "calories": 425,
+        "protein": 100.5,
+        "carbs": 0,
+        "fat": 2.5500000000000003,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 595,
+        "cholesterol": 805,
+        "saturatedFat": 0.505,
+        "iron": 2.6000000000000005,
+        "calcium": 320
+      },
+      "weightG": 500,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chickpeas, drained",
+      "qtySmall": "300 g",
+      "qtyLarge": "600 g",
+      "query": "300 g canned chickpeas, drained",
+      "nutrients": {
+        "calories": 417.00000000000006,
+        "protein": 21.15,
+        "carbs": 67.5,
+        "fat": 8.31,
+        "fiber": 19.2,
+        "sugar": 12.03,
+        "sodium": 738,
+        "cholesterol": 0,
+        "saturatedFat": 0.642,
+        "iron": 3.2100000000000004,
+        "calcium": 135
+      },
+      "weightG": 300,
+      "matchedFoods": []
+    },
+    {
+      "name": "canned chopped tomatoes",
+      "qtySmall": "400 g",
+      "qtyLarge": "800 g",
+      "query": "400 g canned chopped tomatoes",
+      "nutrients": {
+        "calories": 64,
+        "protein": 3.16,
+        "carbs": 13.88,
+        "fat": 1,
+        "fiber": 7.6,
+        "sugar": 10.2,
+        "sodium": 460.00000000000006,
+        "cholesterol": 0,
+        "saturatedFat": 0.136,
+        "iron": 2.28,
+        "calcium": 132
+      },
+      "weightG": 400,
+      "matchedFoods": []
+    },
+    {
+      "name": "red bell pepper, diced",
+      "qtySmall": "150 g",
+      "qtyLarge": "300 g",
+      "query": "150 g red bell pepper, diced",
+      "nutrients": {
+        "calories": 39,
+        "protein": 1.485,
+        "carbs": 9.045000000000002,
+        "fat": 0.45,
+        "fiber": 3.1500000000000004,
+        "sugar": 6.300000000000001,
+        "sodium": 6,
+        "cholesterol": 0,
+        "saturatedFat": 0.08850000000000001,
+        "iron": 0.645,
+        "calcium": 10.500000000000002
+      },
+      "weightG": 150,
+      "matchedFoods": []
+    },
+    {
+      "name": "olive oil",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g olive oil",
+      "nutrients": {
+        "calories": 88.4,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 10,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 1.3800000000000001,
+        "iron": 0.05600000000000001,
+        "calcium": 0.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "garlic, minced",
+      "qtySmall": "10 g",
+      "qtyLarge": "20 g",
+      "query": "10 g garlic, minced",
+      "nutrients": {
+        "calories": 14.9,
+        "protein": 0.636,
+        "carbs": 3.31,
+        "fat": 0.05,
+        "fiber": 0.21000000000000002,
+        "sugar": 0.1,
+        "sodium": 1.7000000000000002,
+        "cholesterol": 0,
+        "saturatedFat": 0.0089,
+        "iron": 0.17,
+        "calcium": 18.1
+      },
+      "weightG": 10,
+      "matchedFoods": []
+    },
+    {
+      "name": "smoked paprika",
+      "qtySmall": "3 g",
+      "qtyLarge": "6 g",
+      "query": "3 g smoked paprika",
+      "nutrients": {
+        "calories": 8.459999999999999,
+        "protein": 0.42299999999999993,
+        "carbs": 1.62,
+        "fat": 0.387,
+        "fiber": 1.047,
+        "sugar": 0.30900000000000005,
+        "sodium": 2.04,
+        "cholesterol": 0,
+        "saturatedFat": 0.06420000000000001,
+        "iron": 0.633,
+        "calcium": 6.87
+      },
+      "weightG": 3,
+      "matchedFoods": []
+    },
+    {
+      "name": "lemon juice",
+      "qtySmall": "20 g",
+      "qtyLarge": "40 g",
+      "query": "20 g lemon juice",
+      "nutrients": {
+        "calories": 4.4,
+        "protein": 0.06999999999999999,
+        "carbs": 1.3800000000000001,
+        "fat": 0.047999999999999994,
+        "fiber": 0.06,
+        "sugar": 0.504,
+        "sodium": 0.2,
+        "cholesterol": 0,
+        "saturatedFat": 0.008,
+        "iron": 0.016,
+        "calcium": 1.2
+      },
+      "weightG": 20,
+      "matchedFoods": []
+    },
+    {
+      "name": "parsley, chopped",
+      "qtySmall": "8 g",
+      "qtyLarge": "16 g",
+      "query": "8 g parsley, chopped",
+      "nutrients": {
+        "calories": 2.88,
+        "protein": 0.23760000000000003,
+        "carbs": 0.5064,
+        "fat": 0.0632,
+        "fiber": 0.264,
+        "sugar": 0.068,
+        "sodium": 4.48,
+        "cholesterol": 0,
+        "saturatedFat": 0.01056,
+        "iron": 0.49600000000000005,
+        "calcium": 11.040000000000001
+      },
+      "weightG": 8,
+      "matchedFoods": []
+    },
+    {
+      "name": "salt",
+      "qtySmall": "2 g",
+      "qtyLarge": "4 g",
+      "query": "2 g salt",
+      "nutrients": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "sugar": 0,
+        "sodium": 776,
+        "cholesterol": 0,
+        "saturatedFat": 0,
+        "iron": 0.006600000000000001,
+        "calcium": 0.48
+      },
+      "weightG": 2,
+      "matchedFoods": []
+    }
+  ]
+}
