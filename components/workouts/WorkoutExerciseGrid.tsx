@@ -32,7 +32,7 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
             minHeight: 38 * Math.max(1, fontScale), fontWeight: '800', textAlignVertical: 'center' }}>{exercise.name}</Text>
         </View>
         <View style={{ alignSelf: 'center', position: 'relative', width: imageSize, height: imageSize, overflow: 'hidden' }}>
-          <View style={{ transform: [{ translateY: -12 }] }}>
+          <View style={{ transform: [{ translateY: -18 }] }}>
             <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, bottom: 4,
