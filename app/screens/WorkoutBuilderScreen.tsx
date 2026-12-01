@@ -238,15 +238,15 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
         <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Choose equipment and exercises for each selected muscle group, then review your sets and weights.' : 'Here are your suggested workouts.'}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
-          style={[s.heading, { minHeight: 56, paddingVertical: 6, fontSize: 26, lineHeight: 33,
+          style={[s.heading, { minHeight: 44, paddingVertical: 2, fontSize: 22, lineHeight: 27,
             fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} /></View>
         {plan.area === 'lower' && <Image source={require('@/assets/images/workouts/headers/lower-body-fitness.png')}
-          accessibilityLabel="Lower-body fitness artwork" contentFit="contain" style={{ width: 112, height: 140 }} />}
+          accessibilityLabel="Lower-body fitness artwork" contentFit="contain" style={{ width: 64, height: 72 }} />}
         {plan.area === 'full' && <Image source={require('@/assets/images/workouts/headers/full-body-fitness.png')}
-          accessibilityLabel="Full-body fitness artwork" contentFit="contain" style={{ width: 112, height: 140 }} />}
+          accessibilityLabel="Full-body fitness artwork" contentFit="contain" style={{ width: 64, height: 72 }} />}
         </View>
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
