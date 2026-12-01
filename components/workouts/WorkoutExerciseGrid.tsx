@@ -4,10 +4,13 @@ import type { WorkoutExercise } from '@/src/workouts/types';
 import { WorkoutExerciseThumbnail } from './WorkoutExerciseThumbnail';
 import { Colors } from '@/src/theme';
 import { useAppThemeColor } from '@/src/theme/AppTheme';
+import { Ionicons } from '@expo/vector-icons';
 
 /** Display-only when no action is supplied, including the onboarding preview. */
-export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
+export function WorkoutExerciseGrid({ exercises, onPress, onInfo, onEdit, onSwap, swapDisabled = false, disabled = false }: {
   exercises: readonly WorkoutExercise[]; onPress?: (exercise: WorkoutExercise) => void; disabled?: boolean;
+  onInfo?: (exercise: WorkoutExercise) => void; onEdit?: (exercise: WorkoutExercise) => void;
+  onSwap?: (exercise: WorkoutExercise) => void; swapDisabled?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const [available, setAvailable] = useState(Math.max(0, width - 32));
@@ -33,10 +36,26 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
         </View>
         <View style={{ alignSelf: 'center', position: 'relative', width: imageSize, height: imageSize, overflow: 'hidden' }}>
           <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain"
-            fillPoster musclePosition="top-right" artworkOffsetY={-18} />
-          <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, bottom: 4,
-            paddingHorizontal: 5, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
+            fillPoster musclePosition="top-right" artworkOffsetY={-18}
+            onPress={onInfo && !disabled ? () => onInfo(exercise) : undefined} />
+          <View style={{ position: 'absolute', left: 4, right: 4, bottom: 4, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name}`}
+              disabled={disabled || swapDisabled} onPress={() => onSwap(exercise)}
+              style={{ minWidth: 40, minHeight: 44, padding: 3, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: color(Colors.surface), borderWidth: 1, borderColor: color(Colors.primary), opacity: disabled || swapDisabled ? 0.4 : 1 }}>
+              <Ionicons name="swap-horizontal" size={18} color={color(Colors.primary)} />
+              <Text style={{ fontSize: 10, fontWeight: '700', color: color(Colors.text) }}>Swap</Text>
+            </TouchableOpacity>}
+            <View pointerEvents="none" style={{ flex: 1, paddingHorizontal: 3, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
+            </View>
+            {onEdit && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${exercise.name}`}
+              disabled={disabled} onPress={() => onEdit(exercise)}
+              style={{ minWidth: 40, minHeight: 44, padding: 3, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: color(Colors.surface), borderWidth: 1, borderColor: color(Colors.primary), opacity: disabled ? 0.4 : 1 }}>
+              <Ionicons name="pencil-outline" size={18} color={color(Colors.primary)} />
+              <Text style={{ fontSize: 10, fontWeight: '700', color: color(Colors.text) }}>Edit</Text>
+            </TouchableOpacity>}
           </View>
         </View>
       </>;

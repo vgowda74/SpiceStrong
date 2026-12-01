@@ -24,7 +24,6 @@ import { canonicalMoveKitEquipment, type MoveKitExercise } from '@/src/workouts/
 import { resolveMoveKitExercise } from '@/src/workouts/moveKitCompatibility';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import { WorkoutExerciseGrid } from '@/components/workouts/WorkoutExerciseGrid';
-import { WorkoutPlanExerciseCard } from '@/components/workouts/WorkoutPlanExerciseCard';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { AREAS, EQUIPMENT, STAGES, WEEKDAYS, emptyPlan, localDay, newExercise, newId, readNumber, validatePlan } from '@/src/workouts/domain';
 import { getWorkoutRepeatWeekdays, isWorkoutDate, isWorkoutRepeatCycle, nextWorkoutScheduledDate } from '@/src/workouts/calendar';
@@ -101,7 +100,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const [loaded, setLoaded] = useState(!id); const [loadAttempt, setLoadAttempt] = useState(0);
   const focused = useIsFocused();
   const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(!id && recommend === '1'); const [error, setError] = useState('');
-  const [detailExercise, setDetailExercise] = useState<WorkoutExercise | null>(null);
   const [expandedStages, setExpandedStages] = useState({ warmup: false, cooldown: false });
   const [exerciseOverlay, setExerciseOverlay] = useState<BuilderExerciseOverlay | null>(null);
   const overlayRef = useRef<BuilderExerciseOverlay | null>(null);
@@ -299,7 +297,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           </View>)}
         </View>}
         <WorkoutExerciseGrid exercises={plan.exercises.filter(exercise => exercise.stage === stage.id)}
-          disabled={busy} onPress={setDetailExercise} />
+          disabled={busy} onInfo={exercise => openExerciseOverlay('info', exercise)}
+          onEdit={exercise => openExerciseOverlay('edit', exercise)} swapDisabled={!!plan.hasUnknownHealthRestrictions}
+          onSwap={!plan.customTemplate && (stage.id === 'strength' || stage.id === 'warmup')
+            ? exercise => openExerciseOverlay(stage.id === 'warmup' ? 'warmup-swap' : 'swap', exercise) : undefined} />
         {(stage.id === 'strength' || stage.id === 'warmup' || !plan.exercises.some(exercise => exercise.stage === stage.id)) &&
           <WorkoutButton title={stage.id === 'warmup' ? 'Add warm-up movement' : `Add ${stage.id === 'strength' ? 'exercise' : stage.label.toLowerCase()}`} disabled={busy || plan.exercises.length >= 100} onPress={() => openExerciseOverlay('edit', newExercise(stage.id), true)} />}
         </>}
@@ -330,18 +331,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           disabled={busy || (hasSaved && !dirty) || !!plan.hasUnknownHealthRestrictions || (!hasRotation && !plan.weekdays.length)} onPress={() => void save()} />
       </View>
     </>}
-    {detailExercise && <Modal transparent animationType="fade" onRequestClose={() => setDetailExercise(null)}>
-      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: '#00000099' }}>
-        <ScrollView style={{ flexGrow: 0, maxHeight: '90%', backgroundColor: color(Colors.background) }} contentContainerStyle={{ padding: 8, gap: 8 }}>
-          <WorkoutButton title="Close" onPress={() => setDetailExercise(null)} />
-          <WorkoutPlanExerciseCard exercise={detailExercise} disabled={busy} swapDisabled={!!plan.hasUnknownHealthRestrictions}
-            onInfo={() => { setDetailExercise(null); openExerciseOverlay('info', detailExercise); }}
-            onEdit={() => { setDetailExercise(null); openExerciseOverlay('edit', detailExercise); }}
-            onSwap={detailExercise.stage === 'strength' || detailExercise.stage === 'warmup'
-              ? () => { setDetailExercise(null); openExerciseOverlay(detailExercise.stage === 'warmup' ? 'warmup-swap' : 'swap', detailExercise); } : undefined} />
-        </ScrollView>
-      </View>
-    </Modal>}
+
     {plan.customTemplate && editing && owner && (editing.stage === 'warmup' || editing.stage === 'strength') && <WorkoutSessionExerciseEditor
       key={editing.id} owner={owner} stage={editing.stage} muscle={editing.muscle} customOnly initialExercise={editing}
       onClose={closeExerciseOverlay} onSave={async draft => { await applyAndSaveExercise({ ...draft, addedDuringSession: editing.addedDuringSession }); }}
