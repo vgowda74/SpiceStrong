@@ -183,6 +183,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   });
   const change = (next: WorkoutPlan) => { setPlan(next); setDirty(true); setError(''); };
   const selectedMuscles = plan.targetMuscles ?? [];
+  const generatedTitle = /^\d+ min (Gym|Home) · /i.test(plan.name);
+  const headingName = generatedTitle
+    ? `${(AREAS.find(area => area.id === plan.area)?.label ?? 'Full Body').replace(/\b\w/g, letter => letter.toUpperCase())} Workout (${plan.location === 'gym' ? 'Gym' : 'Home'})`
+    : plan.name;
   const preferenceConflicts = plan.hasUnknownHealthRestrictions ? [] : getWorkoutPreferenceConflicts(plan);
   const hasRotation = plan.repeatCycle !== undefined;
   const rotation = isWorkoutRepeatCycle(plan.repeatCycle) ? plan.repeatCycle : null;
@@ -239,10 +243,12 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       <View style={[s.card, { borderRadius: 0, backgroundColor: color(Colors.primary) + '28',
         borderColor: color(Colors.primary) + '99', borderWidth: 1.5 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
+        <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={headingName} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 44, paddingVertical: 2, fontSize: 22, lineHeight: 27,
-            fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} /></View>
+            fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} />
+          {plan.targetMinutes !== undefined && <Text style={[s.muted, { fontSize: 12, marginTop: 4 }]}>Duration: {plan.targetMinutes} minutes</Text>}
+        </View>
         {plan.area === 'lower' && <Image source={require('@/assets/images/workouts/headers/lower-body-fitness.png')}
           accessibilityLabel="Lower-body fitness artwork" contentFit="contain" style={{ width: 64, height: 72 }} />}
         {plan.area === 'full' && <Image source={require('@/assets/images/workouts/headers/full-body-fitness.png')}
