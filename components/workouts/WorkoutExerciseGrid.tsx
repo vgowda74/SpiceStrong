@@ -38,7 +38,8 @@ export function WorkoutExerciseGrid({ exercises, onPress, onInfo, onEdit, onSwap
           <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain"
             fillPoster musclePosition="top-right" artworkOffsetY={-18}
             onPress={onInfo && !disabled ? () => onInfo(exercise) : undefined} />
-          <View style={{ position: 'absolute', left: 4, right: 4, bottom: 4, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+          <View style={{ position: 'absolute', left: 4, right: 4, bottom: 4, gap: 4 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             {onSwap && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Swap ${exercise.name}`}
               disabled={disabled || swapDisabled} onPress={() => onSwap(exercise)}
               style={{ minWidth: 40, minHeight: 44, padding: 3, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
@@ -46,16 +47,18 @@ export function WorkoutExerciseGrid({ exercises, onPress, onInfo, onEdit, onSwap
               <Ionicons name="swap-horizontal" size={18} color={color(Colors.primary)} />
               <Text style={{ fontSize: 10, fontWeight: '700', color: color(Colors.text) }}>Swap</Text>
             </TouchableOpacity>}
-            <View pointerEvents="none" style={{ flex: 1, paddingHorizontal: 3, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
-            </View>
             {onEdit && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${exercise.name}`}
               disabled={disabled} onPress={() => onEdit(exercise)}
-              style={{ minWidth: 40, minHeight: 44, padding: 3, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+              style={{ marginLeft: 'auto', minWidth: 40, minHeight: 44, padding: 3, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
                 backgroundColor: color(Colors.surface), borderWidth: 1, borderColor: color(Colors.primary), opacity: disabled ? 0.4 : 1 }}>
               <Ionicons name="pencil-outline" size={18} color={color(Colors.primary)} />
               <Text style={{ fontSize: 10, fontWeight: '700', color: color(Colors.text) }}>Edit</Text>
             </TouchableOpacity>}
+            </View>
+            <View pointerEvents="none" style={{ alignSelf: 'stretch', paddingHorizontal: 5, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
+            </View>
+
           </View>
         </View>
       </>;
