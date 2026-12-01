@@ -12,6 +12,7 @@ import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/W
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
+import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
@@ -237,10 +238,18 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
         <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Choose equipment and exercises for each selected muscle group, then review your sets and weights.' : 'Here are your suggested workouts.'}</Text>
-        <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 56, paddingVertical: 6, fontSize: 26, lineHeight: 33,
-            fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} />
+            fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} /></View>
+        <View accessible accessibilityRole="image" accessibilityLabel={`${AREAS.find(area => area.id === plan.area)?.label ?? 'Full body'} workout muscle focus`}>
+          <DetailedMuscleOverview selectedMuscles={plan.targetMuscles?.length ? plan.targetMuscles
+            : MUSCLE_FOCUS_OPTIONS.filter(option => (AREAS.find(area => area.id === plan.area)?.muscles ?? []).some(muscle =>
+              (option.muscles as readonly string[]).includes(muscle))).map(option => option.id)}
+            view={plan.area === 'back' ? 'back' : 'front'} accent={color(Colors.primary)} size={100} />
+        </View>
+        </View>
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
