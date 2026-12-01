@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { MuscleFocusIcon } from './MuscleFocusIcon';
+import { DetailedMuscleOverview, preferredMuscleOverviewView } from './DetailedMuscleOverview';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { MUSCLE_FOCUS_OPTIONS, WORKOUT_FOCUS_PRESETS, type MuscleFocusId } from '@/src/workouts/muscleFocus';
 import { WORKOUT_INTENSITIES, type WorkoutIntensity } from '@/src/workouts/setup';
@@ -75,7 +76,9 @@ export function WorkoutMuscleFocusFields({ area, selectedMuscles, intensity, equ
                 accessibilityState={{ checked: selected }} onPress={() => onToggleMuscle(option.id)} activeOpacity={0.8}
                 style={[s.muscle, s.choiceCell]}>
                 <View style={[s.illustration, { backgroundColor: colors.surface, borderColor: selected ? colors.accent : colors.border }]}>
-                  <MuscleFocusIcon muscle={option.id} selected accent="#355CFF" size={imageSize} />
+                  {muscleSelectionOnly
+                    ? <DetailedMuscleOverview selectedMuscles={[option.id]} view={preferredMuscleOverviewView(option.id)} accent="#355CFF" size={imageSize} />
+                    : <MuscleFocusIcon muscle={option.id} selected accent="#355CFF" size={imageSize} />}
                   {selected && <View pointerEvents="none" style={[s.check, { backgroundColor: colors.accent }]}>
                     <Ionicons accessible={false} name="checkmark" size={11} color="#FFFFFF" />
                   </View>}

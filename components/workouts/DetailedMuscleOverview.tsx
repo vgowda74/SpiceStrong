@@ -7,6 +7,12 @@ const BASES = {
   back: require('@/assets/images/muscle-groups-v2/body-back.png'),
 };
 
+/** Choose the side that actually exposes this muscle in the summary artwork. */
+export function preferredMuscleOverviewView(muscle: string): 'front' | 'back' {
+  return highlightedWorkoutMuscleRegions([muscle], 'back').length
+    > highlightedWorkoutMuscleRegions([muscle], 'front').length ? 'back' : 'front';
+}
+
 /** Decorative overview; the surrounding summary retains its front/back labels. */
 export function DetailedMuscleOverview({ selectedMuscles, view, accent = '#355CFF', size = 142 }: {
   selectedMuscles: readonly string[];

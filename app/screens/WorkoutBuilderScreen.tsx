@@ -11,7 +11,7 @@ import { HomeButton } from '@/components/HomeButton';
 import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
-import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
+import { DetailedMuscleOverview, preferredMuscleOverviewView } from '@/components/workouts/DetailedMuscleOverview';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
@@ -245,7 +245,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
                 openExerciseOverlay('edit', { ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
                   sets: exercise.sets.map(set => ({ ...set, reps: null, seconds: null, basis: 'unspecified' })) }, true);
               }} />
-            </View><WorkoutMuscleImage muscle={option.muscles[0]} size={112} decorative />
+            </View><DetailedMuscleOverview selectedMuscles={[option.id]} view={preferredMuscleOverviewView(option.id)} size={112} />
           </View>)}
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => <WorkoutPlanExerciseCard key={exercise.id}
           exercise={exercise} disabled={busy} swapDisabled={!!plan.hasUnknownHealthRestrictions}
