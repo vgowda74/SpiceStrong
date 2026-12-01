@@ -26,6 +26,9 @@ import coachingShared from '@/src/workouts/coachingShared.json';
 import { guidedMovementLabel, useGuidedRoutinePlayback, type GuidedMovementPosition } from '@/hooks/useGuidedRoutinePlayback';
 import { advanceGuidedMovement, getGuidedMovementSeconds, skipGuidedMovement } from '@/src/workouts/guidedRoutineSession';
 import { getMoveKitMedia, MOVEKIT_VIDEO_BACKGROUND } from '@/src/workouts/moveKitMedia';
+import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
+import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
+import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
 import { WorkoutMuscleImage } from '@/components/workouts/WorkoutMuscleImage';
 import { WorkoutSessionExerciseEditor } from '@/components/workouts/WorkoutSessionExerciseEditor';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
@@ -144,7 +147,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(null);
   const inlineMoveKitKey = useRef<string | null>(null);
   const [moveKitSuppressedKey, setMoveKitSuppressedKey] = useState<string | null>(null);
-  const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string } | null>(null);
+  const [addExerciseRequest, setAddExerciseRequest] = useState<{ stage: 'warmup' | 'strength'; muscle?: string; exercise?: WorkoutExercise } | null>(null);
   const [swapTarget, setSwapTarget] = useState<SessionSwapPosition | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [loggingId, setLoggingId] = useState<string | null>(null);
@@ -402,6 +405,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     const awaitingLog = exerciseAwaitsLog(session, exercise);
     void perform(async () => {
       await save({ ...session, exerciseIndex,
+        ...(session.plan.customTemplate ? { templateSlideIndex: Math.max(0, blankSlides.findIndex(slide => slide.exercise?.id === exercise.id)) } : {}),
         setIndex: awaitingLog ? exercise.sets.length - 1 : firstUncompletedSet >= 0 ? firstUncompletedSet : 0,
         restUntil: null, restPausedSeconds: null, movementUntil: null, movementPausedSeconds: null, movementExerciseId: null });
       if (awaitingLog && alive.current) setLoggingId(exercise.id);
@@ -538,9 +542,11 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   };
   const addSessionExercise = async (exercise: WorkoutExercise) => {
     if (!session || session.status !== 'active' || !session.plan.customTemplate) throw new Error('This workout cannot add activities during the session.');
-    const exerciseIndex = session.plan.exercises.length;
-    await save({ ...session, plan: { ...session.plan, exercises: [...session.plan.exercises, exercise] },
-      exerciseIndex, setIndex: 0, restUntil: null, restPausedSeconds: null });
+    const original = addExerciseRequest?.exercise;
+    const exercises = original ? session.plan.exercises.map(item => item.id === original.id ? exercise : item)
+      : [...session.plan.exercises, exercise];
+    await save({ ...session, plan: { ...session.plan, exercises },
+      exerciseIndex: exercises.findIndex(item => item.id === exercise.id), setIndex: 0, restUntil: null, restPausedSeconds: null });
     if (alive.current) { setAddExerciseRequest(null); setShowExerciseList(false); }
   };
   const requestFinish = () => {
@@ -858,16 +864,35 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   };
   const showInlineVideo = canShowInlineVideo && !!activeEmbedUrl && !!activeVideoKey && inlineVideoKey === activeVideoKey;
   // Exact MoveKit identities play only on the currently visible exercise slide.
-  const showMoveKitVideo = canShowInlineVideo && pagerAtCurrentExercise
+  const showMoveKitVideo = !session?.plan.customTemplate && canShowInlineVideo && pagerAtCurrentExercise
     && !watchVoiceReview && !!activeMoveKit
     && activeMoveKitKey !== moveKitSuppressedKey && !showInlineVideo;
   const guided = useGuidedRoutinePlayback({ owner, session, exercise: activeExercise,
     visible: showMoveKitVideo, playable: showMoveKitVideo && !!activeMoveKitKey && videoReadyKey === activeMoveKitKey,
     screenActive: focused && appState === 'active' && !loading && !finishedSession && !showLeaveConfirmation && !showExerciseList
       && !formGuideExerciseId && !loggingId && !setEntry && !watchVoiceReview && !addExerciseRequest && !swapTarget,
-    disabled: busy || activeCooldownLocked, voiceEnabled,
+    disabled: busy || activeCooldownLocked || session?.plan.customTemplate === true, voiceEnabled,
     persist: (next, expected) => save(next, false, undefined, false, expected) });
   watchMovementControl.current = guided.controlFromWatch;
+  const blankSlides: { stage: 'warmup' | 'strength'; muscle: string; label: string; exercise?: WorkoutExercise }[] = session?.plan.customTemplate ? [
+    ...(session.plan.exercises.some(item => item.stage === 'warmup')
+      ? session.plan.exercises.filter(item => item.stage === 'warmup').map(exercise => ({ stage: 'warmup' as const, muscle: 'Full body', label: exercise.name, exercise }))
+      : [{ stage: 'warmup' as const, muscle: 'Full body', label: 'Warm-up' }]),
+    ...session.plan.exercises.filter(item => item.stage === 'strength').map(exercise => ({ stage: 'strength' as const, muscle: exercise.muscle, label: exercise.name, exercise })),
+    ...MUSCLE_FOCUS_OPTIONS.filter(option => session.plan.targetMuscles?.includes(option.id)
+      && !session.plan.exercises.some(item => item.stage === 'strength' && (option.muscles as readonly string[]).includes(item.muscle)))
+      .map(option => ({ stage: 'strength' as const, muscle: option.muscles[0], label: option.label })),
+  ] : [];
+  const blankSlideIndex = Math.min(session?.templateSlideIndex ?? 0, blankSlides.length);
+  const blankSlide = blankSlides[blankSlideIndex];
+  useWorkoutFormNarration({
+    text: blankSlide ? blankSlide.stage === 'warmup'
+      ? 'Choose your own warm-up for this blank workout. Tap Update to enter what you did, or Next to continue.'
+      : `Choose your exercise for ${blankSlide.muscle}. Tap Update to enter the equipment, exercise and sets. Tap Next when you want to move on.` : '',
+    onceKey: session && blankSlide ? `${session.id}:blank:${blankSlideIndex}` : undefined,
+    active: !!session?.plan.customTemplate && !!blankSlide && focused && appState === 'active' && voiceEnabled
+      && !loading && !busy && !addExerciseRequest && !showExerciseList && !showLeaveConfirmation,
+  });
   const coachingScript = activeExercise ? getExerciseFormCoaching(activeExercise, { context: 'workout' }).narration : '';
   const narrationBaseKey = session && activeExercise ? JSON.stringify([owner, session.id, activeExercise.id]) : undefined;
   const narrationKey = narrationBaseKey ? `${narrationBaseKey}:${voiceReplayAttempts[narrationBaseKey] ?? 0}` : undefined;
@@ -1181,7 +1206,38 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
   </TouchableOpacity> : null;
   const renderExercisePage = (key: string) => <View key={key} style={{ width: screenWidth, flex: 1, backgroundColor: MOVEKIT_VIDEO_BACKGROUND }}>
-    {activeMoveKit && !showInlineVideo && key === 'exercise-current' && activeExercise ? <ScrollView
+    {session?.plan.customTemplate ? <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 16, paddingBottom: insets.bottom + 16 }}>
+      {blankSlide ? <>
+        <Text style={[s.heading, { color: SLIDESHOW_TEXT, textAlign: 'center' }]}>{blankSlide.label}</Text>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          {blankSlide.exercise ? <WorkoutExerciseThumbnail exercise={blankSlide.exercise} width={screenWidth - 48} height={Math.min(screenHeight * 0.45, 360)} />
+            : blankSlide.stage === 'warmup' ? <DetailedMuscleOverview selectedMuscles={[]} view="front" size={240} />
+            : <MuscleFocusIcon muscle={blankSlide.muscle} selected focused accent="#355CFF" size={240} />}
+        </View>
+        <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>Choose your own {blankSlide.stage === 'warmup' ? 'warm-up' : 'exercise'}. Update details to record your equipment and set targets. Next does not record completion.</Text>
+        {blankSlide.exercise && <View style={{ backgroundColor: color(Colors.surface), padding: 8 }}>
+          <WorkoutButton title={blankSlide.stage === 'warmup' ? 'Complete warm-up' : 'Log completed sets'} disabled={busy} onPress={() => {
+            if (blankSlide.stage === 'warmup') void perform(() => save({ ...session!, completedExercises: [
+              ...(session!.completedExercises ?? []).filter(row => row.exerciseId !== blankSlide.exercise!.id),
+              { exerciseId: blankSlide.exercise!.id, completedAt: new Date().toISOString() },
+            ] }));
+            else setLoggingId(blankSlide.exercise!.id);
+          }} />
+        </View>}
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}><WorkoutButton title="Update" primary disabled={busy} onPress={() => setAddExerciseRequest({ stage: blankSlide.stage, muscle: blankSlide.muscle, exercise: blankSlide.exercise })} /></View>
+          <View style={{ flex: 1 }}><WorkoutButton title="Next" disabled={busy} onPress={() => void perform(() => save({ ...session!, templateSlideIndex: blankSlideIndex + 1,
+            exerciseIndex: blankSlides[blankSlideIndex + 1]?.exercise
+              ? session!.plan.exercises.findIndex(item => item.id === blankSlides[blankSlideIndex + 1].exercise!.id)
+              : session!.plan.exercises.length, setIndex: 0, restUntil: null, restPausedSeconds: null }))} /></View>
+        </View>
+      </> : <>
+        <Text style={[s.heading, { color: SLIDESHOW_TEXT }]}>Workout review</Text>
+        <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>Only completed sets you logged are recorded. Use Workout summary to return to an exercise.</Text>
+        <WorkoutButton title="Review slides" onPress={() => void perform(() => save({ ...session!, templateSlideIndex: 0 }))} />
+        <WorkoutButton title="Finish workout" onPress={requestFinish} />
+      </>}
+    </ScrollView> : activeMoveKit && !showInlineVideo && key === 'exercise-current' && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={{ flexGrow: 1, height: landscape ? workoutViewportHeight : undefined, minHeight: landscape ? undefined : workoutViewportHeight, backgroundColor: activeMoveKit.backgroundColor }}>
         <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel={`Open form guide for ${activeExercise.name}`}
@@ -1477,7 +1533,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       equipmentSelectionRequired={session.plan.customTemplate === true || session.plan.availableEquipment === undefined}
       onClose={() => { if (!locked.current) setSwapTarget(null); }} onSelect={applyLiveSwap} />}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
-      owner={owner!} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
+      owner={owner!} initialExercise={addExerciseRequest.exercise} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
       onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
     {showLeaveConfirmation && <View accessibilityViewIsModal importantForAccessibility="yes"

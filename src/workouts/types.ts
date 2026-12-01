@@ -43,6 +43,8 @@ export interface WorkoutNote { exerciseId: string; transcript: string; recordedA
 export interface RunningEvent { id: string; at: number; phase: 'run' | 'walk' | 'finish'; targetSeconds?: number }
 export interface RunningFeedback { effort: 'easy' | 'manageable' | 'hard'; pain: boolean; extraRecovery: boolean; savedAt: string }
 export interface WorkoutSession {
+  /** Position in the blank template slideshow; advancing does not log work. */
+  templateSlideIndex?: number;
   /** The user chose to finish for today before completing every planned exercise. */
   endedEarly?: true;
   runningEvents?: RunningEvent[];

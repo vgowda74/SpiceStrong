@@ -13,10 +13,9 @@ import { STAGES, validatePlan } from '@/src/workouts/domain';
 import type { WorkoutPlan } from '@/src/workouts/types';
 import { workoutMuscleImageKey } from '@/src/workouts/muscleImages';
 import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
-import { WorkoutExerciseThumbnail } from '@/components/workouts/WorkoutExerciseThumbnail';
+import { WorkoutExerciseGrid } from '@/components/workouts/WorkoutExerciseGrid';
 import { WorkoutExerciseFormGuide } from '@/components/workouts/WorkoutExerciseFormGuide';
 import { BrandLockup } from '@/components/BrandName';
-import { plannedLoadLabel, startingLoadNote } from '@/src/workouts/startingLoads';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -36,10 +35,7 @@ function WorkoutPreviewContent() {
   const color = useAppThemeColor();
   const { width, fontScale } = useWindowDimensions();
   const contentWidth = Math.min(width, 680);
-  const stackExercise = width < 360 || fontScale > 1.3;
   const muscleFigureSize = Math.min(142, Math.max(88, Math.floor((contentWidth - 64) / 2)));
-  const exerciseThumbWidth = Math.min(240, Math.max(112, stackExercise ? contentWidth - 50 : Math.floor((contentWidth - 58) / 2)));
-  const exerciseThumbHeight = Math.max(144, Math.round(exerciseThumbWidth * 0.9));
   const light = theme === 'performance';
   const c = {
     background: light ? '#FFFFFF' : '#0F0F0F',
@@ -177,35 +173,7 @@ function WorkoutPreviewContent() {
                     <Text style={[s.metadata, { color: c.muted }]}>{exercises.length} exercises · {expanded ? 'Tap to collapse' : 'Tap to expand'}</Text></View>
                   <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={22} color={c.accent} />
                 </TouchableOpacity> : <Text accessibilityRole="header" style={[s.stageTitle, { color: c.text }]}>{stage.label}</Text>}
-                {(!collapsible || expanded) && exercises.map(exercise => {
-                  const heading = <>
-                    <Text accessibilityRole="header" style={[s.exerciseName, { color: c.text }]}>{exercise.name}</Text>
-                    <Text style={[s.metadata, { color: c.muted }]}>{exercise.muscle || 'Full body'} · {exercise.equipment}</Text>
-                  </>;
-                  const setBadge = <View style={[s.setBadge, { backgroundColor: c.setBackground }]}>
-                    <Ionicons accessible={false} name="layers-outline" size={15} color={c.setText} />
-                    <Text style={[s.setBadgeText, { color: c.setText }]}>{exercise.sets.length} {exercise.sets.length === 1 ? 'set' : 'sets'}</Text>
-                  </View>;
-                  if (stage.id !== 'strength') return <View key={exercise.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
-                    <View style={[s.exerciseHeader, fontScale > 1.6 && s.stackedExercise]}>
-                      <WorkoutExerciseThumbnail exercise={exercise} width={68} height={68} contentFit="cover"
-                        onPress={() => { if (focused) setInfoTarget({ planId: plan.id, exerciseId: exercise.id }); }} />
-                      <View style={[s.exerciseHeading, fontScale > 1.6 && s.stackedPlannedSets]}>{heading}{setBadge}</View>
-                    </View>
-                  </View>;
-                  return <View key={exercise.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
-                  {heading}
-                  {!!startingLoadNote(exercise) && <Text style={[s.metadata, { color: c.muted }]}>{startingLoadNote(exercise)}</Text>}
-                  <View style={[s.exerciseContent, stackExercise && s.stackedExercise]}>
-                    <View style={[s.plannedSets, stackExercise && s.stackedPlannedSets]}>
-                      {setBadge}
-                      {exercise.sets.map((set, index) => <Text key={set.id} style={[s.metadata, { color: c.muted }]}>Set {index + 1}: {set.seconds != null ? `${set.seconds} sec` : `${set.reps ?? '—'} reps`} · {plannedLoadLabel(set)}</Text>)}
-                    </View>
-                    <WorkoutExerciseThumbnail exercise={exercise} width={exerciseThumbWidth} height={exerciseThumbHeight}
-                      onPress={() => { if (focused) setInfoTarget({ planId: plan.id, exerciseId: exercise.id }); }} />
-                  </View>
-                </View>;
-                })}
+                {(!collapsible || expanded) && <WorkoutExerciseGrid exercises={exercises} />}
               </View>;
             })}
           </View>;
