@@ -14,6 +14,8 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
   const color = useAppThemeColor();
   const columns = fontScale > 1.8 || available < 260 ? 1 : 2;
   const imageSize = Math.max(40, Math.floor(available / columns) - 14);
+  const [targetBadgeHeight, setTargetBadgeHeight] = useState(28);
+  const artworkHeight = Math.max(40, imageSize - targetBadgeHeight - 12);
   return <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}
     style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
     {exercises.map((exercise, index) => {
@@ -32,8 +34,11 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
             minHeight: 38 * Math.max(1, fontScale), fontWeight: '800', textAlignVertical: 'center' }}>{exercise.name}</Text>
         </View>
         <View style={{ alignSelf: 'center', position: 'relative', width: imageSize, height: imageSize }}>
-          <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
-          <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, bottom: 4,
+          <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={artworkHeight} contentFit="contain" fillPoster />
+          <View pointerEvents="none" onLayout={event => {
+            const height = Math.ceil(event.nativeEvent.layout.height);
+            setTargetBadgeHeight(previous => Math.max(previous, height));
+          }} style={{ position: 'absolute', left: 4, right: 4, bottom: 4,
             paddingHorizontal: 5, paddingVertical: 5, backgroundColor: color(Colors.primary), borderRadius: 12 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
           </View>
