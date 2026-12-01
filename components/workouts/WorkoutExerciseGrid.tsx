@@ -16,13 +16,17 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
   const imageSize = Math.max(40, Math.floor(available / columns) - 14);
   return <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}
     style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
-    {exercises.map(exercise => {
+    {exercises.map((exercise, index) => {
       const first = exercise.sets[0];
       const uniform = exercise.sets.every(set => set.reps === first?.reps && set.seconds === first?.seconds);
       const target = uniform && first ? first.seconds != null ? `${first.seconds} sec` : first.reps != null ? `${first.reps} reps` : '' : 'Targets vary';
       const content = <>
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6,
+          paddingVertical: 8, backgroundColor: color(Colors.primary) }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{index + 1}</Text>
+          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{exercise.name}</Text>
+        </View>
         <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
-        <Text style={{ color: color(Colors.text), fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{exercise.name}</Text>
         <Text style={{ color: color(Colors.textSecondary), fontSize: 12, textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
       </>;
       const style = { flex: 1, padding: 2, paddingBottom: 8, gap: 6, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) };
