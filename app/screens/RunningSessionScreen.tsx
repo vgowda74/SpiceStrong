@@ -4,7 +4,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as Speech from 'expo-speech';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
@@ -19,9 +18,16 @@ import { getFitnessProfile } from '@/services/fitnessProfileService';
 import { cacheRunningSession, readRunningSession, saveRunningEvents } from '@/services/runningWorkoutService';
 import { drainCompletedWatchWorkoutHealthSummaries } from '@/services/watchWorkoutHealthService';
 import { acknowledgeWatchWorkoutCommand, pendingWatchWorkoutCommands, publishWatchWorkoutSnapshot, requestWatchWorkoutStart, watchWorkoutAvailable } from '@/services/watchWorkoutService';
+import { speakWorkoutFormSpeech, stopWorkoutFormSpeech } from '@/services/workoutFormSpeech';
 
-function speakGuidance(message: string) {
-  void Speech.stop().then(() => Speech.speak(message, { language: 'en-US', useApplicationAudioSession: false })).catch(() => {});
+function runningPhaseGuidance(session: WorkoutSession): string {
+  const control = runningControl(session);
+  if (control.phase === 'finish') return 'Session complete. Time to cool down.';
+  const seconds = Math.max(0, Math.round((control.deadline - control.since) / 1000));
+  const minutes = Math.floor(seconds / 60), remainder = seconds % 60;
+  const duration = [minutes ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : '',
+    remainder ? `${remainder} ${remainder === 1 ? 'second' : 'seconds'}` : ''].filter(Boolean).join(' and ');
+  return control.phase === 'run' ? `Start running for ${duration}.` : `Walk and recover for ${duration}.`;
 }
 
 function adjustedIntervalTarget(control: ReturnType<typeof runningControl>, delta: -60 | 60, now: number): number | null {
@@ -56,6 +62,16 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
   const [heart, setHeart] = useState<{ bpm: number; at: number } | null>(null);
   const [watchLeads, setWatchLeads] = useState(false); const watchLeadsRef = useRef(false);
   const [watchMessage, setWatchMessage] = useState('');
+  const [guidanceError, setGuidanceError] = useState(false);
+  const speechOwner = useRef(Symbol('running-guidance'));
+  const speakGuidance = useCallback((message: string) => {
+    void speakWorkoutFormSpeech(speechOwner.current, message, {
+      deviceOnly: true,
+      isCurrent: () => focused.current && AppState.currentState === 'active' && !watchLeadsRef.current,
+      onStart: () => { if (focused.current) setGuidanceError(false); },
+      onError: () => { if (focused.current) setGuidanceError(true); },
+    }).catch(() => { if (focused.current) setGuidanceError(true); });
+  }, []);
   const [effort, setEffort] = useState<RunningFeedback['effort'] | ''>('');
   const [pain, setPain] = useState<'yes' | 'no' | ''>('');
   const [extraRecovery, setExtraRecovery] = useState<'yes' | 'no' | ''>('');
@@ -123,7 +139,7 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
         for (const command of await pendingWatchWorkoutCommands()) {
           if (command.sessionId !== id) continue;
           if (command.type === 'runningUpdate' && command.watchControls === true) {
-            if (!watchLeadsRef.current) void Speech.stop();
+            if (!watchLeadsRef.current) void stopWorkoutFormSpeech(speechOwner.current);
             watchLeadsRef.current = true; if (!cancelled) setWatchLeads(true);
           }
           if (command.type === 'heartRate') {
@@ -145,7 +161,7 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
     const retry = setInterval(() => {
       if (AppState.currentState === 'active' && pendingSync.current && current.current && !writesInFlight.current && !syncing.current && !changing.current) void save([]);
     }, 15_000);
-    return () => { cancelled = true; focused.current = false; clearInterval(timer); clearInterval(retry); void Speech.stop(); };
+    return () => { cancelled = true; focused.current = false; clearInterval(timer); clearInterval(retry); void stopWorkoutFormSpeech(speechOwner.current); };
   }, [owner, id, adopt, publish, save]));
 
   useEffect(() => {
@@ -155,8 +171,8 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
       if (!focused.current || AppState.currentState !== 'active' || !value || value.status !== 'active' || watchLeadsRef.current || changing.current) return;
       const generated = advanceRunningSession(value, time);
       if (generated.length) {
-        const phase = generated[generated.length - 1].phase;
-        speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+        speakGuidance(runningPhaseGuidance({ ...value,
+          runningEvents: mergeRunningEvents(value.startedAt, value.runningEvents ?? [], generated) }));
         void save(generated); return;
       }
       const control = runningControl(value);
@@ -167,21 +183,23 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [save]);
+  }, [save, speakGuidance]);
   useEffect(() => { if (session && focused.current) void publish(session); }, [session, age, publish]);
 
-  const startWatch = async () => {
+  const startWatch = async (takeControl = true) => {
     if (!current.current || busy) return;
     setBusy(true);
     try {
       const available = await watchWorkoutAvailable();
       if (!focused.current || current.current?.status !== 'active') return;
       if (!available.runningSupported) { setWatchMessage('Open the updated SpiceStrong app on your paired Watch, then try again.'); return; }
-      watchLeadsRef.current = true; setWatchLeads(true);
-      await Speech.stop();
+      watchLeadsRef.current = takeControl; setWatchLeads(takeControl);
+      if (takeControl) await stopWorkoutFormSpeech(speechOwner.current);
       await publish(current.current);
       if (await requestWatchWorkoutStart()) {
-        if (focused.current) setWatchMessage('Check that the timer and workout sensors have started on your Watch before locking your phone.');
+        if (focused.current) setWatchMessage(takeControl
+          ? 'Check that the timer and workout sensors have started on your Watch before locking your phone.'
+          : 'Watch metrics are connected. Phone voice guidance remains active while this screen is open. Choose Use Apple Watch for guidance with your phone locked.');
       } else {
         watchLeadsRef.current = false; setWatchLeads(false);
         if (current.current) await publish(current.current);
@@ -197,10 +215,16 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
     if (!session || session.status !== 'active' || watchChecked.current) return;
     watchChecked.current = true;
     let alive = true;
+    // The first cue must not wait for Watch availability, health permissions,
+    // or a failed connection request.
+    if (!watchLeadsRef.current && Date.now() - Date.parse(session.startedAt) < 15_000) {
+      speakGuidance(runningPhaseGuidance(session));
+    }
     void watchWorkoutAvailable().then(async availability => {
       if (!alive || !focused.current) return;
-      if (availability.runningSupported) await startWatch();
-      else if (Date.now() - Date.parse(session.startedAt) < 15_000) speakGuidance('Start running.');
+      // Connecting workout sensors must not silently move cues away from the
+      // phone/headphones that are playing the user's background music.
+      if (availability.runningSupported) await startWatch(false);
     }).catch(() => {});
     return () => { alive = false; };
   }, [session?.id]);
@@ -211,7 +235,7 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
       // Applying the journal is synchronous. Network latency must not prevent
       // another control or the next timed transition from taking effect.
       void save([{ id: newId(), at: Date.now(), phase }]);
-      if (!watchLeadsRef.current) speakGuidance(phase === 'finish' ? 'Session complete. Time to cool down.' : phase === 'run' ? 'Start running.' : 'Walk and recover.');
+      if (!watchLeadsRef.current && current.current) speakGuidance(runningPhaseGuidance(current.current));
     } finally { changing.current = false; }
   };
   const adjustInterval = (delta: -60 | 60) => {
@@ -261,6 +285,7 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
       contentContainerStyle={[s.content, { flexGrow: 1, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + 12 }]}>
       {loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      {guidanceError && !watchLeads && <Text accessibilityRole="alert" style={s.error}>Voice guidance could not play. Check your audio output and volume.</Text>}
       {session && control && timeline && <>
         {session.status === 'active' ? <>
           <Text style={[s.heading, { fontSize: 17, textAlign: 'center' }]}>{control.phase === 'walk' ? 'Walk / Recover' : 'Running'}</Text>

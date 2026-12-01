@@ -199,7 +199,10 @@ export async function startWorkout(owner: string, plan: WorkoutPlan) {
   // All app-created workout paths share this start boundary. Imported full-session
   // videos use their own tracking service and remain outside this allowance.
   await requireGuidedWorkoutAccess(owner);
-  return persistWorkout(owner, createSession(latestPlan));
+  // Refresh this new session from the latest actual performance, including when
+  // the same exercise was last done in another plan. Never rewrite active logs.
+  const [prepared] = await prepareWorkoutStartingLoads(owner, [latestPlan], { refreshExisting: true });
+  return persistWorkout(owner, createSession(prepared));
 }
 export async function finishWorkout(owner: string, session: WorkoutSession, options: { allowPartial?: boolean } = {}) {
   if (options.allowPartial && session.plan.workoutType === 'running') throw new Error('Finish this run from its running screen.');

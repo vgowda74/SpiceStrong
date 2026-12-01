@@ -1,6 +1,7 @@
-import { getMoveKitExercise } from './moveKitCatalog';
-import { exerciseTracksWeight } from './setRules';
-import type { PlannedSet, WorkoutExercise, WorkoutPlan, WorkoutSession } from './types';
+import { canonicalMoveKitEquipment, getMoveKitExercise } from './moveKitCatalog';
+import { resolveMoveKitExercise } from './moveKitCompatibility';
+import { exerciseTracksWeight, exerciseUsesTimedSets } from './setRules';
+import type { LoggedSet, PlannedSet, WorkoutExercise, WorkoutPlan, WorkoutSession } from './types';
 
 type StartingLoad = NonNullable<WorkoutExercise['startingLoad']>;
 export const STARTING_LOAD_GUIDANCE = 'Start with a light weight you can lift comfortably with controlled form. Adjust it if it feels too easy or too difficult.';
@@ -13,7 +14,7 @@ const LIGHT_LOADS: Readonly<Record<string, { lb: number; kg: number }>> = {
 };
 function matchesSuggestion(exercise: WorkoutExercise, set: PlannedSet): boolean {
   const suggestion = exercise.startingLoad;
-  return !!suggestion && suggestion.libraryId === exercise.libraryId && suggestion.weight === set.weight
+  return !!suggestion && suggestion.libraryId === (exercise.libraryId ?? '') && suggestion.weight === set.weight
     && suggestion.unit === set.unit && suggestion.basis === set.basis;
 }
 function lightDefault(exercise: WorkoutExercise): StartingLoad | undefined {
@@ -28,22 +29,91 @@ function lightDefault(exercise: WorkoutExercise): StartingLoad | undefined {
   return { source: 'light_default', libraryId: movement.id, weight: LIGHT_LOADS[implement][unit], unit,
     basis: (implement === 'Dumbbells' || implement === 'Kettlebell') && movement.implementsNeeded === 2 ? 'per_hand' : 'total' };
 }
-/** Only actual logged loads for the exact library variant are eligible. */
-export function withStartingLoads(plan: WorkoutPlan, history: readonly WorkoutSession[] = []): WorkoutPlan {
-  const logged = new Map<string, StartingLoad>();
-  for (const session of history) for (const result of session.results ?? []) {
-    const exercise = session.plan.exercises.find(item => item.id === result.exerciseId);
-    if (!exercise?.libraryId || !exerciseTracksWeight(exercise) || result.weight === null || !Number.isFinite(result.weight)
-      || result.weight <= 0 || result.weight > 2000 || !['lb', 'kg'].includes(result.unit)
-      || result.basis !== 'per_hand' && result.basis !== 'total' || !Number.isFinite(Date.parse(result.completedAt))) continue;
-    const previous = logged.get(exercise.libraryId);
-    if (previous && Date.parse(previous.recordedAt!) >= Date.parse(result.completedAt)) continue;
-    logged.set(exercise.libraryId, { source: 'logged', libraryId: exercise.libraryId, weight: result.weight,
-      unit: result.unit, basis: result.basis, recordedAt: result.completedAt });
+function exerciseHistoryKey(exercise: WorkoutExercise): string | undefined {
+  if (exercise.stage !== 'strength') return;
+  const resolved = resolveMoveKitExercise(exercise);
+  if (resolved) return resolved.id;
+  // Never merge an invalid catalog variant into a similarly named movement.
+  if (exercise.libraryId?.startsWith('movekit:')) return;
+  const equipment = canonicalMoveKitEquipment(exercise.equipment).trim().toLowerCase();
+  const name = exercise.name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return name && equipment ? JSON.stringify([exercise.libraryId ?? '', name, equipment]) : undefined;
+}
+function validEffort(value: number | null, maximum: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= maximum;
+}
+/** Keep reps and load from one actual set, never combine independent maxima.
+ * Heaviest load wins; equal loads use the most reps (or seconds for holds).
+ * Search the latest exposure only, not an older all-time personal record.
+ */
+function recentBestSets(history: readonly WorkoutSession[]): Map<string, LoggedSet> {
+  const best = new Map<string, LoggedSet>();
+  const sessions = history.filter(session => ['completed', 'incomplete'].includes(session.status)
+    && Number.isFinite(Date.parse(session.startedAt)))
+    .slice().sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  for (const session of sessions) {
+    const groups = new Map<string, { exercise: WorkoutExercise; rows: LoggedSet[] }>();
+    for (const exercise of session.plan.exercises) {
+      const key = exerciseHistoryKey(exercise);
+      if (!key || best.has(key)) continue;
+      const group = groups.get(key) ?? { exercise, rows: [] };
+      // The last log for a set is authoritative if older records contain duplicates.
+      const rows = new Map<string, LoggedSet>();
+      for (const result of session.results ?? []) if (result.exerciseId === exercise.id) rows.set(result.setId, result);
+      group.rows.push(...rows.values()); groups.set(key, group);
+    }
+    for (const [key, { exercise, rows }] of groups) {
+      const weighted = exerciseTracksWeight(exercise);
+      const timed = exerciseUsesTimedSets(exercise);
+      const eligible = rows.filter(row => Number.isFinite(Date.parse(row.completedAt))
+        && validEffort(timed ? row.seconds : row.reps, timed ? 7200 : 1000)
+        && (!weighted || typeof row.weight === 'number' && Number.isFinite(row.weight)
+          && row.weight > 0 && row.weight <= 2000 && ['lb', 'kg'].includes(row.unit)
+          && (row.basis === 'per_hand' || row.basis === 'total')));
+      if (!eligible.length) continue;
+      // Per-hand and total loads are different conventions. Use the latest one.
+      const latest = eligible.slice().sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))[0];
+      const comparable = eligible.filter(row => !weighted || row.basis === latest.basis);
+      const loadKg = (row: LoggedSet) => weighted ? row.weight! * (row.unit === 'lb' ? 0.45359237 : 1) : 0;
+      comparable.sort((a, b) => {
+        const difference = loadKg(b) - loadKg(a);
+        const tolerance = a.unit === b.unit ? 0.001 : 0.1;
+        return Math.abs(difference) > tolerance ? difference
+          : (timed ? b.seconds! - a.seconds! : b.reps! - a.reps!)
+            || Date.parse(b.completedAt) - Date.parse(a.completedAt);
+      });
+      best.set(key, comparable[0]);
+    }
   }
+  return best;
+}
+/** Seed editable targets from actual history, keeping the plan's number of sets. */
+export function withStartingLoads(plan: WorkoutPlan, history: readonly WorkoutSession[] = [],
+  options: { refreshExisting?: boolean } = {}): WorkoutPlan {
+  const logged = recentBestSets(history);
   return { ...plan, exercises: plan.exercises.map(exercise => {
+    const key = exerciseHistoryKey(exercise);
+    const previous = key ? logged.get(key) : undefined;
+    if (previous) {
+      const weighted = exerciseTracksWeight(exercise);
+      const timed = exerciseUsesTimedSets(exercise);
+      let changed = false;
+      const sets: PlannedSet[] = exercise.sets.map(set => {
+        if (!options.refreshExisting && weighted && set.weight !== null
+          && !(exercise.startingLoad?.source === 'light_default' && matchesSuggestion(exercise, set))) return set;
+        changed = true;
+        return { ...set, reps: timed ? null : previous.reps, seconds: timed ? previous.seconds : null,
+          weight: weighted ? previous.weight : null, unit: weighted ? previous.unit : set.unit,
+          basis: weighted ? previous.basis : 'bodyweight' };
+      });
+      const startingLoad: StartingLoad | undefined = weighted && previous.weight !== null
+        && (previous.basis === 'per_hand' || previous.basis === 'total')
+        ? { source: 'logged', libraryId: exercise.libraryId ?? '', weight: previous.weight,
+          unit: previous.unit, basis: previous.basis, recordedAt: previous.completedAt } : undefined;
+      return changed ? { ...exercise, sets, startingLoad } : exercise;
+    }
     if (!exerciseTracksWeight(exercise)) return exercise;
-    const suggestion = (exercise.libraryId ? logged.get(exercise.libraryId) : undefined) ?? lightDefault(exercise);
+    const suggestion = lightDefault(exercise);
     if (!suggestion) return exercise;
     let changed = false;
     const sets = exercise.sets.map(set => {
@@ -57,7 +127,7 @@ export function withStartingLoads(plan: WorkoutPlan, history: readonly WorkoutSe
 export function startingLoadNote(exercise: WorkoutExercise): string | undefined {
   if (exerciseTracksWeight(exercise) && exercise.sets.some(set => set.weight === null)) return STARTING_LOAD_GUIDANCE;
   if (!exercise.sets.some(set => matchesSuggestion(exercise, set))) return;
-  return exercise.startingLoad?.source === 'logged' ? 'Previous logged load · review and adjust before starting.'
+  return exercise.startingLoad?.source === 'logged' ? 'Best set from your last session · review and adjust before starting.'
     : `Light starter example · ${STARTING_LOAD_GUIDANCE}`;
 }
 export function plannedLoadLabel(set: PlannedSet): string {

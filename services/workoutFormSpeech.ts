@@ -16,11 +16,14 @@ type SpeechRequest = {
   onError?: () => void;
   onceKey?: string;
   onlyIfIdle?: boolean;
+  /** Short timer cues must not wait for a recording download. */
+  deviceOnly?: boolean;
 };
 
 let revision = 0;
 let request: SpeechRequest | null = null;
 let nativeOwner: symbol | null = null;
+let nativeDuckingToken: number | null = null;
 type RecordedPlayback = {
   owner: symbol;
   token: number;
@@ -47,6 +50,11 @@ function setGuidanceDucking(enabled: boolean): Promise<void> {
   }));
   audioModeTask = update;
   return update;
+}
+function releaseNativeDucking(token: number) {
+  if (nativeDuckingToken !== token) return;
+  nativeDuckingToken = null;
+  pendingStop = pendingStop.then(() => setGuidanceDucking(false)).catch(() => {});
 }
 const narrated = new Set<string>();
 const MAX_NARRATED_KEYS = 256;
@@ -118,6 +126,7 @@ export function stopWorkoutFormSpeech(owner: symbol): Promise<void> {
     nativeOwner = null;
     // A later request awaits this stop before it can send a new utterance.
     pendingStop = pendingStop.then(() => Speech.stop()).catch(() => {});
+    if (nativeDuckingToken !== null) releaseNativeDucking(nativeDuckingToken);
   }
   if (recordedPlayback?.owner === owner) stopRecorded(recordedPlayback);
   return pendingStop;
@@ -143,6 +152,7 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
     current.controller.abort();
     current.pendingSourceRelease?.(); current.pendingSourceRelease = undefined;
     if (nativeOwner === owner) nativeOwner = null;
+    releaseNativeDucking(token);
     if (recordedPlayback?.owner === owner && recordedPlayback.token === token) stopRecorded(recordedPlayback);
     if (kind === 'done') { remember(current.onceKey); current.onDone?.(); }
     else if (kind === 'stopped') current.onStopped?.();
@@ -158,6 +168,9 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
     if (!valid()) { finish('stopped'); return; }
     if (speakingElsewhere) { finish('error'); return; }
     nativeOwner = owner;
+    nativeDuckingToken = token;
+    await setGuidanceDucking(true);
+    if (!valid()) { finish('stopped'); return; }
     Speech.speak(text.trim(), {
       language: 'en-US', voice, rate: 0.94, pitch: 1, useApplicationAudioSession: false,
       onStart: () => { if (valid()) { remember(current.onceKey); current.onStart?.(); } },
@@ -167,6 +180,7 @@ export async function speakWorkoutFormSpeech(owner: symbol, text: string,
   try {
     await pendingStop;
     if (!valid()) { finish('stopped'); return; }
+    if (current.deviceOnly) { await speakUsingDevice(); return; }
     let source: AVPlaybackSource | undefined;
     const resolution = new AbortController();
     let resolutionTimedOut = false;

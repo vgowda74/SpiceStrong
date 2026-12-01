@@ -74,16 +74,16 @@ function timedSet(exercise: WorkoutExercise, set: PlannedSet): boolean {
   return exerciseUsesTimedSets(exercise) || set.seconds !== null && set.reps === null;
 }
 
-/** Missing planned loads inherit the last actual load together with its unit/basis. */
+/** Each unlogged set starts from the last actual set of this exercise. */
 function prefillSetValues(session: WorkoutSession, exercise: WorkoutExercise, set: PlannedSet): SetValues {
   const actual = session.results.find(row => row.exerciseId === exercise.id && row.setId === set.id);
   if (actual) return { reps: actual.reps, seconds: actual.seconds, weight: actual.weight, unit: actual.unit, basis: actual.basis };
   const previous = session.results.filter(row => row.exerciseId === exercise.id).slice(-1)[0];
-  const load = set.weight !== null || !previous || previous.weight === null ? set : previous;
+  const load = previous?.weight !== null && previous?.weight !== undefined ? previous : set;
   const timed = timedSet(exercise, set);
   const weighted = exerciseTracksWeight(exercise);
-  return { reps: timed ? null : set.reps ?? previous?.reps ?? null,
-    seconds: timed ? set.seconds ?? previous?.seconds ?? null : null,
+  return { reps: timed ? null : previous?.reps ?? set.reps ?? null,
+    seconds: timed ? previous?.seconds ?? set.seconds ?? null : null,
     weight: weighted ? load.weight : null, unit: load.unit, basis: weighted ? load.basis : 'bodyweight' };
 }
 
