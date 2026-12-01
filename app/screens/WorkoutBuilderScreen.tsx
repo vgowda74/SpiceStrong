@@ -255,7 +255,11 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
             <Text style={s.muted}>{expandedStages[stage.id] ? 'Collapse' : 'Expand'}</Text>
             <Ionicons name={expandedStages[stage.id] ? 'chevron-up' : 'chevron-down'} size={20} color={color(Colors.primary)} />
           </View>
-        </TouchableOpacity> : <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>}
+        </TouchableOpacity> : stage.id === 'strength' ? <View style={{ minHeight: 64, padding: 12,
+          borderWidth: 1, borderColor: color(Colors.primary), backgroundColor: color(Colors.surface),
+          alignItems: 'center', justifyContent: 'center' }}>
+          <Text accessibilityRole="header" style={s.heading}>Strength Training</Text>
+        </View> : <Text style={s.heading}>{stage.label}</Text>}
         {(stage.id !== 'warmup' && stage.id !== 'cooldown' || expandedStages[stage.id]) && <>
 
         {stage.id === 'strength' && plan.customTemplate && <View
