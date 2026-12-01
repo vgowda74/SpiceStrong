@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,6 +78,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   const { id, location, minutes, intensity, equipment, cardio, restrictions, day, recommend, template, area: setupArea, muscles: setupMuscles } = params;
   const router = useRouter(); const navigation = useNavigation();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const { width, fontScale } = useWindowDimensions();
+  const [slotGridWidth, setSlotGridWidth] = useState(Math.max(0, width - 32));
+  const slotColumns = fontScale > 1.8 ? 1 : fontScale > 1.3 || slotGridWidth < 330 ? 2 : slotGridWidth >= 640 ? 4 : 3;
+  const slotFigureSize = Math.max(48, Math.min(142, Math.floor(slotGridWidth / slotColumns) - 24));
   // Generate a new draft once. Editing a saved plan or re-rendering never
   // regenerates exercises, identities, set targets, or the user's video links.
   const [plan, setPlan] = useState<WorkoutPlan>(() => {
@@ -236,17 +240,29 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
       {STAGES.filter(stage => stage.id !== 'cardio' || plan.exercises.some(exercise => exercise.stage === 'cardio')).map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}><Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>
-        {stage.id === 'strength' && plan.customTemplate && MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
+        {stage.id === 'strength' && plan.customTemplate && <View
+          onLayout={event => setSlotGridWidth(event.nativeEvent.layout.width)}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+          {MUSCLE_FOCUS_OPTIONS.filter(option => plan.targetMuscles?.includes(option.id)
           && !plan.exercises.some(exercise => exercise.stage === 'strength' && (option.muscles as readonly string[]).includes(exercise.muscle))).map(option =>
-          <View key={`slot:${option.id}`} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <View style={{ flex: 1, gap: 8 }}><Text style={s.heading}>{option.label}</Text><Text style={s.muted}>Choose equipment, pick an exercise, then set your targets.</Text>
-              <WorkoutButton title="Choose exercise" disabled={busy} onPress={() => {
+          <View key={`slot:${option.id}`} style={{ width: `${100 / slotColumns}%`, padding: 4 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add exercise for ${option.label}`}
+              accessibilityHint="Choose equipment and an exercise, then enter targets for each set."
+              accessibilityState={{ disabled: busy || plan.exercises.length >= 100 }} disabled={busy || plan.exercises.length >= 100}
+              activeOpacity={0.8} onPress={() => {
                 const exercise = newExercise('strength');
                 openExerciseOverlay('edit', { ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
                   sets: exercise.sets.map(set => ({ ...set, reps: null, seconds: null, basis: 'unspecified' })) }, true);
-              }} />
-            </View><DetailedMuscleOverview selectedMuscles={[option.id]} view={preferredMuscleOverviewView(option.id)} size={112} />
+              }} style={[s.card, { flex: 1, minHeight: 140, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8, gap: 6, opacity: busy ? 0.5 : 1 }]}>
+              <DetailedMuscleOverview selectedMuscles={[option.id]} view={preferredMuscleOverviewView(option.id)} size={slotFigureSize} />
+              <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons accessible={false} name="add-circle-outline" size={16} color={color(Colors.primary)} />
+                <Text style={[s.muted, { textAlign: 'center', flexShrink: 1 }]}>Add exercise</Text>
+              </View>
+            </TouchableOpacity>
           </View>)}
+        </View>}
         {plan.exercises.filter(exercise => exercise.stage === stage.id).map(exercise => <WorkoutPlanExerciseCard key={exercise.id}
           exercise={exercise} disabled={busy} swapDisabled={!!plan.hasUnknownHealthRestrictions}
           onInfo={() => openExerciseOverlay('info', exercise)} onEdit={() => openExerciseOverlay('edit', exercise)}
