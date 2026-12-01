@@ -244,10 +244,18 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
       {STAGES.filter(stage => stage.id !== 'cardio' || plan.exercises.some(exercise => exercise.stage === 'cardio')).map(stage => <View key={stage.id} style={['strength', 'warmup', 'cooldown', 'cardio'].includes(stage.id) ? s.section : s.card}>
-        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: stage.id !== 'warmup' && stage.id !== 'cooldown' || expandedStages[stage.id] }}
-          onPress={() => { if (stage.id === 'warmup' || stage.id === 'cooldown') { const key = stage.id; setExpandedStages(value => ({ ...value, [key]: !value[key] })); } }}>
-          <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}{stage.id === 'warmup' || stage.id === 'cooldown' ? ` · ${expandedStages[stage.id] ? 'Collapse' : 'Expand'}` : ''}</Text>
-        </TouchableOpacity>
+        {stage.id === 'warmup' || stage.id === 'cooldown' ? <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel={`${stage.label}, ${expandedStages[stage.id] ? 'collapse' : 'expand'}`}
+          accessibilityState={{ expanded: expandedStages[stage.id] }}
+          onPress={() => { const key = stage.id as 'warmup' | 'cooldown'; setExpandedStages(value => ({ ...value, [key]: !value[key] })); }}
+          style={{ minHeight: 64, padding: 12, borderWidth: 1, borderColor: color(Colors.primary),
+            backgroundColor: color(Colors.surface), alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Text style={s.heading}>{stage.label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={s.muted}>{expandedStages[stage.id] ? 'Collapse' : 'Expand'}</Text>
+            <Ionicons name={expandedStages[stage.id] ? 'chevron-up' : 'chevron-down'} size={20} color={color(Colors.primary)} />
+          </View>
+        </TouchableOpacity> : <Text style={s.heading}>{stage.id === 'strength' ? 'Strength Training' : stage.label}</Text>}
         {(stage.id !== 'warmup' && stage.id !== 'cooldown' || expandedStages[stage.id]) && <>
 
         {stage.id === 'strength' && plan.customTemplate && <View
