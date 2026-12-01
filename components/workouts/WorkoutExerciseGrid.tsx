@@ -31,8 +31,13 @@ export function WorkoutExerciseGrid({ exercises, onPress, disabled = false }: {
           <Text numberOfLines={2} style={{ flex: 1, color: '#FFFFFF', fontSize: 14, lineHeight: 19,
             minHeight: 38 * Math.max(1, fontScale), fontWeight: '800', textAlignVertical: 'center' }}>{exercise.name}</Text>
         </View>
-        <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
-        <Text style={{ color: color(Colors.textSecondary), fontSize: 12, textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
+        <View style={{ alignSelf: 'center', position: 'relative', width: imageSize, height: imageSize }}>
+          <WorkoutExerciseThumbnail exercise={exercise} width={imageSize} height={imageSize} contentFit="contain" fillPoster />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, bottom: 4,
+            paddingHorizontal: 5, paddingVertical: 5, backgroundColor: color(Colors.primary), borderRadius: 12 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
+          </View>
+        </View>
       </>;
       const style = { flex: 1, padding: 2, paddingBottom: 8, gap: 6, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) };
       return <View key={exercise.id} style={{ width: `${100 / columns}%`, padding: 4 }}>
