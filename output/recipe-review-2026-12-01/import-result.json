@@ -1,0 +1,65 @@
+{
+  "importedThisRun": 4,
+  "verified": [
+    {
+      "id": "spicestrong-meal-prep-beef-bean-chili",
+      "name": "Meal Prep · Smoky Beef & Bean Chili",
+      "published": true,
+      "portions": 5,
+      "steps": 8,
+      "images": 9,
+      "nutrition": {
+        "fatG": 13.7,
+        "carbsG": 40.3,
+        "fiberG": 13,
+        "calories": 487,
+        "proteinG": 54.5,
+        "sodiumMg": 1200.3
+      }
+    },
+    {
+      "id": "spicestrong-meal-prep-ginger-tofu-edamame",
+      "name": "Meal Prep · Ginger Tofu & Edamame Rice Bowls",
+      "published": true,
+      "portions": 5,
+      "steps": 7,
+      "images": 8,
+      "nutrition": {
+        "fatG": 27.2,
+        "carbsG": 70,
+        "fiberG": 15.7,
+        "calories": 708,
+        "proteinG": 57.7,
+        "sodiumMg": 828.8
+      }
+    },
+    {
+      "id": "spicestrong-meal-prep-lemon-chicken",
+      "name": "Meal Prep · Lemon-Paprika Chicken Bowls",
+      "published": true,
+      "portions": 5,
+      "steps": 8,
+      "images": 9,
+      "nutrition": {
+        "fatG": 14,
+        "carbsG": 64,
+        "calories": 600,
+        "proteinG": 56
+      }
+    },
+    {
+      "id": "spicestrong-meal-prep-overnight-oats",
+      "name": "Meal Prep · Berry Greek Yogurt Overnight Oats",
+      "published": true,
+      "portions": 5,
+      "steps": 7,
+      "images": 8,
+      "nutrition": {
+        "fatG": 9,
+        "carbsG": 67,
+        "calories": 500,
+        "proteinG": 37
+      }
+    }
+  ]
+}
