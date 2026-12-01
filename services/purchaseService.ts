@@ -44,6 +44,24 @@ function getPurchasesModule() {
   };
 }
 
+/** Associate verified subscription lifecycle events with this Analytics installation.
+ * RevenueCat's Firebase integration sends trial/payment events server-side; never
+ * infer a paid conversion merely from an active entitlement (which may be a trial).
+ * Missing Analytics or disabled collection must not prevent a store purchase.
+ */
+async function syncFirebasePurchaseAttribution(): Promise<void> {
+  if (!initialized || isRunningInExpoGo()) return;
+  try {
+    const analytics = require('@react-native-firebase/analytics').default;
+    const instanceId: string | null = await analytics().getAppInstanceId();
+    if (!instanceId) return;
+    const { Purchases } = getPurchasesModule();
+    await Purchases.setFirebaseAppInstanceID(instanceId);
+  } catch {
+    if (__DEV__) console.warn('[SpiceStrong] Subscription analytics attribution unavailable');
+  }
+}
+
 /**
  * Initialize RevenueCat. Call once on app startup.
  */
@@ -75,6 +93,7 @@ async function initPurchasesInternal(): Promise<void> {
     const { data } = await supabase.auth.getSession();
     Purchases.configure({ apiKey: RC_API_KEY, ...(data.session?.user.id ? { appUserID: data.session.user.id } : {}) });
     initialized = true;
+    void syncFirebasePurchaseAttribution();
     console.log('[SpiceStrong] RevenueCat initialized');
   } catch (e) {
     unavailableReason = e instanceof Error ? e.message : 'RevenueCat init failed';
@@ -211,6 +230,8 @@ export async function purchasePremium(plan: 'yearly' | 'monthly' = 'yearly'): Pr
     } else if (!await Purchases.isAnonymous()) {
       await Purchases.logOut();
     }
+    // Apply the identifier after switching to the purchasing account.
+    await syncFirebasePurchaseAttribution();
     let selectedOffer: string | null = null;
     if (Platform.OS === 'android' && plan === 'monthly' && userId) {
       const promotion = await supabase.functions.invoke('partner-portal', { body: { action: 'checkout_offer' } });
@@ -245,6 +266,7 @@ export async function identifySignedInPurchaser(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session) throw new Error('Sign in before applying or redeeming an offer.');
   if (await Purchases.getAppUserID() !== data.session.user.id) await Purchases.logIn(data.session.user.id);
+  await syncFirebasePurchaseAttribution();
 }
 
 export async function redeemStoreOffer(): Promise<void> {

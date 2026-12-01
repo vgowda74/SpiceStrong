@@ -60,7 +60,10 @@ async function readTrackingDays(owner: string, kind: TrackingKind, through: stri
     const rows = (data ?? []) as TrackingRow[];
     for (const row of rows) {
       const day = trackingDay(kind, row);
-      if (validDay(day) && day <= through && (!since || day >= since)) days.add(day);
+      if (validDay(day) && day <= through && (!since || day >= since)) {
+        // Meals count unique dates; completed workouts count individual records.
+        days.add(kind === 'meal' ? day : row.id);
+      }
     }
     if (rows.length < 250) return days;
     lastId = rows[rows.length - 1].id;
@@ -72,17 +75,17 @@ export async function getCalorieTrackingDays(owner: string, through: string, sin
   return (await readTrackingDays(owner, 'meal', through, since)).size;
 }
 
-/** Completed guided sessions and physical video workouts share one distinct-date count. */
+/** Completed guided sessions and physical videos each contribute one session. */
 export async function getWorkoutTrackingDays(owner: string, through: string, since?: string): Promise<number> {
   const [sessions, videos] = await Promise.all([
     readTrackingDays(owner, 'workout_session', through, since),
     readTrackingDays(owner, 'workout_video_completion', through, since, 'physical'),
   ]);
   await assertAccount(owner);
-  return new Set([...sessions, ...videos]).size;
+  return sessions.size + videos.size;
 }
 
-/** Yoga and meditation share one distinct completed-date count. */
+/** Count each completed yoga or meditation session, including multiple on one date. */
 export async function getMindBodyTrackingDays(owner: string, through: string, since: string): Promise<number> {
   return (await readTrackingDays(owner, 'workout_video_completion', through, since, 'mindBody')).size;
 }

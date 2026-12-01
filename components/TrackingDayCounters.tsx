@@ -56,17 +56,17 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
       {([
         { key: 'calories', section: 'nutrition', count: calories, label: 'Cal tracked', icon: 'nutrition', description: 'days with meals marked consumed',
           background: '#B3481D', border: '#D87239', shield: '#FFE0B3', iconColor: '#267442' },
-        { key: 'workouts', section: 'training', count: workouts, label: 'Workouts', icon: 'barbell', description: 'days with completed physical workouts, excluding yoga and meditation',
+        { key: 'workouts', section: 'training', count: workouts, label: 'Workouts', icon: 'barbell', description: 'completed physical workout sessions, excluding yoga and meditation',
           background: '#1D5FC2', border: '#4F87E3', shield: '#DDEEFF', iconColor: '#164A9C' },
-        { key: 'mindBody', section: 'training', count: mindBody, label: 'Yoga and meditation', icon: 'flower', description: 'days with completed yoga or meditation sessions',
+        { key: 'mindBody', section: 'training', count: mindBody, label: 'Yoga and meditation', icon: 'flower', description: 'completed yoga or meditation sessions',
           background: '#7546A6', border: '#A47BCD', shield: '#F0E3FF', iconColor: '#673399' },
       ] as const).map(item => <TouchableOpacity key={item.key} style={s.touchTarget}
         activeOpacity={0.8} accessibilityRole="button"
         onPress={() => router.push({ pathname: '/screens/ProgressReportScreen', params: { section: item.section, selection: String(Date.now()) } })}
         accessibilityHint={`Opens the ${item.section} section of Progress Report`}
         accessibilityLabel={`${item.label}. ${item.count.status === 'ready'
-          ? `${item.count.value} ${item.description} in the last 7 completed days, ending yesterday. Each date counts once.`
-          : item.count.status === 'loading' ? 'Loading days for the last 7 days.' : 'Day count unavailable.'}`}>
+          ? `${item.count.value} ${item.description} in the last 7 completed days, ending yesterday. ${item.key === 'calories' ? 'Each date counts once.' : 'Each completed session counts once.'}`
+          : item.count.status === 'loading' ? 'Loading count for the last 7 days.' : 'Count unavailable.'}`}>
         <View style={[s.badge, { backgroundColor: item.background, borderColor: item.border }]}>
           <View style={s.emblem}>
             <Ionicons name="shield" size={22} color={item.shield} />
@@ -74,24 +74,23 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
           </View>
           <Text style={s.value}>
             {item.count.status === 'ready' ? item.count.value?.toLocaleString() : item.count.status === 'loading' ? '…' : '—'}
-            <Text style={s.unit}> {item.count.value === 1 ? 'day' : 'days'}</Text>
           </Text>
         </View>
-        <Text style={s.period}>Last 7 days</Text>
       </TouchableOpacity>)}
     </View>
+    <Text style={s.period}>[ Last 7 days ]</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
   container: { marginLeft: 'auto', maxWidth: '78%', flexShrink: 1 },
-  row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
-  touchTarget: { minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center' },
-  badge: { flexDirection: 'row', minHeight: 32, maxWidth: '100%', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 3,
+  row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
+  touchTarget: { minHeight: 44, minWidth: 56, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
+  badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,
     borderRadius: 8, borderWidth: 1 },
   emblem: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { position: 'absolute', left: 4, top: 4 },
-  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flexShrink: 1, fontVariant: ['tabular-nums'] },
+  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
   period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 9, textAlign: 'center', marginTop: 2 },
 });

@@ -480,18 +480,17 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         </TouchableOpacity>
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 8 }}>
+      <View accessibilityRole="tablist" accessibilityLabel="Workout planner views" style={{ flexDirection: 'row', alignSelf: 'stretch', padding: 4, borderRadius: 14, backgroundColor: color(Colors.surface), gap: 4 }}>
         {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }] as const).map(option =>
           <TouchableOpacity key={option.value} accessibilityRole="tab" accessibilityState={{ selected: tab === option.value }}
-            onPress={() => setTab(option.value)} style={[s.button, { flex: 1, minWidth: 0, paddingHorizontal: 4 }, tab === option.value && s.selected]}>
-            <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
+            onPress={() => setTab(option.value)} style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: tab === option.value ? color(Colors.primary) : 'transparent' }}>
+            <Text style={[s.label, { textAlign: 'center', color: tab === option.value ? '#FFFFFF' : color(Colors.textSecondary), fontWeight: '700' }]}>{option.label}</Text>
           </TouchableOpacity>)}
       </View>
       {Platform.OS === 'ios' && tab === 'plans' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Set up Apple Watch"
-        onPress={() => setWatchSetupOpen(true)} style={[s.card, { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+        onPress={() => setWatchSetupOpen(true)} style={[s.card, { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
         <Ionicons name="watch-outline" size={28} color={color(Colors.primary)} />
-        <View style={{ flex: 1, gap: 3 }}><Text style={s.heading}>Set up Apple Watch</Text>
-          <Text style={s.muted}>Easy steps to install SpiceStrong on your Watch.</Text></View>
+        <Text style={[s.heading, { flex: 1 }]}>Set up Apple Watch</Text>
         <Ionicons name="chevron-forward" size={20} color={color(Colors.textSecondary)} />
       </TouchableOpacity>}
       {!!error && <><Text accessibilityRole="alert" style={s.error}>{error}</Text><WorkoutButton title="Retry loading" disabled={busy} onPress={() => void perform(load)} /></>}

@@ -617,6 +617,8 @@ export default function ProgressReportScreen() {
   const [profile, setProfile] = useState<FitnessProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const reportLoading = loading || loadedContext !== loadContext;
+  const [trainingLoadedContext, setTrainingLoadedContext] = useState('');
+  const trainingLoading = trainingLoadedContext !== loadContext;
   const assessmentCache = useRef(nutritionAssessmentCache);
   const assessmentRequests = useRef(nutritionAssessmentRequests);
   const assessmentMounted = useRef(true);
@@ -746,6 +748,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     const context = `${owner ?? ''}:${period}`;
     const current = () => photoScreenActive.current && loadGeneration.current === generation && loadContextRef.current === context;
     setLoading(true);
+    setTrainingLoadedContext('');
     setCurrentStats(null);
     setPreviousStats(null);
     setProfile(null);
@@ -755,7 +758,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     setBodyHistory([]);
     setPhotos([]);
     if (!owner) {
-      if (current()) { setLoadedContext(context); setLoading(false); }
+      if (current()) { setLoadedContext(context); setTrainingLoadedContext(context); setLoading(false); }
       return;
     }
 
@@ -779,12 +782,28 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
       : [];
 
-    const [prof, rows, workoutRecords, history, videoCompletions] = await Promise.all([
+    // Publish training as soon as its own records arrive, independently of meals,
+    // body measurements, and recipe-based nutrition calculations.
+    const trainingRequest = Promise.all([
+      listRecords<WorkoutSession>(owner, 'workout_session'),
+      getWorkoutVideoCompletions(owner),
+    ]).then(async ([workoutRecords, videoCompletions]) => {
+      await assertAccount(owner);
+      if (!current()) return;
+      const workoutRows = workoutRecords.map(record => record.value).filter(session => session && (session.status === 'completed' || session.status === 'incomplete'));
+      setWorkoutHistory(workoutRows.filter(session => session.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
+      setWorkoutAttempts(workoutRows);
+      setWorkoutVideoCompletions(videoCompletions);
+      setTrainingLoadedContext(context);
+    }).catch(error => {
+      if (current()) setTrainingLoadedContext(context);
+      throw error;
+    });
+    const [prof, rows, history] = await Promise.all([
       getFitnessProfile(owner),
       getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
-      listRecords<WorkoutSession>(owner, 'workout_session'),
       getBodyStatsHistory(owner),
-      getWorkoutVideoCompletions(owner),
+      trainingRequest,
     ]);
     if (!current()) return;
     const byDay = new Map<string, MealPlanEntry[]>();
@@ -817,10 +836,6 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     setProfile(prof);
     setCurrentStats(currentS);
     setPreviousStats(previousS);
-    const workoutRows = workoutRecords.map(record => record.value).filter(session => session && (session.status === 'completed' || session.status === 'incomplete'));
-    setWorkoutHistory(workoutRows.filter(session => session.status === 'completed').sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
-    setWorkoutAttempts(workoutRows);
-    setWorkoutVideoCompletions(videoCompletions);
 
     setBodyHistory(history);
     setLoadedContext(context);
@@ -1040,15 +1055,15 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       </View>
 
       {activeSection !== 'body' && <ProgressAchievementCard section={activeSection} period={period}
-        count={currentStats === null ? null : activeSection === 'nutrition' ? currentStats.daysTracked : trainingProgress.completed}
-        totalDays={currentStats?.totalDays} loading={reportLoading} trainingSessions={trainingProgress.sessionCounts} />}
+        count={activeSection === 'nutrition' ? currentStats?.daysTracked ?? null : trainingLoading ? null : trainingProgress.completed}
+        totalDays={currentStats?.totalDays} loading={activeSection === 'training' ? trainingLoading : reportLoading} trainingSessions={trainingProgress.sessionCounts} />}
 
       {/* The selectors, achievement, summary and details share one scroll area. */}
       <View style={styles.overallSummaryHeader}>
         {activeSection === 'nutrition' ? <NutritionProgressSummary stats={currentStats} period={period} loading={reportLoading} />
           : activeSection === 'training' ? <WorkoutActivitySummary history={workoutHistory} range={period}
             progress={trainingProgress.progress} calories={trainingProgress.calories}
-            loading={reportLoading} additionalCompletedWorkouts={trainingProgress.videoCount} additionalTimedSeconds={trainingProgress.meditationSeconds} />
+            loading={trainingLoading} additionalCompletedWorkouts={trainingProgress.videoCount} additionalTimedSeconds={trainingProgress.meditationSeconds} />
             : <BodyProgressSummary history={bodyHistory} profile={profile} range={period}
               progress={bodyProgress.progress} loading={reportLoading} />}
       </View>
@@ -1146,7 +1161,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
           </View>
         </View>
       ))}
-      {activeSection === 'training' && (reportLoading ? (
+      {activeSection === 'training' && (trainingLoading ? (
         <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
       ) : (
         <View style={styles.scroll}>

@@ -37,7 +37,7 @@ const ORANGE = '#8F3A1F';
 const BG = '#0D0B09';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
-const DRAWER_WIDTH = Dimensions.get('window').width * 0.78;
+const DRAWER_WIDTH = Dimensions.get('window').width * 0.68;
 
 interface MenuItem {
   icon: keyof typeof Ionicons.glyphMap;
@@ -254,7 +254,6 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
                     {item.badge && <View style={styles.badge} />}
                   </TouchableOpacity>
                 ))}
-                {sIdx < SECTIONS.length - 1 && <View style={styles.sectionDivider} />}
               </View>
             ))}
           </ScrollView>
@@ -321,7 +320,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   section: {
-    paddingTop: 8,
+    paddingTop: 0,
   },
   sectionTitle: { fontFamily: Typography.fontFamily,
     fontSize: 11,
@@ -336,10 +335,11 @@ const styles = StyleSheet.create({
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 10,
+    minHeight: 44,
     paddingHorizontal: 16,
     marginHorizontal: 12,
-    marginVertical: 2,
+    marginVertical: 0,
     borderRadius: 8,
     backgroundColor: SURFACE,
     borderWidth: 1,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   submenuItem: {
     marginLeft: 30,
-    paddingVertical: 12,
+    paddingVertical: 10,
     backgroundColor: 'transparent',
   },
   menuLabel: { fontFamily: Typography.fontFamily,
@@ -362,12 +362,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: '#3B82F6',
-  },
-  sectionDivider: {
-    height: 1,
-    backgroundColor: BORDER,
-    marginHorizontal: 24,
-    marginTop: 8,
   },
   drawerFooter: {
     borderTopWidth: 1,
