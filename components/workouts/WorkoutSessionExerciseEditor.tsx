@@ -22,8 +22,8 @@ import { avoidedMovementTags, getMovementProfile, movementProfileAllows, type He
 
 type SessionStage = 'warmup' | 'strength';
 
-export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEquipment, healthRestrictions, initialExercise, customOnly = false, onClose, onSave }: {
-  initialExercise?: WorkoutExercise; customOnly?: boolean;
+export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEquipment, healthRestrictions, initialExercise, customOnly = false, onDelete, onClose, onSave }: {
+  initialExercise?: WorkoutExercise; customOnly?: boolean; onDelete?: () => void;
   owner: string; stage: SessionStage; muscle?: string; onClose: () => void; onSave: (exercise: WorkoutExercise) => Promise<void>;
   availableEquipment?: readonly string[]; healthRestrictions?: readonly HealthRestrictionId[];
 }) {
@@ -36,7 +36,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
   const [individualSets, setIndividualSets] = useState<PlannedSet[]>(() => initialExercise?.sets.map(set => ({ ...set })) ?? newExercise(stage).sets);
   const [name, setName] = useState(initialExercise?.name ?? '');
   const [description, setDescription] = useState(initialExercise?.description ?? '');
-  const [equipment, setEquipment] = useState(initialExercise?.equipment ?? '');
+  const [equipment, setEquipment] = useState(customOnly && !initialExercise?.name.trim() ? '' : initialExercise?.equipment ?? '');
   const [minutesText, setMinutesText] = useState(String(Math.max(1, Math.round((initialExercise?.sets[0]?.seconds ?? 300) / 60))));
   const [photoUri, setPhotoUri] = useState<string | null>(initialExercise?.imageUri ?? null);
   const [savedExercises, setSavedExercises] = useState<WorkoutExercise[]>([]);
@@ -49,7 +49,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
   const [cameraError, setCameraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [libraryId, setLibraryId] = useState<string | undefined>(initialExercise?.libraryId);
+  const [libraryId, setLibraryId] = useState<string | undefined>(customOnly ? undefined : initialExercise?.libraryId);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [librarySearch, setLibrarySearch] = useState('');
   const avoided = avoidedMovementTags(healthRestrictions ?? []);
@@ -58,7 +58,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
     && (availableEquipment === undefined || item.requiredEquipment.every(required => required === 'Bodyweight' || availableEquipment.includes(required)))
     && `${item.name} ${item.equipment} ${item.aliases.join(' ')}`.toLowerCase().includes(librarySearch.trim().toLowerCase()));
   const tracksWeight = exerciseTracksWeight({ stage, name, equipment, libraryId });
-  const timed = exerciseUsesTimedSets({ name, libraryId });
+  const timed = stage === 'warmup' || exerciseUsesTimedSets({ name, libraryId });
   const selectLibraryExercise = (item: MoveKitExercise) => {
     if (customEquipment) return;
     setLibraryId(item.id); setName(item.name); setDescription(item.description); setEquipment(item.equipment);
@@ -116,18 +116,19 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
     if (busy) return;
     const trimmedName = name.trim();
     if (!trimmedName) { setError(stage === 'warmup' ? 'Name the warm-up activity.' : 'Name the exercise you’re doing.'); return; }
-    if (stage === 'strength' && !equipment.trim()) { setError('Enter the equipment, or type Bodyweight.'); return; }
+    if ((stage === 'strength' || customOnly) && !equipment.trim()) { setError('Enter the equipment, or type Bodyweight.'); return; }
     const exercise = initialExercise ? { ...initialExercise } : newExercise(stage);
     exercise.addedDuringSession = true;
-    exercise.libraryId = libraryId;
+    exercise.libraryId = customOnly ? undefined : libraryId;
+    if (customOnly) exercise.guidedRoutine = undefined;
     exercise.name = trimmedName;
     exercise.description = description.trim();
     const selectedMovement = getMoveKitExercise(libraryId);
     exercise.muscle = selectedMovement && muscle && selectedMovement.primaryMuscles.includes(muscle)
       ? muscle : selectedMovement?.muscle ?? (stage === 'warmup' ? 'Full body' : muscle?.trim() || 'Full body');
-    exercise.equipment = libraryId ? equipment.trim() : stage === 'warmup' ? 'Bodyweight' : equipment.trim();
+    exercise.equipment = customOnly ? equipment.trim() : libraryId ? equipment.trim() : stage === 'warmup' ? 'Bodyweight' : equipment.trim();
     exercise.video = null;
-    if (stage === 'warmup') {
+    if (stage === 'warmup' && !customOnly) {
       const minutes = readNumber(minutesText);
       if (minutes === null || !Number.isFinite(minutes) || minutes <= 0 || minutes > 120) { setError('Enter a warm-up duration from 1 to 120 minutes.'); return; }
       exercise.sets = [{ id: newId(), reps: null, seconds: Math.round(minutes * 60), weight: null, unit: 'lb', basis: 'bodyweight' }];
@@ -186,9 +187,9 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
           </View>
         </View>
       </View> : <><ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
-        <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : 'Choose equipment, then use a template or enter your own exercise. Set targets are optional weights; log actual results separately.'}</Text>
-        <WorkoutButton title={libraryOpen ? 'Hide exercise library' : 'Choose from exercise library'} disabled={customEquipment || stage === 'strength' && !equipment.trim()} onPress={() => setLibraryOpen(value => !value)} />
-        {libraryOpen && !customEquipment && <View style={s.card}>
+        <Text style={s.muted}>{stage === 'warmup' ? 'Add what you’re doing and how long. You can record what you completed afterward.' : customOnly ? 'Record your own exercise, equipment, notes and set details.' : 'Choose equipment, then use a template or enter your own exercise. Log actual results separately.'}</Text>
+        {!customOnly && <WorkoutButton title={libraryOpen ? 'Hide exercise library' : 'Choose from exercise library'} disabled={customEquipment || stage === 'strength' && !equipment.trim()} onPress={() => setLibraryOpen(value => !value)} />}
+        {!customOnly && libraryOpen && !customEquipment && <View style={s.card}>
           <TextInput accessibilityLabel="Search exercise library" value={librarySearch} onChangeText={setLibrarySearch}
             placeholder="Search exercises or equipment" placeholderTextColor={color(Colors.textSecondary)} style={input} />
           {libraryChoices.slice(0, 40).map(item => <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
@@ -199,7 +200,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
           {libraryChoices.length > 40 && <Text style={s.muted}>Search to narrow the remaining exercises.</Text>}
           {!libraryChoices.length && <Text style={s.muted}>No matching exercises.</Text>}
         </View>}
-        {!!savedExercises.length && !customEquipment && <>
+        {!customOnly && !!savedExercises.length && !customEquipment && <>
           <WorkoutButton title={showSavedExercises ? 'Hide saved exercises' : 'Use a saved exercise'} onPress={() => setShowSavedExercises(value => !value)} />
           {showSavedExercises && <View style={s.card}>
             {savedExercises.map(saved => <WorkoutButton key={`${saved.id}:${saved.name}`} title={`${saved.name} · ${saved.equipment}`} onPress={() => selectSavedExercise(saved)} />)}
@@ -211,11 +212,11 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
         <Text style={s.label}>{stage === 'warmup' ? 'Activity name' : 'Exercise name'}</Text>
         <TextInput accessibilityLabel={stage === 'warmup' ? 'Warm-up activity name' : 'Exercise name'} value={name} onChangeText={value => { setName(value); setLibraryId(undefined); }}
           placeholder={stage === 'warmup' ? 'For example, jumping jacks' : 'For example, shoulder press'} placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
-        {stage === 'strength' && <>
+        {(stage === 'strength' || customOnly) && <>
           <Text style={s.label}>Equipment</Text>
           <TextInput accessibilityLabel="Equipment" value={equipment} onChangeText={value => { setEquipment(value); setLibraryId(undefined); setCustomEquipment(!!value.trim() && !EQUIPMENT.some(option => option.toLowerCase() === value.trim().toLowerCase())); setLibraryOpen(false); }}
             placeholder="Type equipment or Bodyweight" placeholderTextColor={color(Colors.textSecondary)} style={input} maxLength={120} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
+          {!customOnly && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
             {EQUIPMENT.filter(option => option !== 'Other').map(option => <TouchableOpacity key={option} accessibilityRole="radio"
               accessibilityLabel={`Equipment: ${option}`} accessibilityState={{ checked: equipment.toLowerCase() === option.toLowerCase() }}
               onPress={() => { setCustomEquipment(false); setEquipment(option); setLibraryId(undefined); setError(''); }}
@@ -223,25 +224,25 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
                 borderColor: color(Colors.border), backgroundColor: color(equipment.toLowerCase() === option.toLowerCase() ? Colors.primary : Colors.surface) }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: equipment.toLowerCase() === option.toLowerCase() ? '#FFFFFF' : color(Colors.text) }}>{option}</Text>
             </TouchableOpacity>)}
-          </ScrollView>
+          </ScrollView>}
             <PlannedSetRows sets={individualSets} defaultRestSeconds={45} allowWeight={tracksWeight} timed={timed}
             onChange={setIndividualSets} />
         </>}
-        {stage === 'warmup' && <><Text style={s.label}>Duration in minutes</Text><TextInput accessibilityLabel="Warm-up duration in minutes" keyboardType="decimal-pad" value={minutesText} onChangeText={setMinutesText} style={input} /></>}
-        <WorkoutButton title={customEquipment ? 'Use supported equipment and templates' : 'Use custom equipment / add your own exercise'}
-          onPress={() => { setCustomEquipment(value => !value); setLibraryId(undefined); setLibraryOpen(false); }} />
-        {customEquipment && <Text style={s.muted}>Enter your equipment and exercise details. Templates are unavailable for custom equipment.</Text>}
+        {stage === 'warmup' && !customOnly && <><Text style={s.label}>Duration in minutes</Text><TextInput accessibilityLabel="Warm-up duration in minutes" keyboardType="decimal-pad" value={minutesText} onChangeText={setMinutesText} style={input} /></>}
+        {!customOnly && <WorkoutButton title={customEquipment ? 'Use supported equipment and templates' : 'Use custom equipment / add your own exercise'}
+          onPress={() => { setCustomEquipment(value => !value); setLibraryId(undefined); setLibraryOpen(false); }} />}
+        {!customOnly && customEquipment && <Text style={s.muted}>Enter your equipment and exercise details. Templates are unavailable for custom equipment.</Text>}
         <Text style={s.label}>Instructions or notes (optional)</Text>
         <TextInput accessibilityLabel="Exercise instructions" value={description} onChangeText={setDescription} multiline maxLength={2000} style={[input, { minHeight: 88, textAlignVertical: 'top' }]} />
-        {stage === 'strength' && <>
-          <Text style={s.label}>Machine photo (optional)</Text>
+        {(stage === 'strength' || customOnly) && <>
+          <Text style={s.label}>Exercise photo (optional)</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Take a photo" onPress={() => void openCamera()} disabled={busy}
               style={[s.card, { flex: 1, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderColor: color(Colors.primary), borderWidth: 1 }]}>
               <Ionicons name="camera-outline" size={25} color={color(Colors.primary)} /><Text style={s.label}>Take a photo</Text>
             </TouchableOpacity>
             <WorkoutButton title="Choose photo" disabled={busy} onPress={() => void pickFromGallery()} />
-            <WorkoutImageSearch exercise={{ name, equipment, muscle }} onSaveImage={uri => { setCustomEquipment(true); setLibraryId(undefined); setPhotoUri(uri); }} />
+            {!customOnly && <WorkoutImageSearch exercise={{ name, equipment, muscle }} onSaveImage={uri => { setCustomEquipment(true); setLibraryId(undefined); setPhotoUri(uri); }} />}
           </View>
           {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
@@ -249,6 +250,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       </ScrollView>
       <WorkoutActionFooter>
+        {onDelete && <WorkoutButton title="Delete exercise" disabled={busy} onPress={onDelete} />}
         <WorkoutButton title={busy ? 'Saving…' : 'Save details'} primary disabled={busy} onPress={() => void save()} />
       </WorkoutActionFooter></>}
     </KeyboardAvoidingView>

@@ -313,7 +313,15 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         </ScrollView>
       </View>
     </Modal>}
-    {(editing?.stage === 'warmup' || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={`${owner}:${editing.id}`} owner={owner} exercise={editing}
+    {plan.customTemplate && editing && owner && (editing.stage === 'warmup' || editing.stage === 'strength') && <WorkoutSessionExerciseEditor
+      key={editing.id} owner={owner} stage={editing.stage} muscle={editing.muscle} customOnly initialExercise={editing}
+      onClose={closeExerciseOverlay} onSave={async draft => { await applyAndSaveExercise({ ...draft, addedDuringSession: editing.addedDuringSession }); }}
+      onDelete={!creating ? () => Alert.alert('Delete exercise?', 'Remove this exercise from your plan?', [
+        { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => {
+          change({ ...plan, exercises: plan.exercises.filter(item => item.id !== editing.id) }); closeExerciseOverlay();
+        } },
+      ]) : undefined} />}
+    {((!plan.customTemplate && editing?.stage === 'warmup') || editing?.stage === 'cooldown' || editing?.stage === 'cardio') && <WarmupExerciseEditor key={`${owner}:${editing.id}`} owner={owner} exercise={editing}
       startWithLibraryOpen={exerciseOverlay?.kind === 'warmup-swap'}
       availableEquipment={plan.availableEquipment} healthRestrictions={plan.healthRestrictions}
       onDelete={!creating ? () => Alert.alert(`Delete ${editing.stage === 'cardio' ? 'cardio' : editing.stage === 'warmup' ? 'warm-up' : 'cool-down'}?`, 'Remove this from your plan?', [
@@ -344,7 +352,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           if (mounted.current) { setPlan(saved); setHasSaved(true); setDirty(false); setError(''); closeExerciseOverlay(); }
         } finally { saving.current = false; if (mounted.current) setBusy(false); }
       }} />}
-    {editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor owner={owner} key={editing.id} exercise={editing}
+    {!plan.customTemplate && editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor owner={owner} key={editing.id} exercise={editing}
       muscles={creating && editing.muscle.trim()
         ? [...(MUSCLE_FOCUS_OPTIONS.find(option => (option.muscles as readonly string[]).includes(editing.muscle))?.muscles ?? [editing.muscle])]
         : exerciseMuscles} availableEquipment={plan.customTemplate && creating ? undefined : plan.availableEquipment} savedExercises={savedExercises}

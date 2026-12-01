@@ -1542,7 +1542,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       equipmentSelectionRequired={session.plan.customTemplate === true || session.plan.availableEquipment === undefined}
       onClose={() => { if (!locked.current) setSwapTarget(null); }} onSelect={applyLiveSwap} />}
     {addExerciseRequest && <WorkoutSessionExerciseEditor key={`${session?.id}:${addExerciseRequest.stage}:${addExerciseRequest.muscle ?? ''}`}
-      owner={owner!} initialExercise={addExerciseRequest.exercise} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
+      owner={owner!} customOnly initialExercise={addExerciseRequest.exercise} stage={addExerciseRequest.stage} muscle={addExerciseRequest.muscle}
       availableEquipment={session?.plan.availableEquipment} healthRestrictions={session?.plan.healthRestrictions}
       onClose={() => setAddExerciseRequest(null)} onSave={addSessionExercise} />}
     {showLeaveConfirmation && <View accessibilityViewIsModal importantForAccessibility="yes"
