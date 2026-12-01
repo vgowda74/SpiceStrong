@@ -5,6 +5,7 @@ export const COOLDOWN_LOCK_MESSAGE = 'Complete all selected strength exercises b
 
 /** Navigation/Watch completion markers, including skips, are not logged sets. */
 export function isStrengthExerciseComplete(session: WorkoutSession, exercise: WorkoutExercise): boolean {
+  if (session.plan.customTemplate && session.completedExercises?.some(row => row.exerciseId === exercise.id && !row.skipped)) return true;
   return exercise.stage === 'strength' && exercise.sets.length > 0
     && exercise.sets.every(set => session.results.some(row => row.exerciseId === exercise.id && row.setId === set.id));
 }

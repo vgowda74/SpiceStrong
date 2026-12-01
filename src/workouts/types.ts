@@ -45,6 +45,8 @@ export interface RunningFeedback { effort: 'easy' | 'manageable' | 'hard'; pain:
 export interface WorkoutSession {
   /** Position in the blank template slideshow; advancing does not log work. */
   templateSlideIndex?: number;
+  /** Explicit Next confirmations for blank activities without invented set results. */
+  completedTemplateActivities?: string[];
   /** The user chose to finish for today before completing every planned exercise. */
   endedEarly?: true;
   runningEvents?: RunningEvent[];

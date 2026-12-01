@@ -887,8 +887,8 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const blankSlide = blankSlides[blankSlideIndex];
   useWorkoutFormNarration({
     text: blankSlide ? blankSlide.stage === 'warmup'
-      ? 'Choose your own warm-up for this blank workout. Tap Update to enter what you did, or Next to continue.'
-      : `Choose your exercise for ${blankSlide.muscle}. Tap Update to enter the equipment, exercise and sets. Tap Next when you want to move on.` : '',
+      ? 'Choose your own warm-up for this blank workout. Tap Update to enter what you did, or Next to mark the warm-up completed and continue.'
+      : `Choose your exercise for ${blankSlide.muscle}. Tap Update to enter the equipment, exercise and sets. Tap Next to mark this activity completed and move on.` : '',
     onceKey: session && blankSlide ? `${session.id}:blank:${blankSlideIndex}` : undefined,
     active: !!session?.plan.customTemplate && !!blankSlide && focused && appState === 'active' && voiceEnabled
       && !loading && !busy && !addExerciseRequest && !showExerciseList && !showLeaveConfirmation,
@@ -1214,7 +1214,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
             : blankSlide.stage === 'warmup' ? <DetailedMuscleOverview selectedMuscles={[]} view="front" size={240} />
             : <MuscleFocusIcon muscle={blankSlide.muscle} selected focused accent="#355CFF" size={240} />}
         </View>
-        <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>Choose your own {blankSlide.stage === 'warmup' ? 'warm-up' : 'exercise'}. Update details to record your equipment and set targets. Next does not record completion.</Text>
+        <Text style={[s.muted, { color: SLIDESHOW_MUTED, textAlign: 'center' }]}>Choose your own {blankSlide.stage === 'warmup' ? 'warm-up' : 'exercise'}. Update details to record your equipment and sets. Next marks this activity completed and moves on.</Text>
         {blankSlide.exercise && <View style={{ backgroundColor: color(Colors.surface), padding: 8 }}>
           <WorkoutButton title={blankSlide.stage === 'warmup' ? 'Complete warm-up' : 'Log completed sets'} disabled={busy} onPress={() => {
             if (blankSlide.stage === 'warmup') void perform(() => save({ ...session!, completedExercises: [
@@ -1227,15 +1227,24 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}><WorkoutButton title="Update" primary disabled={busy} onPress={() => setAddExerciseRequest({ stage: blankSlide.stage, muscle: blankSlide.muscle, exercise: blankSlide.exercise })} /></View>
           <View style={{ flex: 1 }}><WorkoutButton title="Next" disabled={busy} onPress={() => void perform(() => save({ ...session!, templateSlideIndex: blankSlideIndex + 1,
+            completedTemplateActivities: [...new Set([...(session!.completedTemplateActivities ?? []), `${blankSlide.stage}:${blankSlide.muscle}`])],
+            completedExercises: blankSlide.exercise ? [
+              ...(session!.completedExercises ?? []).filter(row => row.exerciseId !== blankSlide.exercise!.id),
+              { exerciseId: blankSlide.exercise.id, completedAt: new Date().toISOString() },
+            ] : session!.completedExercises,
             exerciseIndex: blankSlides[blankSlideIndex + 1]?.exercise
               ? session!.plan.exercises.findIndex(item => item.id === blankSlides[blankSlideIndex + 1].exercise!.id)
               : session!.plan.exercises.length, setIndex: 0, restUntil: null, restPausedSeconds: null }))} /></View>
         </View>
       </> : <>
         <Text style={[s.heading, { color: SLIDESHOW_TEXT }]}>Workout review</Text>
-        <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>Only completed sets you logged are recorded. Use Workout summary to return to an exercise.</Text>
+        <Text style={[s.muted, { color: SLIDESHOW_MUTED }]}>Activities marked with Next are completed. Only sets you entered contribute to your reps and weight totals.</Text>
         <WorkoutButton title="Review slides" onPress={() => void perform(() => save({ ...session!, templateSlideIndex: 0 }))} />
-        <WorkoutButton title="Finish workout" onPress={requestFinish} />
+        <WorkoutButton title="Finish workout" onPress={() => {
+          const allConfirmed = blankSlides.every(slide => session!.completedTemplateActivities?.includes(`${slide.stage}:${slide.muscle}`));
+          if (allConfirmed) void perform(() => save(session!, true, undefined, true));
+          else requestFinish();
+        }} />
       </>}
     </ScrollView> : activeMoveKit && !showInlineVideo && key === 'exercise-current' && activeExercise ? <ScrollView
       nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
