@@ -247,7 +247,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 44, paddingVertical: 2, fontSize: 22, lineHeight: 27,
             fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} />
-          {plan.targetMinutes !== undefined && <Text style={[s.muted, { fontSize: 15, fontWeight: '700', marginTop: 4, color: color(Colors.primary) }]}>Duration: {plan.targetMinutes} minutes</Text>}
+          {plan.targetMinutes !== undefined && <View style={{ alignSelf: 'flex-start', marginTop: 4,
+            paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Duration: {plan.targetMinutes} minutes</Text>
+          </View>}
         </View>
         {plan.area === 'lower' && <Image source={require('@/assets/images/workouts/headers/lower-body-fitness.png')}
           accessibilityLabel="Lower-body fitness artwork" contentFit="contain" style={{ width: 64, height: 72 }} />}
