@@ -237,7 +237,6 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
       </View> : <>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       <View style={s.card}>
-        <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Choose equipment and exercises for each selected muscle group, then review your sets and weights.' : 'Here are your suggested workouts.'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
