@@ -12,7 +12,7 @@ import { SetEditor, WorkoutButton, workoutStyles } from '@/components/workouts/W
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WarmupExerciseEditor } from '@/components/workouts/WarmupExerciseEditor';
 import { MuscleFocusIcon } from '@/components/workouts/MuscleFocusIcon';
-import { DetailedMuscleOverview } from '@/components/workouts/DetailedMuscleOverview';
+import { Image } from 'expo-image';
 import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
@@ -243,12 +243,10 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
           style={[s.heading, { minHeight: 56, paddingVertical: 6, fontSize: 26, lineHeight: 33,
             fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} /></View>
-        <View accessible accessibilityRole="image" accessibilityLabel={`${AREAS.find(area => area.id === plan.area)?.label ?? 'Full body'} workout muscle focus`}>
-          <DetailedMuscleOverview selectedMuscles={plan.targetMuscles?.length ? plan.targetMuscles
-            : MUSCLE_FOCUS_OPTIONS.filter(option => (AREAS.find(area => area.id === plan.area)?.muscles ?? []).some(muscle =>
-              (option.muscles as readonly string[]).includes(muscle))).map(option => option.id)}
-            view={plan.area === 'back' ? 'back' : 'front'} accent={color(Colors.primary)} size={100} />
-        </View>
+        {plan.area === 'lower' && <Image source={require('@/assets/images/workouts/headers/lower-body-fitness.png')}
+          accessibilityLabel="Lower-body fitness artwork" contentFit="contain" style={{ width: 112, height: 140 }} />}
+        {plan.area === 'full' && <Image source={require('@/assets/images/workouts/headers/full-body-fitness.png')}
+          accessibilityLabel="Full-body fitness artwork" contentFit="contain" style={{ width: 112, height: 140 }} />}
         </View>
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
