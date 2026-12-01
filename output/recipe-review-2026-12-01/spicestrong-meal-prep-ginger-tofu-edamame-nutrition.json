@@ -1,0 +1,137 @@
+{
+  "id": "spicestrong-meal-prep-ginger-tofu-edamame",
+  "provider": "Edamam Nutrition Data",
+  "portions": 5,
+  "status": "provider_calculated_estimate_not_kitchen_tested",
+  "note": "Generic ingredient matches; brands and cooked yield vary. Ingredient queries retained for review.",
+  "ingredients": [
+    {
+      "name": "Firm tofu, drained weight, approximately 17 g protein per 100 g",
+      "quantity": "1000 g",
+      "query": "1000 g firm tofu",
+      "calories": 1440,
+      "proteinG": 173.00000000000003,
+      "carbsG": 27.799999999999997,
+      "fatG": 87.20000000000002,
+      "fiberG": 23,
+      "sodiumMg": 140
+    },
+    {
+      "name": "Frozen shelled edamame",
+      "quantity": "600 g",
+      "query": "600 g edamame frozen prepared",
+      "calories": 654,
+      "proteinG": 67.19999999999999,
+      "carbsG": 45.660000000000004,
+      "fatG": 28.380000000000006,
+      "fiberG": 28.8,
+      "sodiumMg": 36
+    },
+    {
+      "name": "Dry long-grain white rice",
+      "quantity": "250 g",
+      "query": "250 g rice white long grain raw",
+      "calories": 900,
+      "proteinG": 16.525000000000002,
+      "carbsG": 198.25,
+      "fatG": 1.45,
+      "fiberG": 0,
+      "sodiumMg": 2.5
+    },
+    {
+      "name": "Water for rice",
+      "quantity": "500 ml",
+      "water": true
+    },
+    {
+      "name": "Broccoli florets",
+      "quantity": "750 g",
+      "query": "750 g Broccoli florets",
+      "calories": 210.00000000000003,
+      "proteinG": 22.35,
+      "carbsG": 37.95,
+      "fatG": 2.6249999999999996,
+      "fiberG": 17.25,
+      "sodiumMg": 202.5
+    },
+    {
+      "name": "Carrots, trimmed and thinly sliced",
+      "quantity": "300 g",
+      "query": "300 g carrots raw",
+      "calories": 123.00000000000001,
+      "proteinG": 2.7900000000000005,
+      "carbsG": 28.74,
+      "fatG": 0.72,
+      "fiberG": 8.399999999999999,
+      "sodiumMg": 207.00000000000003
+    },
+    {
+      "name": "Reduced-sodium soy sauce",
+      "quantity": "60 ml",
+      "query": "60 ml soy sauce reduced sodium",
+      "calories": 34.27473876115561,
+      "proteinG": 5.264082519166164,
+      "carbsG": 3.1881973979716443,
+      "fatG": 0.36861511497846594,
+      "fiberG": 0.517354547338198,
+      "sodiumMg": 3550.345581108383
+    },
+    {
+      "name": "Rice vinegar",
+      "quantity": "30 ml",
+      "query": "30 ml Rice vinegar",
+      "calories": 5.432222747051077,
+      "proteinG": 0,
+      "carbsG": 0.01207160610455795,
+      "fatG": 0,
+      "fiberG": 0,
+      "sodiumMg": 0.6035803052278975
+    },
+    {
+      "name": "Fresh ginger, peeled and finely grated",
+      "quantity": "20 g",
+      "query": "20 g ginger root raw",
+      "calories": 16,
+      "proteinG": 0.364,
+      "carbsG": 3.5600000000000005,
+      "fatG": 0.15,
+      "fiberG": 0.4,
+      "sodiumMg": 2.6
+    },
+    {
+      "name": "Garlic, peeled and minced",
+      "quantity": "15 g",
+      "query": "15 g garlic raw",
+      "calories": 22.35,
+      "proteinG": 0.9540000000000001,
+      "carbsG": 4.965,
+      "fatG": 0.075,
+      "fiberG": 0.315,
+      "sodiumMg": 2.5500000000000003
+    },
+    {
+      "name": "Sesame oil",
+      "quantity": "15 g",
+      "query": "15 g Sesame oil",
+      "calories": 132.6,
+      "proteinG": 0,
+      "carbsG": 0,
+      "fatG": 15,
+      "fiberG": 0,
+      "sodiumMg": 0
+    },
+    {
+      "name": "Water for steaming vegetables",
+      "quantity": "150 ml",
+      "water": true
+    }
+  ],
+  "perContainer": {
+    "calories": 707.5,
+    "proteinG": 57.7,
+    "carbsG": 70,
+    "fatG": 27.2,
+    "fiberG": 15.7,
+    "sodiumMg": 828.8
+  }
+}

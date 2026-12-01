@@ -224,11 +224,13 @@ async function callClaude(userPrompt) {
       system: RECIPE_SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],
     }),
+    signal: AbortSignal.timeout(120000),
   });
 
   if (!response.ok) {
-    const errBody = await response.text();
-    throw new Error(`Claude API error (${response.status}): ${errBody}`);
+    const error = new Error(`Recipe generation service returned HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
 
   const data = await response.json();
@@ -542,7 +544,11 @@ async function main() {
   }
 }
 
-main().catch(err => {
-  console.error('FATAL:', err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(err => {
+    console.error('FATAL:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { callClaude, validateProtein };

@@ -11,6 +11,31 @@ export interface RecipeImageSet {
 }
 
 const RECIPE_IMAGES: Record<string, RecipeImageSet> = {
+  'spicestrong-meal-prep-beef-bean-chili': {
+    card: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-five-containers.jpg'),
+    steps: {
+      0: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-setup.jpg'),
+      1: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-vegetables.jpg'),
+      2: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-brown.jpg'),
+      3: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-spices.jpg'),
+      4: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-simmer.jpg'),
+      5: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-five-containers.jpg'),
+      6: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-store.jpg'),
+      7: require('../../assets/images/recipes/meal-prep/reviewed-additions/beef-reheat.jpg'),
+    },
+  },
+  'spicestrong-meal-prep-ginger-tofu-edamame': {
+    card: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-five-containers.jpg'),
+    steps: {
+      0: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-setup.jpg'),
+      1: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-rice.jpg'),
+      2: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-season.jpg'),
+      3: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-cook.jpg'),
+      4: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-five-containers.jpg'),
+      5: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-store.jpg'),
+      6: require('../../assets/images/recipes/meal-prep/reviewed-additions/tofu-reheat.jpg'),
+    },
+  },
   'spicestrong-meal-prep-lemon-chicken': {
     card: require('../../assets/images/home-hub/optimized/chicken-meal-prep.jpg'),
     steps: {

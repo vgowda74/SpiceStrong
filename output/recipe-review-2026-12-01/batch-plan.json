@@ -1,0 +1,76 @@
+{
+  "status": "planned_not_generated",
+  "catalogSize": 351,
+  "concepts": [
+    {
+      "protein": "chicken",
+      "title": "Chicken Piccata with White Beans",
+      "direction": "Italian-inspired lemon-caper skillet, no cream"
+    },
+    {
+      "protein": "fish",
+      "title": "Mustard Dill Cod with Warm Lentil Salad",
+      "direction": "Baked cod with mustard and dill; ready-cooked lentil and cucumber salad; no tomato-olive fish stew"
+    },
+    {
+      "protein": "lamb",
+      "title": "Lean Lamb and Red Lentil Soup",
+      "direction": "One-pot lean minced lamb with quick-cooking red lentils and carrots; no kofta, kebab or slow braise"
+    },
+    {
+      "protein": "goat",
+      "title": "Goat Burger Patties with Mint Yogurt",
+      "direction": "Lean minced goat patties seared in a skillet; mint yogurt and crunchy vegetables, no curry or keema with peas"
+    },
+    {
+      "protein": "pork",
+      "title": "Pork Tenderloin with Apples and Caraway",
+      "direction": "Lean pork medallions with softened apple, caraway and cabbage; no mustard cream sauce"
+    },
+    {
+      "protein": "beef",
+      "title": "Beef and Cabbage Ginger Skillet",
+      "direction": "East Asian-inspired lean beef strips and shredded cabbage, not chili"
+    },
+    {
+      "protein": "prawns",
+      "title": "Prawn and Chickpea Tomato Skillet",
+      "direction": "Spanish-inspired paprika, chickpeas and peeled prawns"
+    },
+    {
+      "protein": "eggs",
+      "title": "Egg Drop Soup with Silken Tofu and Spinach",
+      "direction": "Brothy soup with whole eggs and egg whites streamed into simmering stock, silken tofu cubes and spinach; no steamed custard or shakshuka"
+    },
+    {
+      "protein": "paneer",
+      "title": "Low-Fat Paneer and Green Pea Lettuce Cups",
+      "direction": "Indian-inspired warm paneer filling and crisp lettuce, low-fat paneer"
+    },
+    {
+      "protein": "tofu",
+      "title": "Tofu Red Lentil Coconut Curry",
+      "direction": "South Asian-inspired extra-firm tofu, red lentils and measured light coconut milk"
+    },
+    {
+      "protein": "soy",
+      "title": "Soy Chunk Stuffed Bell Peppers",
+      "direction": "Mediterranean-inspired tomato-herb soy chunks, oven baked pepper halves"
+    },
+    {
+      "protein": "beans",
+      "title": "Lentil and Edamame Stuffed Portobello Caps",
+      "direction": "Vegetarian, cooked lentils and shelled edamame are primary proteins; baked mushroom caps, nonfat Greek yogurt supports protein density"
+    },
+    {
+      "protein": "milk",
+      "title": "Savory Greek Yogurt Chickpea Breakfast Bowl",
+      "direction": "Cold Mediterranean-inspired savory breakfast, cucumber, chickpeas, herbs, measured oil"
+    },
+    {
+      "protein": "whey",
+      "title": "Chocolate Whey Baked Oat Cups",
+      "direction": "Breakfast; baked, no raw egg or raw flour serving, no supplement health claims"
+    }
+  ]
+}

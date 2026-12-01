@@ -1,0 +1,154 @@
+{
+  "id": "spicestrong-meal-prep-beef-bean-chili",
+  "provider": "Edamam Nutrition Data",
+  "portions": 5,
+  "status": "provider_calculated_estimate_not_kitchen_tested",
+  "note": "Generic ingredient matches; brands and cooked yield vary. Ingredient queries retained for review.",
+  "ingredients": [
+    {
+      "name": "Raw ground beef, 95% lean",
+      "quantity": "1000 g",
+      "query": "1000 g beef ground 95% lean 5% fat raw",
+      "calories": 1300,
+      "proteinG": 216.00000000000003,
+      "carbsG": 1.2,
+      "fatG": 48.099999999999994,
+      "fiberG": 0,
+      "sodiumMg": 790
+    },
+    {
+      "name": "Canned kidney beans, drained and rinsed weight",
+      "quantity": "750 g",
+      "query": "750 g kidney beans canned drained",
+      "calories": 630,
+      "proteinG": 39.15,
+      "carbsG": 108.74999999999999,
+      "fatG": 4.5,
+      "fiberG": 32.25,
+      "sodiumMg": 2220
+    },
+    {
+      "name": "Canned crushed tomatoes, including juice",
+      "quantity": "800 g",
+      "query": "800 g tomatoes crushed canned",
+      "calories": 128,
+      "proteinG": 6.32,
+      "carbsG": 27.76,
+      "fatG": 2,
+      "fiberG": 15.2,
+      "sodiumMg": 920.0000000000001
+    },
+    {
+      "name": "Yellow onion, peeled and diced",
+      "quantity": "200 g",
+      "query": "200 g onion raw",
+      "calories": 80,
+      "proteinG": 2.2,
+      "carbsG": 18.68,
+      "fatG": 0.2,
+      "fiberG": 3.4000000000000004,
+      "sodiumMg": 8
+    },
+    {
+      "name": "Red bell peppers, trimmed and diced",
+      "quantity": "400 g",
+      "query": "400 g red bell pepper raw",
+      "calories": 104,
+      "proteinG": 3.9600000000000004,
+      "carbsG": 24.12,
+      "fatG": 1.2,
+      "fiberG": 8.4,
+      "sodiumMg": 16
+    },
+    {
+      "name": "Olive oil",
+      "quantity": "10 g",
+      "query": "10 g Olive oil",
+      "calories": 88.4,
+      "proteinG": 0,
+      "carbsG": 0,
+      "fatG": 10,
+      "fiberG": 0,
+      "sodiumMg": 0.2
+    },
+    {
+      "name": "Garlic, peeled and minced",
+      "quantity": "15 g",
+      "query": "15 g garlic raw",
+      "calories": 22.35,
+      "proteinG": 0.9540000000000001,
+      "carbsG": 4.965,
+      "fatG": 0.075,
+      "fiberG": 0.315,
+      "sodiumMg": 2.5500000000000003
+    },
+    {
+      "name": "Tomato paste",
+      "quantity": "50 g",
+      "query": "50 g Tomato paste",
+      "calories": 41,
+      "proteinG": 2.16,
+      "carbsG": 9.455,
+      "fatG": 0.23500000000000001,
+      "fiberG": 2.05,
+      "sodiumMg": 395
+    },
+    {
+      "name": "Ground cumin",
+      "quantity": "5 g",
+      "query": "5 g Ground cumin",
+      "calories": 18.75,
+      "proteinG": 0.8900000000000001,
+      "carbsG": 2.2100000000000004,
+      "fatG": 1.115,
+      "fiberG": 0.525,
+      "sodiumMg": 8.4
+    },
+    {
+      "name": "Smoked paprika",
+      "quantity": "5 g",
+      "query": "5 g paprika",
+      "calories": 14.1,
+      "proteinG": 0.705,
+      "carbsG": 2.7,
+      "fatG": 0.645,
+      "fiberG": 1.7449999999999999,
+      "sodiumMg": 3.4000000000000004
+    },
+    {
+      "name": "Ground mild chili powder",
+      "quantity": "3 g",
+      "query": "3 g chili powder",
+      "calories": 8.459999999999999,
+      "proteinG": 0.405,
+      "carbsG": 1.491,
+      "fatG": 0.42900000000000005,
+      "fiberG": 1.044,
+      "sodiumMg": 86.1
+    },
+    {
+      "name": "Salt",
+      "quantity": "4 g",
+      "query": "4 g Salt",
+      "calories": 0,
+      "proteinG": 0,
+      "carbsG": 0,
+      "fatG": 0,
+      "fiberG": 0,
+      "sodiumMg": 1552
+    },
+    {
+      "name": "Water",
+      "quantity": "250 ml",
+      "water": true
+    }
+  ],
+  "perContainer": {
+    "calories": 487,
+    "proteinG": 54.5,
+    "carbsG": 40.3,
+    "fatG": 13.7,
+    "fiberG": 13,
+    "sodiumMg": 1200.3
+  }
+}

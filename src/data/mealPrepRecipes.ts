@@ -12,7 +12,8 @@ export const MEAL_PREP_RECIPES: BuiltInRecipe[] = [
     servingBasis: { ingredients: 5, nutrition: 5 }, storageTags: ['Meal prep ready', 'Make ahead', 'Freezer friendly', 'Office lunch'],
     mealPrep: { portions: 5, coldServing: false, storage,
       reheating: 'Thaw frozen portions in the refrigerator. Reheat only the portion needed, stirring several times until the chili reaches 74°C / 165°F throughout. Loosely cover microwave-safe containers; never microwave a tightly closed jar.',
-      nutritionEstimate: { calories: 510, proteinG: 57, carbsG: 42, fatG: 13 } },
+      // Edamam ingredient-by-ingredient estimate, complete batch divided by five.
+      nutritionEstimate: { calories: 487, proteinG: 54.5, carbsG: 40.3, fatG: 13.7 } },
     chefTip: 'Choose 95% lean raw ground beef and ready-cooked canned kidney beans. Divide the finished batch by weight into five equal portions. Freeze the later portions promptly; this is not five days of refrigerator storage.',
     ingredients: { '2-3 servings': [
       { name: 'Raw ground beef, 95% lean', quantity: '1000 g' },
@@ -36,7 +37,8 @@ export const MEAL_PREP_RECIPES: BuiltInRecipe[] = [
       { title: 'Bloom the seasonings', emoji: '🌶️', timerMinutes: 2, description: 'Stir in all the garlic, tomato paste, cumin, paprika, chili powder and salt. Cook for 2 minutes over medium-low heat, stirring continuously so the paste and spices do not burn.' },
       { title: 'Simmer the chili', emoji: '🍲', timerMinutes: 12, description: 'Add all the crushed tomatoes with their juice, all 750 g drained beans and 250 ml water. Stir thoroughly, bring to a bubbling simmer, then reduce the heat. Simmer uncovered for 12 minutes, stirring occasionally, until the vegetables are tender and the sauce is thick but spoonable. Continue briefly if the peppers need longer.' },
       { title: 'Divide into five equal containers', emoji: '🥡', timerMinutes: 0, description: 'Weigh the cooked chili in a heat-safe bowl after subtracting the bowl weight. Divide that weight by five and place one equal portion in each shallow container. The complete batch makes five servings; ingredient quantities are not per container.', tip: 'This meal includes beans as its carbohydrate source; rice or toppings would be additional nutrition.' },
-      { title: 'Store and reheat safely', emoji: '❄️', timerMinutes: 0, description: `${storage} Reheat one portion, stirring thoroughly, until it reaches 74°C / 165°F throughout. Do not seal jars during microwaving.`, tip: 'Label each container so the portions intended for later days go into the freezer.' },
+      { title: 'Chill and freeze later portions', emoji: '❄️', timerMinutes: 0, description: storage, tip: 'Label each container so the portions intended for later days go into the freezer.' },
+      { title: 'Reheat one chili portion', emoji: '♨️', timerMinutes: 0, description: 'Thaw a frozen portion in the refrigerator. Reheat in a covered saucepan, stirring thoroughly, or in a microwave-safe container with a loose cover. Stir or rotate halfway through microwaving and check several spots with a food thermometer: the chili must reach 74°C / 165°F throughout. Eat promptly.', tip: 'Never microwave a tightly sealed container or jar.' },
     ],
   },
   {
@@ -48,7 +50,8 @@ export const MEAL_PREP_RECIPES: BuiltInRecipe[] = [
     servingBasis: { ingredients: 5, nutrition: 5 }, storageTags: ['Meal prep ready', 'Make ahead', 'Freezer friendly', 'Office lunch'],
     mealPrep: { portions: 5, coldServing: false, storage,
       reheating: 'Thaw frozen bowls in the refrigerator. Sprinkle a little water over the rice, cover loosely and microwave, stirring or rotating halfway, until every component reaches 74°C / 165°F. Use microwave-safe containers, not tightly sealed jars. Tofu becomes firmer after freezing.',
-      nutritionEstimate: { calories: 650, proteinG: 54, carbsG: 65, fatG: 23 } },
+      // Edamam ingredient-by-ingredient estimate, complete batch divided by five.
+      nutritionEstimate: { calories: 708, proteinG: 57.7, carbsG: 70, fatG: 27.2 } },
     chefTip: 'Use firm tofu weighed after draining and shelled edamame, not whole pods. Tofu brands vary substantially in protein. Divide the cooked rice, tofu and vegetables separately into five equal shares so every bowl has a similar composition.',
     ingredients: { '2-3 servings': [
       { name: 'Firm tofu, drained weight, approximately 17 g protein per 100 g', quantity: '1000 g' },
