@@ -239,7 +239,8 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         <Text style={s.muted}>{id ? 'Your workout plan' : plan.customTemplate ? 'Choose equipment and exercises for each selected muscle group, then review your sets and weights.' : 'Here are your suggested workouts.'}</Text>
         <TextInput accessibilityLabel="Workout name" editable={!busy} value={plan.name} maxLength={120} multiline
           placeholder="My workout plan" placeholderTextColor={color(Colors.textSecondary)}
-          style={[s.heading, { minHeight: 44, paddingVertical: 4 }]} onChangeText={name => change({ ...plan, name })} />
+          style={[s.heading, { minHeight: 56, paddingVertical: 6, fontSize: 26, lineHeight: 33,
+            fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} />
       </View>
       {!!plan.hasUnknownHealthRestrictions && <View style={s.card}><Text accessibilityRole="alert" style={s.error}>Some restriction choices could not be read. Restart setup and review your restrictions before generating a workout.</Text><WorkoutButton title="Restart setup" onPress={() => router.replace('/screens/CreateWorkoutScreen')} /></View>}
       {!plan.exercises.length && <Text style={s.error}>{plan.customTemplate ? 'Choose a muscle-group box below to add your first exercise.' : 'No exercises match these choices. Add an exercise or restart setup.'}</Text>}
