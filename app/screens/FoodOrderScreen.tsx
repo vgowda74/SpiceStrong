@@ -988,7 +988,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             <View style={styles.disclaimerCard}>
               <Ionicons name="information-circle-outline" size={16} color={themeColor("#E8A87C")} />
               <Text style={styles.disclaimerText}>
-                Macros are estimates. Always check with the restaurant for allergens, preparation methods, and ingredient changes.
+                Calories and macros are estimates and may vary with ingredients, preparation, customizations, and portion size. Confirm ingredients and allergens with the restaurant.
               </Text>
             </View>
 
@@ -1112,7 +1112,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
               <Text style={styles.orderText}>{cleanMenuText(selectedDish.orderInstructions) || `I’d like the ${cleanMenuText(selectedDish.name)}. Please confirm the ingredients and portion options with me before preparing it.`}</Text>
             </LinearGradient>
             {!!selectedDish.reason && <View style={styles.detailsBlock}><Text style={styles.detailsLabel}>Why it fits</Text><Text style={styles.detailsText}>{cleanMenuText(selectedDish.reason)}</Text></View>}
-            <Text style={styles.detailsDisclaimer}>Restaurant portions and nutrition can vary. Confirm ingredients, portion sizes, and allergens with staff.</Text>
+            <Text style={styles.detailsDisclaimer}>Calories and macros are estimates and may vary with ingredients, preparation, customizations, and portion size. Confirm ingredients and allergens with the restaurant.</Text>
             {savedIds.has(selectedDish.id) ? <View style={styles.savedRow}><Ionicons name="checkmark-circle" size={18} color="#22C55E" /><Text style={styles.savedRowText}>Added to your daily tracker</Text></View>
               : expandedId === selectedDish.id ? <View style={styles.slotPicker}><Text style={styles.slotPickerLabel}>Save to which meal?</Text><View style={styles.slotGrid}>{TRACKER_SLOT_ORDER.map(slot => <TouchableOpacity key={slot} style={styles.slotBtn} onPress={() => void saveItem(selectedDish, slot)} disabled={savingId === selectedDish.id}>{savingId === selectedDish.id ? <ActivityIndicator color="#FFF" /> : <><Ionicons name={SLOT_META[slot].icon} size={15} color="#FFFFFF" /><Text style={styles.slotBtnText}>{SLOT_META[slot].label}</Text></>}</TouchableOpacity>)}</View></View>
                 : <TouchableOpacity accessibilityRole="button" onPress={() => setExpandedId(selectedDish.id)} style={styles.detailsAdd}><Ionicons name="add-circle-outline" size={20} color="#FFF" /><Text style={styles.detailsAddText}>Add to Cal Tracker</Text></TouchableOpacity>}
