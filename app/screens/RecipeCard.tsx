@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    borderRadius: 24,
+    borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 5,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 6,
   },
 
   difficultyText: { fontFamily: Typography.fontFamily,

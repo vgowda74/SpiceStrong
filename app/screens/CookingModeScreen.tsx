@@ -1342,7 +1342,7 @@ const styles = StyleSheet.create({
   recipeLoadText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, textAlign: 'center' },
   recipeLoadDetail: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.75)', fontSize: Typography.label, lineHeight: 21, textAlign: 'center' },
   recipeLoadActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 12 },
-  recipeRetryButton: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  recipeRetryButton: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 6, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   retryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   header: {
     flexDirection: 'row',
@@ -1417,14 +1417,14 @@ const styles = StyleSheet.create({
   },
   imageArea: {
     backgroundColor: IMAGE_BG,
-    borderRadius: 14,
+    borderRadius: 6,
     height: 220,
     alignItems: 'center',
     justifyContent: 'center',
   },
   imageAreaCompact: {
     backgroundColor: 'rgba(248,241,232,0.08)',
-    borderRadius: 8,
+    borderRadius: 6,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1434,7 +1434,7 @@ const styles = StyleSheet.create({
   stepImage: {
     width: '100%',
     height: 260,
-    borderRadius: 8,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
   },
@@ -1458,7 +1458,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(248,241,232,0.08)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -1489,7 +1489,7 @@ const styles = StyleSheet.create({
   },
   ingredientModalContent: {
     backgroundColor: '#1A1A1A',
-    borderRadius: 18,
+    borderRadius: 6,
     padding: 24,
     width: '100%',
     maxWidth: 340,
@@ -1500,7 +1500,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 2,
+    borderRadius: 6,
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -1538,7 +1538,7 @@ const styles = StyleSheet.create({
   },
   ingredientModalClose: {
     backgroundColor: 'rgba(248,241,232,0.10)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingVertical: 12,
     alignItems: 'center',
     marginTop: 18,
@@ -1551,7 +1551,7 @@ const styles = StyleSheet.create({
   // Chef's Tip — cream/beige card like reference
   adminFixContent: {
     backgroundColor: '#20110B',
-    borderRadius: 18,
+    borderRadius: 6,
     padding: 22,
     width: '100%',
     maxWidth: 380,
@@ -1577,7 +1577,7 @@ const styles = StyleSheet.create({
   },
   adminFixModeButton: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 10,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -1598,7 +1598,7 @@ const styles = StyleSheet.create({
   },
   adminFixInput: { fontFamily: Typography.fontFamily,
     minHeight: 116,
-    borderRadius: 14,
+    borderRadius: 6,
     padding: 14,
     color: '#FFFFFF',
     fontSize: 15,
@@ -1615,7 +1615,7 @@ const styles = StyleSheet.create({
   },
   adminFixCancel: {
     flex: 0.38,
-    borderRadius: 13,
+    borderRadius: 6,
     paddingVertical: 13,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -1629,7 +1629,7 @@ const styles = StyleSheet.create({
   },
   adminFixSubmit: {
     flex: 0.62,
-    borderRadius: 13,
+    borderRadius: 6,
     paddingVertical: 13,
     alignItems: 'center',
     backgroundColor: ORANGE,
@@ -1644,7 +1644,7 @@ const styles = StyleSheet.create({
   },
   tipCard: {
     backgroundColor: '#FFF8ED',
-    borderRadius: 8,
+    borderRadius: 6,
     padding: 16,
     marginBottom: 20,
   },
@@ -1671,7 +1671,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.65)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 4,
     paddingVertical: 8,
   },
@@ -1717,7 +1717,7 @@ const styles = StyleSheet.create({
   },
   timerCompleteCard: {
     backgroundColor: '#8F3A1F',
-    borderRadius: 20,
+    borderRadius: 6,
     padding: 20,
   },
   timerCompleteEmoji: { fontSize: 48, textAlign: 'center' },
@@ -1734,7 +1734,7 @@ const styles = StyleSheet.create({
   },
   timerCompleteDismissBtn: {
     backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 12,
+    borderRadius: 6,
     padding: 12,
     marginTop: 12,
     alignItems: 'center',
@@ -1743,7 +1743,7 @@ const styles = StyleSheet.create({
   timerStartBtn: {
     flex: 1,
     backgroundColor: ORANGE,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1754,7 +1754,7 @@ const styles = StyleSheet.create({
   navPrevBtn: {
     flex: 0.4,
     backgroundColor: 'rgba(248,241,232,0.08)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingVertical: 16,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -1766,7 +1766,7 @@ const styles = StyleSheet.create({
   navNextBtn: {
     flex: 0.6,
     backgroundColor: ORANGE,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingVertical: 16,
     paddingHorizontal: 24,
     alignItems: 'center',
@@ -1817,7 +1817,7 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     alignItems: 'center',
     maxWidth: 120,
@@ -1830,7 +1830,7 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.6)', fontSize: 11, marginTop: 4, letterSpacing: 1 },
   nutritionBox: {
     backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     marginTop: 24,
     width: '100%',
@@ -1921,7 +1921,7 @@ const styles = StyleSheet.create({
   ratingLabelText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.8)', fontSize: Typography.label, textAlign: 'center', marginBottom: 12 },
   appReviewSubmitBtn: {
     backgroundColor: ORANGE_ACCENT,
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 14,
     paddingHorizontal: 28,
     alignItems: 'center',
@@ -1942,7 +1942,7 @@ const styles = StyleSheet.create({
   reviewSection: {
     width: '100%',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     marginBottom: 24,
     borderWidth: 1,
@@ -1957,7 +1957,7 @@ const styles = StyleSheet.create({
   },
   reviewInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(0,0,0,0.25)',
-    borderRadius: 12,
+    borderRadius: 6,
     padding: 14,
     color: '#FFFFFF',
     fontSize: 15,
@@ -1975,7 +1975,7 @@ const styles = StyleSheet.create({
   },
   reviewSubmitBtn: {
     backgroundColor: 'rgba(143,58,31,0.9)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
   },
@@ -1990,7 +1990,7 @@ const styles = StyleSheet.create({
   reviewSubmittedBox: {
     width: '100%',
     backgroundColor: 'rgba(143,58,31,0.15)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     marginBottom: 24,
     alignItems: 'center',
@@ -2007,7 +2007,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 2,
     borderColor: DARK_CARD_BORDER,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 18,
     width: '100%',
     alignItems: 'center',
@@ -2017,7 +2017,7 @@ const styles = StyleSheet.create({
   btnOutline: {
     borderWidth: 2,
     borderColor: DARK_CARD_BORDER,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 18,
     width: '100%',
     alignItems: 'center',

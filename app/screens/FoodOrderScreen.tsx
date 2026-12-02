@@ -116,6 +116,7 @@ function RestaurantResultCard({ restaurant, index, artworkDiet, onSelect, onTopF
       onPress={onSelect} activeOpacity={0.85} style={restaurantCardStyles.selection}>
       <Text style={restaurantCardStyles.name}>{restaurant.name}</Text>
       <Text style={restaurantCardStyles.description}>{restaurant.description}</Text>
+      <Text style={restaurantCardStyles.description}>Open at search time · Based on listed local hours</Text>
     </TouchableOpacity>
     <View style={restaurantCardStyles.footer}>
       <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open Maps for ${restaurant.address}`}
@@ -144,7 +145,7 @@ function RestaurantResultCard({ restaurant, index, artworkDiet, onSelect, onTopF
 }
 
 const restaurantCardStyles = StyleSheet.create({
-  card: { borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFF3E5', borderWidth: 1, borderColor: '#E8D8C6', marginBottom: 14 },
+  card: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#FFF3E5', borderWidth: 1, borderColor: '#E8D8C6', marginBottom: 14 },
   selection: { padding: 14, paddingTop: 18, paddingBottom: 6, gap: 4 },
   name: { fontFamily: Typography.fontFamily, color: '#2E2119', fontSize: 23, lineHeight: 29, fontWeight: '700' },
   description: { fontFamily: Typography.fontFamily, color: '#584638', fontSize: Typography.label, lineHeight: 21 },
@@ -152,9 +153,9 @@ const restaurantCardStyles = StyleSheet.create({
   addressButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   address: { fontFamily: Typography.fontFamily, flex: 1, color: '#58351F', fontSize: 13, lineHeight: 20, textDecorationLine: 'underline' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: '#DDC7B2' },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: '#DDC7B2' },
   menuText: { fontFamily: Typography.fontFamily, color: '#58351F', fontSize: Typography.label, fontWeight: '700' },
-  directions: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: '#8F3A1F', borderWidth: 1, borderColor: '#8F3A1F' },
+  directions: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: '#8F3A1F', borderWidth: 1, borderColor: '#8F3A1F' },
   directionsText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '700' },
 });
 
@@ -476,7 +477,7 @@ export default function FoodOrderScreen() {
         const restaurants = await findNearbyRestaurants(coordinates.latitude, coordinates.longitude, searchRadius);
         if (imageRequest.current !== request) return;
         if (!restaurants.length) {
-          setIssue({ type: 'uncertain_match', title: 'No nearby restaurants found', message: 'Try a wider radius or enter a restaurant name to search its menu.' });
+          setIssue({ type: 'uncertain_match', title: 'No open restaurants confirmed', message: 'Closed restaurants and locations with missing or uncertain opening hours are excluded. Try a wider radius, or enter a restaurant name to review its menu and confirm hours directly.' });
           return;
         }
         setRestaurantLimit(5);
@@ -559,6 +560,10 @@ SpiceStrong minimum criteria:
 - A SpiceStrong-recommended dish has proteinG / calories * 100 >= ${MIN_SPICESTRONG_PROTEIN_DENSITY}.
 - Return qualifying dishes first. If fewer than 5 qualify, fill remaining spots with verified menu options that honor the user's dietary preferences and restrictions, even if they are below the minimum. Do not describe below-minimum options as high-protein or SpiceStrong-recommended; the app will label them as other options.
 - Consider realistic combinations the restaurant actually offers, such as an entrée with a side. When returning a combination, total the listed serving calories and macros for every included item, and name the components and portions clearly. Do not invent customizations, availability, or nutrition values.
+- Before concluding that a restaurant has no qualifying dishes, evaluate practical customizations supported by its menu: extra lean protein, light rice or other starch, and removing cheese or creamy sauces where offered. Honor all dietary restrictions. Do not assume every restaurant supports these changes.
+- Give a ready-to-say order naming the base menu item and every addition, removal, or light portion. Recalculate calories, protein, carbohydrates, and fat for that customized order, including retained sauces and sides. Do not reuse the unmodified dish's macros. Extra chicken is not automatically a double serving, and light rice is not automatically half.
+- Published ingredient portions and nutrition are preferred. When only reliable ingredient/portion evidence is available, use a conservative estimate and explicitly describe the portion assumptions in the reason. If serving amounts cannot be supported, offer the order only as an option to confirm with staff; never invent precise numbers or assert it meets the protein threshold.
+- Use the local branch and country menu. Only suggest salads, bowls, proteins, or modifications that are actually supported by that menu. In particular, do not assume McDonald's serves salads, or that every Taco Bell offers the Cantina Chicken Bowl. Do not infer that a manually entered restaurant is currently open.
 - Estimate restaurant portions conservatively. Rice-heavy, dosa/idli/vada, sweets, fried snacks, and carb-forward dishes usually fail unless paired with enough protein.
 - Use official nutrition data where available. If exact macros are unavailable, use a clearly conservative estimate only when supported by reliable menu information; otherwise omit the macros-dependent item.
 - If no dishes meet the minimum but verified dietary-compatible options exist, set status to "no_good_options", return those alternatives in "items", and clearly say they are below the SpiceStrong standard. Return an empty items array only when no suitable menu items can be identified.
@@ -571,7 +576,7 @@ Restaurant match rules:
 - Treat GPS-derived locations as a nearby search area with an approximate ${searchRadius} mile radius.
 - Location may be GPS-derived, a neighborhood/city/country, or an international address. Do not assume this is in the United States.
 - You have web search, not Google Maps. If you cannot verify menu items from search results or the provided website/menu/details/fetched page text, set "status" to "uncertain_match" and ask for a website, menu link, or Google Maps/Yelp link.
-- If the restaurant is identified but no dishes pass the SpiceStrong minimum, set "status" to "no_good_options" and return no items.
+- If the restaurant is identified but neither standard nor supported customized dishes pass the SpiceStrong minimum, set "status" to "no_good_options" and return verified dietary-compatible alternatives, clearly labeled below standard.
 - If the restaurant is identified and qualifying dishes exist, set "status" to "matched".
 - For every recommended item, return dietType as vegan, vegetarian, non-vegetarian, or unknown based on verified menu ingredients/preparation. Never guess a vegetarian/vegan classification from a generic dish name. Use unknown when the menu does not support that classification. Vegetarian excludes eggs in SpiceStrong; vegan also excludes all dairy and honey. Do not offer unknown or conflicting dishes to users with those restrictions.
 
@@ -951,9 +956,9 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
 
         {nearbyRestaurants && !analyzing && (
           <View style={styles.resultsSection}>
-            <Text style={styles.resultsTitle}>Restaurants near you</Text>
+            <Text style={styles.resultsTitle}>Open restaurants near you</Text>
             <Text style={styles.resultsSubtitle}>Within {searchRadius} miles of {locationDisplay} · Straight-line radius</Text>
-            <Text style={styles.heroText}>Showing {Math.min(restaurantLimit, nearbyRestaurants.length)} of {nearbyRestaurants.length} restaurants. Preferred picks first, then distance. Choose one to check its high-protein dishes.</Text>
+            <Text style={styles.heroText}>Showing {Math.min(restaurantLimit, nearbyRestaurants.length)} of {nearbyRestaurants.length} restaurants open according to listed local hours at search time. Hours can change; confirm before traveling. Preferred picks first, then distance. Choose one to check its menu and customized orders.</Text>
             {nearbyRestaurants.slice(0, restaurantLimit).map((restaurant, index) => (
               <RestaurantResultCard key={restaurant.id} restaurant={restaurant} index={index} artworkDiet={artworkDiet}
                 onTopFive={() => { void findBestDishes(restaurant); }}
@@ -1137,7 +1142,7 @@ function MacroPill({
     F: { name: 'Fat', color: light ? '#235CA3' : '#9DC6FF', backgroundColor: light ? '#EAF2FC' : '#20334B' },
   }[unit];
   return (
-    <Text accessibilityLabel={`${palette.name}: ${value} grams per serving`} style={{ fontFamily: Typography.fontFamily, color: palette.color, backgroundColor: palette.backgroundColor, fontSize: Typography.caption, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{value}g {unit}</Text>
+    <Text accessibilityLabel={`${palette.name}: ${value} grams per serving`} style={{ fontFamily: Typography.fontFamily, color: palette.color, backgroundColor: palette.backgroundColor, fontSize: Typography.caption, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' }}>{value}g {unit}</Text>
   );
 }
 
@@ -1172,7 +1177,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: '700', marginTop: 2 },
   scroll: { paddingHorizontal: 18 },
   hero: {
-    borderRadius: 28,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -1182,7 +1187,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '700', lineHeight: 32 },
   heroText: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.58)', fontSize: 13, fontWeight: '700', lineHeight: 19, marginTop: 6 },
   formCard: {
-    borderRadius: 24,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -1193,7 +1198,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.56)', fontSize: 11, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 },
   textInput: { fontFamily: Typography.fontFamily,
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.40)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -1213,7 +1218,7 @@ const styles = StyleSheet.create({
   compactLocationBtn: {
     width: 118,
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.34)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.24)',
@@ -1240,7 +1245,7 @@ const styles = StyleSheet.create({
   optionalLabel: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.35)', fontWeight: '600', textTransform: 'none', letterSpacing: 0 },
   searchBtn: {
     minHeight: 56,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: ORANGE,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1252,7 +1257,7 @@ const styles = StyleSheet.create({
   searchBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   loadingCard: {
     minHeight: 160,
-    borderRadius: 24,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.32)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -1265,7 +1270,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: 'rgba(232,168,124,0.10)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.24)',
@@ -1282,7 +1287,7 @@ const styles = StyleSheet.create({
   issueActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   issueActionBtn: {
     minHeight: 34,
-    borderRadius: 17,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.62)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.28)',
@@ -1302,7 +1307,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(232,168,124,0.10)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.22)',
-    borderRadius: 14,
+    borderRadius: 6,
     padding: 12,
     marginBottom: 16,
   },
@@ -1312,7 +1317,7 @@ const styles = StyleSheet.create({
   },
   disclaimerText: { fontFamily: Typography.fontFamily, flex: 1, color: 'rgba(248,241,232,0.60)', fontSize: Typography.caption, fontWeight: '600', lineHeight: 17 },
   itemCard: {
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: '#1D1814',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
@@ -1340,7 +1345,7 @@ const styles = StyleSheet.create({
     left: 12,
     minWidth: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.72)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.22)',
@@ -1357,7 +1362,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: 'rgba(13,11,9,0.72)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
@@ -1365,7 +1370,7 @@ const styles = StyleSheet.create({
   },
   savedOverlayText: { fontFamily: Typography.fontFamily, color: '#22C55E', fontSize: Typography.caption, fontWeight: '700' },
   itemBody: { flex: 1, minWidth: 0, padding: 12, gap: 5 },
-  recommendationBadge: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1 },
+  recommendationBadge: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1 },
   recommendedBadge: { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: 'rgba(34,197,94,0.55)' },
   otherOptionBadge: { backgroundColor: 'rgba(246,198,106,0.12)', borderColor: 'rgba(246,198,106,0.50)' },
   recommendationBadgeText: { fontFamily: Typography.fontFamily, color: '#86EFAC', fontSize: 9, fontWeight: '900', letterSpacing: 0.35 },
@@ -1373,8 +1378,8 @@ const styles = StyleSheet.create({
   detailsLink: { fontFamily: Typography.fontFamily, color: '#E8A87C', fontSize: 11, fontWeight: '700', marginTop: 2 },
   detailsScreen: { flex: 1, backgroundColor: '#0D0B09' }, detailsHeader: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   detailsClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#2A211B', alignItems: 'center', justifyContent: 'center' }, detailsEyebrow: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 12, fontWeight: '700' }, detailsTitle: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800' },
-  detailsContent: { padding: 18, gap: 16 }, detailsImage: { width: '100%', height: 220, borderRadius: 18 }, detailsDishName: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 30, fontWeight: '800' }, detailsMacros: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }, detailsCalories: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '800', marginRight: 4 },
-  orderCard: { padding: 18, borderWidth: 1.5, borderColor: '#E8A87C', borderRadius: 20, gap: 14, shadowColor: '#000000', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 5 }, orderHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, orderIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#F8D9BD', alignItems: 'center', justifyContent: 'center' }, orderHeadingWrap: { flex: 1, gap: 2 }, orderEyebrow: { color: '#FFD9BC', fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 }, orderHeading: { color: '#FFFFFF', fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 23, fontWeight: '900' }, orderText: { color: '#FFFFFF', fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 26, fontWeight: '700' }, detailsBlock: { gap: 5 }, detailsLabel: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '800' }, detailsText: { color: 'rgba(248,241,232,0.82)', fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21 }, detailsDisclaimer: { color: 'rgba(248,241,232,0.55)', fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 }, detailsAdd: { minHeight: 52, borderRadius: 15, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, detailsAddText: { color: '#FFF', fontFamily: Typography.fontFamily, fontWeight: '800', fontSize: 15 },
+  detailsContent: { padding: 18, gap: 16 }, detailsImage: { width: '100%', height: 220, borderRadius: 6 }, detailsDishName: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 24, lineHeight: 30, fontWeight: '800' }, detailsMacros: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }, detailsCalories: { color: '#FFF', fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '800', marginRight: 4 },
+  orderCard: { padding: 18, borderWidth: 1.5, borderColor: '#E8A87C', borderRadius: 6, gap: 14, shadowColor: '#000000', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 5 }, orderHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 }, orderIcon: { width: 42, height: 42, borderRadius: 6, backgroundColor: '#F8D9BD', alignItems: 'center', justifyContent: 'center' }, orderHeadingWrap: { flex: 1, gap: 2 }, orderEyebrow: { color: '#FFD9BC', fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 }, orderHeading: { color: '#FFFFFF', fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 23, fontWeight: '900' }, orderText: { color: '#FFFFFF', fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 26, fontWeight: '700' }, detailsBlock: { gap: 5 }, detailsLabel: { color: '#E8A87C', fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '800' }, detailsText: { color: 'rgba(248,241,232,0.82)', fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21 }, detailsDisclaimer: { color: 'rgba(248,241,232,0.55)', fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 }, detailsAdd: { minHeight: 52, borderRadius: 6, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, detailsAddText: { color: '#FFF', fontFamily: Typography.fontFamily, fontWeight: '800', fontSize: 15 },
   itemCalories: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: 21, fontWeight: '700' },
   servingCaption: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.65)', fontSize: 10, fontWeight: '500' },
   itemName: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700', lineHeight: 22 },
@@ -1387,7 +1392,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: 'rgba(13,11,9,0.40)',
-    borderRadius: 10,
+    borderRadius: 6,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: 1,
@@ -1397,7 +1402,7 @@ const styles = StyleSheet.create({
   macroPillUnit: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.50)', fontSize: 11, fontWeight: '700' },
   addBtn: {
     minHeight: 46,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1414,7 +1419,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.38)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.38)',
@@ -1427,7 +1432,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: 'rgba(34,197,94,0.10)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,

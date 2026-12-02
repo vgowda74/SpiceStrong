@@ -366,9 +366,9 @@ export default function ScanFridgeScreen() {
     {receiptPermission?.granted && !receiptGalleryOpen && !receiptCameraError && <CameraView key={receiptCameraKey} ref={receiptCamera} facing="back" style={StyleSheet.absoluteFillObject} onCameraReady={() => setReceiptCameraReady(true)}
       onMountError={() => { setReceiptCameraReady(false); setReceiptCameraError('The camera could not start. Try again or upload a receipt photo.'); }} />}
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 16 }}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close receipt scanner" disabled={capturingReceipt || receiptGalleryOpen} onPress={() => { if (photos.length) setReceiptCameraOpen(false); else router.back(); }} style={{ alignSelf: 'flex-start', padding: 12, backgroundColor: '#071521BB', borderRadius: 24 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 22 }}>✕</Text></TouchableOpacity>
-      <View pointerEvents="none" style={{ flex: 1, marginVertical: 16, borderWidth: 2, borderColor: '#55E2C0', borderRadius: 20 }} />
-      <View style={{ backgroundColor: '#071521E8', padding: 16, borderRadius: 20, alignItems: 'center', gap: 12 }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close receipt scanner" disabled={capturingReceipt || receiptGalleryOpen} onPress={() => { if (photos.length) setReceiptCameraOpen(false); else router.back(); }} style={{ alignSelf: 'flex-start', padding: 12, backgroundColor: '#071521BB', borderRadius: 6 }}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 22 }}>✕</Text></TouchableOpacity>
+      <View pointerEvents="none" style={{ flex: 1, marginVertical: 16, borderWidth: 2, borderColor: '#55E2C0', borderRadius: 6 }} />
+      <View style={{ backgroundColor: '#071521E8', padding: 16, borderRadius: 6, alignItems: 'center', gap: 12 }}>
         <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 19, fontWeight: '700' }}>Cover the entire receipt</Text>
         <Text style={{ color: '#D3E8EC', textAlign: 'center' }}>Keep all edges and item names visible. Hold steady in good light without glare.</Text>
         {receiptCameraError && <Text accessibilityLiveRegion="polite" style={{ color: '#FFD6C5', textAlign: 'center' }}>{receiptCameraError}</Text>}
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   photoAddBtn: {
     width: (Dimensions.get('window').width - 64) / 2,
     height: 120,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1.5,
     borderColor: 'rgba(143,58,31,0.30)',
     borderStyle: 'dashed',
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
 
   scanBtn: {
     backgroundColor: ORANGE,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 16,
     alignItems: 'center',
     ...Platform.select({
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 8,
     paddingHorizontal: 14,
     gap: 6,
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
   addRow: { gap: 8 },
   addInput: { fontFamily: Typography.fontFamily,
     backgroundColor: SURFACE,
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingHorizontal: 14,
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   addCatScroll: { maxHeight: 36, marginVertical: 4 },
   addCatPill: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginRight: 6,
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
   addCatPillTextActive: { color: ORANGE },
   addBtn: {
     backgroundColor: 'rgba(143,58,31,0.20)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   pantrySection: { marginBottom: 20 },
   pantryHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.35)', marginBottom: 10, marginTop: -6 },
   pantryChip: {
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(248,241,232,0.10)',
   },
   findBtn: {
-    borderRadius: 16,
+    borderRadius: 6,
     overflow: 'hidden',
     ...Platform.select({
       ios: { shadowColor: ORANGE, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
   findBtnGradient: {
     paddingVertical: 16,
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 6,
   },
   findBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 });

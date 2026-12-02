@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_W,
     backgroundColor: SURFACE,
-    borderRadius: 20,
+    borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 14,
     borderWidth: 1,
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    borderRadius: 10,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   cardPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   cardPill: {
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
 
   // AI Chef fallback
   aiChefCard: {
-    borderRadius: 20,
+    borderRadius: 6,
     overflow: 'hidden',
     marginTop: 8,
     marginBottom: 20,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   aiChefBtn: {
     marginTop: 8,
     backgroundColor: ORANGE,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 12,
     paddingHorizontal: 28,
   },

@@ -17,7 +17,7 @@ export function MovementAvoidanceGraphic({ id, color, background }: { id: string
   const pose = poses[id];
   if (!pose) return null;
   return <View accessible={false} importantForAccessibility="no-hide-descendants"
-    style={{ width: 64, height: 64, borderRadius: 14, backgroundColor: background, flexShrink: 0 }}>
+    style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: background, flexShrink: 0 }}>
     <Svg width={64} height={64} viewBox="0 0 60 60">
       <Circle cx={pose.head[0]} cy={pose.head[1]} r={4.5} fill={color} />
       <Path d={pose.body} stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />

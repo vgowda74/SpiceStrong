@@ -40,6 +40,6 @@ export function WorkoutMuscleImage({ muscle, exercise, size = 112, width, height
 }
 
 const styles = StyleSheet.create({
-  frame: { flexShrink: 0, borderWidth: 1, borderColor: Colors.border, borderRadius: 18,
+  frame: { flexShrink: 0, borderWidth: 1, borderColor: Colors.border, borderRadius: 6,
     overflow: 'hidden', backgroundColor: Colors.surfaceLight },
 });

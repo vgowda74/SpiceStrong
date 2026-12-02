@@ -481,7 +481,7 @@ function ProgressReportShareSlide({
         <View style={slideStyles.overlay} />
         <View style={slideStyles.headerRow}>
           <View style={slideStyles.titleBanner}>
-            <BrandLockup fontSize={26} style={{ alignSelf: 'flex-start', backgroundColor: palette.background, borderRadius: 8, paddingHorizontal: 8 }} />
+            <BrandLockup variant="export" style={{ alignSelf: 'flex-start', backgroundColor: palette.background, borderRadius: 6, paddingHorizontal: 8 }} />
             <Text style={slideStyles.title}>{periodName(period)} Progress Report</Text>
           </View>
           <View style={slideStyles.ratingBadge}>
@@ -1244,9 +1244,9 @@ const styles = StyleSheet.create({
   },
   progressTabs: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', gap: 4 },
   progressTab: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  rangeSelector: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, marginBottom: 2, padding: 4, borderRadius: 14, backgroundColor: '#17212D', gap: 4 },
+  rangeSelector: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, marginBottom: 2, padding: 4, borderRadius: 6, backgroundColor: '#17212D', gap: 4 },
   overallSummaryHeader: { paddingHorizontal: 20, paddingTop: 10, flexShrink: 0 },
-  rangeButton: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  rangeButton: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   rangeButtonActive: { backgroundColor: '#FFD500' },
   rangeButtonText: { color: '#FFD500', fontSize: 13, fontWeight: '800' },
   rangeButtonTextActive: { color: '#151A22' },
@@ -1273,7 +1273,7 @@ const styles = StyleSheet.create({
 
   // Period toggle
   toggleRow: { flexDirection: 'row', paddingHorizontal: 20, paddingVertical: 10, gap: 8 },
-  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   toggleBtnActive: { backgroundColor: ORANGE },
   toggleText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '700', color: 'rgba(255,255,255,0.50)' },
   toggleTextActive: { color: '#FFFFFF' },
@@ -1284,7 +1284,7 @@ const styles = StyleSheet.create({
   },
   shareBtn: {
     height: 46,
-    borderRadius: 12,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(143,58,31,0.92)',
@@ -1303,40 +1303,40 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 12 },
 
   // On-demand AI assessment
-  assessmentButton: { backgroundColor: '#1D1814', borderRadius: 18, borderWidth: 1, borderColor: ORANGE,
+  assessmentButton: { backgroundColor: '#1D1814', borderRadius: 6, borderWidth: 1, borderColor: ORANGE,
     padding: 14, gap: 12, minHeight: 68, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
   assessmentButtonCopy: { flex: 1, gap: 3 },
   assessmentHint: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.68)' },
   assessmentDisabled: { opacity: 0.5 },
   assessmentUnavailable: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.68)', marginTop: -6, marginBottom: 14 },
   assessmentBackdrop: { flex: 1, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.68)' },
-  assessmentDialog: { width: '100%', maxHeight: '85%', backgroundColor: '#1D1814', borderRadius: 20, borderWidth: 1, borderColor: ORANGE, padding: 18, gap: 12 },
-  assessmentClose: { width: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: SURFACE },
+  assessmentDialog: { width: '100%', maxHeight: '85%', backgroundColor: '#1D1814', borderRadius: 6, borderWidth: 1, borderColor: ORANGE, padding: 18, gap: 12 },
+  assessmentClose: { width: 44, minHeight: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: SURFACE },
   assessmentScroll: { flexGrow: 0, flexShrink: 1 },
   assessmentBody: { gap: 12, paddingBottom: 4 },
   assessmentLoading: { minHeight: 150, alignItems: 'center', justifyContent: 'center' },
-  assessmentRetry: { minHeight: 46, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  assessmentRetry: { minHeight: 46, borderRadius: 6, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   assessmentRetryText: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700', color: '#FFFFFF' },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  summaryIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  summaryIcon: { width: 36, height: 36, borderRadius: 6, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   summaryHeadline: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: '800', color: '#FFFFFF' },
   summaryText: { fontFamily: Typography.fontFamily, fontSize: 15, color: 'rgba(255,255,255,0.85)', lineHeight: 24 },
-  macroAverageCard: { backgroundColor: '#17212D', borderRadius: 20, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
+  macroAverageCard: { backgroundColor: '#17212D', borderRadius: 6, borderWidth: 1, borderColor: '#313B47', padding: 12, marginBottom: 14, gap: 10 },
   macroAverageGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
-  macroAverageItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 14, backgroundColor: '#222D3B' },
+  macroAverageItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 6, backgroundColor: '#222D3B' },
   macroAverageValue: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums', 'lining-nums'], marginTop: 2 },
   macroAverageUnit: { color: 'rgba(255,255,255,0.68)', fontSize: 9, fontWeight: '600' },
   macroAverageLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
   macroAverageTarget: { color: 'rgba(255,255,255,0.56)', fontSize: 8, lineHeight: 11, marginTop: 1 },
   fitnessBodySection: { marginTop: 24, gap: 8 },
-  bodyTrendCard: { backgroundColor: '#17212D', borderRadius: 18, borderWidth: 1, borderColor: '#313B47', padding: 14, gap: 7 },
+  bodyTrendCard: { backgroundColor: '#17212D', borderRadius: 6, borderWidth: 1, borderColor: '#313B47', padding: 14, gap: 7 },
   bodyTrendTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   bodyTrendValue: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   bodyTrendDate: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.58)', fontSize: 10, fontWeight: '600' },
   bodyTrendEmpty: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.58)', fontSize: 13, paddingVertical: 20, textAlign: 'center' },
 
   // Comparison table
-  comparisonCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, marginBottom: 14, overflow: 'hidden' },
+  comparisonCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, marginBottom: 14, overflow: 'hidden' },
   compHeader: { flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
   compHeaderLabel: { fontFamily: Typography.fontFamily, flex: 2, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.5 },
   compHeaderCurrent: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 11, fontWeight: '700', color: ORANGE, textAlign: 'center', letterSpacing: 0.5 },
@@ -1362,7 +1362,7 @@ const styles = StyleSheet.create({
   // Weighted rating
   ratingCard: {
     backgroundColor: 'rgba(143,58,31,0.12)',
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.26)',
     padding: 16,
@@ -1376,7 +1376,7 @@ const styles = StyleSheet.create({
   overallProgressDetail: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(248,241,232,0.62)', lineHeight: 16 },
 
   // Daily scorecard
-  dailyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
+  dailyCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   dailyHeader: {
     flexDirection: 'row',
     paddingBottom: 8,
@@ -1396,7 +1396,7 @@ const styles = StyleSheet.create({
   dailyMore: { fontFamily: Typography.fontFamily, marginTop: 10, fontSize: 11, lineHeight: 16, fontWeight: '700', color: 'rgba(248,241,232,0.45)' },
 
   // Body stats
-  bodyCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
+  bodyCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   cardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 12 },
   bodyCompRow: {
     flexDirection: 'row',
@@ -1457,7 +1457,7 @@ const baseSlideStyles = StyleSheet.create({
   ratingBadge: {
     width: 190,
     height: 150,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(245,230,200,0.94)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1487,7 +1487,7 @@ const baseSlideStyles = StyleSheet.create({
     flex: 1,
     minHeight: 188,
     backgroundColor: 'rgba(245,230,200,0.92)',
-    borderRadius: 12,
+    borderRadius: 6,
     padding: 24,
   },
   panelEyebrow: { fontFamily: Typography.fontFamily,
@@ -1513,7 +1513,7 @@ const baseSlideStyles = StyleSheet.create({
   photoPanel: {
     width: 270,
     height: 188,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 6,
     borderColor: '#FFFFFF',
     overflow: 'hidden',
@@ -1533,7 +1533,7 @@ const baseSlideStyles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.52)',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: 6,
   },
   photoPlaceholder: {
     flex: 1,
@@ -1558,7 +1558,7 @@ const baseSlideStyles = StyleSheet.create({
     flex: 1,
     height: 116,
     backgroundColor: 'rgba(15,15,15,0.82)',
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(245,230,200,0.24)',
     alignItems: 'center',
@@ -1587,7 +1587,7 @@ const baseSlideStyles = StyleSheet.create({
   column: {
     flex: 1,
     backgroundColor: 'rgba(245,230,200,0.92)',
-    borderRadius: 12,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   sectionHeader: {
@@ -1643,7 +1643,7 @@ const baseSlideStyles = StyleSheet.create({
   bodySummary: {
     marginTop: 18,
     padding: 16,
-    borderRadius: 10,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.12)',
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.20)',
@@ -1674,13 +1674,13 @@ const baseSlideStyles = StyleSheet.create({
   scoreTrack: {
     flex: 1,
     height: 18,
-    borderRadius: 9,
+    borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: 'rgba(61,26,10,0.16)',
   },
   scoreFill: {
     height: '100%',
-    borderRadius: 9,
+    borderRadius: 6,
     backgroundColor: ORANGE,
   },
   scoreValue: { fontFamily: Typography.fontFamily,

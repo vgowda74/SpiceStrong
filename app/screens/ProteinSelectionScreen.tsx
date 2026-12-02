@@ -197,7 +197,7 @@ export default function ProteinSelectionScreen() {
         {/* HEADER */}
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
-            <MainBrandHeader showHome circularLogo />
+            <MainBrandHeader showHome />
           </View>
           <Text style={styles.headingLine1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>What's Your <Text style={styles.headingLine2}>Protein?</Text></Text>
           <View style={{ flexDirection: stackActions ? 'column' : 'row', gap: 14 }}>
@@ -326,8 +326,8 @@ const styles = StyleSheet.create({
   },
   body: {
     backgroundColor: 'transparent',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     paddingTop: 18,
     paddingHorizontal: 24,
   },
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   },
   scanFridgeCard: {
     marginBottom: 20,
-    borderRadius: 16,
+    borderRadius: 6,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.30)',
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     backgroundColor: '#8F3A1F',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 4,
     paddingHorizontal: 10,
     marginTop: 'auto',

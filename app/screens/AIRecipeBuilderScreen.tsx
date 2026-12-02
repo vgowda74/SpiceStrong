@@ -1426,7 +1426,7 @@ Return ONLY the JSON, no explanation.`,
         {screenMode === 'import' && !importing && (
           <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { alignItems: 'center', paddingTop: 30 }]} showsVerticalScrollIndicator={false}>
             {importImageUri && (
-              <Image source={{ uri: importImageUri }} style={{ width: 280, height: 380, borderRadius: 20, marginBottom: 20 }} contentFit="contain" />
+              <Image source={{ uri: importImageUri }} style={{ width: 280, height: 380, borderRadius: 6, marginBottom: 20 }} contentFit="contain" />
             )}
             <Text style={{ fontSize: Typography.cardTitle, fontWeight: '700', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 6, fontFamily: Typography.fontFamily }}>
               Ready to import
@@ -1466,7 +1466,7 @@ Return ONLY the JSON, no explanation.`,
         {screenMode === 'review' && importedRecipe && (
           <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { alignItems: 'center', paddingTop: 20 }]} showsVerticalScrollIndicator={false}>
             {importImageUri && (
-              <Image source={{ uri: importImageUri }} style={{ width: 220, height: 220, borderRadius: 20, marginBottom: 16 }} contentFit="cover" />
+              <Image source={{ uri: importImageUri }} style={{ width: 220, height: 220, borderRadius: 6, marginBottom: 16 }} contentFit="cover" />
             )}
             <Text style={{ fontSize: Typography.sectionTitle, fontWeight: '700', color: themeColor('#FFFFFF'), textAlign: 'center', marginBottom: 4, fontFamily: Typography.fontFamily }}>
               {importedRecipe.name}
@@ -1526,7 +1526,7 @@ Return ONLY the JSON, no explanation.`,
 
             {/* Save locally button */}
             <TouchableOpacity
-              style={{ width: '100%', backgroundColor: themeColor(GLASS), borderRadius: 16, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: themeColor(BORDER_LIGHT) }}
+              style={{ width: '100%', backgroundColor: themeColor(GLASS), borderRadius: 6, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: themeColor(BORDER_LIGHT) }}
               onPress={() => {
                 Alert.alert('Saved!', `"${importedRecipe.name}" is saved to your recipes.`, [
                   { text: 'View Recipe', onPress: () => router.replace({ pathname: '/screens/RecipeOverviewScreen', params: { recipeId: importedRecipe.id, quantityTier: '2-3 servings' } }) },
@@ -1854,7 +1854,7 @@ const styles = StyleSheet.create({
   genViewBtn: {
     marginTop: 24,
     backgroundColor: '#8F3A1F',
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 16,
     paddingHorizontal: 40,
     ...Platform.select({
@@ -1868,7 +1868,7 @@ const styles = StyleSheet.create({
   refImageSection: {
     marginBottom: 16,
     backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 14,
+    borderRadius: 6,
     padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
@@ -1884,7 +1884,7 @@ const styles = StyleSheet.create({
   refImageBtn: {
     flex: 1,
     backgroundColor: 'rgba(143,58,31,0.15)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
@@ -1942,7 +1942,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 8,
     paddingHorizontal: 14,
     gap: 6,
@@ -1969,7 +1969,7 @@ const styles = StyleSheet.create({
   },
   macroInputBox: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
     alignItems: 'center',
@@ -2011,7 +2011,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: GLASS,
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 14,
     marginBottom: 20,
     borderWidth: 1,
@@ -2035,7 +2035,7 @@ const styles = StyleSheet.create({
     backgroundColor: GLASS,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 18,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER_LIGHT,
   },
@@ -2047,7 +2047,7 @@ const styles = StyleSheet.create({
   chipTextActive: { fontFamily: Typography.fontFamily, color: '#fff', fontWeight: '700' },
   primaryBtn: {
     backgroundColor: ACCENT,
-    borderRadius: 16,
+    borderRadius: 6,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2077,7 +2077,7 @@ const styles = StyleSheet.create({
   },
   keywordTag: {
     backgroundColor: 'rgba(143,58,31,0.25)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
@@ -2088,7 +2088,7 @@ const styles = StyleSheet.create({
   // Preview card
   previewCard: {
     backgroundColor: GLASS,
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 20,
     borderWidth: 1,
     borderColor: BORDER_LIGHT,
@@ -2103,7 +2103,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     flex: 1,
     backgroundColor: ACCENT,
-    borderRadius: 16,
+    borderRadius: 6,
     height: 50,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2112,7 +2112,7 @@ const styles = StyleSheet.create({
   regenBtn: {
     flex: 1,
     backgroundColor: BORDER_LIGHT,
-    borderRadius: 16,
+    borderRadius: 6,
     height: 50,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2120,7 +2120,7 @@ const styles = StyleSheet.create({
   regenBtnText: { fontFamily: Typography.fontFamily, color: '#fff', fontWeight: '600', fontSize: 15 },
   regenFullBtn: {
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 12,
+    borderRadius: 6,
     height: 42,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2139,7 +2139,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: '#1A0A00',
-    borderRadius: 24,
+    borderRadius: 6,
     padding: 28,
     width: '100%',
     maxWidth: 380,
@@ -2192,7 +2192,7 @@ const styles = StyleSheet.create({
   modalOtherSection: {
     width: '100%',
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
@@ -2214,7 +2214,7 @@ const styles = StyleSheet.create({
   },
   modalOtherChip: {
     backgroundColor: 'rgba(143,58,31,0.2)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderWidth: 1,
@@ -2227,7 +2227,7 @@ const styles = StyleSheet.create({
   },
   modalDismissBtn: {
     backgroundColor: '#8F3A1F',
-    borderRadius: 16,
+    borderRadius: 6,
     height: 50,
     width: '100%',
     alignItems: 'center',
@@ -2248,7 +2248,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 18,
     marginBottom: 12,
     borderWidth: 1.5,

@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.12)' },
   error: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 14, lineHeight: 21 },
   recovery: { alignItems: 'center', padding: 8, backgroundColor: Colors.surface },
-  fillRecovery: { position: 'absolute', alignSelf: 'center', top: '40%', borderRadius: 12 },
+  fillRecovery: { position: 'absolute', alignSelf: 'center', top: '40%', borderRadius: 6 },
   action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 4 },
   actionText: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600' },
 });

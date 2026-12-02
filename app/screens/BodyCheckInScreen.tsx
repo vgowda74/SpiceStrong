@@ -165,7 +165,7 @@ export default function BodyCheckInScreen() {
           </Text>
           <BodyMeasurementsPanel key={owner ?? 'signed-out'} profile={profile} history={history} offerPhotoAfterSave={profileMode}
             onSaved={entry => setHistory(current => [entry, ...current.filter(item => item.timestamp !== entry.timestamp)])} />
-          {!profileMode && <TouchableOpacity accessibilityRole="button" onPress={completeCheckIn} disabled={saving} style={{ minHeight: 54, borderRadius: 14, backgroundColor: color('#E85D26'), alignItems: 'center', justifyContent: 'center', marginTop: 18, opacity: saving ? 0.7 : 1 }}>
+          {!profileMode && <TouchableOpacity accessibilityRole="button" onPress={completeCheckIn} disabled={saving} style={{ minHeight: 54, borderRadius: 6, backgroundColor: color('#E85D26'), alignItems: 'center', justifyContent: 'center', marginTop: 18, opacity: saving ? 0.7 : 1 }}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Complete weekly check-in</Text>}
           </TouchableOpacity>}
         </ScrollView>

@@ -175,9 +175,9 @@ function AllowanceSettingsContent({ owner, compact, summary, renderTrigger }: Ac
 
 const styles = StyleSheet.create({
   compactTrigger: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  fullTrigger: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, padding: 14, marginTop: 12 },
+  fullTrigger: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 6, padding: 14, marginTop: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  dialog: { width: '100%', maxWidth: 380, maxHeight: '90%', borderWidth: 1, borderRadius: 20, overflow: 'hidden', flexShrink: 1 },
+  dialog: { width: '100%', maxWidth: 380, maxHeight: '90%', borderWidth: 1, borderRadius: 6, overflow: 'hidden', flexShrink: 1 },
   headingRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, paddingTop: 8 },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 18, paddingBottom: 16, gap: 12 },
@@ -186,10 +186,10 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', gap: 10 },
   field: { flex: 1, gap: 6 },
   fieldLabel: { fontSize: Typography.caption, fontWeight: '600' },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9, fontSize: Typography.body },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 9, fontSize: Typography.body },
   explanation: { fontSize: Typography.caption, lineHeight: 18 },
-  formula: { padding: 10, borderRadius: 10, gap: 5 },
+  formula: { padding: 10, borderRadius: 6, gap: 5 },
   retryButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, padding: 12 },
-  action: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  action: { flex: 1, minHeight: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
 });

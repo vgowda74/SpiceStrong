@@ -86,20 +86,20 @@ export function MealReminderPreferences() {
     } catch { Alert.alert('Could not save all reminders', 'Please tap Save Reminders again to finish applying your settings.'); }
     finally { setSaving(false); }
   };
-  return <View style={{ marginBottom: 24, padding: 18, borderRadius: 18, borderWidth: 1, borderLeftWidth: 4,
+  return <View style={{ marginBottom: 24, padding: 18, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
     borderColor: tone.border, backgroundColor: tone.surface }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Meal Reminders</Text>
     <Text style={{ color: ink, opacity: 0.7, marginVertical: 10 }}>Choose daily reminder times (24-hour, local time).</Text>
     {MEALS.map(meal => <View key={meal} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 12 }}>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700', flex: 1 }}>{meal}</Text>
-      <TextInput accessibilityLabel={`${meal} hour, 0 to 23`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].hour} onChangeText={hour => update(meal, { hour })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 10, width: 46, textAlign: 'center' }} />
+      <TextInput accessibilityLabel={`${meal} hour, 0 to 23`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].hour} onChangeText={hour => update(meal, { hour })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 6, width: 46, textAlign: 'center' }} />
       <Text style={{ color: ink }}>:</Text>
-      <TextInput accessibilityLabel={`${meal} minute, 0 to 59`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].minute} onChangeText={minute => update(meal, { minute })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 10, width: 46, textAlign: 'center' }} />
-      <View style={{ borderWidth: 1.5, borderColor: reminders[meal].enabled ? accent : light ? '#8191A6' : '#B9A18C', borderRadius: 22, padding: 3, backgroundColor: light ? '#E3E9F1' : '#40362F' }}>
+      <TextInput accessibilityLabel={`${meal} minute, 0 to 59`} editable={ready && !saving} keyboardType="number-pad" maxLength={2} value={reminders[meal].minute} onChangeText={minute => update(meal, { minute })} style={{ color: ink, backgroundColor: light ? '#F3F6FA' : '#1D1814', padding: 10, borderRadius: 6, width: 46, textAlign: 'center' }} />
+      <View style={{ borderWidth: 1.5, borderColor: reminders[meal].enabled ? accent : light ? '#8191A6' : '#B9A18C', borderRadius: 6, padding: 3, backgroundColor: light ? '#E3E9F1' : '#40362F' }}>
         <Switch accessibilityLabel={`${meal} reminder`} disabled={!ready || saving} value={reminders[meal].enabled} onValueChange={enabled => update(meal, { enabled })} trackColor={{ false: light ? '#B8C4D3' : '#75665A', true: accent }} thumbColor="#FFFFFF" ios_backgroundColor={light ? '#B8C4D3' : '#75665A'} />
       </View>
     </View>)}
-    <TouchableOpacity accessibilityRole="button" disabled={!ready || saving} onPress={() => { void save(); }} style={{ backgroundColor: accent, borderRadius: 14, padding: 14, alignItems: 'center', marginTop: 10, opacity: !ready || saving ? 0.6 : 1 }}>
+    <TouchableOpacity accessibilityRole="button" disabled={!ready || saving} onPress={() => { void save(); }} style={{ backgroundColor: accent, borderRadius: 6, padding: 14, alignItems: 'center', marginTop: 10, opacity: !ready || saving ? 0.6 : 1 }}>
       <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: Typography.body }}>{saving ? 'Saving…' : 'Save Reminders'}</Text>
     </TouchableOpacity>
   </View>;

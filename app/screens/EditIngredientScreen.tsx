@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   fieldCard: {
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   calorieCard: {
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   calorieIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   },
   macroTile: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   },
   doneBtn: {
     minHeight: 56,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',

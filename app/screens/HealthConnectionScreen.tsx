@@ -81,7 +81,7 @@ export default function HealthConnectionScreen() {
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Choose which Apple Health data to share: active calories for Cal Tracker, steps for Home, and sleep duration. These optional phone connections request read access only. The Apple Watch companion requests separate permission when you start a workout to read heart rate and active calories and save workouts and active energy to Apple Health.</Text>}
       {Platform.OS === 'android' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Choose which Health Connect data to share: active calories for Cal Tracker, steps for Home, and sleep duration. These optional connections request read access only. Your wearable app must share the selected data with Health Connect on this device first.</Text>}
-      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+      <View style={{ padding: 16, gap: 10, borderRadius: 6, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Calories burned</Text>
           <Text style={{ fontFamily: Typography.fontFamily, color: enabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? enabled ? 'On' : 'Off' : 'Checking'}</Text>
@@ -90,7 +90,7 @@ export default function HealthConnectionScreen() {
         <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.78, lineHeight: 22 }}>Read active calories burned for the date selected in Cal Tracker. Your fitness app or wearable must sync this data to {healthProvider} first.</Text>
         <Text style={{ fontFamily: Typography.fontFamily, color: ink, opacity: 0.68, lineHeight: 21 }}>Daily active-calorie totals you view are saved to your SpiceStrong account. Food targets stay separate.</Text>
       </View>
-      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+      <View style={{ padding: 16, gap: 10, borderRadius: 6, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Steps</Text>
           <Text style={{ fontFamily: Typography.fontFamily, color: stepsEnabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? stepsEnabled ? 'On' : 'Off' : 'Checking'}</Text>
@@ -98,7 +98,7 @@ export default function HealthConnectionScreen() {
         </View>
         {!!stepStatus && <Text style={{ fontFamily: Typography.fontFamily, color: ink }}>{stepStatus}</Text>}
       </View>
-      <View style={{ padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+      <View style={{ padding: 16, gap: 10, borderRadius: 6, borderWidth: 1, borderColor: light ? '#D7E0EC' : '#392B23', backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ flex: 1, fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Sleep</Text>
           <Text style={{ fontFamily: Typography.fontFamily, color: sleepEnabled ? accent : ink, fontSize: Typography.caption, fontWeight: '800' }}>{ready ? sleepEnabled ? 'On' : 'Off' : 'Checking'}</Text>

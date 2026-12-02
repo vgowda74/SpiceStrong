@@ -13,7 +13,6 @@ import {
   Animated,
   Alert,
   Dimensions,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -27,8 +26,9 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import PaywallModal from './PaywallModal';
+import SubscriptionDetailsModal from './SubscriptionDetailsModal';
 import { type LimitCheck } from '../services/subscriptionService';
-import { getProSubscription, type ProSubscription } from '@/services/purchaseService';
+import { getProSubscription, identifySignedInPurchaser, type ProSubscription } from '@/services/purchaseService';
 import { supabase } from '@/services/supabase';
 import { signOut } from '@/services/authService';
 import type { User } from '@supabase/supabase-js';
@@ -108,20 +108,20 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   const handleMyPantry = () => closeMenu(() => router.push('/screens/MyPantryScreen'));
   const handleAutoMealPlan = () => closeMenu(() => router.push('/screens/AutoMealPlanScreen'));
   const [paywallVisible, setPaywallVisible] = useState(false);
+  const [subscriptionDetailsVisible, setSubscriptionDetailsVisible] = useState(false);
   const handleSubscription = () => closeMenu(async () => {
-    const subscription = await getProSubscription();
-    if (subscription === null) {
-      setPaywallVisible(true);
-    } else if (!subscription) {
-      Alert.alert('Could not check subscription', 'Please try again in a moment.');
-    } else if (subscription.managementURL) {
-      try {
-        await Linking.openURL(subscription.managementURL);
-      } catch {
-        Alert.alert('Could not open subscriptions', 'Open subscription settings in the store where you purchased Pro.');
+    try {
+      await identifySignedInPurchaser();
+      const subscription = await getProSubscription();
+      if (subscription === null) {
+        setPaywallVisible(true);
+      } else if (!subscription) {
+        Alert.alert('Could not check subscription', 'Please try again in a moment.');
+      } else {
+        setSubscriptionDetailsVisible(true);
       }
-    } else {
-      Alert.alert('Pro is active', 'The store hasn’t provided a subscription management link for this plan.');
+    } catch {
+      Alert.alert('Could not check subscription', 'Please try again in a moment.');
     }
   });
   let subscriptionLabel = 'Subscription';
@@ -216,7 +216,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
           {/* Header */}
           <View style={styles.drawerHeader}>
             <View style={{ flex: 1, gap: 12, paddingBottom: accountUser ? 12 : 0 }}>
-              <BrandLockup fontSize={21} />
+              <BrandLockup />
               {accountUser && <Text numberOfLines={2} style={{ fontFamily: Typography.fontFamily, color: themeColor('#F8F1E8'), fontSize: Typography.body, fontWeight: '600', lineHeight: 22 }}>{accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.email || 'SpiceStrong member'}</Text>}
             </View>
             <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -270,6 +270,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
         limitCheck={{ allowed: false, used: 0, limit: 0, remaining: 0, premium: false, featureLabel: 'Premium Features', freeLabel: 'free plan' } as LimitCheck}
         onUpgrade={() => setPaywallVisible(false)}
       />
+      <SubscriptionDetailsModal visible={subscriptionDetailsVisible} onClose={() => setSubscriptionDetailsVisible(false)} />
     </>
   );
 }
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginHorizontal: 12,
     marginVertical: 0,
-    borderRadius: 8,
+    borderRadius: 6,
     backgroundColor: SURFACE,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.08)',

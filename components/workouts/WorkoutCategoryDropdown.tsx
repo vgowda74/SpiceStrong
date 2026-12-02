@@ -40,9 +40,9 @@ export function WorkoutCategoryDropdown({ value, onChange, disabled = false, col
 const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  trigger: { minHeight: 54, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  trigger: { minHeight: 54, borderWidth: 1, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   value: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.body },
-  options: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  options: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
   option: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.label },
 });

@@ -8,7 +8,7 @@ import type { SetValues } from '@/src/workouts/types';
 
 export const workoutStyles = StyleSheet.create({
   voiceNoteButton: { alignSelf: 'stretch', width: '100%', minHeight: 92, flexDirection: 'row', alignItems: 'center',
-    gap: 14, paddingHorizontal: 18, paddingVertical: 18, borderRadius: 16, backgroundColor: Colors.primary,
+    gap: 14, paddingHorizontal: 18, paddingVertical: 18, borderRadius: 6, backgroundColor: Colors.primary,
     borderWidth: 1, borderColor: Colors.primaryLight },
   voiceNoteCompact: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, gap: 10 },
   voiceNoteCompactIcon: { width: 36, height: 36, borderRadius: 18 },
@@ -23,7 +23,7 @@ export const workoutStyles = StyleSheet.create({
   text: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, lineHeight: 22 }, muted: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   section: { gap: 12 },
   exerciseEdit: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
-    borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
+    borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
   exerciseEditLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 11, fontWeight: '600' },
   card: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: Spacing.md, paddingVertical: Spacing.md, paddingHorizontal: 12, gap: Spacing.sm },
   input: { fontFamily: Typography.fontFamily, color: Colors.text, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border, borderRadius: Spacing.sm, minHeight: 46, padding: Spacing.sm, fontSize: 15 },

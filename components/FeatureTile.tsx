@@ -27,7 +27,7 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
     style={({ pressed }) => [styles.raised, { width, minHeight: height, backgroundColor: accent || colors.base, shadowColor: accent || colors.glow }, pressed && styles.pressed]}>
     <View style={[styles.face, { minHeight: height - 2, borderColor: accent || colors.edge, backgroundColor: accent || colors.base }]}>
       {screenImage ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 31 }]}>
-        <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 12, borderWidth: 3, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }}>
+        <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 6, borderWidth: 3, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }}>
           <Image source={screenImage} cachePolicy="memory-disk" contentFit="cover" contentPosition="top" accessible={false} style={{ width: '100%', height: '100%' }} />
         </View>
       </View> : artwork ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { overflow: 'hidden' }]}>
@@ -41,7 +41,7 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
         {!accent && <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.wash }]} />}
       </>}
       <LinearGradient pointerEvents="none" colors={['transparent', 'transparent', accent ? '#071426B8' : colors.bottom]} locations={[0, 0.64, 1]} style={StyleSheet.absoluteFillObject} />
-      {accent && <View pointerEvents="none" style={{ position: 'absolute', top: 9, left: 9, width: 23, height: 4, borderRadius: 2, backgroundColor: accent }} />}
+      {accent && <View pointerEvents="none" style={{ position: 'absolute', top: 9, left: 9, width: 23, height: 4, borderRadius: 6, backgroundColor: accent }} />}
       {preview && <Text style={{ fontFamily: Typography.fontFamily, position: 'absolute', top: 8, right: 7, color: '#FFFFFF', backgroundColor: '#152032CC', paddingHorizontal: 4, fontSize: 9 }}>Example result</Text>}
       <Text style={styles.title} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit={fontScale <= 1.25} minimumFontScale={0.85}>{title}</Text>
       <View pointerEvents="none" style={[styles.bevel, { borderBottomColor: (accent || colors.edge) + '55' }]} />
@@ -49,9 +49,9 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
   </Pressable>;
 }
 const styles = StyleSheet.create({
-  raised: { borderRadius: 23, backgroundColor: '#28180F', paddingBottom: 2, shadowColor: '#8F4D24', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 },
+  raised: { borderRadius: 6, backgroundColor: '#28180F', paddingBottom: 2, shadowColor: '#8F4D24', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 },
   pressed: { transform: [{ translateY: 4 }, { scale: 0.985 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 2, elevation: 1 },
-  face: { overflow: 'hidden', borderRadius: 22, backgroundColor: '#2A1C14', borderWidth: 1, borderColor: '#AD7857', justifyContent: 'flex-end', paddingHorizontal: 10, paddingTop: 38, paddingBottom: 12 },
+  face: { overflow: 'hidden', borderRadius: 6, backgroundColor: '#2A1C14', borderWidth: 1, borderColor: '#AD7857', justifyContent: 'flex-end', paddingHorizontal: 10, paddingTop: 38, paddingBottom: 12 },
   title: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '700', textAlign: 'left', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  bevel: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderTopColor: 'rgba(255,255,255,0.65)', borderLeftColor: 'rgba(255,255,255,0.18)', borderRightColor: 'rgba(255,255,255,0.12)', borderBottomColor: 'rgba(255,200,130,0.18)', borderRadius: 21 },
+  bevel: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderTopColor: 'rgba(255,255,255,0.65)', borderLeftColor: 'rgba(255,255,255,0.18)', borderRightColor: 'rgba(255,255,255,0.12)', borderBottomColor: 'rgba(255,200,130,0.18)', borderRadius: 6 },
 });

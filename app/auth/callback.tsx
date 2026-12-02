@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { completeSignIn, AUTH_REDIRECT_URL } from '@/services/authService';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { getOnboardingSignInIntent } from '@/services/onboardingSignInIntent';
 
 export default function AuthCallback() {
   const params = useLocalSearchParams<{ code?: string; error?: string }>();
@@ -14,7 +15,9 @@ export default function AuthCallback() {
     const query = new URLSearchParams();
     if (typeof params.code === 'string') query.set('code', params.code);
     if (typeof params.error === 'string') query.set('error', params.error);
-    void completeSignIn(`${AUTH_REDIRECT_URL}?${query}`).then(() => { if (active) router.replace('/auth'); }).catch(() => { if (active) setFailed(true); });
+    void completeSignIn(`${AUTH_REDIRECT_URL}?${query}`).then(() => {
+      if (active) router.replace(getOnboardingSignInIntent()?.authenticatedOwner ? '/auth/join' : '/auth');
+    }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [params.code, params.error, router]);
   return <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 20, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }}>

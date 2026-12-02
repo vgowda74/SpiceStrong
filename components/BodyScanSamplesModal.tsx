@@ -57,13 +57,13 @@ export function BodyScanSamplesModal({ visible, initialPose, onClose }: { visibl
       </View>
       <View style={{ flexDirection: 'row', paddingHorizontal: 20, gap: 10, marginBottom: 12 }}>
         {(['front', 'side'] as Pose[]).map(value => <TouchableOpacity key={value} accessibilityRole="tab" accessibilityState={{ selected: pose === value }} onPress={() => setPose(value)}
-          style={{ flex: 1, minHeight: 46, padding: 12, borderRadius: 14, alignItems: 'center', backgroundColor: pose === value ? color.accent : color.card }}>
+          style={{ flex: 1, minHeight: 46, padding: 12, borderRadius: 6, alignItems: 'center', backgroundColor: pose === value ? color.accent : color.card }}>
           <Text style={{ fontFamily: Typography.fontFamily, fontWeight: '700', color: pose === value ? '#FFFFFF' : color.text }}>{value === 'front' ? 'Front View' : 'Side View'}</Text>
         </TouchableOpacity>)}
       </View>
       <ScrollView key={pose} contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 18, paddingBottom: 28 }}>
         <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.label, lineHeight: 21 }}>Use these real photos to understand the camera angle and framing. You do not need to match the person’s body or clothing.</Text>
-        {samples.filter(sample => sample.pose === pose).map(sample => <View key={sample.id} style={{ borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 18, overflow: 'hidden' }}>
+        {samples.filter(sample => sample.pose === pose).map(sample => <View key={sample.id} style={{ borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 6, overflow: 'hidden' }}>
           <View style={{ padding: 14, gap: 6 }}>
             <Text style={{ fontFamily: Typography.fontFamily, color: sample.mistake ? (light ? '#8A4B00' : '#FFD18A') : color.accent, fontSize: Typography.body, lineHeight: 22, fontWeight: '700' }}>{sample.title}</Text>
             <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.label, lineHeight: 21 }}>{sample.tip}</Text>
@@ -71,7 +71,7 @@ export function BodyScanSamplesModal({ visible, initialPose, onClose }: { visibl
           {failed[sample.id] ? <Text style={{ color: color.text, padding: 20 }}>Photo unavailable. Follow the pose instructions above.</Text>
             : <Image source={sample.image} accessibilityLabel={sample.alt} accessible contentFit="contain" style={{ width: '100%', height: 360, backgroundColor: '#FFFFFF' }} onError={() => setFailed(current => ({ ...current, [sample.id]: true }))} />}
         </View>)}
-        <View style={{ backgroundColor: color.card, padding: 16, borderRadius: 16, gap: 6 }}>
+        <View style={{ backgroundColor: color.card, padding: 16, borderRadius: 6, gap: 6 }}>
           <Text style={{ fontFamily: Typography.fontFamily, color: color.text, fontWeight: '700', fontSize: 15 }}>Before you take your photo</Text>
           <Text style={{ color: color.secondary, lineHeight: 22 }}>✓ Head and feet inside the frame{ '\n' }✓ Even lighting and a clear background{ '\n' }✓ Comfortable, fitted clothing{ '\n' }✓ Relaxed posture—no flexing</Text>
         </View>

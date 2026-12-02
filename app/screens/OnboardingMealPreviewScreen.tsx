@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getOnboardingDraft, type OnboardingMealPlan } from '@/services/onboardingDraftService';
+import { getOnboardingDraft, updateOnboardingDraft, type OnboardingMealPlan } from '@/services/onboardingDraftService';
 import type { MealSlot } from '@/services/mealPlanService';
 import { getCompletionStats } from '@/src/store/recipes';
 import { getRecipeCardImage } from '@/src/data/recipeImages';
@@ -24,6 +24,8 @@ export default function OnboardingMealPreviewScreen() {
   const [dayIndex, setDayIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [draftId, setDraftId] = useState<string>();
+  const [continuing, setContinuing] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -34,16 +36,25 @@ export default function OnboardingMealPreviewScreen() {
         setPlan(null); setError('Build a meal preview to see your next seven days.');
         return;
       }
-      setPlan(draft.mealPlan); setDayIndex(index => Math.min(index, 6));
+      setDraftId(draft.id); setPlan(draft.mealPlan); setDayIndex(index => Math.min(index, 6));
     }).catch(() => {
       if (active) { setPlan(null); setError('Your meal preview could not be loaded. Go back and try again.'); }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []));
 
+  const continueToWorkouts = async () => {
+    if (continuing || !draftId || !plan) return;
+    setContinuing(true);
+    try {
+      await updateOnboardingDraft({ nutritionOnboardingComplete: true }, draftId);
+      router.replace('/auth/workout-plan');
+    } catch {
+      setError('Could not continue to your workout plan. Please reopen the meal preview and try again.');
+    } finally { setContinuing(false); }
+  };
+
   const day = plan?.days[dayIndex];
-  const date = day ? new Date(`${day.date}T12:00:00`) : null;
-  const dateLabel = date && Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : 'Meal preview';
   const totals = (day?.meals ?? []).reduce((sum, meal) => {
     const n = getCompletionStats(meal.recipe);
     return { calories: sum.calories + n.calories, proteinG: sum.proteinG + n.proteinG, carbsG: sum.carbsG + n.carbsG, fatG: sum.fatG + n.fatG };
@@ -65,18 +76,13 @@ export default function OnboardingMealPreviewScreen() {
         </TouchableOpacity>
       </View>
       : day && <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
-        <Text style={[styles.note, { color: palette.muted }]}>A preview of your next 7 days. Nothing is scheduled yet.</Text>
-        <View style={styles.dateRow}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous day" accessibilityState={{ disabled: dayIndex === 0 }} disabled={dayIndex === 0}
-            onPress={() => setDayIndex(index => Math.max(0, index - 1))} style={[styles.dateArrow, { backgroundColor: palette.surface, opacity: dayIndex === 0 ? 0.35 : 1 }]}>
-            <Text style={[styles.arrow, { color: palette.ink }]}>‹</Text>
-          </TouchableOpacity>
-          <View style={styles.dateCopy}><Text style={[styles.dayCount, { color: palette.muted }]}>Day {dayIndex + 1} of 7</Text>
-            <Text style={[styles.date, { color: palette.ink }]}>{dateLabel}</Text></View>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next day" accessibilityState={{ disabled: dayIndex === 6 }} disabled={dayIndex === 6}
-            onPress={() => setDayIndex(index => Math.min(6, index + 1))} style={[styles.dateArrow, { backgroundColor: palette.surface, opacity: dayIndex === 6 ? 0.35 : 1 }]}>
-            <Text style={[styles.arrow, { color: palette.ink }]}>›</Text>
-          </TouchableOpacity>
+        <View style={styles.dayTabs}>
+          {Array.from({ length: 7 }, (_, index) => <TouchableOpacity key={index} accessibilityRole="tab"
+            accessibilityLabel={`Day ${index + 1}`} accessibilityState={{ selected: dayIndex === index }}
+            onPress={() => setDayIndex(index)} style={[styles.dayTab, { backgroundColor: dayIndex === index ? palette.accent : palette.surface,
+              borderColor: dayIndex === index ? palette.accent : palette.border }]}>
+            <Text style={[styles.dayTabText, { color: dayIndex === index ? '#FFFFFF' : palette.ink }]}>Day {index + 1}</Text>
+          </TouchableOpacity>)}
         </View>
         <View style={[styles.dailyMacros, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.calories, { color: palette.ink }]}>{Math.round(totals.calories).toLocaleString()} cal</Text>
@@ -100,8 +106,9 @@ export default function OnboardingMealPreviewScreen() {
       </ScrollView>}
 
     <View style={[styles.footer, { borderTopColor: palette.border, paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
-      <TouchableOpacity accessibilityRole="button" style={[styles.primaryButton, { backgroundColor: palette.accent }]} onPress={() => router.replace('/auth/workout-plan')}>
-        <Text style={styles.primaryText}>Build my workout plan</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={loading || continuing || !plan || !!error}
+        style={[styles.primaryButton, { backgroundColor: palette.accent, opacity: loading || continuing || !plan || error ? 0.5 : 1 }]} onPress={() => void continueToWorkouts()}>
+        <Text style={styles.primaryText}>{continuing ? 'Saving your choice...' : 'Build my workout plan'}</Text>
       </TouchableOpacity>
     </View>
   </View>;
@@ -115,14 +122,14 @@ const styles = StyleSheet.create({
   center: { flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', gap: 12 },
   note: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24, textAlign: 'center' },
   textButton: { minHeight: 44, justifyContent: 'center' }, link: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', textDecorationLine: 'underline' },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, dateArrow: { minWidth: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  arrow: { fontFamily: Typography.fontFamily, fontSize: 32, lineHeight: 36 }, dateCopy: { flex: 1, alignItems: 'center', gap: 4 },
-  dayCount: { fontFamily: Typography.fontFamily, fontSize: Typography.caption }, date: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', textAlign: 'center' },
-  dailyMacros: { padding: 16, borderRadius: 18, borderWidth: 1, gap: 6 }, calories: { fontFamily: Typography.fontFamily, fontSize: 25, fontWeight: '700' },
+  dayTabs: { flexDirection: 'row', gap: 3, paddingVertical: 3 },
+  dayTab: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 1, paddingVertical: 10, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  dayTabText: { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 16, fontWeight: '700' },
+  dailyMacros: { padding: 16, borderRadius: 6, borderWidth: 1, gap: 6 }, calories: { fontFamily: Typography.fontFamily, fontSize: 25, fontWeight: '700' },
   macros: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 20 }, portionNote: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 },
-  mealCard: { borderRadius: 20, overflow: 'hidden', borderWidth: 1 }, photo: { width: '100%', height: 155 }, noPhoto: { alignItems: 'center', justifyContent: 'center' }, foodIcon: { fontSize: 40 },
+  mealCard: { borderRadius: 6, overflow: 'hidden', borderWidth: 1 }, photo: { width: '100%', height: 155 }, noPhoto: { alignItems: 'center', justifyContent: 'center' }, foodIcon: { fontSize: 40 },
   mealCopy: { padding: 16, gap: 8 }, mealSlot: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700' }, mealName: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', lineHeight: 25 },
   mealCalories: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600' },
-  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 12 }, primaryButton: { minHeight: 54, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 12 }, primaryButton: { minHeight: 54, borderRadius: 6, paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
   primaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.body, color: '#FFFFFF', fontWeight: '700', textAlign: 'center' },
 });

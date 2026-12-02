@@ -27,7 +27,7 @@ export function MeditationSummary({ records, period }: { records: WorkoutVideoCo
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, gap: 10 },
+  card: { padding: 14, borderRadius: 6, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   title: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: Colors.text, flexGrow: 1 },
   caption: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },

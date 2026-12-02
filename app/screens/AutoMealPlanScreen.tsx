@@ -1,3 +1,4 @@
+import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -81,7 +82,7 @@ const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; l
 ];
 // Match Dietary Choices labels without reading or writing an account during onboarding.
 const ONBOARDING_DIETARY_TAGS = ['Low fat', 'Low carb', 'Keto', 'Low calorie', 'Low sodium', 'Low sugar', 'High fiber'];
-const ONBOARDING_ALLERGEN_TAGS = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free', 'Paleo', 'Whole30'];
+const ONBOARDING_ALLERGEN_TAGS = ['Vegan', 'Gluten free', 'Dairy free', 'Egg free', 'Nut free', 'Soy free', 'Shellfish free', 'Paleo', 'Whole30'];
 const ONBOARDING_SLOT_ICONS = ['sunny-outline', 'restaurant-outline', 'moon-outline', 'cafe-outline'] as const;
 
 function movePlanDate(key: string, days: number): string {
@@ -110,9 +111,21 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
-  const questionTones = preferencePalette(light);
-  const questionCard = (index: number) => ({ backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 4 });
+  const themedStyles = useThemedStyles(baseStyles);
+  const styles = isOnboarding ? { ...themedStyles,
+    headerTitle: { ...themedStyles.headerTitle, fontSize: 20 },
+    targetsIntroText: { ...themedStyles.targetsIntroText, fontSize: 16, lineHeight: 23 },
+    targetCalories: { ...themedStyles.targetCalories, fontSize: 26, lineHeight: 32 },
+    targetMacroBadge: { ...themedStyles.targetMacroBadge, fontSize: 14, lineHeight: 20 },
+    onboardingQuestionCard: { ...themedStyles.onboardingQuestionCard, padding: 16, borderRadius: 6 },
+    preferenceTitle: { ...themedStyles.preferenceTitle, fontSize: 16 },
+  } : themedStyles;
+  const questionTones = isOnboarding ? preferencePalette(light).map(() => ({
+    ink: light ? '#172334' : '#F8F1E8', surface: light ? '#F3F6FA' : '#211D19',
+    border: light ? '#D7E0EC' : '#493C32', choice: light ? '#FFFFFF' : '#29231E',
+    active: light ? '#1664D9' : '#A94724',
+  })) : preferencePalette(light);
+  const questionCard = (index: number) => ({ backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: isOnboarding ? 1 : 4 });
   const questionLabel = (index: number) => ({ color: questionTones[index].ink });
   const questionChoice = (index: number, selected: boolean) => ({
     backgroundColor: selected ? questionTones[index].active : questionTones[index].choice,
@@ -167,9 +180,12 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   const [formDietPreference, setFormDietPreference] = useState<DietPreference>('nonveg');
   const [formRestrictions, setFormRestrictions] = useState<DietaryRestrictions>({ dietaryTags: [], allergenTags: [] });
   const [selectedProteins, setSelectedProteins] = useState<string[] | null>(null);
-  // Skipping ignores any older local dietary answers, including an old veg choice.
-  const proteinOptions = isOnboarding && onboardingDietaryEnabled !== true
+  const [proteinCategory, setProteinCategory] = useState<'VEG' | 'NON-VEG' | null>(null);
+  const activeProteinCategory = proteinCategory ?? (dietPreference === 'nonveg' ? 'NON-VEG' : 'VEG');
+  // Dietary exclusions still apply within the chosen protein category.
+  const availableProteinOptions = isOnboarding && onboardingDietaryEnabled !== true
     ? PROTEINS : getMealPlanProteinOptions(dietPreference, dietaryRestrictions);
+  const proteinOptions = availableProteinOptions.filter(protein => protein.category === activeProteinCategory);
   const proteinIds = proteinOptions.map(protein => protein.id);
   const selectedProteinIds = selectedProteins === null ? proteinIds : selectedProteins.filter(id => proteinIds.includes(id));
   const proteinsReady = selectedProteinIds.length > 0;
@@ -285,7 +301,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
       const draft = await getOnboardingDraft();
       if (current !== operation.current) return;
       if (!draft || draft.id !== draftRef.current?.id) throw new Error('Please reopen onboarding to continue your preview.');
-      await updateOnboardingDraft({ mealPlanProteinIds: selectedProteinIds }, draft.id);
+      await updateOnboardingDraft({ mealPlanProteinIds: selectedProteinIds, nutritionOnboardingComplete: true }, draft.id);
       if (current === operation.current) router.replace('/auth/workout-plan');
     } catch (error) {
       if (current === operation.current) Alert.alert('Could not continue', error instanceof Error ? error.message : 'Please try again.');
@@ -493,13 +509,20 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
           <Text style={[styles.back, questionLabel(0)]}>←</Text>
         </TouchableOpacity>
         <Text style={[styles.headerTitle, questionLabel(0)]}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
-        {isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
+        {isOnboarding && step !== 'generating' && step !== 'done' ? <TouchableOpacity
+          accessibilityRole="button" accessibilityLabel="Skip this meal planning step"
+          disabled={!draftReady || checkingPlan || savingDietary}
+          accessibilityState={{ disabled: !draftReady || checkingPlan || savingDietary }}
+          onPress={() => { if (step.startsWith('dietary-')) void saveDietaryChoices(false); else void continueToWorkouts(); }}
+          style={[styles.headerSkip, { borderColor: questionTones[0].border, backgroundColor: questionTones[0].surface,
+            opacity: !draftReady || checkingPlan || savingDietary ? 0.5 : 1 }]}>
+          <Text style={[styles.headerSkipText, questionLabel(0)]}>Skip</Text>
+        </TouchableOpacity> : isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
       </View>
 
       {isOnboarding && step === 'dietary-choice' && <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>
         <View style={[styles.preferenceCard, styles.onboardingQuestionCard, questionCard(1)]}>
-          <Ionicons name="leaf-outline" size={34} color={questionTones[1].ink} />
           <Text style={[styles.stepTitle, questionLabel(1)]}>Make your meal plan yours</Text>
           <Text style={[styles.stepHint, questionLabel(1)]}>Add dietary preferences, or skip ahead and choose from all proteins.</Text>
           <TouchableOpacity accessibilityRole="button" disabled={!draftReady || savingDietary}
@@ -507,11 +530,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             style={[styles.nextBtn, { backgroundColor: questionTones[1].active }, (!draftReady || savingDietary) && styles.disabled]}
             onPress={openDietaryPreferences}>
             <Text style={styles.nextBtnText}>Add dietary preferences</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" disabled={!draftReady || savingDietary}
-            accessibilityState={{ disabled: !draftReady || savingDietary, busy: savingDietary }}
-            style={styles.onboardingSecondaryBtn} onPress={() => void saveDietaryChoices(false)}>
-            <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>{savingDietary ? 'Saving…' : 'Skip for now'}</Text>
           </TouchableOpacity>
           {!draftReady && <Text style={[styles.stepHint, questionLabel(1)]}>{targetsStatus === 'loading' ? 'Loading your meal preview…' : 'Reopen your daily targets to continue this preview.'}</Text>}
           {targetsStatus === 'error' && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={() => setTargetsRetry(value => value + 1)}>
@@ -522,14 +540,9 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
       {isOnboarding && (step === 'dietary-preference' || step === 'dietary-goals' || step === 'dietary-allergens') && <>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 120 }]} showsVerticalScrollIndicator={false}>
-          <Text style={[styles.stepHint, questionLabel(0)]}>Dietary preferences · {step === 'dietary-preference' ? '1' : step === 'dietary-goals' ? '2' : '3'} of 3</Text>
           <Text style={[styles.stepTitle, questionLabel(step === 'dietary-preference' ? 1 : step === 'dietary-goals' ? 2 : 3)]}>
             {step === 'dietary-preference' ? 'Diet preference' : step === 'dietary-goals' ? 'Lifestyle & Diet Goals' : 'Allergens & Lifestyle'}
           </Text>
-          <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>
-            {step === 'dietary-preference' ? 'Choose the way you eat.' : step === 'dietary-goals' ? 'Select all that fit, or continue without choosing a goal.' : 'Select your dietary requirements, or continue without adding any.'}
-          </Text>
-          {step === 'dietary-goals' && <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>Your daily protein target already guides your plan.</Text>}
           {step === 'dietary-preference' ? <View accessibilityRole="radiogroup" accessibilityLabel="Diet preference">
             {([{ key: 'veg', label: 'Vegetarian', icon: 'leaf-outline' }, { key: 'nonveg', label: 'Non-Vegetarian', icon: 'restaurant-outline' }] as const).map(option => {
               const selected = formDietPreference === option.key;
@@ -544,7 +557,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={24} color={selected ? '#FFFFFF' : questionTones[1].ink} />
               </TouchableOpacity>;
             })}
-          </View> : (step === 'dietary-goals' ? ONBOARDING_DIETARY_TAGS : ONBOARDING_ALLERGEN_TAGS).map(tag => {
+          </View> : (step === 'dietary-goals' ? ONBOARDING_DIETARY_TAGS : ONBOARDING_ALLERGEN_TAGS.filter(tag => (tag !== 'Vegan' || formDietPreference === 'veg') && (tag !== 'Shellfish free' || formDietPreference !== 'veg'))).map(tag => {
             const group = step === 'dietary-goals' ? 'dietaryTags' : 'allergenTags';
             const tone = step === 'dietary-goals' ? 2 : 3;
             const selected = formRestrictions[group].includes(tag);
@@ -583,13 +596,15 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             showsVerticalScrollIndicator={false}
           >
             <View style={[styles.targetsIntro, isOnboarding && styles.onboardingQuestionCard, questionCard(0)]}>
-              <Text style={[styles.targetsIntroText, questionLabel(0)]}>
-                {targetsReady ? isOnboarding ? 'Preview the next 7 days around your daily targets:' : 'Meal plan based on your daily targets:'
+              {(!isOnboarding || !targetsReady) && <Text style={[styles.targetsIntroText, questionLabel(0)]}>
+                {targetsReady ? 'Meal plan based on your daily targets:'
                   : targetsStatus === 'loading' ? 'Loading your saved daily targets…'
                   : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
                   : 'Could not load your saved targets. Please try again.'}
-              </Text>
-              {targetsReady && savedTargets && <View style={styles.targetsSummary}>
+              </Text>}
+              {targetsReady && savedTargets && (isOnboarding
+                ? <DailyNutritionGoals targets={savedTargets} text={light ? '#172334' : '#F8F1E8'} muted={light ? '#46566B' : '#D8C8B8'} track={light ? '#E8ECF1' : '#352C25'} />
+                : <>{targetsReady && savedTargets && <View style={styles.targetsSummary}>
                 <Text style={[styles.targetCalories, { color: light ? '#19191D' : '#F8F1E8' }, questionLabel(0)]}
                   accessibilityLabel={`${savedTargets.calories.toLocaleString()} calories daily target`}>
                   {savedTargets.calories.toLocaleString()} kcal
@@ -601,11 +616,12 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                     { label: 'F', name: 'Fat', value: savedTargets.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
                   ].map(macro => <Text key={macro.label}
                     accessibilityLabel={`${macro.name}: ${macro.value.toLocaleString()} grams daily target`}
-                    style={[styles.targetMacroBadge, { color: macro.color, backgroundColor: macro.background }]}>
+                    style={[styles.targetMacroBadge, { color: isOnboarding ? questionTones[0].ink : macro.color,
+                      backgroundColor: isOnboarding ? questionTones[0].choice : macro.background }]}>
                     {macro.value.toLocaleString()}g {macro.label}
                   </Text>)}
                 </View>
-              </View>}
+              </View>}</>)}
               {(targetsStatus === 'missing' || targetsStatus === 'error') && <TouchableOpacity accessibilityRole="button" style={styles.profileAction}
                 onPress={() => targetsStatus === 'error' ? setTargetsRetry(value => value + 1) : isOnboarding ? router.replace('/auth/fitness-profile') : router.push('/screens/FitnessProfileScreen')}>
                 <Text style={[styles.profileActionText, questionLabel(0)]}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
@@ -636,15 +652,15 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
             <View style={[styles.preferenceCard, questionCard(1)]}>
               <Text style={[styles.preferenceTitle, questionLabel(1)]}>Protein selection</Text>
-              <View style={styles.proteinActions}>
-                <Text accessibilityLiveRegion="polite" style={[styles.preferenceChipText, questionLabel(1)]}>{selectedProteinIds.length} of {proteinOptions.length} selected</Text>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Select all available proteins" style={styles.proteinAction}
-                  onPress={() => setSelectedProteins([...proteinIds])}>
-                  <Text style={[styles.profileActionText, questionLabel(1)]}>Select all</Text>
-                </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all protein choices" style={styles.proteinAction} onPress={() => setSelectedProteins([])}>
-                  <Text style={[styles.profileActionText, questionLabel(1)]}>Clear</Text>
-                </TouchableOpacity>
+              <View style={[styles.proteinCategoryTabs, { backgroundColor: light ? '#E8ECF1' : '#100E0C', borderColor: questionTones[1].border }]} accessibilityRole="tablist" accessibilityLabel="Protein category">
+                {([{ key: 'VEG', label: 'Vegetarian' }, { key: 'NON-VEG', label: 'Non-vegetarian' }] as const).map(option => {
+                  const selected = activeProteinCategory === option.key;
+                  return <TouchableOpacity key={option.key} accessibilityRole="tab" accessibilityState={{ selected }}
+                    style={[styles.proteinCategoryTab, { backgroundColor: selected ? light ? '#285A63' : '#345C63' : 'transparent' }]}
+                    onPress={() => { setProteinCategory(option.key); setSelectedProteins(null); }}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.proteinCategoryTabText, { color: selected ? '#FFFFFF' : questionTones[1].ink }]}>{option.label}</Text>
+                  </TouchableOpacity>;
+                })}
               </View>
               <View style={styles.preferenceChipRow}>
                 {proteinOptions.map(protein => {
@@ -660,9 +676,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               {!proteinsReady && <Text accessibilityRole="alert" style={[styles.calendarHint, { color: light ? '#A51D24' : '#FFB4AB' }]}>
                 {proteinOptions.length ? 'Select at least one protein to continue.' : 'No proteins match these preferences. Review your dietary choices.'}
               </Text>}
-              {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={() => setStep('dietary-choice')}>
-                <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>{onboardingDietaryEnabled ? 'Review dietary preferences' : 'Add dietary preferences'}</Text>
-              </TouchableOpacity>}
               {!isOnboarding && proteinOptions.length === 0 && <TouchableOpacity accessibilityRole="button" style={styles.profileAction} onPress={() => router.push('/screens/DietaryRestrictionsScreen')}>
                 <Text style={styles.profileActionText}>Review dietary choices</Text>
               </TouchableOpacity>}
@@ -731,9 +744,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               onPress={() => { if (targetsReady && proteinsReady && (isOnboarding || !selectedDateIsPast)) setStep('slots'); }} activeOpacity={0.8}>
               <Text style={[styles.nextBtnText, { color: '#FFFFFF' }]}>Next: Choose Meals</Text>
             </TouchableOpacity>
-            {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
-              <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Plan meals later</Text>
-            </TouchableOpacity>}
           </View>
         </View>
       )}
@@ -745,9 +755,10 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
-            <Text style={[styles.stepTitle, questionLabel(0)]}>What meals do you want?</Text>
-            <Text style={[styles.stepHint, isOnboarding && { color: light ? '#46566B' : '#D8C8B8' }]}>Select your daily meal slots and planning preferences</Text>
-            {isOnboarding && <Text style={[styles.stepHint, { color: light ? '#46566B' : '#D8C8B8' }]}>We’ll match recipes to your choices and create new ones with AI when needed.</Text>}
+            {!isOnboarding && <>
+              <Text style={[styles.stepTitle, questionLabel(0)]}>What meals do you want?</Text>
+              <Text style={styles.stepHint}>Select your daily meal slots and planning preferences</Text>
+            </>}
             {!isOnboarding && <Text style={[styles.calendarRange, { color: selectedDateIsPast ? light ? '#A51D24' : '#FFB4AB' : light ? '#172334' : '#F8F1E8', marginTop: 0, marginBottom: 16 }]}>
               {selectedDateIsPast ? 'Your start date has passed. Tap Back to choose a new date.' : `${planDateLabel(selectedDates[0], true)} – ${planDateLabel(selectedDates[6], true)}`}
             </Text>}
@@ -839,9 +850,6 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                 </LinearGradient>
               </TouchableOpacity>
             </View>
-            {isOnboarding && <TouchableOpacity accessibilityRole="button" style={styles.onboardingSecondaryBtn} onPress={continueToWorkouts} activeOpacity={0.75}>
-              <Text style={[styles.onboardingSecondaryText, questionLabel(1)]}>Plan meals later</Text>
-            </TouchableOpacity>}
           </View>
         </>
       )}
@@ -919,19 +927,19 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 },
   stepHint: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginBottom: 24 },
   calendarDates: { flexDirection: 'row', gap: 4 },
-  calendarDate: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, borderWidth: 1, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  calendarDate: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 6, borderWidth: 1, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   calendarWeekday: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', textAlign: 'center' },
   calendarRange: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24, fontWeight: '700', marginTop: 14 },
   calendarHint: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20, marginTop: 6 },
 
   // Step 1: Saved targets in the introduction, without separate target cards.
   targetsIntro: { marginBottom: 16 },
-  onboardingQuestionCard: { borderWidth: 1, borderRadius: 18, padding: 18 },
+  onboardingQuestionCard: { borderWidth: 1, borderRadius: 6, padding: 18 },
   targetsIntroText: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '600', lineHeight: 26, color: '#FFFFFF' },
   targetsSummary: { marginTop: 10, gap: 8 },
   targetCalories: { fontFamily: Typography.fontFamily, fontSize: 32, fontWeight: '700', lineHeight: 40 },
   targetMacros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  targetMacroBadge: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', lineHeight: 22, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7, overflow: 'hidden' },
+  targetMacroBadge: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', lineHeight: 22, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, overflow: 'hidden' },
   targetLabel: { fontFamily: Typography.fontFamily,
     fontSize: 13,
     fontWeight: '600',
@@ -946,7 +954,7 @@ const styles = StyleSheet.create({
   // Servings selector
   servingsCard: {
     backgroundColor: SURFACE,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     padding: 16,
@@ -956,7 +964,7 @@ const styles = StyleSheet.create({
   servingsPill: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
@@ -972,7 +980,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: SURFACE,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingVertical: 14,
@@ -986,7 +994,7 @@ const styles = StyleSheet.create({
   optionToggle: {
     width: 44,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     paddingHorizontal: 2,
@@ -1008,7 +1016,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: SURFACE,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingVertical: 14,
@@ -1036,7 +1044,7 @@ const styles = StyleSheet.create({
 
   preferenceCard: {
     backgroundColor: SURFACE,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     padding: 16,
@@ -1058,7 +1066,7 @@ const styles = StyleSheet.create({
   preferenceChip: {
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 999,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
@@ -1077,10 +1085,15 @@ const styles = StyleSheet.create({
   },
   proteinActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 8 },
   proteinAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  proteinChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  proteinChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexBasis: '47%', flexGrow: 1, minWidth: 0, gap: 8, minHeight: 48, paddingHorizontal: 14 },
   dietaryOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64,
-    padding: 16, borderRadius: 14, borderWidth: 1, marginBottom: 10 },
+    padding: 16, borderRadius: 6, borderWidth: 1, marginBottom: 10 },
   dietaryOptionText: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },
+  headerSkip: { minWidth: 56, minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  headerSkipText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '700' },
+  proteinCategoryTabs: { flexDirection: 'row', padding: 4, gap: 4, borderWidth: 1, borderRadius: 6, marginTop: 12, marginBottom: 16 },
+  proteinCategoryTab: { flex: 1, minWidth: 0, minHeight: 46, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  proteinCategoryTabText: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700' },
 
   // Footer
   footer: {
@@ -1097,7 +1110,7 @@ const styles = StyleSheet.create({
   footerRow: { flexDirection: 'row', gap: 10 },
   nextBtn: {
     backgroundColor: ORANGE,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 16,
     alignItems: 'center',
     ...Platform.select({
@@ -1111,7 +1124,7 @@ const styles = StyleSheet.create({
   backBtn: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,
@@ -1120,14 +1133,14 @@ const styles = StyleSheet.create({
   backBtnText: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.60)', fontSize: 15, fontWeight: '600' },
   generateBtn: {
     flex: 2,
-    borderRadius: 16,
+    borderRadius: 6,
     overflow: 'hidden',
     ...Platform.select({
       ios: { shadowColor: ORANGE, shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
       android: { elevation: 6 },
     }),
   },
-  generateBtnGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: 16 },
+  generateBtnGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: 6 },
   generateBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
 
   // Generating & Done
@@ -1144,7 +1157,7 @@ const styles = StyleSheet.create({
   viewPlanBtn: {
     marginTop: 24,
     backgroundColor: ORANGE,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 16,
     paddingHorizontal: 40,
     ...Platform.select({

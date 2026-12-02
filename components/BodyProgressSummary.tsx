@@ -131,7 +131,7 @@ export function BodyProgressSummary({ history, profile, range, progress, loading
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
+  box: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 6, padding: 12, gap: 10 },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15, fontWeight: '700' },
   columns: { flexDirection: 'row', gap: 4, alignItems: 'stretch' },
   metric: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, gap: 4 },

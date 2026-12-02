@@ -170,7 +170,7 @@ const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
 
 const styles = StyleSheet.create({
   gradient: {
-    borderRadius: 20,
+    borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 20,
     borderWidth: 1,
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: '48%',
     backgroundColor: 'rgba(248, 241, 232, 0.04)',
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248, 241, 232, 0.1)',
     padding: 12,
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 6,
     backgroundColor: 'rgba(248, 241, 232, 0.08)',
-    borderRadius: 3,
+    borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 8,
     borderWidth: 1,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   barFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 6,
   },
   metricValues: {
     flexDirection: 'row',

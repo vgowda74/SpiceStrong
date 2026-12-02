@@ -145,7 +145,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Back from ${browserPlatform} video`} onPress={goBack} style={s.closeButton}>
             <Ionicons name="arrow-back" size={27} color={Colors.text} />
           </TouchableOpacity>
-          <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          <BrandLockup theme={theme} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the current exercise`} disabled={!selectedVideoUrl}
             onPress={saveVideo} style={[s.headerSaveButton, !selectedVideoUrl && s.disabled]}>
             <Ionicons name="bookmark" size={16} color="#FFFFFF" />
@@ -198,18 +198,18 @@ const platforms = [
 ];
 
 const styles = StyleSheet.create({
-  exploreButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.primary },
+  exploreButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 6, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.primary },
   exploreLabel: { flex: 1, fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   section: { alignSelf: 'stretch', gap: 8 },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.cardTitle, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   platformButton: { flexGrow: 1, flexBasis: '47%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, backgroundColor: Colors.surface },
+    paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, backgroundColor: Colors.surface },
   platformLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700' },
   browser: { flex: 1, backgroundColor: Colors.background },
   browserHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 12, backgroundColor: Colors.primary },
+  headerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 6, backgroundColor: Colors.primary },
   headerSaveText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   webView: { flex: 1, backgroundColor: '#FFFFFF' },
   saveBar: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },

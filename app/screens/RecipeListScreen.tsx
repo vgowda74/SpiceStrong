@@ -1031,7 +1031,7 @@ export default function RecipeListScreen() {
 
         {isDiscovery && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 10 }}>
           <TextInput accessibilityLabel="Search all recipes" value={search} onChangeText={setSearch} placeholder="Search recipes…" placeholderTextColor={themeColor('#999999')} returnKeyType="search" autoCorrect={false}
-            style={{ fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
+            style={{ fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: themeColor('#333333'), backgroundColor: themeColor('#1A1A1A'), color: themeColor('#FFFFFF'), fontSize: 15 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filter recipes" onPress={() => openFilters('quick')} style={[styles.filterIconBtn, { width: 48, height: 48 }]}>
             <Ionicons name="options-outline" size={24} color={themeColor('#FFFFFF')} />
           </TouchableOpacity>
@@ -1202,7 +1202,7 @@ export default function RecipeListScreen() {
           reviews: [],
         }}
       />
-      {(mpAdding || !!addedMessage) && <View pointerEvents="none" style={{ position: 'absolute', bottom: 40, alignSelf: 'center', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#203529' }}>
+      {(mpAdding || !!addedMessage) && <View pointerEvents="none" style={{ position: 'absolute', bottom: 40, alignSelf: 'center', borderRadius: 6, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#203529' }}>
         <Text accessibilityLiveRegion="polite" style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{mpAdding ? 'Adding to Cal Tracker…' : addedMessage}</Text>
       </View>}
       {/* Meal Plan Modal */}
@@ -1260,8 +1260,8 @@ export default function RecipeListScreen() {
                       key={date}
                       style={[
                         styles.mpDayCell,
-                        isToday && { borderWidth: 1.5, borderRadius: 100, borderColor: calendarAccent },
-                        isSelected && { borderRadius: 100, backgroundColor: calendarAccent },
+                        isToday && { borderWidth: 1.5, borderRadius: 6, borderColor: calendarAccent },
+                        isSelected && { borderRadius: 6, backgroundColor: calendarAccent },
                       ]}
                       accessibilityRole="button"
                       accessibilityLabel={date}
@@ -1398,7 +1398,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     flexShrink: 0,
-    borderRadius: 18,
+    borderRadius: 6,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Premium.color.lineStrong,
@@ -1431,7 +1431,7 @@ const styles = StyleSheet.create({
   headerProteinImage: {
     width: 72,
     height: 72,
-    borderRadius: 20,
+    borderRadius: 6,
   },
   headerEmoji: { fontSize: 40 },
   headerProteinName: {
@@ -1486,7 +1486,7 @@ const styles = StyleSheet.create({
     }),
   },
   spiceBuilderGradient: {
-    borderRadius: 16,
+    borderRadius: 6,
   },
   spiceBuilderContent: {
     flexDirection: 'row',
@@ -1542,7 +1542,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 10,
     marginBottom: 6,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 2,
     borderColor: 'rgba(34,180,70,0.35)',
     overflow: 'hidden',
@@ -1680,7 +1680,7 @@ const styles = StyleSheet.create({
   deleteBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.body },
   publishBtn: {
     height: 32,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1727,15 +1727,15 @@ const styles = StyleSheet.create({
   },
   mpSheet: {
     backgroundColor: '#1A1A1A',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     padding: 20,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
   },
   mpHandle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignSelf: 'center',
     marginBottom: 16,
@@ -1773,8 +1773,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mpDayCellToday: { borderRadius: 100, borderWidth: 1.5, borderColor: '#8F3A1F' },
-  mpDayCellSelected: { borderRadius: 100, backgroundColor: '#8F3A1F' },
+  mpDayCellToday: { borderRadius: 6, borderWidth: 1.5, borderColor: '#8F3A1F' },
+  mpDayCellSelected: { borderRadius: 6, backgroundColor: '#8F3A1F' },
   mpDayCellPast: { opacity: 0.30 },
   mpDayNum: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: '#FFFFFF' },
   mpDayNumSelected: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' },
@@ -1792,7 +1792,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#252525',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 13,
     paddingHorizontal: 16,
     marginBottom: 8,
@@ -1818,7 +1818,7 @@ const styles = StyleSheet.create({
   mpSlotBadgeText: { fontFamily: Typography.fontFamily, fontSize: 10, fontWeight: '700', color: '#8F3A1F', letterSpacing: 0.3 },
   mpConfirmBtn: {
     backgroundColor: '#8F3A1F',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 4,
@@ -1835,14 +1835,14 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 14,
     gap: 14,
   },
   skeletonImage: {
     width: 80,
     height: 80,
-    borderRadius: 12,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
   skeletonLines: {

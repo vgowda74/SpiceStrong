@@ -122,12 +122,12 @@ export function MoveKitPreparationCard({ progress, onPrepare, onRetry, onCancel 
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 10, borderWidth: 1, borderRadius: 18 },
+  card: { padding: 16, gap: 10, borderWidth: 1, borderRadius: 6 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   title: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '700' },
   body: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19 },
-  track: { height: 7, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
+  track: { height: 7, borderRadius: 6, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 6 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   button: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   action: { fontFamily: Typography.fontFamily, fontWeight: '700', fontSize: 14 },

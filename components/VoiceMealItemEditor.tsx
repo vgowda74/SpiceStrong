@@ -46,19 +46,19 @@ export function VoiceMealItemEditor({ item, onCancel, onSave }: {
         {(['name', 'portion'] as const).map(key => <View key={key} style={{ gap: 6 }}>
           <Text style={{ color: color.secondary }}>{key === 'name' ? 'Food name' : 'Portion eaten'}</Text>
           <TextInput accessibilityLabel={key === 'name' ? 'Food name' : 'Portion eaten'} value={draft[key]} maxLength={160} onChangeText={text => setDraft(current => ({ ...current, [key]: text }))}
-            style={{ fontFamily: Typography.fontFamily, minHeight: 48, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 17 }} />
+            style={{ fontFamily: Typography.fontFamily, minHeight: 48, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 6, backgroundColor: color.field, color: color.ink, fontSize: 17 }} />
         </View>)}
         <NutritionInputPager value={extras} onChange={setExtras}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {([{ key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'carbsG', label: 'Carbs (g)' }, { key: 'fatG', label: 'Fat (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 6 }}>
             <Text style={{ color: color.secondary }}>{field.label}</Text>
             <TextInput accessibilityLabel={field.label} value={draft[field.key]} keyboardType="decimal-pad" selectTextOnFocus maxLength={8}
               onChangeText={text => { if (/^\d*(\.\d{0,2})?$/.test(text)) setDraft(current => ({ ...current, [field.key]: text })); }}
-              style={{ fontFamily: Typography.fontFamily, minHeight: 60, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 12, backgroundColor: color.field, color: color.ink, fontSize: 26, fontWeight: '700' }} />
+              style={{ fontFamily: Typography.fontFamily, minHeight: 60, padding: 12, borderWidth: 1, borderColor: color.border, borderRadius: 6, backgroundColor: color.field, color: color.ink, fontSize: 26, fontWeight: '700' }} />
           </View>)}
         </View></NutritionInputPager>
         <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: 13, lineHeight: 19 }}>Nutrition is for the full portion eaten. Changing the portion text does not recalculate the numbers.</Text>
         {!!error && <Text accessibilityRole="alert" style={{ color: light ? '#A51D24' : '#FF9D9D' }}>{error}</Text>}
-        <TouchableOpacity accessibilityRole="button" onPress={apply} style={{ minHeight: 54, backgroundColor: color.primary, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}>
+        <TouchableOpacity accessibilityRole="button" onPress={apply} style={{ minHeight: 54, backgroundColor: color.primary, borderRadius: 6, justifyContent: 'center', alignItems: 'center' }}>
           <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>Save Changes</Text>
         </TouchableOpacity>
       </ScrollView>

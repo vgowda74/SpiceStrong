@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: 'transparent',
     overflow: 'hidden',
-    borderRadius: 8,
+    borderRadius: 6,
     marginBottom: 6,
     position: 'relative',
   },
@@ -135,12 +135,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: '100%',
     backgroundColor: 'rgba(248, 241, 232, 0.08)',
-    borderRadius: 8,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248, 241, 232, 0.12)',
   },
   barFill: {
-    borderRadius: 8,
+    borderRadius: 6,
     width: '0%',
   },
   footer: {

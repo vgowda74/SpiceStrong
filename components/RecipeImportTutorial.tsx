@@ -72,13 +72,13 @@ export function RecipeImportTutorial({ kind, onClose }: { kind: ImportTutorialKi
 }
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 23, fontWeight: '700' }, close: { paddingHorizontal: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 12 },
+  title: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 23, fontWeight: '700' }, close: { paddingHorizontal: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 6 },
   content: { padding: 20, paddingTop: 4, gap: 14, paddingBottom: 32 },
-  video: { width: '100%', aspectRatio: 720 / 1100, borderRadius: 22, overflow: 'hidden', maxHeight: 520 },
+  video: { width: '100%', aspectRatio: 720 / 1100, borderRadius: 6, overflow: 'hidden', maxHeight: 520 },
   replay: { minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
   footer: { paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: 1 },
-  exitButton: { minHeight: 50, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  exitButton: { minHeight: 50, borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   exitText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   note: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, lineHeight: 19 }, step: { flexDirection: 'row', gap: 10 },
   number: { fontFamily: Typography.fontFamily, fontWeight: '700', fontSize: 15, lineHeight: 23 }, instruction: { fontFamily: Typography.fontFamily, flex: 1, fontSize: 15, lineHeight: 23 },

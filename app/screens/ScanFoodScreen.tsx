@@ -926,7 +926,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.cardTitle, fontWeight: '700', marginTop: 2 },
   scroll: { paddingHorizontal: 18 },
   scanHero: {
-    borderRadius: 28,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   actionCard: {
     flex: 1,
     minHeight: 104,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.36)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   slotRow: { gap: 10, paddingVertical: 16, alignItems: 'center' },
   slotPill: {
     minHeight: 42,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
     backgroundColor: 'rgba(248,241,232,0.07)',
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
   photoThumb: { width: 64, height: 64, borderRadius: 18, marginBottom: 14, backgroundColor: 'rgba(248,241,232,0.08)' },
   loadingCard: {
     minHeight: 150,
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.32)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -978,7 +978,7 @@ const styles = StyleSheet.create({
   },
   loadingText: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.72)', fontSize: 13, fontWeight: '700' },
   resultCard: {
-    borderRadius: 28,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.09)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -993,7 +993,7 @@ const styles = StyleSheet.create({
   },
   resultTime: { fontFamily: Typography.fontFamily,
     alignSelf: 'flex-start',
-    borderRadius: 999,
+    borderRadius: 6,
     overflow: 'hidden',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1004,7 +1004,7 @@ const styles = StyleSheet.create({
   },
   editToggle: {
     minHeight: 34,
-    borderRadius: 17,
+    borderRadius: 6,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1034,7 +1034,7 @@ const styles = StyleSheet.create({
   },
   calorieCard: {
     minHeight: 94,
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.38)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
   calorieIcon: {
     width: 48,
     height: 48,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1066,7 +1066,7 @@ const styles = StyleSheet.create({
   macroTile: {
     flex: 1,
     minHeight: 84,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.30)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.11)',
@@ -1099,7 +1099,7 @@ const styles = StyleSheet.create({
   confidence: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.46)', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
   addIngredientBtn: {
     minHeight: 32,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1115,7 +1115,7 @@ const styles = StyleSheet.create({
   },
   ingredientRow: {
     minHeight: 52,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -1148,7 +1148,7 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     flex: 0.9,
     minHeight: 56,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.13)',
@@ -1165,7 +1165,7 @@ const styles = StyleSheet.create({
   doneBtn: {
     flex: 1.1,
     minHeight: 56,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1185,7 +1185,7 @@ const styles = StyleSheet.create({
   },
   labelBadge: {
     minHeight: 44,
-    borderRadius: 22,
+    borderRadius: 6,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1197,11 +1197,11 @@ const styles = StyleSheet.create({
   labelBadgeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   labelFrameWrap: { flex: 1, justifyContent: 'center' },
   foodFrame: { width: '94%', maxWidth: 420, aspectRatio: 1.05 },
-  foodFrameHint: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center' },
+  foodFrameHint: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center' },
   labelFrame: {
     width: '100%',
     minHeight: '70%',
-    borderRadius: 28,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.36)',
     backgroundColor: 'rgba(13,11,9,0.14)',
@@ -1210,10 +1210,10 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   corner: { position: 'absolute', width: 58, height: 58, borderColor: '#FFFFFF' },
-  cornerTl: { top: 18, left: 18, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 18 },
-  cornerTr: { top: 18, right: 18, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 18 },
-  cornerBl: { bottom: 18, left: 18, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 18 },
-  cornerBr: { bottom: 18, right: 18, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 18 },
+  cornerTl: { top: 18, left: 18, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 6 },
+  cornerTr: { top: 18, right: 18, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 6 },
+  cornerBl: { bottom: 18, left: 18, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 6 },
+  cornerBr: { bottom: 18, right: 18, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 6 },
   labelFrameTitle: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
     fontSize: Typography.body,

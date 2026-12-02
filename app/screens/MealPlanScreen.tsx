@@ -1454,7 +1454,7 @@ ${cookTimeInstruction}
           <Text style={styles.headerTitle}>Cal Tracker</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-          {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 13, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 6, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name="sparkles" size={15} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Spice Coach</Text>
           </TouchableOpacity>}
@@ -2690,7 +2690,7 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 84,
     paddingHorizontal: 8,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: ORANGE,
   },
   quickActionSecondary: {
@@ -2701,7 +2701,7 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 84,
     paddingHorizontal: 8,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: SURFACE,
     borderWidth: 1,
     borderColor: BORDER,
@@ -2740,7 +2740,7 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   autoPlanBtn: {
     backgroundColor: 'rgba(143,58,31,0.15)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
@@ -2778,7 +2778,7 @@ const styles = StyleSheet.create({
   calendarHint: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: ORANGE, marginTop: 2 },
   todayPill: {
     backgroundColor: 'rgba(143,58,31,0.20)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderWidth: 1,
@@ -2795,7 +2795,7 @@ const styles = StyleSheet.create({
   },
   browseHelpSheet: {
     width: '100%',
-    borderRadius: 24,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.16)',
     backgroundColor: 'rgba(29,24,20,0.96)',
@@ -2822,7 +2822,7 @@ const styles = StyleSheet.create({
   browseHelpText: { fontFamily: Typography.fontFamily, color: 'rgba(248,241,232,0.76)', fontSize: 15, fontWeight: '700', lineHeight: 22, textAlign: 'center', marginBottom: 22 },
   browseHelpPrimary: {
     width: '100%',
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: ORANGE,
     paddingVertical: 16,
     alignItems: 'center',
@@ -2831,7 +2831,7 @@ const styles = StyleSheet.create({
   browseHelpPrimaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   browseHelpSecondary: {
     width: '100%',
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
     backgroundColor: 'rgba(248,241,232,0.06)',
@@ -2851,7 +2851,7 @@ const styles = StyleSheet.create({
   calSheet: {
     width: '100%',
     backgroundColor: '#1C1C1E',
-    borderRadius: 24,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     padding: 20,
@@ -2889,7 +2889,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 100,
+    borderRadius: 6,
   },
   calCellSelected: {
     backgroundColor: ORANGE,
@@ -2914,7 +2914,7 @@ const styles = StyleSheet.create({
   calTodayBtn: {
     marginTop: 16,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.15)',
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.35)',
@@ -2925,7 +2925,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 12, paddingTop: 10 },
 
   dailyHero: {
-    borderRadius: 26,
+    borderRadius: 6,
     padding: 18,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.16)',
@@ -2957,7 +2957,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 999,
+    borderRadius: 6,
     paddingHorizontal: 11,
     paddingVertical: 8,
     backgroundColor: 'rgba(13,11,9,0.46)',
@@ -2968,14 +2968,14 @@ const styles = StyleSheet.create({
   heroScoreTextOver: { color: '#FCA5A5' },
   calorieRail: {
     height: 9,
-    borderRadius: 999,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.12)',
     overflow: 'hidden',
     marginBottom: 16,
   },
   calorieRailFill: {
     height: '100%',
-    borderRadius: 999,
+    borderRadius: 6,
     backgroundColor: TRACKER_ACCENT_SOFT,
   },
   heroStatsRow: {
@@ -2983,7 +2983,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 12,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.34)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -2998,8 +2998,8 @@ const styles = StyleSheet.create({
   macroBarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   macroBarLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(248,241,232,0.70)' },
   macroBarValue: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: '#FFFFFF' },
-  macroBarTrack: { height: 6, borderRadius: 999, backgroundColor: 'rgba(248,241,232,0.12)', overflow: 'hidden' },
-  macroBarFill: { height: '100%', borderRadius: 999 },
+  macroBarTrack: { height: 6, borderRadius: 6, backgroundColor: 'rgba(248,241,232,0.12)', overflow: 'hidden' },
+  macroBarFill: { height: '100%', borderRadius: 6 },
 
   // Fitness nudge banner (no profile set)
   fitnessNudge: {
@@ -3009,7 +3009,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(232,168,124,0.10)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.22)',
-    borderRadius: 16,
+    borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 13,
     marginBottom: 14,
@@ -3055,7 +3055,7 @@ const styles = StyleSheet.create({
   // Calorie equation card
   calEqCard: {
     backgroundColor: 'rgba(13,11,9,0.46)',
-    borderRadius: 18,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
     paddingVertical: 14,
@@ -3096,7 +3096,7 @@ const styles = StyleSheet.create({
   mealTabsRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 12 },
   mealTabsScroll: { flex: 1, minWidth: 0 },
   mealTabsContent: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2 },
-  mealTab: { flexGrow: 1, flexShrink: 0, minHeight: 44, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mealTab: { flexGrow: 1, flexShrink: 0, minHeight: 44, paddingHorizontal: 4, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   mealTabText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
   mealAddButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   slotSection: { marginBottom: 16 },
@@ -3105,7 +3105,7 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_W,
     backgroundColor: 'rgba(248,241,232,0.07)',
-    borderRadius: 24,
+    borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 16,
     borderWidth: 1,
@@ -3157,7 +3157,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     backgroundColor: 'rgba(13,11,9,0.56)',
-    borderRadius: 999,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
     overflow: 'hidden',
@@ -3201,7 +3201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: 'rgba(143,58,31,0.38)',
-    borderRadius: 999,
+    borderRadius: 6,
     paddingVertical: 7,
     paddingHorizontal: 13,
     borderWidth: 1,
@@ -3225,7 +3225,7 @@ const styles = StyleSheet.create({
   cmSheet: {
     width: '100%',
     backgroundColor: '#1C1C1E',
-    borderRadius: 24,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     padding: 20,
@@ -3238,7 +3238,7 @@ const styles = StyleSheet.create({
   cmHandle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignSelf: 'center',
     marginBottom: 14,
@@ -3255,7 +3255,7 @@ const styles = StyleSheet.create({
   qaSlotOption: {
     minWidth: 132,
     minHeight: 44,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.18)',
     backgroundColor: 'rgba(248,241,232,0.075)',
@@ -3296,7 +3296,7 @@ const styles = StyleSheet.create({
   cmPhotoBtn: {
     flex: 1,
     backgroundColor: 'rgba(143,58,31,0.20)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
@@ -3306,11 +3306,11 @@ const styles = StyleSheet.create({
   cmAnalyzing: { alignItems: 'center', gap: 10, paddingVertical: 20 },
   cmAnalyzingText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.55)' },
   cmResultWrap: { gap: 12 },
-  cmPhotoPreview: { width: '100%', height: 160, borderRadius: 14 },
+  cmPhotoPreview: { width: '100%', height: 160, borderRadius: 6 },
   cmApplyBtn: {
     flex: 2,
     backgroundColor: ORANGE,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
   },
@@ -3318,7 +3318,7 @@ const styles = StyleSheet.create({
   cmRetryBtn: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
@@ -3328,7 +3328,7 @@ const styles = StyleSheet.create({
   // Quick Add styles
   qaNameInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 14,
@@ -3377,7 +3377,7 @@ const styles = StyleSheet.create({
   scanActionCard: {
     flex: 1,
     minHeight: 112,
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -3397,7 +3397,7 @@ const styles = StyleSheet.create({
   scanActionIcon: {
     width: 42,
     height: 42,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(143,58,31,0.20)',
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.30)',
@@ -3408,7 +3408,7 @@ const styles = StyleSheet.create({
   scanActionIconPrimary: {
     width: 42,
     height: 42,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -3445,7 +3445,7 @@ const styles = StyleSheet.create({
   },
   labelScanFrame: {
     minHeight: 170,
-    borderRadius: 20,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(232,168,124,0.28)',
     backgroundColor: 'rgba(13,11,9,0.36)',
@@ -3465,28 +3465,28 @@ const styles = StyleSheet.create({
     left: 16,
     borderTopWidth: 3,
     borderLeftWidth: 3,
-    borderTopLeftRadius: 12,
+    borderTopLeftRadius: 6,
   },
   labelCornerTopRight: {
     top: 16,
     right: 16,
     borderTopWidth: 3,
     borderRightWidth: 3,
-    borderTopRightRadius: 12,
+    borderTopRightRadius: 6,
   },
   labelCornerBottomLeft: {
     bottom: 16,
     left: 16,
     borderBottomWidth: 3,
     borderLeftWidth: 3,
-    borderBottomLeftRadius: 12,
+    borderBottomLeftRadius: 6,
   },
   labelCornerBottomRight: {
     bottom: 16,
     right: 16,
     borderBottomWidth: 3,
     borderRightWidth: 3,
-    borderBottomRightRadius: 12,
+    borderBottomRightRadius: 6,
   },
   labelScanTitle: { fontFamily: Typography.fontFamily,
     fontSize: Typography.body,
@@ -3506,7 +3506,7 @@ const styles = StyleSheet.create({
   },
   labelScanButton: {
     minHeight: 46,
-    borderRadius: 15,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     flexDirection: 'row',
     alignItems: 'center',
@@ -3548,7 +3548,7 @@ const styles = StyleSheet.create({
   },
   labelCameraHelpBadge: {
     minHeight: 44,
-    borderRadius: 22,
+    borderRadius: 6,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -3569,7 +3569,7 @@ const styles = StyleSheet.create({
   labelCameraFrame: {
     width: '100%',
     minHeight: '70%',
-    borderRadius: 28,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.36)',
     backgroundColor: 'rgba(13,11,9,0.14)',
@@ -3588,28 +3588,28 @@ const styles = StyleSheet.create({
     left: 18,
     borderTopWidth: 5,
     borderLeftWidth: 5,
-    borderTopLeftRadius: 18,
+    borderTopLeftRadius: 6,
   },
   labelCameraCornerTopRight: {
     top: 18,
     right: 18,
     borderTopWidth: 5,
     borderRightWidth: 5,
-    borderTopRightRadius: 18,
+    borderTopRightRadius: 6,
   },
   labelCameraCornerBottomLeft: {
     bottom: 18,
     left: 18,
     borderBottomWidth: 5,
     borderLeftWidth: 5,
-    borderBottomLeftRadius: 18,
+    borderBottomLeftRadius: 6,
   },
   labelCameraCornerBottomRight: {
     bottom: 18,
     right: 18,
     borderBottomWidth: 5,
     borderRightWidth: 5,
-    borderBottomRightRadius: 18,
+    borderBottomRightRadius: 6,
   },
   labelCameraFrameText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',
@@ -3703,7 +3703,7 @@ const styles = StyleSheet.create({
   qaPortionBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -3743,7 +3743,7 @@ const styles = StyleSheet.create({
   qaFeedbackBtn: {
     flex: 1,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -3776,7 +3776,7 @@ const styles = StyleSheet.create({
 
   // Cal AI-inspired nutrition result, SpiceStrong style
   nutritionResultCard: {
-    borderRadius: 24,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -3792,7 +3792,7 @@ const styles = StyleSheet.create({
   nutritionBookmark: {
     width: 34,
     height: 34,
-    borderRadius: 12,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(143,58,31,0.18)',
@@ -3802,7 +3802,7 @@ const styles = StyleSheet.create({
   nutritionServingPill: {
     minWidth: 72,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 6,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -3819,7 +3819,7 @@ const styles = StyleSheet.create({
   },
   nutritionResultTime: { fontFamily: Typography.fontFamily,
     alignSelf: 'flex-start',
-    borderRadius: 999,
+    borderRadius: 6,
     overflow: 'hidden',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -3838,7 +3838,7 @@ const styles = StyleSheet.create({
   },
   nutritionCaloriesCard: {
     minHeight: 96,
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.38)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -3851,7 +3851,7 @@ const styles = StyleSheet.create({
   nutritionCaloriesIcon: {
     width: 48,
     height: 48,
-    borderRadius: 18,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#8F3A1F',
@@ -3875,7 +3875,7 @@ const styles = StyleSheet.create({
   nutritionMacroTile: {
     flex: 1,
     minHeight: 88,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.30)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.11)',
@@ -3915,7 +3915,7 @@ const styles = StyleSheet.create({
   },
   nutritionIngredientRow: {
     minHeight: 54,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -3949,7 +3949,7 @@ const styles = StyleSheet.create({
   },
   nutritionIngredientEditRow: {
     minHeight: 54,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -3986,7 +3986,7 @@ const styles = StyleSheet.create({
   nutritionRecalculateBtn: {
     flex: 1,
     minHeight: 44,
-    borderRadius: 15,
+    borderRadius: 6,
     backgroundColor: '#8F3A1F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -3998,7 +3998,7 @@ const styles = StyleSheet.create({
   },
   nutritionCancelEditBtn: {
     minHeight: 44,
-    borderRadius: 15,
+    borderRadius: 6,
     paddingHorizontal: 18,
     backgroundColor: 'rgba(248,241,232,0.08)',
     borderWidth: 1,
@@ -4012,7 +4012,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   updateEditCard: {
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -4021,7 +4021,7 @@ const styles = StyleSheet.create({
   },
   updateCaloriesCard: {
     minHeight: 88,
-    borderRadius: 18,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.34)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -4045,7 +4045,7 @@ const styles = StyleSheet.create({
   updateMacroField: {
     flex: 1,
     minHeight: 82,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.30)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -4084,7 +4084,7 @@ const styles = StyleSheet.create({
   },
   updateAddIngredientBtn: {
     minHeight: 32,
-    borderRadius: 16,
+    borderRadius: 6,
     paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
@@ -4100,7 +4100,7 @@ const styles = StyleSheet.create({
   },
   updateIngredientRow: {
     minHeight: 54,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -4113,7 +4113,7 @@ const styles = StyleSheet.create({
   },
   updateIngredientInput: { fontFamily: Typography.fontFamily,
     minHeight: 38,
-    borderRadius: 12,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.34)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -4140,7 +4140,7 @@ const styles = StyleSheet.create({
   // Cal AI breakdown card
   qaBreakdownCard: {
     backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 12,
+    borderRadius: 6,
     padding: 14,
     marginTop: 4,
     marginBottom: 4,
@@ -4196,7 +4196,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 13,
@@ -4225,7 +4225,7 @@ const styles = StyleSheet.create({
   cmFrame: {
     width: '47%',
     aspectRatio: 1,
-    borderRadius: 14,
+    borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: SURFACE,
     borderWidth: 1,
@@ -4263,7 +4263,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(143,58,31,0.25)',
     borderStyle: 'dashed',
-    borderRadius: 13,
+    borderRadius: 6,
     margin: 1,
     gap: 4,
   },
@@ -4272,7 +4272,7 @@ const styles = StyleSheet.create({
   cmPhotoCount: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.45)', textAlign: 'center', marginBottom: 10, fontWeight: '600' },
   cmAnalyzeBtn: {
     backgroundColor: ORANGE,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 8,
@@ -4287,7 +4287,7 @@ const styles = StyleSheet.create({
   cmOptionCard: {
     flex: 1,
     backgroundColor: SURFACE,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingVertical: 18,
@@ -4300,7 +4300,7 @@ const styles = StyleSheet.create({
 
   cmManualBtn: {
     backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 8,
@@ -4334,7 +4334,7 @@ const styles = StyleSheet.create({
   },
   cmManualInput: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 14,

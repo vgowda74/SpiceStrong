@@ -103,6 +103,11 @@ async function initPurchasesInternal(): Promise<void> {
 
 export interface ProSubscription {
   managementURL: string | null;
+  productIdentifier?: string;
+  store?: string;
+  periodType?: string;
+  expirationDate?: string | null;
+  willRenew?: boolean;
 }
 
 /** null means verified free; undefined means the store status is unavailable. */
@@ -124,7 +129,9 @@ export async function getProSubscription(): Promise<ProSubscription | null | und
         managementURL = 'https://play.google.com/store/account/subscriptions';
       }
     }
-    return { managementURL };
+    return { managementURL, productIdentifier: entitlement.productIdentifier,
+      store: entitlement.store, periodType: entitlement.periodType,
+      expirationDate: entitlement.expirationDate, willRenew: entitlement.willRenew };
   } catch (e) {
     console.error('[SpiceStrong] Subscription check failed:', e);
     return undefined;
@@ -133,6 +140,14 @@ export async function getProSubscription(): Promise<ProSubscription | null | und
 
 export async function checkSubscription(): Promise<boolean> {
   return Boolean(await getProSubscription());
+}
+
+/** Native Apple management sheet; billing decisions stay with the customer. */
+export async function presentAppleSubscriptionManagement(): Promise<void> {
+  if (Platform.OS !== 'ios' || isRunningInExpoGo()) throw new Error('Apple subscription management requires the installed iOS app.');
+  await identifySignedInPurchaser();
+  const { Purchases } = getPurchasesModule();
+  await Purchases.showManageSubscriptions();
 }
 
 /**
@@ -232,6 +247,10 @@ export async function purchasePremium(plan: 'yearly' | 'monthly' = 'yearly'): Pr
     }
     // Apply the identifier after switching to the purchasing account.
     await syncFirebasePurchaseAttribution();
+    // An existing member should activate their plan, not buy a second one.
+    // Plan changes use the subscription-management flow instead.
+    const existing: CustomerInfo = await Purchases.getCustomerInfo();
+    if (existing.entitlements.active[ENTITLEMENT_ID]) return { success: true };
     let selectedOffer: string | null = null;
     if (Platform.OS === 'android' && plan === 'monthly' && userId) {
       const promotion = await supabase.functions.invoke('partner-portal', { body: { action: 'checkout_offer' } });
@@ -284,6 +303,7 @@ export async function restorePurchases(): Promise<{ success: boolean; isPremium:
   if (!initialized) await initPurchases();
   if (!initialized) return { success: false, isPremium: false };
   try {
+    await identifySignedInPurchaser();
     const { Purchases } = getPurchasesModule();
     const info: CustomerInfo = await Purchases.restorePurchases();
     const isPremium = info.entitlements.active[ENTITLEMENT_ID] !== undefined;

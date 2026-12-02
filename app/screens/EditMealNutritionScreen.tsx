@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   },
   calorieCard: {
     minHeight: 108,
-    borderRadius: 24,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.40)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.14)',
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   calorieIcon: {
     width: 62,
     height: 62,
-    borderRadius: 22,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#A33A1F',
@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
   macroBox: {
     flex: 1,
     minHeight: 104,
-    borderRadius: 22,
+    borderRadius: 6,
     backgroundColor: 'rgba(13,11,9,0.34)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.12)',
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   ingredientsTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '700' },
   addBtn: {
     minHeight: 48,
-    borderRadius: 24,
+    borderRadius: 6,
     paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   addBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   ingredientRow: {
     minHeight: 52,
-    borderRadius: 14,
+    borderRadius: 6,
     backgroundColor: 'rgba(248,241,232,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.10)',
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   },
   doneBtn: {
     minHeight: 64,
-    borderRadius: 26,
+    borderRadius: 6,
     backgroundColor: '#A33A1F',
     alignItems: 'center',
     justifyContent: 'center',

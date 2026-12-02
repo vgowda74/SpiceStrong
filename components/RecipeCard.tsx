@@ -92,7 +92,7 @@ export function RecipeCard({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={recipeTitle}
       onPress={isBuilding ? undefined : onPress} onLongPress={isBuilding ? undefined : onLongPress} disabled={isBuilding}
-      style={({ pressed }) => [{ marginHorizontal: 16, marginVertical: 10, borderRadius: 20, borderWidth: 1,
+      style={({ pressed }) => [{ marginHorizontal: 16, marginVertical: 10, borderRadius: 6, borderWidth: 1,
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
         overflow: 'hidden', flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
@@ -122,7 +122,7 @@ export function RecipeCard({
                 { label: 'C', name: 'Carbs', value: nutrition.carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
                 { label: 'F', name: 'Fat', value: nutrition.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
               ]).map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams per serving`}
-                style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.caption, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
+                style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.caption, fontWeight: '700', lineHeight: 18, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
             </View>
           </>}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Ratings for ' + recipeTitle} onPress={e => { e.stopPropagation(); onRatingPress?.(); }} style={{ minHeight: 32, justifyContent: 'center' }}>

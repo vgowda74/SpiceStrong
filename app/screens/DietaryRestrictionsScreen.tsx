@@ -47,7 +47,6 @@ const DIETARY_OPTIONS = [
 ];
 
 const ALLERGEN_OPTIONS = [
-  { key: 'Vegetarian',   emoji: '🥦' },
   { key: 'Vegan',        emoji: '🌱' },
   { key: 'Gluten free',  emoji: '🌾' },
   { key: 'Dairy free',   emoji: '🥛' },
@@ -132,8 +131,9 @@ export default function DietaryRestrictionsScreen() {
 
   const hiddenAllergenTags = useMemo(() => getHiddenAllergenTags(dietPreference), [dietPreference]);
   const visibleAllergenOptions = useMemo(
-    () => ALLERGEN_OPTIONS.filter((option) => !hiddenAllergenTags.includes(option.key) || allergenTags.includes(option.key)),
-    [hiddenAllergenTags, allergenTags],
+    () => ALLERGEN_OPTIONS.filter((option) => (option.key !== 'Vegan' || dietPreference === 'veg')
+      && (!hiddenAllergenTags.includes(option.key) || allergenTags.includes(option.key))),
+    [hiddenAllergenTags, allergenTags, dietPreference],
   );
 
   const toggle = useCallback((list: string[], setList: (v: string[]) => void, key: string) => {
@@ -143,7 +143,8 @@ export default function DietaryRestrictionsScreen() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await saveDietaryRestrictions({ dietaryTags, allergenTags });
+      await saveDietaryRestrictions({ dietaryTags, allergenTags: dietPreference === 'nonveg'
+        ? allergenTags.filter(tag => tag !== 'Vegan' && tag !== 'Vegetarian') : allergenTags });
       if (dietPreference) await setDietPreference(dietPreference);
       router.back();
     } catch {
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: SURFACE,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingVertical: 12,
@@ -362,7 +363,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     height: 56,
-    borderRadius: 16,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },

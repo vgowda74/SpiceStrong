@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 6,
     backgroundColor: CARD_BG,
     borderWidth: 1,
     borderColor: BORDER,
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: 6,
   },
   applyText: { fontFamily: Typography.fontFamily,
     fontSize: 15,

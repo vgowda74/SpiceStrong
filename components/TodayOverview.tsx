@@ -272,7 +272,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </TouchableOpacity>;
       }} />
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
-      activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12 }]}>
+      activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = goals?.[macro.key];
@@ -295,12 +295,12 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-      activeOpacity={0.86} style={[panelDepth('#3488F5'), { backgroundColor: color(Colors.surface), borderRadius: 18, padding: 12, gap: 10 }]}>
+      activeOpacity={0.86} style={[panelDepth('#3488F5'), { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12, gap: 10 }]}>
       <Text style={s.text}>{workout}</Text>
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
           {item.video ? item.thumbnail
-            ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 10 }} contentFit="cover" />
+            ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 6 }} contentFit="cover" />
             : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />
             : <WorkoutPlanCover programId={item.programId} running={item.running} width={80} height={48} />}
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
@@ -312,7 +312,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         ? `Open ${healthProvider} for calories burned, steps, and sleep`
         : 'Manage calories, steps, and sleep connections in Health settings'}
       onPress={openHealthPanel} activeOpacity={0.8}
-      style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 18, paddingHorizontal: 4 }]}>
+      style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 6, paddingHorizontal: 4 }]}>
       <View
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>

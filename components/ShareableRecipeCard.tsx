@@ -180,7 +180,7 @@ export default function ShareableRecipeCard({
 
         {/* ===== FOOTER ===== */}
         <View style={styles.footer}>
-          <BrandLockup fontSize={28} />
+          <BrandLockup variant="export" />
           <Text style={styles.urlText}>www.spicestrong.app</Text>
         </View>
       </View>
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: 18,
     marginLeft: 20,
-    borderRadius: 4,
+    borderRadius: 6,
     maxWidth: '72%',
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   heroFrame: {
     width: 170,
     height: 170,
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 6,
     borderColor: PHOTO_BORDER,
     overflow: 'hidden',
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   column: {
     flex: 1,
     backgroundColor: CREAM_BG,
-    borderRadius: 10,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   sectionHeader: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     height: 58,
     borderWidth: 3,
     borderColor: PHOTO_BORDER,
-    borderRadius: 8,
+    borderRadius: 6,
     overflow: 'hidden',
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 1, height: 2 } },

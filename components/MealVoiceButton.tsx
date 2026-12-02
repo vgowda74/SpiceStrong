@@ -67,7 +67,7 @@ export function MealVoiceButton({ disabled, transcript, onTranscript, onNote, on
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
       accessibilityHint={phase ? 'Stops dictation.' : 'Starts dictating your meal description.'}
       disabled={phase === 'finishing' || (!phase && disabled)} onPress={start}
-      style={{ flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+      style={{ flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
         backgroundColor: buttonColor, opacity: disabled && !phase ? 0.5 : 1 }}>
       <Ionicons name={phase ? 'stop' : 'mic-outline'} size={22} color="#FFF" />
       <Text style={{ fontFamily: Typography.fontFamily, color: '#FFF', fontWeight: '700' }}>{label}</Text>

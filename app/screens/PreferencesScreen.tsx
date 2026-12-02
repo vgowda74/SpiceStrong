@@ -17,7 +17,7 @@ export default function PreferencesScreen() {
   const ink = light ? '#172334' : '#F8F1E8';
   const tones = preferencePalette(light);
   const accent = tones[0].ink;
-  const card = (index: 0 | 1 | 2 | 3, padding = 18) => ({ padding, borderRadius: 18, borderWidth: 1, borderLeftWidth: 4,
+  const card = (index: 0 | 1 | 2 | 3, padding = 18) => ({ padding, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
     borderColor: tones[index].border, backgroundColor: tones[index].surface, marginBottom: 24 });
   const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export default function PreferencesScreen() {
         <Text accessibilityLiveRegion="polite" style={{ color: ink, opacity: 0.75, marginTop: 10, marginBottom: 16, lineHeight: 21 }}>
           {permissionError ? 'Unable to check notification permissions.' : !permission ? 'Checking notification permissions…' : enabled ? 'Notifications are allowed. Manage alerts and sounds in your phone Settings.' : 'Allow SpiceStrong to send notifications. You can change this in your phone Settings anytime.'}
         </Text>
-        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void manageNotifications(); }} style={{ backgroundColor: tones[1].active, borderRadius: 14, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void manageNotifications(); }} style={{ backgroundColor: tones[1].active, borderRadius: 6, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
           <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' }}>{busy ? 'Opening…' : enabled ? 'Manage Notifications' : 'Allow Notifications'}</Text>
         </TouchableOpacity>
       </View>

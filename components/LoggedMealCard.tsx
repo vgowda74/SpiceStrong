@@ -46,7 +46,7 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
           { label: 'C', name: 'Carbs', value: carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
           { label: 'F', name: 'Fat', value: fatG, color: light ? '#285E9B' : '#9FC8FF', background: light ? '#EAF2FC' : '#20344D' },
         ].map(macro => <Text key={macro.label} accessibilityLabel={`${macro.name}: ${Math.round(macro.value)} grams`}
-          style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
+          style={{ fontFamily: Typography.fontFamily, color: macro.color, backgroundColor: macro.background, fontSize: Typography.label, fontWeight: '700', lineHeight: 20, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' }}>{Math.round(macro.value)}g {macro.label}</Text>)}
       </View>
       <View style={styles.actions}>
         {recent?.onPin && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${recent.pinned ? 'Unpin' : 'Pin'} ${name} ${recent.pinned ? 'from' : 'to'} usual foods`} accessibilityState={{ selected: !!recent.pinned }} onPress={recent.onPin} style={[styles.pinRecentButton, { backgroundColor: light ? '#F4F6F9' : '#352C25' }]}>
@@ -90,7 +90,7 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', flexDirection: 'row', borderRadius: 20, borderWidth: 1, overflow: 'hidden', marginBottom: 14, minHeight: 160 },
+  card: { width: '100%', flexDirection: 'row', borderRadius: 6, borderWidth: 1, overflow: 'hidden', marginBottom: 14, minHeight: 160 },
   compactRecentCard: { minHeight: 132, marginBottom: 10 },
   editSurface: { flex: 1, flexDirection: 'row', minHeight: 160 },
   photo: { width: '40%', alignSelf: 'stretch' },
@@ -101,12 +101,12 @@ const styles = StyleSheet.create({
   title: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 21, fontWeight: '700' },
   compactTitle: { fontSize: Typography.label, lineHeight: 18 },
   hideRecentButton: { width: 32, height: 32, borderRadius: 16, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
-  pinRecentButton: { minWidth: 56, height: 32, borderRadius: 16, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  pinRecentButton: { minWidth: 56, height: 32, borderRadius: 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   removeButton: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
-  generateButton: { position: 'absolute', top: 8, left: 8, maxWidth: '35%', minHeight: 44, borderRadius: 13, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  generateButton: { position: 'absolute', top: 8, left: 8, maxWidth: '35%', minHeight: 44, borderRadius: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   photoStatus: { position: 'absolute', bottom: 8, left: 8, paddingHorizontal: 8, gap: 4 },
-  photoAdd: { position: 'absolute', right: 8, bottom: 8, minHeight: 40, borderRadius: 20, paddingHorizontal: 10, flexDirection: 'row', gap: 3, alignItems: 'center' },
-  status: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center' },
+  photoAdd: { position: 'absolute', right: 8, bottom: 8, minHeight: 40, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', gap: 3, alignItems: 'center' },
+  status: { minHeight: 44, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center' },
 });

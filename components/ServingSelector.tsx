@@ -11,7 +11,7 @@ export function ServingSelector({ value, onChange, label = 'Serving Size', disab
   const border = light ? '#DDD6CE' : '#604B3C';
   const count = servingCount(value);
   const circle = { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: border, alignItems: 'center' as const, justifyContent: 'center' as const };
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 86, padding: 16, marginVertical: 12, borderWidth: 1, borderColor: border, borderRadius: 20, backgroundColor: light ? '#FFFFFF' : '#1D1814' }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 86, padding: 16, marginVertical: 12, borderWidth: 1, borderColor: border, borderRadius: 6, backgroundColor: light ? '#FFFFFF' : '#1D1814' }}>
     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Typography.fontFamily, flex: 1, color: light ? '#756E67' : '#D8C8B8', fontSize: 17, fontWeight: '600' }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease serving size" accessibilityState={{ disabled: disabled || count === 1 }} disabled={disabled || count === 1} onPress={() => onChange(Math.max(1, count - 1))} style={[circle, { opacity: disabled || count === 1 ? 0.35 : 1 }]}>

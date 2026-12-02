@@ -24,11 +24,17 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
     .sort((a, b) => a.photo.date.localeCompare(b.photo.date) || a.index - b.index).map(item => item.photo);
   const before = ordered.length >= 2 ? ordered[ordered.length - 2] : ordered[0];
   const after = ordered.length >= 2 ? ordered[ordered.length - 1] : undefined;
+  const calendarDay = (photo: ProgressPhoto) => {
+    const [year, month, day] = photo.date.split('-').map(Number);
+    return Date.UTC(year, month - 1, day) / 86400000;
+  };
+  const elapsed = before && after ? Math.max(0, calendarDay(after) - calendarDay(before)) : null;
+  const daysApart = elapsed !== null && Number.isFinite(elapsed) ? elapsed : null;
 
   return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>
     <View style={s.header}>
-      <View style={s.headingCopy}><Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>Before &amp; after</Text>
-        <Text style={[s.subtitle, { color: c.muted }]}>{ordered.length >= 2 ? 'Your two most recent photos'
+      <View style={s.headingCopy}><Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>Your progress, side by side</Text>
+        <Text style={[s.subtitle, { color: c.muted }]}>{daysApart !== null ? `Your latest two photos, ${daysApart} ${daysApart === 1 ? 'day' : 'days'} apart`
           : ordered.length === 1 ? 'Add your next photo to compare' : 'Your photo timeline starts here'}</Text></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add progress photo" accessibilityState={{ disabled: addingPhoto, busy: addingPhoto }}
         disabled={addingPhoto} onPress={onAdd} style={[s.add, { backgroundColor: c.accentSoft }, addingPhoto && s.disabled]}>
@@ -37,16 +43,19 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
       </TouchableOpacity>
     </View>
     <View style={s.comparison}>
-      {([{ label: 'Before', photo: before }, { label: 'After', photo: after }] as const).map(({ label, photo }) => <View key={label} style={s.column}>
-        <View style={s.paneHeading}><View style={[s.dot, { backgroundColor: label === 'After' ? c.accent : c.muted }]} />
-          <Text style={[s.paneLabel, { color: c.ink }]}>{label}</Text></View>
-        <View style={[s.photoFrame, { backgroundColor: c.surface, borderColor: c.line }]}>
+      {([{ label: 'Before', photo: before }, { label: 'After', photo: after }] as const).map(({ label, photo }) => <View key={label}
+        style={[s.column, { backgroundColor: c.surface, borderColor: label === 'After' ? c.accent : c.line }]}>
+        <View style={s.paneHeading}>
+          <Text style={[s.paneLabel, { color: label === 'After' ? c.accent : c.muted }]}>{label === 'Before' ? 'EARLIER' : 'LATEST'}</Text>
+          <Text style={[s.dayLabel, { color: c.ink }]}>{label === 'Before' ? before ? 'Day 0' : 'Start here' : daysApart !== null ? `Day ${daysApart}` : 'Next photo'}</Text>
+          <Text style={[s.date, { color: c.muted }]}>{photo ? photoDate(photo) : label === 'Before' ? 'Add a photo to begin' : 'Add another to compare'}</Text>
+        </View>
+        <View style={[s.photoFrame, { backgroundColor: c.card }]}>
           {photo ? <Image source={{ uri: photo.uri }} cachePolicy="none" contentFit="contain" style={StyleSheet.absoluteFill}
             accessibilityLabel={`${label} progress photo, ${photoDate(photo)}`} />
             : <View style={s.placeholder}><Ionicons name={label === 'Before' ? 'camera-outline' : 'images-outline'} size={31} color={c.muted} />
               <Text style={[s.placeholderLabel, { color: c.muted }]}>{label === 'Before' ? 'Your first photo' : 'Your next photo'}</Text></View>}
         </View>
-        <Text style={[s.date, { color: photo ? c.ink : c.muted }]}>{photo ? photoDate(photo) : label === 'Before' ? 'Add a photo to begin' : 'Add another to compare'}</Text>
       </View>)}
     </View>
     <View style={[s.footer, { borderTopColor: c.line }]}><Ionicons name="scan-outline" size={16} color={c.muted} />
@@ -55,20 +64,20 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 20, padding: 14, marginBottom: 16, gap: 15 },
+  card: { borderWidth: 1, borderRadius: 6, padding: 14, marginBottom: 16, gap: 15 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headingCopy: { flex: 1, minWidth: 0, gap: 4 },
   title: { fontFamily: Typography.fontFamily, fontSize: 18, lineHeight: 24, fontWeight: '800' },
   subtitle: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17 },
-  add: { minHeight: 44, paddingHorizontal: 11, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  add: { minHeight: 44, paddingHorizontal: 11, borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   addLabel: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17, fontWeight: '700' },
   disabled: { opacity: 0.55 },
-  comparison: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  column: { flex: 1, minWidth: 0, gap: 8 },
-  paneHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  paneLabel: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, fontWeight: '800' },
-  photoFrame: { width: '100%', aspectRatio: 3 / 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
+  comparison: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+  column: { flex: 1, minWidth: 0, borderWidth: 2, borderRadius: 6, padding: 6, overflow: 'hidden' },
+  paneHeading: { alignItems: 'center', paddingVertical: 12, gap: 5 },
+  paneLabel: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, fontWeight: '800', letterSpacing: 1 },
+  dayLabel: { fontFamily: Typography.fontFamily, fontSize: 25, lineHeight: 32, fontWeight: '800', textAlign: 'center' },
+  photoFrame: { width: '100%', aspectRatio: 3 / 5, borderRadius: 6, overflow: 'hidden' },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, gap: 10 },
   placeholderLabel: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   date: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, textAlign: 'center', fontVariant: ['tabular-nums'] },

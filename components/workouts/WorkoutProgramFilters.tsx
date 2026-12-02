@@ -46,9 +46,9 @@ export function WorkoutProgramFilters({ location, onLocationChange, levels, onLe
 const styles = StyleSheet.create({
   levelSection: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  button: { width: 46, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 14 },
+  button: { width: 46, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 6 },
   label: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600' },
-  level: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 14, borderWidth: 1 },
-  badge: { position: 'absolute', top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  level: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 6, borderWidth: 1 },
+  badge: { position: 'absolute', top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700', fontFamily: Typography.fontFamily },
 });

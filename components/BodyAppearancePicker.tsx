@@ -43,11 +43,12 @@ function ReferencePicture({ reference, index, label }: { reference: BodyAppearan
   </View>;
 }
 
-export function BodyAppearancePicker({ gender, value, onChange, showUnsure = true, accentColor, selectedColor }: {
+export function BodyAppearancePicker({ gender, value, onChange, showUnsure = true, compact = false, accentColor, selectedColor }: {
   gender: Gender;
   value?: BodyAppearanceSelection;
   onChange: (value: BodyAppearanceSelection | undefined) => void;
   showUnsure?: boolean;
+  compact?: boolean;
   accentColor?: string;
   selectedColor?: string;
 }) {
@@ -67,8 +68,8 @@ export function BodyAppearancePicker({ gender, value, onChange, showUnsure = tru
     && value.bodyFatEstimate?.source === 'self_reported_reference'
     && value.bodyFatEstimate.minPercent === option[value.reference].min
     && value.bodyFatEstimate.maxPercent === option[value.reference].max) : undefined;
-  return <View style={s.container}>
-    <Text style={[s.note, { color: colors.muted }]}>Choose your best estimate. Illustrations are references, not measurements.</Text>
+  return <View style={[s.container, compact && { gap: 8 }]}>
+    {!compact && <Text style={[s.note, { color: colors.muted }]}>Choose your best estimate. Illustrations are references, not measurements.</Text>}
     {references.map(reference => <View key={reference} style={s.group}>
       {references.length > 1 && <Text style={[s.groupLabel, { color: colors.muted }]}>
         {reference === 'male' ? 'Male references' : 'Female references'}
@@ -87,15 +88,18 @@ export function BodyAppearancePicker({ gender, value, onChange, showUnsure = tru
             } })}
             style={[s.card, { backgroundColor: selected ? colors.selected : colors.card, borderColor: selected ? colors.accent : colors.border }]}>
             <ReferencePicture reference={reference} index={start + column} label={rangeLabel(range.min, range.max)} />
-            <View style={s.caption}>
+            {compact && selected && <View pointerEvents="none" style={[s.selectionBadge, { backgroundColor: colors.accent }]}>
+              <Ionicons name="checkmark" size={21} color="#FFFFFF" />
+            </View>}
+            {!compact && <View style={s.caption}>
               <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={selected ? colors.accent : colors.muted} />
               <Text style={[s.rangeName, { color: colors.muted }]}>{option.label}</Text>
-            </View>
+            </View>}
           </TouchableOpacity>;
         })}</View>)}
       </View>
     </View>)}
-    {selectedOption && value && <Text accessibilityLiveRegion="polite" style={[s.selectedRange, { color: colors.text, backgroundColor: colors.selected }]}>
+    {!compact && selectedOption && value && <Text accessibilityLiveRegion="polite" style={[s.selectedRange, { color: colors.text, backgroundColor: colors.selected }]}>
       Your estimate: {rangeLabel(selectedOption[value.reference].min, selectedOption[value.reference].max)} · self-reported
     </Text>}
     {showUnsure && <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: !value }}
@@ -104,7 +108,7 @@ export function BodyAppearancePicker({ gender, value, onChange, showUnsure = tru
       <Ionicons name={!value ? 'checkmark-circle' : 'help-circle-outline'} size={23} color={colors.accent} />
       <Text style={[s.unsureLabel, { color: colors.text }]}>Not sure / none of these</Text>
     </TouchableOpacity>}
-    <Text style={[s.note, { color: colors.muted }]}>Adult reference ranges. Your selection does not replace a measured reading.</Text>
+    <Text style={[s.note, { color: colors.muted }]}>{compact ? 'Visual estimates, not measurements.' : 'Adult reference ranges. Your selection does not replace a measured reading.'}</Text>
   </View>;
 }
 
@@ -113,14 +117,15 @@ const s = StyleSheet.create({
   group: { gap: 10 },
   grid: { gap: 12 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  card: { flex: 1, minWidth: 0, borderWidth: 2, borderRadius: 16, overflow: 'hidden' },
+  card: { flex: 1, minWidth: 0, borderWidth: 2, borderRadius: 6, overflow: 'hidden' },
+  selectionBadge: { position: 'absolute', top: 8, right: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   caption: { flex: 1, flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 9, gap: 6, alignItems: 'center', justifyContent: 'center' },
-  pictureRangeBadge: { position: 'absolute', bottom: 8, right: 8, maxWidth: '92%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  pictureRangeBadge: { position: 'absolute', bottom: 8, right: 8, maxWidth: '92%', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5 },
   pictureRangeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 18, lineHeight: 25, fontWeight: '700' },
   rangeName: { fontFamily: Typography.fontFamily, fontSize: 12 },
-  selectedRange: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21, padding: 12, borderRadius: 12, fontWeight: '600' },
+  selectedRange: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 21, padding: 12, borderRadius: 6, fontWeight: '600' },
   groupLabel: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '600' },
-  unsure: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderWidth: 1, borderRadius: 14 },
+  unsure: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderWidth: 1, borderRadius: 6 },
   unsureLabel: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600' },
   note: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19 },
 });

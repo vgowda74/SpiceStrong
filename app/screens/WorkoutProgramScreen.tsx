@@ -249,7 +249,7 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
               return <View key={`${entry.libraryId}:${exerciseIndex}`} style={styles.exerciseBlock}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${entry.sourceName}, ${spokenTarget}. Open form guide.`}
                   accessibilityState={{ disabled: busy }} disabled={busy} activeOpacity={0.8} onPress={() => { if (!saveLock.current) setGuide(exercise); }} style={styles.exercise}>
-                  <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={76} decorative style={{ borderRadius: 13 }} />
+                  <WorkoutMuscleImage muscle={exercise.muscle} exercise={exercise} size={76} decorative style={{ borderRadius: 6 }} />
                   <View style={styles.exerciseCopy}>
                     <Text style={[styles.exerciseName, { color: colors.text }]}>{entry.sourceName}</Text>
                     <Text style={[styles.small, { color: colors.muted }]}>{exercise.muscle}</Text>
@@ -340,26 +340,26 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
-  back: { minWidth: 44, minHeight: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 18, gap: 16 },
-  hero: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 12 },
+  hero: { borderRadius: 6, borderWidth: 1, padding: 18, gap: 12 },
   title: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 35, fontWeight: '800' },
   programTitle: { fontFamily: Typography.fontFamily, fontSize: 20, lineHeight: 26, fontWeight: '800' },
   body: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 23 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
   badgeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryText: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600' },
-  note: { padding: 15, gap: 8, borderWidth: 1, borderRadius: 17 },
+  note: { padding: 15, gap: 8, borderWidth: 1, borderRadius: 6 },
   sectionHeading: { gap: 6, marginTop: 4 },
   sectionTitle: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, lineHeight: 24, fontWeight: '700' },
   small: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20 },
-  routine: { padding: 14, gap: 10, borderWidth: 1, borderRadius: 20 },
+  routine: { padding: 14, gap: 10, borderWidth: 1, borderRadius: 6 },
   routineHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  ordinal: { minWidth: 62, minHeight: 42, paddingHorizontal: 8, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  ordinal: { minWidth: 62, minHeight: 42, paddingHorizontal: 8, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   ordinalText: { fontFamily: Typography.fontFamily, fontSize: 14, fontWeight: '800' },
   routineCopy: { flex: 1, minWidth: 0, gap: 3 },
   routineTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, lineHeight: 24, fontWeight: '700' },
@@ -376,12 +376,12 @@ const styles = StyleSheet.create({
   variantNote: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 },
   footer: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 16 },
   footerContent: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 8 },
-  primary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, paddingHorizontal: 15, paddingVertical: 14, minHeight: 52, borderRadius: 16 },
+  primary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, paddingHorizontal: 15, paddingVertical: 14, minHeight: 52, borderRadius: 6 },
   primaryText: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 21, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
   error: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20 },
   unavailable: { flex: 1, padding: 24, gap: 16, justifyContent: 'center' },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet: { width: '100%', maxWidth: 720, maxHeight: '95%', alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, overflow: 'hidden' },
+  sheet: { width: '100%', maxWidth: 720, maxHeight: '95%', alignSelf: 'center', borderTopLeftRadius: 6, borderTopRightRadius: 6, borderWidth: 1, overflow: 'hidden' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1 },
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
   scheduleContent: { padding: 16, gap: 12 },

@@ -154,7 +154,7 @@ export default function Index() {
         >
           {/* Logo */}
           <View style={styles.logoBlock}>
-            <BrandLockup fontSize={38} />
+            <BrandLockup variant="hero" />
             <Text style={styles.tagline}>GUIDED HIGH-PROTEIN COOKING</Text>
           </View>
 
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   // Story card
   storyCard: {
     backgroundColor: 'rgba(143,58,31,0.14)',
-    borderRadius: 20,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(143,58,31,0.30)',
     padding: 20,
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   // Protein card
   proteinCard: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 20,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
     paddingHorizontal: 18,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginBottom: 8,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   },
   soonBadge: {
     backgroundColor: 'rgba(143,58,31,0.25)',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   },
   button: {
     height: 60,
-    borderRadius: 16,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -551,8 +551,8 @@ const styles = StyleSheet.create({
   },
   disclaimerCard: {
     backgroundColor: '#1A1A1A',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     paddingHorizontal: 24,
     paddingTop: 24,
     maxHeight: '90%',
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   acceptBtn: {
-    borderRadius: 16,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   acceptBtnDisabled: {
@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
   acceptBtnGradient: {
     paddingVertical: 16,
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 6,
   },
   acceptBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '600' },
   cancelBtn: { paddingVertical: 12, alignItems: 'center' },
@@ -646,8 +646,8 @@ const styles = StyleSheet.create({
   },
   returnCard: {
     backgroundColor: '#1A1209',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     paddingHorizontal: 24,
     paddingTop: 20,
     borderTopWidth: 1,
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   returnHandle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.18)',
     marginBottom: 20,
   },
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   },
   continueBtn: {
     width: '100%',
-    borderRadius: 16,
+    borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 12,
     shadowColor: '#8F3A1F',
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: 6,
   },
   continueBtnText: { fontFamily: Typography.fontFamily,
     color: '#FFFFFF',

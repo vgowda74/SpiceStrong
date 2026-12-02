@@ -69,8 +69,8 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 10,
-    paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderRadius: 16, flexShrink: 0 },
-  medal: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderRadius: 6, flexShrink: 0 },
+  medal: { width: 42, height: 42, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 3 },
   eyebrow: { fontFamily: Typography.fontFamily, fontSize: 10, lineHeight: 14, fontWeight: '700' },
   headline: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },

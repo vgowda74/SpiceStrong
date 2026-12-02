@@ -60,8 +60,8 @@ function PlannerEntryGallery({ kind }: { kind: 'auto' | 'explore' }) {
       if (width > 0) setGalleryWidth(previous => previous === width ? previous : width);
     }} style={{ width: '100%', height: 40, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
     {kind === 'auto' ? AUTO_CREATE_THUMBNAILS.map(exercise => <WorkoutMuscleImage key={exercise.id} decorative muscle={exercise.muscle}
-      exercise={{ name: exercise.name, equipment: exercise.equipment, libraryId: exercise.id }} size={cellWidth} style={{ borderRadius: 5 }} />)
-      : EXPLORE_ENTRY_COVERS.map((cover, index) => <View key={index} style={{ width: cellWidth, height: coverHeight, borderRadius: 4, overflow: 'hidden', backgroundColor: cover.background }}>
+      exercise={{ name: exercise.name, equipment: exercise.equipment, libraryId: exercise.id }} size={cellWidth} style={{ borderRadius: 6 }} />)
+      : EXPLORE_ENTRY_COVERS.map((cover, index) => <View key={index} style={{ width: cellWidth, height: coverHeight, borderRadius: 6, overflow: 'hidden', backgroundColor: cover.background }}>
         <Image source={cover.source} accessible={false} contentFit="contain" style={{ width: cellWidth, height: coverHeight }} />
       </View>)}
   </View>;
@@ -72,7 +72,7 @@ function ScheduledWorkoutThumbnail({ url, title, disabled }: { url: string; titl
   const thumbnailUrl = describeWorkoutVideoReference(url)?.thumbnailUrl;
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  return <View style={{ width: 112, height: 76, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }}>
+  return <View style={{ width: 112, height: 76, borderRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color(Colors.surfaceLight) }}>
     {thumbnailUrl && !failed ? <Image
       key={`${thumbnailUrl}:${attempt}`}
       source={{ uri: thumbnailUrl }}
@@ -92,7 +92,7 @@ function ScheduledWorkoutThumbnail({ url, title, disabled }: { url: string; titl
     >
       <Ionicons accessible={false} name="refresh-outline" size={24} color={color(Colors.primary)} />
       <Text style={{ fontFamily: Typography.fontFamily, fontSize: 12, color: color(Colors.textSecondary) }}>Retry image</Text>
-    </TouchableOpacity> : <View style={{ position: 'absolute', bottom: 5, right: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.65)', padding: 4 }}><Ionicons accessible={false} name="play" size={15} color="#FFFFFF" /></View>}
+    </TouchableOpacity> : <View style={{ position: 'absolute', bottom: 5, right: 5, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.65)', padding: 4 }}><Ionicons accessible={false} name="play" size={15} color="#FFFFFF" /></View>}
   </View>;
 }
 
@@ -404,10 +404,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     return <View key={plan.id} style={s.card}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${plan.name}`} accessibilityState={{ disabled: busy || !canStart || !activeReady }} disabled={busy || !canStart || !activeReady} onPress={() => begin(plan)} style={{ gap: 8 }}>
       <Text style={s.heading}>{plan.name}</Text>
-      {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
+      {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
     </TouchableOpacity>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${plan.name} exercise thumbnails`}>
-      {plan.workoutType === 'running' ? <View style={s.row}><Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 64, height: 64, borderRadius: 10 }} contentFit="cover" /><Text style={s.muted}>Guided run and recovery</Text></View> : plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
+      {plan.workoutType === 'running' ? <View style={s.row}><Image source={require('@/assets/images/workouts/running-session.png')} style={{ width: 64, height: 64, borderRadius: 6 }} contentFit="cover" /><Text style={s.muted}>Guided run and recovery</Text></View> : plan.exercises.length ? plan.exercises.map(exercise => <WorkoutMuscleImage key={exercise.id} exercise={exercise} muscle={exercise.muscle || 'Full body'} size={52} decorative />)
         : <WorkoutMuscleImage muscle={plan.targetMuscles?.[0] ?? 'Full body'} size={52} decorative />}
     </ScrollView>
     <View style={s.actions}>{(canStart
@@ -461,7 +461,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout Planner</Text><HomeButton /></View>
     <ScrollView contentContainerStyle={s.content}>
       {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen' as Href)} style={[s.card, { minHeight: 78, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#A65BEE', borderWidth: 1.2, backgroundColor: 'rgba(166,91,238,0.10)' }]}>
-        <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(166,91,238,0.20)' }}><Ionicons name="sparkles" size={22} color="#A65BEE" /></View>
+        <View style={{ width: 38, height: 38, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(166,91,238,0.20)' }}><Ionicons name="sparkles" size={22} color="#A65BEE" /></View>
         <View style={{ flex: 1 }}><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '900' }]}>Spice Coach</Text><Text style={s.muted}>Ask about your workouts and progress</Text></View>
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
       </TouchableOpacity>}
@@ -480,10 +480,10 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         </TouchableOpacity>
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
-      <View accessibilityRole="tablist" accessibilityLabel="Workout planner views" style={{ flexDirection: 'row', alignSelf: 'stretch', padding: 4, borderRadius: 14, backgroundColor: color(Colors.surface), gap: 4 }}>
+      <View accessibilityRole="tablist" accessibilityLabel="Workout planner views" style={{ flexDirection: 'row', alignSelf: 'stretch', padding: 4, borderRadius: 6, backgroundColor: color(Colors.surface), gap: 4 }}>
         {([{ value: 'plans', label: 'Schedule' }, { value: 'history', label: 'History' }] as const).map(option =>
           <TouchableOpacity key={option.value} accessibilityRole="tab" accessibilityState={{ selected: tab === option.value }}
-            onPress={() => setTab(option.value)} style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: tab === option.value ? color(Colors.primary) : 'transparent' }}>
+            onPress={() => setTab(option.value)} style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: tab === option.value ? color(Colors.primary) : 'transparent' }}>
             <Text style={[s.label, { textAlign: 'center', color: tab === option.value ? '#FFFFFF' : color(Colors.textSecondary), fontWeight: '700' }]}>{option.label}</Text>
           </TouchableOpacity>)}
       </View>

@@ -72,7 +72,7 @@ function Step({ number, title, description }: { number: number; title: string; d
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  dialog: { width: '100%', maxWidth: 440, borderRadius: 20, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
+  dialog: { width: '100%', maxWidth: 440, borderRadius: 6, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
   header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'space-between', padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
   heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 18, fontWeight: '700', flexShrink: 1 },
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, minWidth: 0, gap: 4 },
   sectionTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   body: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  note: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: Colors.surfaceLight },
-  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: Colors.border, borderRadius: 10, paddingHorizontal: 10 },
+  note: { gap: 4, padding: 10, borderRadius: 6, backgroundColor: Colors.surfaceLight },
+  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: Colors.border, borderRadius: 6, paddingHorizontal: 10 },
   linkLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600' },
   error: { fontFamily: Typography.fontFamily, color: Colors.primaryLight, fontSize: 12, lineHeight: 18 },
   footer: { padding: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },

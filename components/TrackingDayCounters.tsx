@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
   touchTarget: { minHeight: 44, minWidth: 56, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
   badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,
-    borderRadius: 8, borderWidth: 1 },
+    borderRadius: 6, borderWidth: 1 },
   emblem: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { position: 'absolute', left: 4, top: 4 },
   value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },

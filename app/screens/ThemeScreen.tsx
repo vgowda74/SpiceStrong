@@ -24,7 +24,7 @@ export default function ThemeScreen() {
         {APP_THEMES.map(option => (
           <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
             <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
-              <View style={styles.previewTop}><BrandLockup fontSize={18} theme={option.id} /><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
+              <View style={styles.previewTop}><BrandLockup variant="preview" theme={option.id} /><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
               <Text style={{ fontFamily: Typography.fontFamily, color: option.swatches[2], fontSize: Typography.label }}>Your next high-protein meal</Text>
               <View style={styles.swatches}>{option.swatches.map(color => <View key={color} style={[styles.swatch, { backgroundColor: color }]} />)}</View>
             </View>
@@ -44,11 +44,11 @@ const baseStyles = StyleSheet.create({
   title: { color: Premium.color.cream, fontSize: Typography.pageTitle, fontFamily: Typography.fontFamily },
   content: { padding: 20, gap: 20 },
   subtitle: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: 15, lineHeight: 23 },
-  option: { padding: 16, borderRadius: 20, backgroundColor: Premium.color.surface, borderWidth: 2, borderColor: Premium.color.line },
+  option: { padding: 16, borderRadius: 6, backgroundColor: Premium.color.surface, borderWidth: 2, borderColor: Premium.color.line },
   selected: { borderColor: Premium.color.spice },
-  preview: { borderRadius: 12, padding: 18, gap: 16 },
+  preview: { borderRadius: 6, padding: 18, gap: 16 },
   previewTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  previewBadge: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
+  previewBadge: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 6 },
   badgeText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, fontWeight: '700' },
   swatches: { flexDirection: 'row', gap: 8 },
   swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1' },

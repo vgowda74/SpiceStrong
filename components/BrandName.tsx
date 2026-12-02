@@ -1,6 +1,8 @@
 import React from 'react';
-import { Image, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { BRAND_HEADER_NARROW, BRAND_LAYOUT, BRAND_ROLES, type BrandRole } from '@/src/theme/brand';
+import { Typography } from '@/src/theme/typography';
 
 // Keep the chili red independent of the app's accent palette.
 export const BRAND_SPICE_RED = '#A51D24';
@@ -15,21 +17,22 @@ export function BrandName({ style, theme: themeOverride, numberOfLines, maxFontS
   );
 }
 
-export function BrandLockup({ fontSize = 24, logoSize: customLogoSize, style, theme, circularLogo = false }: { fontSize?: number; logoSize?: number; style?: StyleProp<ViewStyle>; theme?: 'classic' | 'performance'; circularLogo?: boolean }) {
-  const logoSize = customLogoSize ?? Math.round(fontSize * 1.65);
+export function BrandLockup({ variant = 'header', style, theme }: { variant?: BrandRole; style?: StyleProp<ViewStyle>; theme?: 'classic' | 'performance' }) {
+  const { width } = useWindowDimensions();
+  const { fontSize, logoSize } = variant === 'header' && width < 370 ? BRAND_HEADER_NARROW : BRAND_ROLES[variant];
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: Math.max(4, fontSize * 0.2), flexShrink: 1 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: BRAND_LAYOUT.gap, flexShrink: 1, minWidth: 0 }, style]}>
       {/* The source has ~14% white padding. Zoom into its rounded dark tile,
           then clip its corners so the white matte never shows on either theme. */}
-      <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize * (circularLogo ? 0.5 : 0.28), overflow: 'hidden', flexShrink: 0 }}>
+      <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize / 2, overflow: 'hidden', flexShrink: 0 }}>
         <Image
           source={require('@/assets/images/home-hub/optimized/header-logo.png')}
-          style={{ width: logoSize, height: logoSize, transform: [{ scale: 1.4 }] }}
+          style={{ width: logoSize, height: logoSize, transform: [{ scale: BRAND_LAYOUT.cropScale }] }}
           resizeMode="contain"
           accessible={false}
         />
       </View>
-      <BrandName theme={theme} numberOfLines={1} style={{ fontSize, fontWeight: '800', flexShrink: 1 }} />
+      <BrandName theme={theme} numberOfLines={1} style={{ fontFamily: Typography.fontFamily, fontSize, fontWeight: BRAND_LAYOUT.weight, flexShrink: 1 }} />
     </View>
   );
 }

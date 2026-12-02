@@ -28,7 +28,7 @@ export default function SplashScreen() {
 
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>Guided High-Protein Cooking</Text>
-          <BrandLockup fontSize={36} />
+          <BrandLockup variant="hero" />
           <Text style={styles.subtitle}>Build powerful meals with bold flavor, clean macros, and chef-guided steps.</Text>
         </View>
 
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   mark: {
     width: 54,
     height: 54,
-    borderRadius: 18,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: Premium.color.lineStrong,
     backgroundColor: 'rgba(248,241,232,0.08)',
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   cta: {
     height: 58,
-    borderRadius: 16,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Premium.color.spice,

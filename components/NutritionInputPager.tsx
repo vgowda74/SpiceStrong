@@ -45,7 +45,7 @@ export function NutritionInputPager({ children, value, onChange, disabled = fals
             <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700' }}>{field.label}</Text>
             <TextInput accessibilityLabel={field.label} value={value[field.key] ?? ''} editable={!disabled} keyboardType="decimal-pad"
               onChangeText={text => onChange({ ...value, [field.key]: text })} placeholder="Optional" placeholderTextColor={secondary} maxLength={10}
-              style={{ fontFamily: Typography.fontFamily, minHeight: 52, padding: 12, fontSize: Typography.cardTitle, borderWidth: 1, borderRadius: 12, color: ink, borderColor: light ? '#D7E0EC' : '#49382D', backgroundColor: light ? '#FFFFFF' : '#1D1814' }} />
+              style={{ fontFamily: Typography.fontFamily, minHeight: 52, padding: 12, fontSize: Typography.cardTitle, borderWidth: 1, borderRadius: 6, color: ink, borderColor: light ? '#D7E0EC' : '#49382D', backgroundColor: light ? '#FFFFFF' : '#1D1814' }} />
           </View>)}
         </View>
       </View>

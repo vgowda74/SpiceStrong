@@ -26,7 +26,7 @@ export function ScanPortionPicker({ uri, labelPhoto, portion, onSelect, onApply,
     accessibilityHint="Cycles through one, two, three and four servings."
     accessibilityState={{ selected: countSelected }}
     disabled={busy} onPress={() => onSelect(hasWholeServingCount ? nextServingCount as ScanPortion : 1)}
-    style={{ flex: fullWidth ? undefined : 1, width: fullWidth ? '100%' : undefined, minHeight: fullWidth ? 64 : 56, borderRadius: 16,
+    style={{ flex: fullWidth ? undefined : 1, width: fullWidth ? '100%' : undefined, minHeight: fullWidth ? 64 : 56, borderRadius: 6,
       alignItems: 'center', justifyContent: 'center', gap: 2,
       backgroundColor: countSelected ? accent : light ? '#EDF1F5' : '#352C25',
       borderWidth: !labelPhoto && hasWholeServingCount ? 2 : 0, borderColor: !labelPhoto ? '#E8A87C' : 'transparent' }}>
@@ -34,21 +34,21 @@ export function ScanPortionPicker({ uri, labelPhoto, portion, onSelect, onApply,
     <Text style={{ fontFamily: Typography.fontFamily, color: countSelected ? '#FFF' : ink, fontSize: fullWidth ? 11 : 9, fontWeight: '600' }}>Tap for {nextServingCount}×</Text>
   </TouchableOpacity>;
   return <View style={{ flex: 1, padding: 20, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.55)' }}>
-    <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 400, padding: 20, gap: 14, borderRadius: 22, backgroundColor: light ? '#FFF' : '#1D1814' }}>
-      <Image source={{ uri }} contentFit="cover" style={{ width: 64, height: 64, borderRadius: 12 }} />
+    <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 400, padding: 20, gap: 14, borderRadius: 6, backgroundColor: light ? '#FFF' : '#1D1814' }}>
+      <Image source={{ uri }} contentFit="cover" style={{ width: 64, height: 64, borderRadius: 6 }} />
       <Text accessibilityRole="header" style={{ fontFamily: Typography.fontFamily, color: ink, fontWeight: '700', fontSize: 23 }}>How much did you eat?</Text>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 15 }}>Choose a fraction or start at 1×. Tap the serving button to cycle through 2×, 3× and 4×.</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Portion eaten" style={{ flexDirection: 'row', gap: 6 }}>
         {PORTIONS.filter(option => option.value < 1).map(option => <TouchableOpacity key={option.value} accessibilityRole="radio" accessibilityLabel={option.label}
           accessibilityState={{ checked: portion === option.value }} disabled={busy} onPress={() => onSelect(option.value)}
-          style={{ flex: 1, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+          style={{ flex: 1, minHeight: 48, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
             backgroundColor: portion === option.value ? accent : light ? '#EDF1F5' : '#352C25' }}>
           <Text style={{ fontFamily: Typography.fontFamily, color: portion === option.value ? '#FFF' : ink, fontWeight: '700', fontSize: Typography.sectionTitle }}>{option.text}</Text>
         </TouchableOpacity>)}
         {servingCountButton()}
       </View>
       <TouchableOpacity accessibilityRole="button" disabled={!portion || busy} onPress={onApply}
-        style={{ minHeight: 48, backgroundColor: accent, opacity: portion ? 1 : 0.5, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ minHeight: 48, backgroundColor: accent, opacity: portion ? 1 : 0.5, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}>
         {busy ? <ActivityIndicator accessibilityLabel="Analyzing photo" color="#FFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFF', fontSize: Typography.body, fontWeight: '700' }}>Apply &amp; Analyze</Text>}
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onCancel} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

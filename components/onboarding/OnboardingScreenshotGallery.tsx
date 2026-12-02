@@ -58,7 +58,7 @@ const s = StyleSheet.create({
   gallery: { width: '100%', paddingHorizontal: 12, paddingBottom: 20 },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   column: { alignItems: 'center', gap: 8 },
-  phone: { overflow: 'hidden', borderWidth: FRAME_BORDER_WIDTH, borderRadius: 16, backgroundColor: '#FFFFFF' },
+  phone: { overflow: 'hidden', borderWidth: FRAME_BORDER_WIDTH, borderRadius: 6, backgroundColor: '#FFFFFF' },
   cropViewport: { flex: 1, overflow: 'hidden' },
   screenshot: { flex: 1, width: '100%' },
   label: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 18, fontWeight: '700', textAlign: 'center' },

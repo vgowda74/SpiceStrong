@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, paddingVertical: 0 },
   label: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 13, fontWeight: '600', minWidth: 40 },
   field: { flex: 1, flexBasis: 90, minWidth: 80, flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderColor: Colors.border, borderRadius: 9, backgroundColor: Colors.background },
+    borderWidth: 1, borderColor: Colors.border, borderRadius: 6, backgroundColor: Colors.background },
   input: { fontFamily: Typography.fontFamily, color: Colors.text, minHeight: 44, minWidth: 36, flex: 1, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15 },
   pickerField: { justifyContent: 'center' },
   pickerValue: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 15 },

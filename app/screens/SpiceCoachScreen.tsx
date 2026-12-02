@@ -270,11 +270,11 @@ function SpiceCoachContent({ owner }: { owner: string }) {
     Speech.speak(text, { language: 'en-US', rate: 0.94 });
   };
 
-  const cardStyle = { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 20 } as const;
+  const cardStyle = { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 6 } as const;
   const latestMessage = conversation?.messages[conversation.messages.length - 1];
   const retryableQuestion = error && failedQuestion?.conversationId === conversation?.id && latestMessage?.role === 'user' && failedQuestion?.messageId === latestMessage.id ? latestMessage : null;
   const renderMessage = (message: SpiceCoachMessage) => <View key={message.id} style={{ alignSelf: message.role === 'user' ? 'flex-end' : 'stretch', maxWidth: message.role === 'user' ? '88%' : '100%', marginBottom: 12 }}>
-    <View style={{ backgroundColor: message.role === 'user' ? palette.userBubble : palette.surface, borderColor: palette.border, borderWidth: message.role === 'assistant' ? 1 : 0, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 }}>
+    <View style={{ backgroundColor: message.role === 'user' ? palette.userBubble : palette.surface, borderColor: palette.border, borderWidth: message.role === 'assistant' ? 1 : 0, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 12 }}>
       <Text selectable style={{ color: palette.text, fontSize: 15, lineHeight: 22 }}>{message.text}</Text>
       {message.role === 'assistant' && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Read coach reply aloud" onPress={() => readAloud(message.text)} style={{ alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
         <Ionicons name="volume-medium-outline" size={17} color={palette.accent} /><Text style={{ color: palette.accent, fontWeight: '700', fontSize: 12 }}>Listen</Text>
@@ -340,7 +340,7 @@ function SpiceCoachContent({ owner }: { owner: string }) {
         {sending && activeSendConversation.current !== conversation?.id && <Text style={{ color: palette.muted, fontSize: 12, marginBottom: 6 }}>Finishing the previous question. You can keep drafting here.</Text>}
         {voicePhase && <Text style={{ color: palette.accent, fontSize: 12, marginBottom: 6 }}>{voicePhase === 'listening' ? 'Listening… tap the mic when you’re done' : voicePhase === 'starting' ? 'Starting microphone…' : 'Finishing voice input…'}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-          <TextInput value={input} onChangeText={setInput} placeholder="Ask about your food, workouts, or profile" placeholderTextColor={palette.muted} multiline maxLength={1200} returnKeyType="default" style={{ flex: 1, maxHeight: 110, minHeight: 46, backgroundColor: palette.surface, color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontSize: 15 }} />
+          <TextInput value={input} onChangeText={setInput} placeholder="Ask about your food, workouts, or profile" placeholderTextColor={palette.muted} multiline maxLength={1200} returnKeyType="default" style={{ flex: 1, maxHeight: 110, minHeight: 46, backgroundColor: palette.surface, color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 6, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontSize: 15 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={voicePhase ? 'Stop voice question' : 'Ask by voice'} disabled={sending} onPress={toggleVoice} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: voicePhase ? '#C74236' : palette.surface, borderColor: palette.border, borderWidth: 1, alignItems: 'center', justifyContent: 'center', opacity: sending ? 0.5 : 1 }}>
             <Ionicons name={voicePhase ? 'stop' : 'mic-outline'} size={21} color={voicePhase ? '#FFFFFF' : palette.accent} />
           </TouchableOpacity>

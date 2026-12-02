@@ -282,14 +282,14 @@ const styles = StyleSheet.create({
   recipePill: {
     alignSelf: 'flex-start',
     backgroundColor: ORANGE,
-    borderRadius: 20,
+    borderRadius: 6,
     paddingVertical: 8,
     paddingHorizontal: 16,
     marginBottom: 24,
   },
   recipePillText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700', fontSize: Typography.label },
   card: {
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 20,
     marginBottom: 12,
   },
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   pillsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   input: { fontFamily: Typography.fontFamily,
     backgroundColor: 'rgba(255,255,255,0.1)',
     color: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 6,
     padding: 12,
     marginTop: 12,
     fontSize: 15,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   optionalLabel: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.9)', fontSize: Typography.label, marginTop: 16, marginBottom: 8 },
   submitBtn: {
     backgroundColor: ORANGE,
-    borderRadius: 16,
+    borderRadius: 6,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',

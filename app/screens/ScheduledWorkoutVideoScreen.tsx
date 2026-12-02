@@ -131,7 +131,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     <View style={s.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back}
         style={[s.back, (saving || tracking.busy) && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
-      <View style={s.brand}><BrandLockup fontSize={15} logoSize={25} theme={theme} circularLogo /></View>
+      <View style={s.brand}><BrandLockup theme={theme} /></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={completedToday ? 'Already completed today' : 'Mark this session completed'}
         accessibilityState={{ disabled: !owner || !video || checking || saving || tracking.busy || completedToday, busy: saving }}
         disabled={!owner || !video || checking || saving || tracking.busy || completedToday} onPress={() => { void markCompleted(); }}
@@ -202,13 +202,13 @@ const styles = StyleSheet.create({
   back: { width: 40, height: 46, justifyContent: 'center' },
   brand: { flex: 1, minWidth: 0, alignItems: 'center' },
   done: { minWidth: 94, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center',
-    borderRadius: 12, backgroundColor: Colors.primary },
+    borderRadius: 6, backgroundColor: Colors.primary },
   doneText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
   disabled: { opacity: 0.5 }, content: { flexGrow: 1, paddingBottom: 14 },
   details: { padding: 14, gap: 10 }, title: { fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '700', color: Colors.text },
   muted: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
   error: { fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19, color: Colors.primaryLight },
-  watchCard: { borderRadius: 16, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 14, gap: 10 },
+  watchCard: { borderRadius: 6, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 14, gap: 10 },
   watchHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   elapsed: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   heartRate: { flexDirection: 'row', alignItems: 'center', gap: 5 },

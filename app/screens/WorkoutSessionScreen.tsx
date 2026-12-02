@@ -952,7 +952,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const renderVoiceControl = () => <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Spoken exercise form cues"
     accessibilityHint="Speaks brief cues once per exercise. Unmuting repeats the current exercise."
     accessibilityState={{ checked: voiceEnabled, disabled: busy }} disabled={busy} onPress={toggleVoice}
-    style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12,
+    style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 6,
       borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
     <Ionicons name={voiceEnabled ? 'volume-high-outline' : 'volume-mute-outline'} size={24} color={color(Colors.primary)} />
     <Text style={[s.label, { fontSize: 11 }]}>Audio</Text>
@@ -987,14 +987,14 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     disabled={!canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview}
     accessibilityState={{ disabled: !canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview }}
     onPress={openExerciseSwap} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4,
-      borderRadius: 12, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
+      borderRadius: 6, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
     <Ionicons name="swap-horizontal-outline" size={24} color={color(Colors.primary)} />
     <Text style={[s.label, { fontSize: 11 }]}>Swap</Text>
   </TouchableOpacity> : null;
   const renderExerciseActions = () => <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise information"
       accessibilityHint="Read exercise form and common mistakes" disabled={!canOpenFormGuide || !pagerAtCurrentExercise || !!watchVoiceReview}
-      onPress={openFormGuide} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12,
+      onPress={openFormGuide} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 6,
         borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surface) }}>
       <Ionicons name="information-circle-outline" size={24} color={color(Colors.primary)} />
       <Text style={[s.label, { fontSize: 11 }]}>Info</Text>
@@ -1034,7 +1034,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     pointerEvents="none" accessible accessibilityLabel={displayedHeartRate !== null ? `Heart rate ${displayedHeartRate} beats per minute` : 'Heart rate unavailable'}
     style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, alignSelf: 'center',
       backgroundColor: 'rgba(0,0,0,0.82)', borderColor: 'rgba(255,255,255,0.32)', borderWidth: 1,
-      borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, minHeight: 64 },
+      borderRadius: 6, paddingHorizontal: 14, paddingVertical: 9, minHeight: 64 },
       compact && { minHeight: 48, paddingHorizontal: 10, paddingVertical: 5, gap: 6 },
       overImage && { position: 'absolute', top: 12, right: 12 }]}>
     <Ionicons accessible={false} name="heart" size={compact ? 24 : 36} color="#FF4D5A" />
@@ -1112,10 +1112,10 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
   const upcomingMedia = upcomingExercise ? getMoveKitMedia(upcomingExercise) : undefined;
   // Give the landscape poster room to show the exercise, without cropping it.
   const upcomingPosterStyle = { width: landscape ? 64 : Math.min(152, Math.round((screenWidth - 48) * 0.44)),
-    aspectRatio: 16 / 9, flexShrink: 0, borderRadius: 12 };
+    aspectRatio: 16 / 9, flexShrink: 0, borderRadius: 6 };
   const renderUpcomingExercise = () => upcomingExercise && !guided.enabled ? <View accessible
     accessibilityLabel={`Up next: ${upcomingExercise.name}. ${upcomingSummary}`}
-    style={{ borderRadius: 14, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
+    style={{ borderRadius: 6, borderWidth: 1, borderColor: color(Colors.border), borderLeftWidth: 4,
       borderLeftColor: color(Colors.primary), backgroundColor: color(Colors.surface), padding: 10,
       flexDirection: 'row', alignItems: 'center', gap: 10 }}>
     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -1170,7 +1170,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
     void perform(() => save({ ...session, restUntil: null, restPausedSeconds: null }));
   }, [session, restRemaining]);
   const renderSetCompletion = () => activeExercise && guided.enabled ? <View style={minimalGuidedWarmup ? { gap: 8 }
-    : { borderRadius: 16, padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
+    : { borderRadius: 6, padding: 14, gap: 8, alignItems: 'center', backgroundColor: color(Colors.surface) }}>
     {minimalGuidedWarmup && <Text accessibilityLabel={`${guided.remaining} seconds remaining`}
       style={{ fontFamily: Typography.fontFamily, fontSize: 48, lineHeight: 56, fontWeight: '800',
         fontVariant: ['tabular-nums'], color: SLIDESHOW_TEXT, textAlign: 'center' }}>
@@ -1262,7 +1262,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
           {landscape && renderExerciseActions()}
           {!minimalGuidedWarmup && <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             <View
-              style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10,
+              style={{ alignSelf: 'stretch', flexShrink: 0, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 10,
               flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color(Colors.surface) }}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text numberOfLines={landscape ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, { fontSize: 17 }]}>{guided.enabled ? guidedMovementLabel(activeExercise) : activeExercise.name}</Text>
@@ -1280,10 +1280,10 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
           </View>}
           <View pointerEvents="box-none" style={{ flexShrink: 0, gap: 8 }}>
             {!minimalGuidedWarmup && <>
-            {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), padding: 10 }}>
+            {progressionOpportunity && <View style={{ borderRadius: 6, backgroundColor: color(Colors.surface), padding: 10 }}>
               <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
             </View>}
-            {activeExercise.video && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface) }}>
+            {activeExercise.video && <View style={{ borderRadius: 6, backgroundColor: color(Colors.surface) }}>
               <WorkoutVideoReference key={activeVideoKey} url={activeExercise.video.url} title={activeExercise.name} compact
                 disabled={busy || !focused || restActive} onBeforeOpen={() => { void mainNarration.stop(); setMoveKitSuppressedKey(activeMoveKitKey); }}
                 onAfterClose={() => resumeMoveKit(activeMoveKitKey)}
@@ -1318,9 +1318,9 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
       </View> : <View style={{ alignSelf: 'center', position: 'relative' }}>
         <WorkoutMuscleImage muscle={activeExercise.stage === 'strength' ? activeExercise.muscle : 'Full body'} exercise={imageExercise}
           useMoveKitMedia={imageExercise?.id === activeExercise.id}
-          width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 22 }} />
+          width={screenWidth - 24} height={Math.min(screenHeight * 0.4, 380)} contentFit="cover" decorative style={{ borderRadius: 6 }} />
       </View>}
-      {progressionOpportunity && <View style={{ borderRadius: 12, backgroundColor: color(Colors.surface), borderColor: color(Colors.primary), borderWidth: 1, padding: 10 }}>
+      {progressionOpportunity && <View style={{ borderRadius: 6, backgroundColor: color(Colors.surface), borderColor: color(Colors.primary), borderWidth: 1, padding: 10 }}>
         <Text style={s.label}>Progression opportunity · consider a small increase next time.</Text>
       </View>}
       {activeExercise.video && !(showInlineVideo && key === 'exercise-current') && <WorkoutVideoReference
@@ -1371,7 +1371,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
           onPress={() => { void mainNarration.stop(); setShowExerciseList(true); }}
           style={[s.button, { flex: 1, minHeight: landscape ? 40 : 60, paddingHorizontal: 6, paddingVertical: 6, gap: 5, backgroundColor: color(Colors.surface) }, (busy || !session) && s.disabled]}>
           <View accessible={false} style={{ gap: 4 }}>
-            {[0, 1, 2].map(line => <View key={line} style={{ width: 18, height: 2, borderRadius: 2, backgroundColor: color(Colors.primary) }} />)}
+            {[0, 1, 2].map(line => <View key={line} style={{ width: 18, height: 2, borderRadius: 6, backgroundColor: color(Colors.primary) }} />)}
           </View>
           <Text style={[s.label, { fontSize: landscape ? 10 : 12, textAlign: 'center' }]}>Workout summary</Text>
         </TouchableOpacity>
@@ -1550,7 +1550,7 @@ function WorkoutSessionContent({ owner, id, planId }: { owner: string | undefine
         backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center',
         paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12,
         paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
-      <ScrollView style={{ flexGrow: 0, width: '100%', maxWidth: 500, borderRadius: 18, backgroundColor: color(Colors.surface) }}
+      <ScrollView style={{ flexGrow: 0, width: '100%', maxWidth: 500, borderRadius: 6, backgroundColor: color(Colors.surface) }}
         contentContainerStyle={{ padding: 18, gap: 12 }}>
         <Text accessibilityRole="header" style={s.heading}>Leave session?</Text>
         <Text style={s.text}>Save and exit completes today's workout using only the work you logged. Discard and exit deletes this session and its logged sets. Your workout plan stays saved.</Text>

@@ -83,10 +83,10 @@ function WorkoutPreviewContent() {
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout questions" onPress={goBack} style={s.back}>
         <Ionicons name="arrow-back" size={25} color={c.text} />
       </TouchableOpacity>
-      <BrandLockup fontSize={23} style={{ flex: 1 }} />
-      <Text style={[s.metadata, { color: c.muted }]}>Day 1 preview</Text>
+      <BrandLockup style={{ flex: 1 }} />
     </View>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
+      <Text style={[s.metadata, { color: c.muted }]}>Day 1 preview</Text>
       {status === 'loading' ? <ActivityIndicator accessibilityLabel="Loading workout preview" color={c.accent} />
         : status !== 'ready' ? <View style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
           <Text accessibilityRole={status === 'error' ? 'alert' : 'header'} style={[s.sectionTitle, { color: c.text }]}>
@@ -182,13 +182,13 @@ function WorkoutPreviewContent() {
             <Text style={[s.sectionTitle, { color: c.text }]}>Make it work for you</Text>
             <Text style={[s.body, { color: c.muted }]}>Choose exercises that suit your comfort level and physical limitations. After signing in, use Swap to choose an alternative. If you’re unsure what is suitable, seek qualified guidance.</Text>
           </View>
-          <Text style={[s.body, { color: c.muted }]}>Your complete plan stays with your answers. Sign up or sign in to keep it and access every training day.</Text>
+          <Text style={[s.body, { color: c.muted }]}>Your complete plan stays with your answers. Review Premium benefits and choose annual or monthly billing to put it into action.</Text>
         </>}
     </ScrollView>
     {status === 'ready' && <View style={[s.footer, { backgroundColor: c.background, borderColor: c.border, paddingBottom: Math.max(insets.bottom, 14) }]}>
       <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/auth/join')}
         style={[s.button, s.footerButton, { backgroundColor: c.accent }]}>
-        <Text style={[s.buttonText, { color: '#FFFFFF' }]}>Sign in or create an account</Text>
+        <Text style={[s.buttonText, { color: '#FFFFFF' }]}>View membership plans</Text>
       </TouchableOpacity>
     </View>}
     {infoExercise && <WorkoutExerciseFormGuide key={`${infoTarget?.planId}:${infoExercise.id}`} exercise={infoExercise} guestPreview
@@ -205,19 +205,19 @@ const s = StyleSheet.create({
   title: { fontFamily: Typography.fontFamily, fontSize: 28, lineHeight: 35, fontWeight: '700' },
   body: { fontFamily: Typography.fontFamily, fontSize: Typography.body, lineHeight: 24 },
   sectionTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, lineHeight: 27, fontWeight: '700' },
-  card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
+  card: { borderWidth: 1, borderRadius: 6, padding: 12, gap: 6 },
   planSection: { gap: 12 },
   stageSection: { gap: 10 },
   sectionToggle: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stageTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   bodyMapRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   stackedBodyMaps: { flexDirection: 'column', alignItems: 'stretch' },
-  bodyMapFigure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 16, paddingVertical: 10 },
+  bodyMapFigure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 6, paddingVertical: 10 },
   stackedBodyMapFigure: { flex: 0 },
-  bodyMapLabel: { minWidth: 78, borderRadius: 8, borderWidth: 1, color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
+  bodyMapLabel: { minWidth: 78, borderRadius: 6, borderWidth: 1, color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 5 },
   summaryMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   days: { flexDirection: 'row', gap: 5 },
-  day: { flex: 1, minHeight: 52, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, gap: 5 },
+  day: { flex: 1, minHeight: 52, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, gap: 5 },
   dayText: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700' },
   dayDot: { width: 5, height: 5, borderRadius: 3 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 13 },
@@ -226,14 +226,14 @@ const s = StyleSheet.create({
   stackedExercise: { flexDirection: 'column', alignItems: 'stretch' },
   plannedSets: { flex: 1, minWidth: 0 },
   stackedPlannedSets: { flex: 0, width: '100%' },
-  runningImage: { width: 88, height: 88, borderRadius: 14 },
+  runningImage: { width: 88, height: 88, borderRadius: 6 },
   exerciseName: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700' },
   metadata: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 20 },
-  setBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
+  setBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 5, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5 },
   setBadgeText: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 17, fontWeight: '700' },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 9 },
   detail: { flexShrink: 1, fontFamily: Typography.fontFamily, fontSize: Typography.label, lineHeight: 22 },
-  button: { minHeight: 56, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 56, borderRadius: 6, paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12 },
   footerButton: { width: '100%', maxWidth: 656, alignSelf: 'center' },
   buttonText: { fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'center' },

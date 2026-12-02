@@ -484,7 +484,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
 const styles = StyleSheet.create({
   itemActions: { flexDirection: 'row', gap: 8 },
-  itemActionBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: Premium.color.lineStrong, backgroundColor: Premium.color.surface },
+  itemActionBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: Premium.color.lineStrong, backgroundColor: Premium.color.surface },
   itemActionText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 13, fontWeight: '700' },
   shareAction: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 8, padding: 12, marginBottom: 8 },
 
@@ -500,9 +500,9 @@ const styles = StyleSheet.create({
 
   activeTab: { backgroundColor: ORANGE },
 
-  tab: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderRadius: 11 },
+  tab: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderRadius: 6 },
 
-  tabs: { flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
+  tabs: { flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 3, backgroundColor: SURFACE },
 
   container: { flex: 1, backgroundColor: Premium.color.ink },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22, gap: 12 },
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: Typography.cardTitle, fontWeight: '700', color: Premium.color.cream, fontFamily: Typography.fontFamily },
   shareBtn: {
     backgroundColor: ACCENT_BG,
-    borderRadius: 10,
+    borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderWidth: 1,
@@ -519,13 +519,13 @@ const styles = StyleSheet.create({
   },
   shareBtnText: { fontFamily: Typography.fontFamily, fontSize: 13, fontWeight: '600', color: ACCENT },
 
-  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 16, backgroundColor: SURFACE, marginBottom: 18 },
+  addTopBar: { padding: 16, borderWidth: 1, borderColor: BORDER, borderRadius: 6, backgroundColor: SURFACE, marginBottom: 18 },
   scroll: { paddingHorizontal: 20, paddingTop: 10 },
   emptyWrap: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyEmoji: { fontSize: 64 },
   emptyTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', color: Premium.color.cream },
   emptySub: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: Premium.color.creamMuted, textAlign: 'center' },
-  section: { marginBottom: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: SURFACE },
+  section: { marginBottom: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: SURFACE },
   sectionLabel: { fontFamily: Typography.fontFamily, flex: 1, fontSize: Typography.body, fontWeight: '600', color: Premium.color.cream, textAlign: 'center' },
   doneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 14, paddingVertical: 8, gap: 10, backgroundColor: Premium.color.surface2, borderBottomWidth: 1, borderBottomColor: BORDER },
   sectionLabelDone: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: Premium.color.cream },
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   moveToPantryBtn: {
     flex: 2,
     backgroundColor: ACCENT_BG,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   deleteCheckedBtn: {
     width: 46,
     backgroundColor: 'rgba(248,241,232,0.08)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -578,16 +578,16 @@ const styles = StyleSheet.create({
   orderBtn: {
     flex: 1,
     backgroundColor: ORANGE,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
   },
   orderBtnText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, fontWeight: '600', color: Premium.color.cream },
 
   addRow: { flexDirection: 'row', gap: 8 },
-  addNameInput: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body },
-  addQtyInput: { fontFamily: Typography.fontFamily, width: 70, backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body, textAlign: 'center' },
-  addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  addNameInput: { fontFamily: Typography.fontFamily, flex: 1, minWidth: 0, backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 10, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body },
+  addQtyInput: { fontFamily: Typography.fontFamily, width: 70, backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 8, paddingVertical: 12, color: Premium.color.cream, fontSize: Typography.body, textAlign: 'center' },
+  addBtn: { width: 48, minHeight: 48, backgroundColor: ORANGE, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   addBtnText: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 22, fontWeight: '600' },
 
   // Modals
@@ -598,8 +598,8 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: Premium.color.ink,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     maxHeight: '75%',
     paddingBottom: 40,
   },
@@ -626,16 +626,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   editModalCard: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
     paddingBottom: 0,
     maxHeight: undefined,
   },
   editInput: { fontFamily: Typography.fontFamily,
     backgroundColor: SURFACE,
-    borderRadius: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: BORDER,
     paddingHorizontal: 14,
@@ -646,14 +646,14 @@ const styles = StyleSheet.create({
   editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   editCancelBtn: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 13,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.08)',
   },
   editSaveBtn: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 6,
     paddingVertical: 13,
     alignItems: 'center',
     backgroundColor: ORANGE,

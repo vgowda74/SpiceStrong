@@ -151,7 +151,7 @@ export default function FeatureWelcome() {
     void finish();
   };
   return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
-    <View style={styles.header}><BrandLockup fontSize={23} /><TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : __DEV__ ? 'Skip development onboarding' : 'Skip tour'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
+    <View style={styles.header}><BrandLockup /><TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : __DEV__ ? 'Skip development onboarding' : 'Skip tour'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
     <ScrollView ref={scroll} style={styles.content}
       onLayout={event => {
         const next = event.nativeEvent.layout.height;
@@ -181,7 +181,7 @@ export default function FeatureWelcome() {
       <View style={[styles.hero, { height: heroHeight }]}>
         <Image source={feature.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessible={false} />
         {feature.screenImage && <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 6 }]}>
-          <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 15, borderWidth: 4, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+          <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 6, borderWidth: 4, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
             <Image source={feature.screenImage} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessible={false} />
           </View>
         </View>}
@@ -196,7 +196,7 @@ export default function FeatureWelcome() {
       </View>
     </ScrollView>
     <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8, borderTopColor: light ? '#E8EDF5' : '#2E241D' }]}>
-      <View accessibilityLabel={`Feature ${step + 1} of ${FEATURES.length}`} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>{FEATURES.map((item, index) => <View key={item.label} style={{ width: index === step ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: index === step ? accent : light ? '#D7E0EC' : '#49382D' }} />)}</View>
+      <View accessibilityLabel={`Feature ${step + 1} of ${FEATURES.length}`} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>{FEATURES.map((item, index) => <View key={item.label} style={{ width: index === step ? 22 : 6, height: 6, borderRadius: 6, backgroundColor: index === step ? accent : light ? '#D7E0EC' : '#49382D' }} />)}</View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setStep(step - 1); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={[styles.button, { borderWidth: 1, borderColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>Back</Text></TouchableOpacity>}
         <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { if (step === FEATURES.length - 1) void finish(); else { setStep(step + 1); scroll.current?.scrollTo({ y: 0, animated: false }); } }} style={[styles.button, { flex: 1, backgroundColor: accent }]}><Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{busy ? 'Saving…' : step === FEATURES.length - 1 ? isPreview ? 'Done' : 'Get started' : 'Next'}</Text></TouchableOpacity>
@@ -208,10 +208,10 @@ const styles = StyleSheet.create({
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
   content: { flex: 1, minHeight: 0 }, contentInner: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   introContentInner: { paddingTop: 8, paddingBottom: 8 },
-  featureCard: { width: '100%', maxWidth: 640, alignSelf: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden' },
+  featureCard: { width: '100%', maxWidth: 640, alignSelf: 'center', borderRadius: 6, borderWidth: 1, overflow: 'hidden' },
   fullHeightCard: { justifyContent: 'space-between' },
   hero: { overflow: 'hidden', padding: 16, justifyContent: 'flex-end' },
-  heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
+  heroLabelWrap: { alignSelf: 'flex-start', backgroundColor: 'rgba(83,35,15,0.85)', borderRadius: 6, paddingHorizontal: 12, paddingVertical: 7 },
   heroLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, lineHeight: 22, fontWeight: '700', letterSpacing: 0.8 },
   copy: { padding: 20, gap: 14 },
   screenshotCopy: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 10 },
@@ -230,5 +230,5 @@ const styles = StyleSheet.create({
   headline: { fontSize: 34, lineHeight: 42, fontWeight: '700', fontFamily: Typography.fontFamily },
   body: { fontFamily: Typography.fontFamily, fontSize: 20, lineHeight: 30 },
   footer: { flexShrink: 0, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, gap: 12, borderTopWidth: 1 },
-  button: { minHeight: 54, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
+  button: { minHeight: 54, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
 });

@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.95)',
     marginHorizontal: 16,
     marginTop: -24,
-    borderRadius: 20,
+    borderRadius: 6,
     padding: 20,
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF3ED',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 12,
+    borderRadius: 6,
     gap: 4,
   },
   statEmoji: { fontSize: 13 },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   // Per-serving macro card
   macroCard: {
     backgroundColor: '#FFF8F4',
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: '#F0E4DC',
     padding: 14,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   backButton: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   },
   editButton: {
     backgroundColor: 'rgba(143,58,31,0.2)',
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   startButton: {
     flex: 2,
     backgroundColor: ORANGE,
-    borderRadius: 14,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',

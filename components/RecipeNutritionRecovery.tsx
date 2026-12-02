@@ -35,12 +35,12 @@ export function RecipeNutritionRecovery({ recipe, onUpdated }: { recipe: SavedRe
     catch { setError('Could not calculate nutrition. Please try again.'); }
     finally { setBusy(false); }
   };
-  return <View style={{ padding: 16, borderRadius: 16, marginVertical: 12, gap: 10, backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
+  return <View style={{ padding: 16, borderRadius: 6, marginVertical: 12, gap: 10, backgroundColor: light ? '#F3F6FA' : '#1D1814' }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#172334' : '#F8F1E8', fontWeight: '700' }}>Nutrition per serving</Text>
     <Text accessibilityLiveRegion="polite" style={{ color: light ? '#46566B' : '#D8C8B8', lineHeight: 20 }}>
       {busy ? 'Calculating calories and macros from your ingredients…' : error || recipe.nutritionCalculation?.message || 'Calories and macros have not been calculated yet.'}
     </Text>
-    <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void calculate(); }} style={{ backgroundColor: light ? '#1664D9' : '#8F3A1F', padding: 14, borderRadius: 12, alignItems: 'center' }}>
+    <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void calculate(); }} style={{ backgroundColor: light ? '#1664D9' : '#8F3A1F', padding: 14, borderRadius: 6, alignItems: 'center' }}>
       {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>Calculate Nutrition</Text>}
     </TouchableOpacity>
   </View>;

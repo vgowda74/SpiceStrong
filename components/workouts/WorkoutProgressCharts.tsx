@@ -139,7 +139,7 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
       <Text style={[s.muted, { textAlign: 'right', fontSize: 12 }]}>Current max</Text>
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-      <TouchableOpacity accessibilityRole="button" onPress={onGoal} style={{ minWidth: 120, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: color(Colors.surfaceLight), gap: 2 }}>
+      <TouchableOpacity accessibilityRole="button" onPress={onGoal} style={{ minWidth: 120, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: color(Colors.surfaceLight), gap: 2 }}>
         <Text style={[s.label, { fontSize: 13 }]}>Goal</Text><Text style={{ color: color(Colors.primaryLight), fontSize: 24, fontWeight: '800' }}>{goal ? `${goal} ${currentUnit}` : 'Set goal'}</Text>
       </TouchableOpacity>
       <Text style={{ color: color(Colors.primaryLight), fontSize: 27, fontWeight: '700' }}>{currentMax ? `${Number(currentMax.toFixed(1))} ${currentUnit}` : '—'}</Text>

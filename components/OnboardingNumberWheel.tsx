@@ -121,6 +121,6 @@ export function OnboardingNumberWheel({ values, value, onChange, onValuePreview,
 }
 const styles = StyleSheet.create({
   container: { flex: 1, minWidth: 0, gap: 8 }, label: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '700', textAlign: 'center' },
-  wheel: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' }, selection: { position: 'absolute', left: 5, right: 5, borderRadius: 12, borderWidth: 2 },
+  wheel: { borderRadius: 6, borderWidth: 1, overflow: 'hidden' }, selection: { position: 'absolute', left: 5, right: 5, borderRadius: 6, borderWidth: 2 },
   row: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 }, number: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 32, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

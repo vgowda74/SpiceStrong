@@ -2,6 +2,7 @@ import { clearProgressPhotos } from './progressPhotoService';
 import { AppState } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
+import { confirmOnboardingSignIn } from './onboardingSignInIntent';
 
 export const AUTH_REDIRECT_URL = 'spicestrong://auth/callback';
 export type SignInProvider = 'apple' | 'google';
@@ -19,6 +20,7 @@ export function completeSignIn(url: string): Promise<void> {
   const promise = (async () => {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error || !data.session) throw new Error('Unable to finish sign-in. Please try again.');
+    confirmOnboardingSignIn(data.session.user.id);
   })();
   lastExchange = { code, promise };
   // Release the authorization code after the callback race has passed.
@@ -26,7 +28,7 @@ export function completeSignIn(url: string): Promise<void> {
   return promise;
 }
 
-export async function signIn(provider: SignInProvider): Promise<boolean> {
+export async function signIn(provider: SignInProvider, options: { fresh?: boolean } = {}): Promise<boolean> {
   if (signingIn) return false;
   signingIn = true;
   try {
@@ -38,9 +40,10 @@ export async function signIn(provider: SignInProvider): Promise<boolean> {
       const settings = await response.json();
       if (!settings.external?.[provider]) throw new Error(`${provider === 'apple' ? 'Apple' : 'Google'} sign-in is not available yet. Please try again later.`);
     } finally { clearTimeout(timeout); }
-    const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: AUTH_REDIRECT_URL, skipBrowserRedirect: true } });
+    const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: AUTH_REDIRECT_URL, skipBrowserRedirect: true,
+      ...(options.fresh && provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) } });
     if (error || !data.url) throw new Error(`${provider === 'apple' ? 'Apple' : 'Google'} sign-in is unavailable. Please try again later.`);
-    const result = await WebBrowser.openAuthSessionAsync(data.url, AUTH_REDIRECT_URL);
+    const result = await WebBrowser.openAuthSessionAsync(data.url, AUTH_REDIRECT_URL, { preferEphemeralSession: options.fresh ?? false });
     if (result.type !== 'success') return false;
     await completeSignIn(result.url);
     return true;

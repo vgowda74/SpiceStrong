@@ -108,7 +108,7 @@ function VoiceMealModalContent({ visible, date, onClose, onSaved, owner }: Voice
     }));
     setEditingItemId(null);
   };
-  const button = { minHeight: 48, borderRadius: 14, padding: 14, alignItems: 'center' as const, justifyContent: 'center' as const };
+  const button = { minHeight: 48, borderRadius: 6, padding: 14, alignItems: 'center' as const, justifyContent: 'center' as const };
   return <Modal visible={visible} animationType="slide" onRequestClose={close} presentationStyle="fullScreen">
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top + 12 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12, paddingBottom: 12 }}>
@@ -122,7 +122,7 @@ function VoiceMealModalContent({ visible, date, onClose, onSaved, owner }: Voice
         <Text style={{ fontFamily: Typography.fontFamily, color: color.secondary, fontSize: Typography.caption }}>Tap again to stop and review your words, or tap Estimate Calories when you finish speaking.</Text>
         <TextInput accessibilityLabel="Your meal description" value={transcript} onChangeText={text => { setTranscript(text); setItems([]); setError(''); }} multiline maxLength={2500} editable={!busy && !liveVoice}
           placeholder="Your words appear here. You can also type your meal." placeholderTextColor={color.secondary} textAlignVertical="top"
-          style={{ fontFamily: Typography.fontFamily, minHeight: 130, borderWidth: 1, borderColor: color.border, borderRadius: 16, padding: 14, backgroundColor: color.card, color: color.ink, fontSize: Typography.body, lineHeight: 24 }} />
+          style={{ fontFamily: Typography.fontFamily, minHeight: 130, borderWidth: 1, borderColor: color.border, borderRadius: 6, padding: 14, backgroundColor: color.card, color: color.ink, fontSize: Typography.body, lineHeight: 24 }} />
         <TouchableOpacity accessibilityRole="button" disabled={busy || (!liveVoice && !transcript.trim())} onPress={() => { if (finishVoice.current) finishVoice.current(true); else void estimate(transcript); }} style={[button, { backgroundColor: color.primary, opacity: busy || (!liveVoice && !transcript.trim()) ? 0.5 : 1 }]}>
           {estimating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{items.length ? 'Re-estimate Meal' : 'Estimate Calories'}</Text>}
         </TouchableOpacity>
@@ -133,11 +133,11 @@ function VoiceMealModalContent({ visible, date, onClose, onSaved, owner }: Voice
         {items.length > 0 && <>
           <Text style={{ fontFamily: Typography.fontFamily, color: color.ink, fontSize: 21, fontWeight: '700' }}>Review Your Meal</Text>
           <Text style={{ color: color.secondary }}>Tap Edit on any item to correct its name, portion, calories, or macros before saving. Totals update immediately.</Text>
-          {items.map(item => <View key={item.id} style={{ padding: 14, borderRadius: 16, backgroundColor: color.card, borderWidth: 1, borderColor: color.border, gap: 8 }}>
+          {items.map(item => <View key={item.id} style={{ padding: 14, borderRadius: 6, backgroundColor: color.card, borderWidth: 1, borderColor: color.border, gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ flex: 1 }}><Text style={{ fontFamily: Typography.fontFamily, color: color.ink, fontWeight: '700', fontSize: Typography.body }}>{item.name}</Text><Text style={{ color: color.secondary, marginTop: 4 }}>{item.portion}</Text></View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} accessibilityState={{ expanded: editingItemId === item.id }} disabled={saving}
-                style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: color.border, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 6, borderWidth: 1, borderColor: color.border, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: 4 }}
                 onPress={() => { Keyboard.dismiss(); setEditingItemId(current => current === item.id ? null : item.id); }}>
                 <Ionicons name="create-outline" size={18} color={color.primary} /><Text style={{ fontFamily: Typography.fontFamily, color: color.primary, fontWeight: '700' }}>Edit</Text>
               </TouchableOpacity>

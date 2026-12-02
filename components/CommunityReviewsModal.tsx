@@ -160,8 +160,8 @@ const modalStyles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: '#1A1008',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
     maxHeight: '85%',
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
     ...Platform.select({
@@ -177,7 +177,7 @@ const modalStyles = StyleSheet.create({
   handleBar: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 6,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignSelf: 'center',
     marginTop: 12,
@@ -246,12 +246,12 @@ const modalStyles = StyleSheet.create({
     flex: 1,
     height: 8,
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 4,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   distBarFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 6,
   },
   distCount: { fontFamily: Typography.fontFamily,
     width: 30,
@@ -285,7 +285,7 @@ const modalStyles = StyleSheet.create({
   },
   reviewCard: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
@@ -355,7 +355,7 @@ const modalStyles = StyleSheet.create({
     marginTop: 16,
     marginHorizontal: 24,
     backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 16,
+    borderRadius: 6,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,

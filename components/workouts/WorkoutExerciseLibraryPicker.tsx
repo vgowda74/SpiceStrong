@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, gap: 12 },
   summary: { gap: 10, paddingBottom: 4 },
   row: { justifyContent: 'space-between' },
-  tile: { width: '48%', borderWidth: 1, borderColor: Colors.border, borderRadius: 16, overflow: 'hidden', backgroundColor: Colors.surface },
+  tile: { width: '48%', borderWidth: 1, borderColor: Colors.border, borderRadius: 6, overflow: 'hidden', backgroundColor: Colors.surface },
   poster: { width: '100%', aspectRatio: 16 / 9, backgroundColor: MOVEKIT_VIDEO_BACKGROUND },
   copy: { padding: 10, gap: 5 },
   name: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 14, lineHeight: 19, fontWeight: '700' },

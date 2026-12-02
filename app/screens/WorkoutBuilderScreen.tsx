@@ -238,7 +238,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
         <WorkoutButton title="Retry loading" onPress={() => setLoadAttempt(value => value + 1)} />
       </View> : <>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      <View style={[s.card, { borderRadius: 0, backgroundColor: color(Colors.primary) + '28',
+      <View style={[s.card, { borderRadius: 6, backgroundColor: color(Colors.primary) + '28',
         borderColor: color(Colors.primary) + '99', borderWidth: 1.5 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><TextInput accessibilityLabel="Workout name" editable={!busy} value={headingName} maxLength={120} multiline
@@ -246,7 +246,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
           style={[s.heading, { minHeight: 44, paddingVertical: 2, fontSize: 22, lineHeight: 27,
             fontWeight: '800', color: color(Colors.primary) }]} onChangeText={name => change({ ...plan, name })} />
           {plan.targetMinutes !== undefined && <View style={{ alignSelf: 'flex-start', marginTop: 4,
-            paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
+            paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 6 }}>
             <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Duration: {plan.targetMinutes} minutes</Text>
           </View>}
         </View>
@@ -290,7 +290,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
                 const exercise = newExercise('strength');
                 openExerciseOverlay('edit', { ...exercise, muscle: option.muscles[0], equipment: plan.availableEquipment?.[0] ?? 'Other',
                   sets: exercise.sets.map(set => ({ ...set, reps: null, seconds: null, basis: 'unspecified' })) }, true);
-              }} style={[s.card, { flex: 1, minHeight: 140, borderRadius: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8, gap: 6, opacity: busy ? 0.5 : 1 }]}>
+              }} style={[s.card, { flex: 1, minHeight: 140, borderRadius: 6, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8, gap: 6, opacity: busy ? 0.5 : 1 }]}>
               <MuscleFocusIcon muscle={option.id} selected focused accent="#355CFF" size={slotFigureSize} />
               <Text style={[s.label, { textAlign: 'center' }]}>{option.label}</Text>
             </TouchableOpacity>
@@ -591,7 +591,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
               return { ...next, sets: current.sets.map(set => ({ ...set, weight: weighted ? set.weight : null,
                 basis: weighted ? set.basis === 'bodyweight' ? 'unspecified' : set.basis : 'bodyweight' })) };
             })}
-            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, borderWidth: 1,
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 6, borderWidth: 1,
               borderColor: color(Colors.border), backgroundColor: color(draft.equipment === equipment ? Colors.primary : Colors.surface) }}>
             <Text style={{ fontSize: 12, fontWeight: '700', color: draft.equipment === equipment ? '#FFFFFF' : color(Colors.text) }}>{equipment}</Text>
           </TouchableOpacity>)}

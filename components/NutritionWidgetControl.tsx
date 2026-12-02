@@ -47,12 +47,12 @@ export function NutritionWidgetControl() {
       Alert.alert('Could not update Live Activity', 'Open SpiceStrong in the foreground and try again.');
     } finally { setBusy(false); }
   };
-  return <View style={{ marginTop: 12, marginBottom: 18, padding: 18, borderRadius: 18, borderWidth: 1, borderLeftWidth: 4,
+  return <View style={{ marginTop: 12, marginBottom: 18, padding: 18, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
     borderColor: tone.border, backgroundColor: tone.surface, gap: 8 }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.body, fontWeight: '700' }}>Nutrition on your Lock Screen</Text>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Enabled by default. Show today’s remaining calories and macros when you open SpiceStrong. Turn this off anytime below. iOS controls availability and may end the activity.</Text>
     <TouchableOpacity accessibilityRole="button" disabled={busy || status === 'loading'} onPress={toggle}
-      style={{ backgroundColor: tone.active, borderRadius: 12, padding: 12, alignItems: 'center' }}>
+      style={{ backgroundColor: tone.active, borderRadius: 6, padding: 12, alignItems: 'center' }}>
       {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ fontFamily: Typography.fontFamily, color: '#FFFFFF', fontWeight: '700' }}>{enabled ? 'Disable Live Activity' : 'Enable Live Activity'}</Text>}
     </TouchableOpacity>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Home Screen widget: touch and hold your Home Screen → Edit → Add Widget → SpiceStrong.</Text>

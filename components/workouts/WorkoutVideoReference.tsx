@@ -136,7 +136,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
             disabled={completionAction?.saving} onPress={closeViewer} style={[s.backButton, completionAction?.saving && s.disabled]}>
             <Ionicons name="arrow-back" size={27} color={color(Colors.text)} />
           </TouchableOpacity>
-          <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          <BrandLockup theme={theme} />
           {completionAction && <TouchableOpacity accessibilityRole="button"
             accessibilityLabel={completionAction.completed ? 'Already completed today' : 'Mark this session completed'}
             accessibilityState={{ disabled: completionAction.disabled, busy: completionAction.saving }}
@@ -180,7 +180,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 12, minHeight: 80 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 6, minHeight: 80 },
   compactCard: { minHeight: 68, padding: 8, gap: 10 },
   unframed: { borderWidth: 0, backgroundColor: 'transparent', padding: 0 },
   thumbnail: { width: 167.2, height: 104.5, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surfaceLight },
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   viewer: { flex: 1, backgroundColor: Colors.background },
   viewerHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   backButton: { width: 44, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  viewerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 12, backgroundColor: Colors.primary },
+  viewerSaveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 6, backgroundColor: Colors.primary },
   viewerSaveText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   webContent: { flex: 1, backgroundColor: '#FFFFFF' },
   webView: { flex: 1, backgroundColor: '#FFFFFF' },
@@ -202,6 +202,6 @@ const styles = StyleSheet.create({
   viewerMessage: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 },
   viewerErrorTitle: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.cardTitle, fontWeight: '700', textAlign: 'center' },
   viewerErrorText: { fontFamily: Typography.fontFamily, color: Colors.textSecondary, fontSize: Typography.body, lineHeight: 21, textAlign: 'center' },
-  retryButton: { marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, borderRadius: 12, backgroundColor: Colors.primary },
+  retryButton: { marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, borderRadius: 6, backgroundColor: Colors.primary },
   retryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
 });

@@ -5,6 +5,7 @@ import type { FitnessProfile } from './fitnessProfileService';
 import type { MealSlot } from './mealPlanService';
 import { assertAccount } from './accountData';
 import type { OnboardingWorkoutChoices } from '@/src/workouts/onboardingJourney';
+import { mealPlanDateKey } from '@/src/utils/mealPlanDates';
 
 export interface OnboardingMealPlan {
   startDate: string;
@@ -16,6 +17,8 @@ export interface OnboardingDraft {
   id: string;
   ownerId: string | null;
   updatedAt: number;
+  /** Pin the first activation date so retries cannot shift already-saved meals. */
+  activationStartDate?: string;
   profile?: FitnessProfile;
   dietPreference?: 'veg' | 'nonveg';
   dietaryRestrictions?: { dietaryTags: string[]; allergenTags: string[] };
@@ -23,11 +26,14 @@ export interface OnboardingDraft {
   mealPlanProteinIds?: string[];
   /** Explicit opt-in; skipping must not apply legacy draft dietary settings. */
   onboardingDietaryPreferencesEnabled?: boolean;
+  /** Targets and meal-planning choice reviewed before workout setup. */
+  nutritionOnboardingComplete?: boolean;
   pantryNames?: string[];
   mealPlan?: OnboardingMealPlan;
   workoutPlans?: WorkoutPlan[];
   workoutOnboardingChoices?: OnboardingWorkoutChoices;
   workoutOnboardingStep?: number;
+  workoutOnboardingFlowVersion?: 2 | 3;
   workoutOnboardingInputs?: Partial<FitnessProfile>;
   workoutOnboardingDisplay?: { heightImperial: boolean; weightImperial: boolean; targetSkipped: boolean; bodyFatMode: 'pictures' | 'number' | 'skip' };
 }
@@ -79,7 +85,7 @@ export function claimOnboardingDraft(expectedId: string, owner: string): Promise
     const draft = await readDraft();
     if (!draft || draft.id !== expectedId) throw new Error('This preview changed. Please reopen your plans.');
     if (draft.ownerId !== null && draft.ownerId !== owner) throw new Error('This preview belongs to another account. Please restart onboarding.');
-    const claimed = { ...draft, ownerId: owner };
+    const claimed = { ...draft, ownerId: owner, activationStartDate: draft.activationStartDate ?? mealPlanDateKey(new Date()) };
     await assertAccount(owner);
     await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(claimed));
     return claimed;
@@ -92,7 +98,7 @@ export function onboardingMealInputKey(draft: OnboardingDraft): string {
     draft.dietPreference, draft.dietaryRestrictions, draft.pantryNames]);
 }
 
-export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames' | 'mealPlanProteinIds' | 'onboardingDietaryPreferencesEnabled' | 'workoutOnboardingChoices' | 'workoutOnboardingStep' | 'workoutOnboardingInputs' | 'workoutOnboardingDisplay'>>, expectedId?: string, expectedMealInputKey?: string): Promise<void> {
+export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'profile' | 'mealPlan' | 'workoutPlans' | 'dietPreference' | 'dietaryRestrictions' | 'pantryNames' | 'mealPlanProteinIds' | 'onboardingDietaryPreferencesEnabled' | 'nutritionOnboardingComplete' | 'workoutOnboardingChoices' | 'workoutOnboardingStep' | 'workoutOnboardingFlowVersion' | 'workoutOnboardingInputs' | 'workoutOnboardingDisplay'>>, expectedId?: string, expectedMealInputKey?: string): Promise<void> {
   return serialize(async () => {
     const previous = await readDraft();
     if (!previous) throw new Error('Please restart onboarding to create your preview.');
@@ -101,14 +107,15 @@ export function updateOnboardingDraft(patch: Partial<Pick<OnboardingDraft, 'prof
       throw new Error('Your meal preferences changed. Please build the preview again.');
     }
     if (previous.ownerId) await assertAccount(previous.ownerId);
-    const profileChanged = patch.profile && JSON.stringify(patch.profile) !== JSON.stringify(previous.profile);
+    // Saving another workout step updates the timestamp, not nutrition inputs.
+    const profileChanged = patch.profile && JSON.stringify({ ...patch.profile, updatedAt: undefined }) !== JSON.stringify({ ...previous.profile, updatedAt: undefined });
     const mealsChanged = ('dietPreference' in patch && patch.dietPreference !== previous.dietPreference)
       || ('dietaryRestrictions' in patch && JSON.stringify(patch.dietaryRestrictions) !== JSON.stringify(previous.dietaryRestrictions))
       || ('mealPlanProteinIds' in patch && JSON.stringify(patch.mealPlanProteinIds) !== JSON.stringify(previous.mealPlanProteinIds))
       || ('onboardingDietaryPreferencesEnabled' in patch && patch.onboardingDietaryPreferencesEnabled !== previous.onboardingDietaryPreferencesEnabled)
       || ('pantryNames' in patch && JSON.stringify(patch.pantryNames) !== JSON.stringify(previous.pantryNames));
-    const draft = { ...previous, ...(profileChanged ? { mealPlan: undefined, workoutPlans: undefined } : {}),
-      ...(mealsChanged ? { mealPlan: undefined } : {}), ...patch, updatedAt: Date.now() };
+    const draft = { ...previous, ...(profileChanged ? { mealPlan: undefined, workoutPlans: undefined, nutritionOnboardingComplete: false } : {}),
+      ...(mealsChanged ? { mealPlan: undefined, nutritionOnboardingComplete: false } : {}), ...patch, updatedAt: Date.now() };
     await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   });
 }

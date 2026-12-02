@@ -1044,10 +1044,10 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
         </View>
         <View style={styles.labelCamFrameWrap}>
           <View style={styles.labelCamFrame}>
-            <View style={[styles.labelCorner, { top: 16, left: 16, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 }]} />
-            <View style={[styles.labelCorner, { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 }]} />
-            <View style={[styles.labelCorner, { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 }]} />
-            <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 14 }]} />
+            <View style={[styles.labelCorner, { top: 16, left: 16, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 6 }]} />
+            <View style={[styles.labelCorner, { top: 16, right: 16, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 6 }]} />
+            <View style={[styles.labelCorner, { bottom: 16, left: 16, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 6 }]} />
+            <View style={[styles.labelCorner, { bottom: 16, right: 16, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 6 }]} />
           </View>
         </View>
         <View style={[styles.labelCamCaptureWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -1238,7 +1238,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               return (
                 <View style={[styles.proteinCard, { borderColor: themeColor(tier.color + '50') }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                    <View style={{ backgroundColor: themeColor(tier.color + '20'), borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1.5, borderColor: themeColor(tier.color + '40') }}>
+                    <View style={{ backgroundColor: themeColor(tier.color + '20'), borderRadius: 6, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1.5, borderColor: themeColor(tier.color + '40') }}>
                       <Text style={{ fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: themeColor(tier.color) }}>{tier.tier}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
@@ -1384,7 +1384,7 @@ const styles = StyleSheet.create({
     height: 150,
     borderWidth: 2,
     borderColor: ORANGE,
-    borderRadius: 16,
+    borderRadius: 6,
     backgroundColor: 'transparent',
   },
   barcodeHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
@@ -1397,7 +1397,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     backgroundColor: 'rgba(239,68,68,0.78)',
-    borderRadius: 12,
+    borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
     overflow: 'hidden',
@@ -1407,7 +1407,7 @@ const styles = StyleSheet.create({
     top: Platform.OS === 'ios' ? 60 : 40,
     right: 20,
     backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: 20,
+    borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -1421,14 +1421,14 @@ const styles = StyleSheet.create({
   // Error
   errorWrap: { alignItems: 'center', paddingTop: 40, gap: 12 },
   errorText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: RED, textAlign: 'center' },
-  retryBtn: { backgroundColor: ORANGE, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
+  retryBtn: { backgroundColor: ORANGE, borderRadius: 6, paddingVertical: 12, paddingHorizontal: 24 },
   retryBtnText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, fontWeight: '600' },
 
   // Image preview
-  imagePreview: { width: '100%', height: 160, borderRadius: 14, marginBottom: 16 },
+  imagePreview: { width: '100%', height: 160, borderRadius: 6, marginBottom: 16 },
 
   // Health Score Card
-  scoreCard: { backgroundColor: SURFACE, borderRadius: 18, borderWidth: 1.5, padding: 18, marginBottom: 14 },
+  scoreCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1.5, padding: 18, marginBottom: 14 },
   scoreHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
   scoreEmoji: { fontSize: 36 },
   scoreNumber: { fontSize: 42, fontWeight: '700', fontFamily: Typography.fontFamily },
@@ -1436,25 +1436,25 @@ const styles = StyleSheet.create({
   scoreRight: { flex: 1, marginLeft: 4 },
   scoreLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600' },
   productName: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.50)', marginTop: 2 },
-  dietBadge: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, marginTop: 12, marginBottom: 4 },
+  dietBadge: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, marginTop: 12, marginBottom: 4 },
   dietBadgeEmoji: { fontSize: 20 },
   dietBadgeLabel: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '600' },
   dietBadgeReason: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.55)', marginTop: 1 },
   scoreBreakdown: { gap: 8 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   scoreRowLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.55)', width: 120 },
-  scoreBarBg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' },
-  scoreBarFill: { height: 6, borderRadius: 3 },
+  scoreBarBg: { flex: 1, height: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
+  scoreBarFill: { height: 6, borderRadius: 6 },
   scoreRowVal: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(255,255,255,0.60)', minWidth: 42, textAlign: 'right' },
 
   // Protein check
-  proteinCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 14, gap: 4 },
+  proteinCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, padding: 16, marginBottom: 14, gap: 4 },
   proteinCardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   proteinCardValue: { fontFamily: Typography.fontFamily, fontSize: Typography.sectionTitle, fontWeight: '700', color: ORANGE },
   proteinCardReq: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.50)' },
 
   // Nutrition facts
-  nutritionCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
+  nutritionCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   cardTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 10 },
   servingSize: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, color: 'rgba(255,255,255,0.40)', marginBottom: 10 },
   nutritionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
@@ -1464,7 +1464,7 @@ const styles = StyleSheet.create({
   nutritionPct: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
 
   // Processing
-  processingCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
+  processingCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   processingBadge: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', marginBottom: 8 },
   additiveList: { gap: 4 },
   additiveTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '700', color: 'rgba(255,255,255,0.45)', marginBottom: 4 },
@@ -1472,15 +1472,15 @@ const styles = StyleSheet.create({
   cleanText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: GREEN, fontWeight: '600' },
 
   // Dietary violations
-  violationCard: { backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.20)', padding: 16, marginBottom: 14 },
+  violationCard: { backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 6, borderWidth: 1, borderColor: 'rgba(239,68,68,0.20)', padding: 16, marginBottom: 14 },
   violationItem: { fontFamily: Typography.fontFamily, fontSize: 13, color: RED, fontWeight: '600', marginTop: 4 },
 
   // AI Summary
-  summaryCard: { backgroundColor: SURFACE, borderRadius: 14, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
+  summaryCard: { backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 14 },
   summaryText: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: 'rgba(255,255,255,0.75)', lineHeight: 22 },
 
   // Scan another
-  scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
+  scanAnotherBtn: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 6, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', marginTop: 8 },
   scanAnotherText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   // Direct label camera screen
@@ -1489,15 +1489,15 @@ const styles = StyleSheet.create({
   labelCamOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingHorizontal: 10 },
   labelCamTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   labelCamFloatBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
-  labelCamGalleryBtn: { minWidth: 48, minHeight: 48, padding: 5, borderRadius: 14, gap: 2, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
+  labelCamGalleryBtn: { minWidth: 48, minHeight: 48, padding: 5, borderRadius: 6, gap: 2, backgroundColor: 'rgba(13,11,9,0.62)', alignItems: 'center', justifyContent: 'center' },
   labelCamGalleryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
-  labelCamBadge: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(13,11,9,0.62)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.14)' },
+  labelCamBadge: { minHeight: 44, borderRadius: 6, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(13,11,9,0.62)', borderWidth: 1, borderColor: 'rgba(248,241,232,0.14)' },
   labelCamBadgeTxt: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   labelCamFrameWrap: { flex: 1, justifyContent: 'center', paddingVertical: 8 },
   labelCamFrame: {
     width: '100%',
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'rgba(248,241,232,0.28)',
     backgroundColor: 'rgba(13,11,9,0.10)',
@@ -1528,7 +1528,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
   },
-  labelCamCaptureWrap: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.38)', borderRadius: 16 },
+  labelCamCaptureWrap: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.38)', borderRadius: 6 },
   labelCamCapBtn: {
     width: 64,
     height: 64,

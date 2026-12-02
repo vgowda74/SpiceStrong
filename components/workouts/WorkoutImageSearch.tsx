@@ -97,7 +97,7 @@ export function WorkoutImageSearch({ exercise, onSaveImage }: { exercise: ImageS
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back from image search" onPress={goBack} style={s.backButton}>
             <Ionicons name="arrow-back" size={27} color={Colors.text} />
           </TouchableOpacity>
-          <BrandLockup fontSize={15} logoSize={26} theme={theme} circularLogo />
+          <BrandLockup theme={theme} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save selected image to this exercise" disabled={!selectedUrl || saving}
             onPress={() => void saveImage()} style={[s.saveButton, (!selectedUrl || saving) && s.disabled]}>
             <Ionicons name="download-outline" size={17} color="#FFFFFF" />
@@ -119,12 +119,12 @@ export function WorkoutImageSearch({ exercise, onSaveImage }: { exercise: ImageS
 
 const styles = StyleSheet.create({
   openButton: { flex: 1, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+    paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   openLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.body, fontWeight: '700' },
   browser: { flex: 1, backgroundColor: Colors.background },
   header: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  saveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 12, backgroundColor: Colors.primary },
+  saveButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginLeft: 'auto', paddingHorizontal: 10, borderRadius: 6, backgroundColor: Colors.primary },
   saveLabel: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   query: { paddingHorizontal: 14, paddingVertical: 8, color: Colors.textSecondary, fontFamily: Typography.fontFamily, fontSize: 12 },
   web: { flex: 1, backgroundColor: '#FFFFFF' },

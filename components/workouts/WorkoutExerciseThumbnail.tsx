@@ -39,5 +39,5 @@ export function WorkoutExerciseThumbnail({ exercise, width, height, contentFit =
 
 const styles = StyleSheet.create({
   exerciseThumb: { alignSelf: 'center', position: 'relative' },
-  muscleInset: { position: 'absolute', borderRadius: 18, backgroundColor: Colors.surface },
+  muscleInset: { position: 'absolute', borderRadius: 6, backgroundColor: Colors.surface },
 });

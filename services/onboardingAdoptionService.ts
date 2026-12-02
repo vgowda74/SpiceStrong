@@ -6,6 +6,7 @@ import { validatePlan } from '@/src/workouts/domain';
 import type { MealPlanEntry } from './mealPlanService';
 import { calculateMacroTargets, type FitnessProfile } from './fitnessProfileService';
 import { prepareWorkoutStartingLoads } from './workoutStartingLoadService';
+import { getMealPlanDates } from '@/src/utils/mealPlanDates';
 
 export interface AdoptedOnboarding {
   draftId: string;
@@ -51,8 +52,11 @@ async function saveDraft(owner: string): Promise<AdoptedOnboarding> {
   }
 
   let mealCount = 0;
+  const activationDates = getMealPlanDates(draft.activationStartDate!);
   for (const [dayIndex, day] of (draft.mealPlan?.days ?? []).entries()) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) throw new Error('Review your meal preview before saving.');
+    const scheduledDate = activationDates[dayIndex];
+    if (!scheduledDate) throw new Error('Review your seven-day meal preview before saving.');
     for (const [mealIndex, meal] of day.meals.entries()) {
       const recipe: SavedRecipe = meal.recipe;
       if (!recipe?.id || !recipe.name || !recipe.ingredients || !Array.isArray(recipe.steps)) {
@@ -64,7 +68,7 @@ async function saveDraft(owner: string): Promise<AdoptedOnboarding> {
       }
       const id = `${draft.id}:meal:${dayIndex}:${mealIndex}`;
       const entry: MealPlanEntry = {
-        id, date: day.date, slot: meal.slot, recipeId: recipe.id, recipeName: recipe.name,
+        id, date: scheduledDate, slot: meal.slot, recipeId: recipe.id, recipeName: recipe.name,
         proteinName: recipe.proteinName, proteinEmoji: recipe.proteinEmoji,
         mealType: recipe.mealType, servingCount: meal.servingCount, consumptionStatus: 'planned',
       };
@@ -72,7 +76,7 @@ async function saveDraft(owner: string): Promise<AdoptedOnboarding> {
       // No external recipe generation, tracker consumption, or deletion occurs.
       add({ kind: 'recipe', id: recipe.id, value: recipe });
       const photoUri = recipe.sourceImageUrl && /^https:\/\//i.test(recipe.sourceImageUrl) ? recipe.sourceImageUrl : '';
-      add({ kind: 'meal', id, day: day.date, value: entry, consumption: 'planned',
+      add({ kind: 'meal', id, day: scheduledDate, value: entry, consumption: 'planned',
         nutrition: { ...stats, micronutrients: recipeMicronutrients(recipe), source: 'recipe', photoUri, photoUris: photoUri ? [photoUri] : [] } });
       mealCount++;
     }

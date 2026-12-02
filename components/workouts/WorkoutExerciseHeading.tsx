@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   editActions: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   completeButton: { alignSelf: 'stretch', flexDirection: 'row', gap: 10, minHeight: 52 },
   swap: { minHeight: 56, minWidth: 56, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceLight,
-    borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
+    borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 2 },
   swapLabel: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: 11, fontWeight: '600' },
   disabled: { opacity: 0.45 },
 });

@@ -1,5 +1,6 @@
+import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,14 +25,14 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     card: light ? '#FFFFFF' : '#1A1714',
     text: light ? '#172334' : '#F8F1E8',
     muted: light ? '#46566B' : '#D8C8B8',
-    accent: light ? '#164F96' : '#B3D3FF',
+    accent: light ? '#1664D9' : '#E8A87C',
     border: light ? '#D7E0EC' : '#584335',
-    blueFill: '#1D5AA9', blueInk: light ? '#164F96' : '#B3D3FF',
-    blueSoft: light ? '#EDF4FF' : '#1B2A40', blueBorder: light ? '#C8DAF5' : '#3C5676',
-    tealFill: '#176F68', tealInk: light ? '#145E58' : '#A3E4D7',
-    tealSoft: light ? '#EBF8F4' : '#17332E', tealBorder: light ? '#BDE2D7' : '#365C52',
-    purpleInk: light ? '#623C9D' : '#DCC7FF', purpleSoft: light ? '#F4EFFF' : '#2A203A',
-    copperInk: light ? '#8E3D21' : '#FFC7AC', copperSoft: light ? '#FFF2EA' : '#38251C',
+    blueFill: light ? '#1664D9' : '#A94724', blueInk: light ? '#172334' : '#F8F1E8',
+    blueSoft: light ? '#F1F4F8' : '#211D19', blueBorder: light ? '#D7E0EC' : '#493C32',
+    tealFill: light ? '#526273' : '#6C5848', tealInk: light ? '#172334' : '#F8F1E8',
+    tealSoft: light ? '#F1F4F8' : '#211D19', tealBorder: light ? '#D7E0EC' : '#493C32',
+    purpleInk: light ? '#172334' : '#F8F1E8', purpleSoft: light ? '#F1F4F8' : '#211D19',
+    copperInk: light ? '#172334' : '#F8F1E8', copperSoft: light ? '#F1F4F8' : '#211D19',
   };
   const [targets, setTargets] = useState<MacroTargets | null>(null);
   const [draftId, setDraftId] = useState<string>();
@@ -58,14 +59,20 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
   const continueToWorkouts = async () => {
     try {
       if (!draftId) throw new Error('Your preview is unavailable.');
-      await updateOnboardingDraft({ mealPlan: undefined }, draftId);
+      await updateOnboardingDraft({ mealPlan: undefined, nutritionOnboardingComplete: true }, draftId);
       router.replace('/auth/workout-plan');
     } catch { setStatus('error'); }
   };
-  const reviewTargets = () => router.push('/auth/fitness-profile');
+  const reviewTargets = async () => {
+    try {
+      if (!draftId) return;
+      await updateOnboardingDraft({ workoutOnboardingStep: 2 }, draftId);
+      router.replace('/auth/fitness-profile');
+    } catch { setStatus('error'); }
+  };
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={reviewTargets} style={s.back}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={() => void reviewTargets()} style={s.back}>
         <Ionicons name="arrow-back" size={25} color={c.text} />
       </TouchableOpacity>
       <Text style={[s.headerTitle, { color: c.text }]}>Your meal plan</Text>
@@ -73,29 +80,16 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <View style={s.introLabel}>
         <View style={[s.icon, { backgroundColor: c.blueSoft }]}><Ionicons name="restaurant-outline" size={34} color={c.blueInk} /></View>
-        <Text style={[s.eyebrow, { color: c.blueInk }]}>NUTRITION, YOUR WAY</Text>
+        <Text accessibilityRole="header" style={[s.eyebrow, { color: c.blueInk }]}>NUTRITION, YOUR WAY</Text>
       </View>
-      <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>Plan your next 7 days?</Text>
-      <Text style={[s.body, { color: c.muted }]}>Build a week of meals around your saved calorie and macro goals.</Text>
+      <Text style={[s.body, { color: c.muted }]}>Plan your meals for the next 7 days.</Text>
       <View style={[s.targets, { backgroundColor: c.card, borderColor: c.blueBorder }]}>
         <View style={s.targetHeader}>
           <View style={[s.targetIcon, { backgroundColor: c.copperSoft }]}><Ionicons name="locate-outline" size={21} color={c.copperInk} /></View>
           <Text style={[s.targetLabel, { color: c.text }]}>Your daily goals</Text>
         </View>
         {status === 'loading' ? <ActivityIndicator accessibilityLabel="Loading saved daily goals" color={c.accent} />
-          : targets ? <>
-            <Text style={[s.calories, { color: c.copperInk }]}>{targets.calories.toLocaleString()} cal</Text>
-            <View style={s.macroRow}>
-              {[
-                { label: 'Protein', value: targets.proteinG, ink: c.tealInk, background: c.tealSoft },
-                { label: 'Carbs', value: targets.carbsG, ink: c.purpleInk, background: c.purpleSoft },
-                { label: 'Fat', value: targets.fatG, ink: c.blueInk, background: c.blueSoft },
-              ].map(macro => <View key={macro.label} style={[s.macroBadge, { backgroundColor: macro.background }]}>
-                <Text style={[s.macroValue, { color: macro.ink }]}>{macro.value}g</Text>
-                <Text style={[s.macroLabel, { color: macro.ink }]}>{macro.label}</Text>
-              </View>)}
-            </View>
-          </> : <>
+          : targets ? <DailyNutritionGoals targets={targets} text={c.text} muted={c.muted} track={c.blueSoft} /> : <>
             <Text style={[s.body, { color: c.muted }]}>{status === 'error' ? 'Could not load your daily goals.' : 'Save your daily goals before planning meals.'}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={status === 'error' ? () => setRetry(value => value + 1) : reviewTargets} style={s.secondary}>
               <Text style={[s.buttonText, { color: c.accent }]}>{status === 'error' ? 'Try again' : 'Review my goals'}</Text>
@@ -104,23 +98,20 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: status !== 'ready' }} disabled={status !== 'ready'}
         onPress={() => router.push('/auth/meal-plan')}
-        style={[s.button, { backgroundColor: c.blueSoft, borderColor: c.blueBorder, opacity: status === 'ready' ? 1 : 0.5 }]}>
-        <View style={[s.choiceIcon, { backgroundColor: c.blueFill }]}><Ionicons name="calendar-outline" size={25} color="#FFFFFF" /></View>
+        style={[s.button, s.mealChoice, { backgroundColor: c.blueSoft, borderColor: c.blueBorder, opacity: status === 'ready' ? 1 : 0.5 }]}>
+        <Image source={require('@/assets/images/home-hub/optimized/vegetarian-meal-prep.jpg')} style={s.mealPhoto} resizeMode="cover" accessible={false} />
         <View style={s.choiceCopy}>
           <Text style={[s.buttonText, { color: c.blueInk }]}>Plan my week</Text>
           <Text style={[s.choiceNote, { color: c.muted }]}>Preview meals around your goals</Text>
         </View>
-        <Ionicons name="arrow-forward" size={21} color={c.blueInk} />
       </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" onPress={() => void continueToWorkouts()} style={[s.button, { backgroundColor: c.tealSoft, borderColor: c.tealBorder }]}>
-        <View style={[s.choiceIcon, { backgroundColor: c.tealFill }]}><Ionicons name="create-outline" size={25} color="#FFFFFF" /></View>
+      <TouchableOpacity accessibilityRole="button" onPress={() => void continueToWorkouts()} style={[s.button, s.mealChoice, { backgroundColor: c.tealSoft, borderColor: c.tealBorder }]}>
+        <Image source={require('@/assets/images/home-hub/cal-tracker-screen.png')} style={s.mealPhoto} resizeMode="cover" accessible={false} />
         <View style={s.choiceCopy}>
           <Text style={[s.buttonText, { color: c.tealInk }]}>I'll log meals as I go</Text>
           <Text style={[s.choiceNote, { color: c.muted }]}>Keep your targets for Cal Tracker</Text>
         </View>
-        <Ionicons name="arrow-forward" size={21} color={c.tealInk} />
       </TouchableOpacity>
-      <Text style={[s.note, { color: c.muted }]}>You can plan meals later. Next, let's build your workout plan.</Text>
     </ScrollView>
   </View>;
 }
@@ -129,25 +120,27 @@ const s = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 58 },
   back: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontFamily: Typography.fontFamily, fontSize: 22, fontWeight: '700', flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 24, gap: 18, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  headerTitle: { fontFamily: Typography.fontFamily, fontSize: 20, fontWeight: '700', flex: 1 },
+  content: { paddingHorizontal: 24, paddingTop: 18, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
   introLabel: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  icon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 19, fontWeight: '700', letterSpacing: 1 },
-  title: { fontFamily: Typography.fontFamily, fontSize: 30, lineHeight: 38, fontWeight: '700' },
-  body: { fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 25 },
-  targets: { borderWidth: 1, borderRadius: 20, padding: 20, gap: 10 },
+  icon: { width: 48, height: 48, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { flex: 1, fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: 0.3 },
+  title: { fontFamily: Typography.fontFamily, fontSize: 26, lineHeight: 32, fontWeight: '700' },
+  body: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 23 },
+  targets: { borderWidth: 1, borderRadius: 6, padding: 16, gap: 8 },
   targetHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  targetIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  targetIcon: { width: 38, height: 38, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   targetLabel: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700' },
-  calories: { fontFamily: Typography.fontFamily, fontSize: 30, lineHeight: 38, fontWeight: '700' },
-  macroRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-  macroBadge: { flexGrow: 1, minWidth: 72, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 3 },
-  macroValue: { fontFamily: Typography.fontFamily, fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  macroLabel: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, fontWeight: '600' },
-  button: { flexDirection: 'row', minHeight: 88, borderWidth: 1, borderRadius: 18, paddingHorizontal: 15, paddingVertical: 16, gap: 12, alignItems: 'center' },
-  buttonText: { fontFamily: Typography.fontFamily, fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  choiceIcon: { width: 46, height: 46, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
+  macroRow: { flexDirection: 'row', gap: 4, marginTop: 4 },
+  macroBadge: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 4, gap: 5 },
+  goalRing: { width: 52, height: 52, borderRadius: 26, borderWidth: 5, alignItems: 'center', justifyContent: 'center' },
+  macroValue: { fontFamily: Typography.fontFamily, fontSize: 22, lineHeight: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  macroLabel: { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  mealChoice: { minHeight: 104 },
+  mealPhoto: { width: 80, height: 80, borderRadius: 6 },
+  button: { flexDirection: 'row', minHeight: 76, borderWidth: 1, borderRadius: 6, paddingHorizontal: 15, paddingVertical: 12, gap: 12, alignItems: 'center' },
+  buttonText: { fontFamily: Typography.fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  choiceIcon: { width: 46, height: 46, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
   choiceCopy: { flex: 1, minWidth: 0, gap: 4 },
   choiceNote: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18 },
   secondary: { minHeight: 44, justifyContent: 'center' },

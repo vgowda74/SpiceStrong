@@ -1066,10 +1066,10 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     </View>)}
   </View>;
   const captureFrameCorners = () => !ENABLE_LEGACY_BODY_SCAN && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    <View style={[styles.liveFrameCorner, { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 18 }]} />
-    <View style={[styles.liveFrameCorner, { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 18 }]} />
-    <View style={[styles.liveFrameCorner, { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 18 }]} />
-    <View style={[styles.liveFrameCorner, { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 18 }]} />
+    <View style={[styles.liveFrameCorner, { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 6 }]} />
+    <View style={[styles.liveFrameCorner, { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 6 }]} />
+    <View style={[styles.liveFrameCorner, { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 6 }]} />
+    <View style={[styles.liveFrameCorner, { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 6 }]} />
   </View>;
   const renderStart = () => <ScrollView contentContainerStyle={[styles.guideScroll, { paddingBottom: insets.bottom + 24 }]}>
     {progress()}
@@ -1628,52 +1628,52 @@ const styles = StyleSheet.create({
   clothingGuideScreen: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   clothingGuideTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.pageTitle, fontWeight: '800', textAlign: 'center' },
   clothingGuideCaption: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.72)', fontSize: Typography.label, lineHeight: 20, textAlign: 'center', marginBottom: 4 },
-  clothingGuideVideo: { aspectRatio: 9 / 16, maxWidth: '100%', borderRadius: 18, backgroundColor: '#000000', overflow: 'hidden' },
+  clothingGuideVideo: { aspectRatio: 9 / 16, maxWidth: '100%', borderRadius: 6, backgroundColor: '#000000', overflow: 'hidden' },
   captureTiming: { fontFamily: Typography.fontFamily, color: ORANGE, fontSize: 12, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   guidedPhaseRow: { width: '100%', flexDirection: 'row', gap: 6, marginBottom: 10 },
-  guidedPhasePill: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE },
+  guidedPhasePill: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE },
   guidedPhaseActive: { borderColor: ORANGE, backgroundColor: 'rgba(232,93,38,0.15)' },
   guidedPhaseLabel: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: 11, fontWeight: '700', textAlign: 'center' },
   progressRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   progressStep: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
   progressSelected: { borderColor: ORANGE, backgroundColor: 'rgba(143,58,31,0.15)' },
   progressText: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: Typography.label, fontWeight: '700' },
-  poseIllustration: { alignItems: 'center', padding: 16, borderRadius: 20, backgroundColor: SURFACE },
-  guideCard: { padding: 16, gap: 12, backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: BORDER },
+  poseIllustration: { alignItems: 'center', padding: 16, borderRadius: 6, backgroundColor: SURFACE },
+  guideCard: { padding: 16, gap: 12, backgroundColor: SURFACE, borderRadius: 6, borderWidth: 1, borderColor: BORDER },
   guideLine: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: Typography.label, lineHeight: 21 },
   privacyNote: { fontFamily: Typography.fontFamily, color: '#D8C8B8', fontSize: Typography.caption, lineHeight: 18, textAlign: 'center', marginBottom: 12 },
-  secondaryAction: { minHeight: 48, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
+  secondaryAction: { minHeight: 48, borderRadius: 6, padding: 14, borderWidth: 1, borderColor: BORDER, alignItems: 'center' },
   secondaryActionText: { fontFamily: Typography.fontFamily, color: '#F8F1E8', fontSize: 15, fontWeight: '700' },
-  retakeButton: { paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: BORDER },
+  retakeButton: { paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderRadius: 6, borderWidth: 1, borderColor: BORDER },
   retakeButtonText: { fontFamily: Typography.fontFamily, color: ORANGE, fontSize: 13, fontWeight: '600' },
-  posePreview: { width: '100%', borderRadius: 20, backgroundColor: SURFACE },
+  posePreview: { width: '100%', borderRadius: 6, backgroundColor: SURFACE },
   liveCamera: { flex: 1, backgroundColor: '#000000' },
   liveOverlay: { flex: 1, paddingHorizontal: 16, backgroundColor: 'rgba(0,0,0,0.06)' },
   guidedLiveOverlay: { paddingHorizontal: 12 },
-  phoneLevelTarget: { position: 'absolute', top: '50%', left: 16, right: 16, height: 4, marginTop: -2, borderRadius: 2, backgroundColor: '#61EDAC', borderWidth: 1, borderColor: '#052C1B', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
-  phoneLevelCurrent: { position: 'absolute', top: '50%', left: 42, right: 42, height: 6, marginTop: -3, borderRadius: 3, backgroundColor: '#FFD484', borderWidth: 1, borderColor: '#111111', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
+  phoneLevelTarget: { position: 'absolute', top: '50%', left: 16, right: 16, height: 4, marginTop: -2, borderRadius: 6, backgroundColor: '#61EDAC', borderWidth: 1, borderColor: '#052C1B', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
+  phoneLevelCurrent: { position: 'absolute', top: '50%', left: 42, right: 42, height: 6, marginTop: -3, borderRadius: 6, backgroundColor: '#FFD484', borderWidth: 1, borderColor: '#111111', shadowColor: '#000000', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
   outsideCaptureCueArea: { minHeight: 72, justifyContent: 'center', marginBottom: 8 },
-  outsideCaptureCue: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#FFFFFF', textAlign: 'center', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.78)' },
+  outsideCaptureCue: { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#FFFFFF', textAlign: 'center', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.78)' },
   screenReaderStatus: { position: 'absolute', width: 1, height: 1 },
   turnGuideBadge: { position: 'absolute', bottom: 14, right: 14, width: 108, height: 108, alignItems: 'center', justifyContent: 'center', borderRadius: 54, backgroundColor: 'rgba(0,0,0,0.7)' },
   turnGuideDial: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   liveTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   liveIconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
-  liveTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.65)', padding: 10, borderRadius: 12, flexShrink: 1 },
-  liveFrame: { flex: 1, marginTop: 12, marginBottom: 10, padding: 10, borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden' },
+  liveTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.65)', padding: 10, borderRadius: 6, flexShrink: 1 },
+  liveFrame: { flex: 1, marginTop: 12, marginBottom: 10, padding: 10, borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 6, overflow: 'hidden' },
   guidedLiveFrame: { marginTop: 8, marginBottom: 6 },
   liveFrameCorner: { position: 'absolute', width: 44, height: 44, borderColor: '#FFFFFF' },
-  poseStatusPill: { position: 'absolute', top: 14, left: 14, right: 14, alignItems: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(114,231,255,0.8)', zIndex: 2 },
+  poseStatusPill: { position: 'absolute', top: 14, left: 14, right: 14, alignItems: 'center', borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(114,231,255,0.8)', zIndex: 2 },
   poseStatusText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
   countdownBubble: { position: 'absolute', top: '28%', alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
   countdownNumber: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 48, fontWeight: '700' },
-  liveInstructions: { backgroundColor: 'rgba(0,0,0,0.75)', padding: 12, borderRadius: 14, marginBottom: 12, gap: 4 },
+  liveInstructions: { backgroundColor: 'rgba(0,0,0,0.75)', padding: 12, borderRadius: 6, marginBottom: 12, gap: 4 },
   liveInstructionText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.label, lineHeight: 20, fontWeight: '700', textAlign: 'center' },
   liveHint: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.caption, lineHeight: 18, textAlign: 'center' },
-  livePrimary: { padding: 16, minHeight: 52, backgroundColor: ORANGE, borderRadius: 16, alignItems: 'center' },
+  livePrimary: { padding: 16, minHeight: 52, backgroundColor: ORANGE, borderRadius: 6, alignItems: 'center' },
   livePrimaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, fontWeight: '700' },
   liveBottomRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
-  liveSecondary: { flex: 1, padding: 12, minHeight: 44, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 12, alignItems: 'center' },
+  liveSecondary: { flex: 1, padding: 12, minHeight: 44, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 6, alignItems: 'center' },
   liveSecondaryText: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   // ── Header ──
   header: {
@@ -1721,7 +1721,7 @@ const styles = StyleSheet.create({
   startPrivacyCheck: { fontFamily: Typography.fontFamily, fontSize: Typography.label, color: '#34C759', fontWeight: '700' },
   startPrivacyText: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.55)' },
   startBtn: {
-    width: '100%', backgroundColor: ORANGE, borderRadius: 18,
+    width: '100%', backgroundColor: ORANGE, borderRadius: 6,
     paddingVertical: 18, alignItems: 'center',
     shadowColor: ORANGE, shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.45, shadowRadius: 16, elevation: 8,
@@ -1773,7 +1773,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: 'rgba(232,93,38,0.35)',
-    borderRadius: 14,
+    borderRadius: 6,
     position: 'relative',
   },
   bodyCorner: { position: 'absolute', width: 38, height: 38, borderColor: ORANGE },
@@ -1825,16 +1825,16 @@ const styles = StyleSheet.create({
   nativeReviewCard: { width: '100%', alignItems: 'center', gap: 8 },
   rotationReviewRow: { gap: 10, paddingRight: 4 },
   rotationFrameCard: { width: 96, alignItems: 'center', gap: 6 },
-  rotationFramePhoto: { width: 96, height: 150, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)' },
+  rotationFramePhoto: { width: 96, height: 150, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   photoCard: { flex: 1, alignItems: 'center', gap: 8 },
   photoLabel: { fontFamily: Typography.fontFamily, fontSize: Typography.caption, fontWeight: '600', color: 'rgba(255,255,255,0.70)', textTransform: 'uppercase', letterSpacing: 1 },
-  photo: { width: '100%', height: 220, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)' },
+  photo: { width: '100%', height: 220, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },
 
   warnBox: {
     width: '100%', backgroundColor: 'rgba(255,214,10,0.08)',
     borderWidth: 1, borderColor: 'rgba(255,214,10,0.35)',
-    borderRadius: 16, padding: 16, marginBottom: 16, alignItems: 'center', gap: 6,
+    borderRadius: 6, padding: 16, marginBottom: 16, alignItems: 'center', gap: 6,
   },
   warnIcon: { fontFamily: Typography.fontFamily, fontSize: 28 },
   warnTitle: { fontFamily: Typography.fontFamily, fontSize: 15, fontWeight: '700', color: '#FFD60A' },
@@ -1843,16 +1843,16 @@ const styles = StyleSheet.create({
   badBox: {
     width: '100%', backgroundColor: 'rgba(255,59,48,0.10)',
     borderWidth: 1, borderColor: 'rgba(255,59,48,0.38)',
-    borderRadius: 20, padding: 22, marginBottom: 20, alignItems: 'center', gap: 8,
+    borderRadius: 6, padding: 22, marginBottom: 20, alignItems: 'center', gap: 8,
   },
   badIcon: { fontFamily: Typography.fontFamily, fontSize: 36 },
   badTitle: { fontFamily: Typography.fontFamily, fontSize: Typography.cardTitle, fontWeight: '700', color: '#FF3B30' },
   badMsg: { fontFamily: Typography.fontFamily, fontSize: 13, color: 'rgba(255,255,255,0.60)', textAlign: 'center', lineHeight: 20 },
-  tryAgainBtn: { marginTop: 8, backgroundColor: ORANGE, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 36 },
+  tryAgainBtn: { marginTop: 8, backgroundColor: ORANGE, borderRadius: 6, paddingVertical: 14, paddingHorizontal: 36 },
   tryAgainText: { fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '700', color: '#FFF' },
 
   analyseBtn: {
-    width: '100%', backgroundColor: ORANGE, borderRadius: 18,
+    width: '100%', backgroundColor: ORANGE, borderRadius: 6,
     paddingVertical: 18, alignItems: 'center', marginBottom: 8,
     shadowColor: ORANGE, shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.45, shadowRadius: 16, elevation: 8,
@@ -1861,13 +1861,13 @@ const styles = StyleSheet.create({
 
   scanVisualCard: {
     width: '100%', alignItems: 'center', padding: 18, paddingBottom: 22, gap: 8,
-    borderRadius: 20, borderWidth: 1, borderColor: 'rgba(131,232,255,0.28)',
+    borderRadius: 6, borderWidth: 1, borderColor: 'rgba(131,232,255,0.28)',
     backgroundColor: 'rgba(26,52,64,0.42)', overflow: 'hidden', marginBottom: 18,
   },
   scanVisualEyebrow: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '800', color: '#83E8FF', letterSpacing: 1.7 },
   scanVisualStage: { width: '100%', height: 300, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   scanOrbit: {
-    position: 'absolute', width: 184, height: 276, borderRadius: 100,
+    position: 'absolute', width: 184, height: 276, borderRadius: 6,
     borderWidth: 1, borderColor: 'rgba(87,210,255,0.56)',
   },
   scanOrbitDot: {
@@ -1885,10 +1885,10 @@ const styles = StyleSheet.create({
 
   resultCard: {
     width: '100%', backgroundColor: SURFACE,
-    borderRadius: 16, borderWidth: 1, borderColor: BORDER,
+    borderRadius: 6, borderWidth: 1, borderColor: BORDER,
     padding: 18, gap: 12, marginBottom: 4,
   },
-  compactEstimateCard: { width: '100%', maxWidth: 360, alignItems: 'center', paddingVertical: 24, paddingHorizontal: 18, borderRadius: 20, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, gap: 8 },
+  compactEstimateCard: { width: '100%', maxWidth: 360, alignItems: 'center', paddingVertical: 24, paddingHorizontal: 18, borderRadius: 6, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, gap: 8 },
   compactEstimateValue: { fontFamily: Typography.fontFamily, fontSize: 48, fontWeight: '800', color: '#FFFFFF' },
   compactEstimateLabel: { fontFamily: Typography.fontFamily, fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
   compactEstimateCaption: { fontFamily: Typography.fontFamily, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.65)', textAlign: 'center' },
@@ -1901,7 +1901,7 @@ const styles = StyleSheet.create({
   resultLabel: { fontFamily: Typography.fontFamily, fontSize: 11, color: 'rgba(255,255,255,0.65)', marginTop: 3, textAlign: 'center' },
   resultDivider: { width: 1, height: 30, backgroundColor: BORDER },
   insightBox: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 6,
     padding: 14, gap: 6,
   },
   insightConfidence: { fontFamily: Typography.fontFamily, fontSize: 11, fontWeight: '700', color: ORANGE, textTransform: 'uppercase' },
@@ -1909,7 +1909,7 @@ const styles = StyleSheet.create({
   disclaimer: { fontFamily: Typography.fontFamily, fontSize: 10, color: 'rgba(255,255,255,0.28)', textAlign: 'center', lineHeight: 15 },
 
   doneBtn: {
-    width: '100%', backgroundColor: ORANGE, borderRadius: 18,
+    width: '100%', backgroundColor: ORANGE, borderRadius: 6,
     paddingVertical: 18, alignItems: 'center', marginTop: 16,
     shadowColor: ORANGE, shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.45, shadowRadius: 16, elevation: 8,

@@ -1,3 +1,5 @@
+import { useFonts } from 'expo-font';
+import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '@/src/theme/typography';
 
 import { BrandLockup, BrandName } from '@/components/BrandName';
@@ -89,6 +91,18 @@ const BASE_FEATURES = [
 
 ];
 
+const PREMIUM_BENEFITS = [
+  { title: 'Personalized workouts and exercise videos' },
+  { title: 'High-protein recipes and guided cooking' },
+  { title: 'AI recipe creation and meal planning' },
+  { title: 'Calorie and protein tracking' },
+  { title: 'Eat Out Smart recommendations' },
+  { title: 'Nutrition-label scanning' },
+  { title: 'Unlimited AI body scans' },
+  { title: 'Grocery lists and pantry management' },
+  { title: 'Body photos and training progress' },
+];
+
 
 interface Props {
 
@@ -102,10 +116,25 @@ interface Props {
 
   onUpgrade: () => void;
 
+  onboardingOffer?: boolean;
+
+  dismissLabel?: string;
+
+  initialPlan?: 'yearly' | 'monthly';
+  onChoosePlan?: (plan: 'yearly' | 'monthly') => void;
+  onChooseRestore?: () => void;
+
 }
 
 
-export default function PaywallModal({ visible, onClose, limitCheck, contextMessage, onUpgrade }: Props) {
+export default function PaywallModal({ visible, onClose, limitCheck, contextMessage, onUpgrade, onboardingOffer = false, dismissLabel = 'Not now', initialPlan = 'yearly', onChoosePlan, onChooseRestore }: Props) {
+
+  const [membershipFontsLoaded] = useFonts({
+    MembershipDisplay: require('@/assets/fonts/BebasNeue-Regular.ttf'),
+    MembershipBody: require('@/assets/fonts/VarelaRound-Regular.ttf'),
+  });
+  const membershipBody = membershipFontsLoaded ? { fontFamily: 'MembershipBody', fontWeight: '400' as const } : undefined;
+  const membershipDisplay = membershipFontsLoaded ? { fontFamily: 'MembershipDisplay', fontWeight: '400' as const } : undefined;
 
   const themeColor = useAppThemeColor();
 
@@ -118,6 +147,8 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
   const [applyingReferral, setApplyingReferral] = useState(false);
 
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>('yearly');
+
+  useEffect(() => { if (visible) setSelectedPlan(initialPlan); }, [visible, initialPlan]);
 
   const features = BASE_FEATURES;
 
@@ -168,19 +199,22 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
         screen: 'PaywallModal',
 
-        metadata: { featureLabel: limitCheck?.featureLabel },
+        metadata: { featureLabel: limitCheck?.featureLabel, placement: onboardingOffer ? 'onboarding' : 'feature_upgrade' },
 
       });
 
 
     }
 
-  }, [visible, limitCheck?.featureLabel]);
+  }, [visible, limitCheck?.featureLabel, onboardingOffer]);
 
 
   const handlePurchase = async () => {
 
     if (!selectedPackage || pricingLoading) return;
+
+    // Onboarding first records a plan choice; authentication precedes checkout.
+    if (onChoosePlan) { onChoosePlan(selectedPlan); return; }
 
     setPurchasing(true);
 
@@ -221,6 +255,8 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
   const handleRestore = async () => {
 
+    if (onChooseRestore) { onChooseRestore(); return; }
+
     setRestoring(true);
 
     try {
@@ -237,7 +273,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
       } else {
 
-        Alert.alert('No Subscription Found', 'No active Premium subscription was found for this Apple ID.');
+        Alert.alert('No Subscription Found', `No active Premium subscription was found for this ${Platform.OS === 'ios' ? 'Apple' : 'Google Play'} account.`);
 
       }
 
@@ -256,50 +292,51 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
   return (
 
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={() => {
+      if (!purchasing && !restoring && !applyingReferral) onClose();
+    }}>
 
       <View style={styles.overlay}>
 
-        <View style={styles.card}>
+        <View style={[styles.card, onboardingOffer && { borderTopLeftRadius: 6, borderTopRightRadius: 6 }]}>
 
           <ScrollView showsVerticalScrollIndicator={false}>
 
             {/* Header */}
 
-            <BrandLockup fontSize={26} style={{ alignSelf: 'center' }} />
+            {onboardingOffer ? <View style={referenceStyles.brandRow}>
+              <BrandLockup />
+              <Text style={referenceStyles.proLabel}>Pro</Text>
+            </View> : <BrandLockup style={{ alignSelf: 'center' }} />}
 
-            <Text style={styles.title}>Premium</Text>
+            {!onboardingOffer && <Text style={styles.title}>Premium</Text>}
 
-            <Text style={styles.subtitle}>Unlock your full fitness cooking potential</Text>
+            <Text style={[styles.subtitle, onboardingOffer && referenceStyles.subtitle, onboardingOffer && membershipBody]}>{onboardingOffer
+              ? 'One subscription. Full access.'
+              : 'Unlock your full fitness cooking potential'}</Text>
 
             {contextMessage ? <Text accessibilityRole="alert" style={styles.subtitle}>{contextMessage}</Text> : null}
+
+            {onboardingOffer && <View style={[styles.benefitsCard, referenceStyles.benefitsCard]}>
+              
+              {PREMIUM_BENEFITS.map(benefit => <View key={benefit.title} style={styles.benefitRow}>
+                <Ionicons accessible={false} name="checkmark" size={25} color="#E85D26" />
+                <View style={styles.benefitCopy}><Text style={[styles.benefitTitle, referenceStyles.benefitTitle, membershipBody]}>{benefit.title}</Text></View>
+              </View>)}
+            </View>}
 
 
             {/* Plan toggle */}
 
-            <View style={styles.planToggle}>
+            <View style={[styles.planToggle, onboardingOffer && { marginBottom: 10 }]}>
 
               <TouchableOpacity
 
-                style={[styles.planTab, selectedPlan === 'monthly' && styles.planTabActive]}
+                accessibilityRole="radio"
+                accessibilityLabel="Annual Premium plan"
+                accessibilityState={{ checked: selectedPlan === 'yearly', disabled: purchasing || restoring || applyingReferral }}
 
-                disabled={purchasing || restoring || applyingReferral}
-
-                onPress={() => setSelectedPlan('monthly')}
-
-                activeOpacity={0.8}
-
-              >
-
-                <Text style={[styles.planTabText, selectedPlan === 'monthly' && styles.planTabTextActive]}>Monthly</Text>
-
-                <Text style={[styles.planTabPrice, selectedPlan === 'monthly' && styles.planTabPriceActive]}>{monthlyPrice ? `${monthlyPrice}/month` : pricingLoading ? 'Loading…' : 'Unavailable'}</Text>
-
-              </TouchableOpacity>
-
-              <TouchableOpacity
-
-                style={[styles.planTab, selectedPlan === 'yearly' && styles.planTabActive]}
+                style={[styles.planTab, onboardingOffer && referenceStyles.planTab, selectedPlan === 'yearly' && styles.planTabActive, onboardingOffer && selectedPlan === 'yearly' && referenceStyles.selectedPlan]}
 
                 disabled={purchasing || restoring || applyingReferral}
 
@@ -309,13 +346,35 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
               >
 
-                <Text style={[styles.planTabText, selectedPlan === 'yearly' && styles.planTabTextActive]}>Yearly</Text>
+                <Text style={[styles.planTabText, onboardingOffer && referenceStyles.planLabel, onboardingOffer && membershipDisplay, selectedPlan === 'yearly' && styles.planTabTextActive]}>Yearly</Text>
 
-                <Text style={[styles.planTabPrice, selectedPlan === 'yearly' && styles.planTabPriceActive]}>{annualPrice ? `${annualPrice}/year` : pricingLoading ? 'Loading…' : 'Unavailable'}</Text>
+                <Text style={[styles.planTabPrice, onboardingOffer && referenceStyles.planPrice, onboardingOffer && membershipBody, selectedPlan === 'yearly' && styles.planTabPriceActive]}>{annualPrice ? `${annualPrice}/year` : pricingLoading ? 'Loading…' : 'Unavailable'}</Text>
 
-                {annualSavings > 0 && annualSavings < 100 && <View style={styles.saveBadge}><Text style={styles.saveBadgeText}>SAVE {annualSavings}%</Text></View>}
+                {annualSavings > 0 && annualSavings < 100 && <View style={[styles.saveBadge, onboardingOffer && { backgroundColor: '#E85D26' }]}><Text style={styles.saveBadgeText}>SAVE {annualSavings}%</Text></View>}
 
-                {!!pricing?.annualTrialDays && <Text style={styles.planTabText}>7 days free for eligible subscribers</Text>}
+                {!!pricing?.annualTrialDays && <Text style={styles.planTabText}>7 days free</Text>}
+
+              </TouchableOpacity>
+
+              <TouchableOpacity
+
+                accessibilityRole="radio"
+                accessibilityLabel="Monthly Premium plan"
+                accessibilityState={{ checked: selectedPlan === 'monthly', disabled: purchasing || restoring || applyingReferral }}
+
+                style={[styles.planTab, onboardingOffer && referenceStyles.planTab, selectedPlan === 'monthly' && styles.planTabActive, onboardingOffer && selectedPlan === 'monthly' && referenceStyles.selectedPlan]}
+
+                disabled={purchasing || restoring || applyingReferral}
+
+                onPress={() => setSelectedPlan('monthly')}
+
+                activeOpacity={0.8}
+
+              >
+
+                <Text style={[styles.planTabText, onboardingOffer && referenceStyles.planLabel, onboardingOffer && membershipDisplay, selectedPlan === 'monthly' && styles.planTabTextActive]}>Monthly</Text>
+
+                <Text style={[styles.planTabPrice, onboardingOffer && referenceStyles.planPrice, onboardingOffer && membershipBody, selectedPlan === 'monthly' && styles.planTabPriceActive]}>{monthlyPrice ? `${monthlyPrice}/month` : pricingLoading ? 'Loading…' : 'Unavailable'}</Text>
 
               </TouchableOpacity>
 
@@ -324,7 +383,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
             {/* Comparison table */}
 
-            <View style={styles.compTable}>
+            {!onboardingOffer && <View style={styles.compTable}>
 
               {/* Table header */}
 
@@ -355,24 +414,28 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
               ))}
 
-            </View>
+            </View>}
 
 
-            <Text style={styles.workoutLimitsNote}>
+            {!onboardingOffer && <Text style={styles.workoutLimitsNote}>
 
               Guided workouts include strength and run/walk sessions. Free includes {FREE_GUIDED_WORKOUT_LIMIT} completed guided workouts total per account, with no monthly reset. Pro allows unlimited guided workouts. Imported video workouts are unlimited on both plans.
 
-            </Text>
+            </Text>}
 
 
-            {selectedPlan === 'monthly' && <PartnerReferral disabled={purchasing || restoring} onBusyChange={setApplyingReferral} />}
+
+
+            {selectedPlan === 'monthly' && !onChoosePlan && <PartnerReferral disabled={purchasing || restoring} onBusyChange={setApplyingReferral} />}
 
 
             {/* CTA */}
 
+
+
             <TouchableOpacity
 
-              style={[styles.upgradeBtn, purchasing && { opacity: 0.6 }]}
+              style={[styles.upgradeBtn, onboardingOffer && referenceStyles.cta, purchasing && { opacity: 0.6 }]}
 
               onPress={handlePurchase}
 
@@ -388,7 +451,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
               ) : (
 
-                <Text style={styles.upgradeBtnText}>
+                <Text style={[styles.upgradeBtnText, onboardingOffer && referenceStyles.ctaText]}>
 
                   {pricingLoading ? 'Loading prices…' : !selectedPackage ? 'Plan unavailable' : trialDays ? 'Start 7-day free trial' : `Start Premium — ${selectedPrice}/${selectedPlan === 'yearly' ? 'year' : 'month'}`}
 
@@ -408,7 +471,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
             {/* Restore */}
 
-            <TouchableOpacity
+            {!onboardingOffer && <TouchableOpacity
 
               style={styles.restoreBtn}
 
@@ -430,23 +493,23 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
               )}
 
-            </TouchableOpacity>
+            </TouchableOpacity>}
 
 
             {/* Dismiss */}
 
-            <TouchableOpacity style={styles.dismissBtn} onPress={onClose} activeOpacity={0.75}>
+            {!onboardingOffer && <TouchableOpacity style={styles.dismissBtn} onPress={onClose} disabled={purchasing || restoring || applyingReferral} activeOpacity={0.75}>
 
-              <Text style={styles.dismissBtnText}>Not now</Text>
+              <Text style={styles.dismissBtnText}>{dismissLabel}</Text>
 
-            </TouchableOpacity>
+            </TouchableOpacity>}
 
 
             {/* Fine print */}
 
             {/* Required by Apple: subscription info + links */}
 
-            <Text style={styles.finePrint}>
+            {!onboardingOffer && <Text style={styles.finePrint}>
 
               <BrandName /> Premium auto-renewable subscription. {selectedPrice ? trialDays
 
@@ -456,9 +519,21 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
                 : 'Price and availability are confirmed by your app store.'} Subscription automatically renews unless cancelled. {Platform.OS === 'ios' ? 'Manage or cancel in Settings > Apple Account > Subscriptions.' : 'Manage or cancel in Google Play > Payments & subscriptions > Subscriptions.'}
 
-            </Text>
+            </Text>}
 
-            <View style={styles.legalLinks}>
+            {onboardingOffer ? <View style={referenceStyles.footer}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Restore Purchase" onPress={handleRestore}
+                disabled={purchasing || restoring || applyingReferral} style={referenceStyles.footerLink}>
+                {restoring ? <ActivityIndicator size="small" color="#E85D26" /> : <Text style={[referenceStyles.footerText, { color: '#E85D26' }]}>Restore Purchase</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} style={referenceStyles.footerLink}>
+                <Text style={referenceStyles.footerText}>Terms</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL('https://www.spicestrong.app/privacy.html')} style={referenceStyles.footerLink}>
+                <Text style={referenceStyles.footerText}>Privacy</Text>
+              </TouchableOpacity>
+            </View> : <View style={styles.legalLinks}>
+
 
               <TouchableOpacity onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}>
 
@@ -474,7 +549,7 @@ export default function PaywallModal({ visible, onClose, limitCheck, contextMess
 
               </TouchableOpacity>
 
-            </View>
+            </View>}
 
           </ScrollView>
 
@@ -505,9 +580,9 @@ const styles = StyleSheet.create({
 
     backgroundColor: BG,
 
-    borderTopLeftRadius: 28,
+    borderTopLeftRadius: 6,
 
-    borderTopRightRadius: 28,
+    borderTopRightRadius: 6,
 
     paddingHorizontal: 20,
 
@@ -550,6 +625,15 @@ const styles = StyleSheet.create({
 
   // Plan toggle
 
+  benefitsCard: { backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER, borderRadius: 6, padding: 16, marginBottom: 24, gap: 12 },
+  benefitsHeading: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 18, lineHeight: 25, fontWeight: '800' },
+  benefitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  benefitCheck: { fontFamily: Typography.fontFamily, color: GREEN, fontSize: 23, lineHeight: 26, fontWeight: '800' },
+  benefitCopy: { flex: 1, minWidth: 0, gap: 4 },
+  benefitTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  benefitDetail: { fontFamily: Typography.fontFamily, color: 'rgba(255,255,255,0.72)', fontSize: 14, lineHeight: 21 },
+  billingSummary: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: 16 },
+
   planToggle: {
 
     flexDirection: 'row',
@@ -566,7 +650,7 @@ const styles = StyleSheet.create({
 
     backgroundColor: SURFACE,
 
-    borderRadius: 14,
+    borderRadius: 6,
 
     borderWidth: 1.5,
 
@@ -606,7 +690,7 @@ const styles = StyleSheet.create({
 
     backgroundColor: GREEN,
 
-    borderRadius: 8,
+    borderRadius: 6,
 
     paddingHorizontal: 7,
 
@@ -623,7 +707,7 @@ const styles = StyleSheet.create({
 
     backgroundColor: SURFACE,
 
-    borderRadius: 16,
+    borderRadius: 6,
 
     borderWidth: 1,
 
@@ -694,7 +778,7 @@ const styles = StyleSheet.create({
 
     backgroundColor: ORANGE,
 
-    borderRadius: 16,
+    borderRadius: 6,
 
     paddingVertical: 18,
 
@@ -790,3 +874,21 @@ const styles = StyleSheet.create({
 
 const baseStyles = styles;
 
+
+const referenceStyles = StyleSheet.create({
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 4 },
+  footerLink: { minHeight: 44, justifyContent: 'center' },
+  footerText: { fontFamily: Typography.fontFamily, fontSize: 13, color: '#BBC1C5' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10, marginBottom: 12 },
+  proLabel: { fontFamily: Typography.fontFamily, fontSize: 26, fontWeight: '800', color: '#E85D26' },
+  title: { fontFamily: Platform.select({ ios: 'AvenirNextCondensed-Heavy', android: 'sans-serif-condensed', default: Typography.fontFamily }), fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#E85D26', textAlign: 'left', marginTop: 18, marginBottom: 6 },
+  subtitle: { fontSize: 20, lineHeight: 27, color: '#FFFFFF', textAlign: 'left', marginBottom: 10 },
+  benefitsCard: { backgroundColor: '#172229', borderWidth: 0, borderRadius: 6, paddingVertical: 16, paddingHorizontal: 16, marginHorizontal: -12, marginBottom: 16, gap: 12 },
+  benefitTitle: { fontSize: 16, lineHeight: 23, fontWeight: '600' },
+  planTab: { backgroundColor: '#26343D', borderColor: '#697477', borderWidth: 2, borderRadius: 6, alignItems: 'flex-start', padding: 10, minHeight: 98 },
+  selectedPlan: { backgroundColor: '#26343D', borderColor: '#E85D26', borderWidth: 3 },
+  planLabel: { fontFamily: Platform.select({ ios: 'AvenirNextCondensed-Heavy', android: 'sans-serif-condensed', default: Typography.fontFamily }), fontSize: 25, fontWeight: '800', textTransform: 'uppercase', color: '#FFFFFF' },
+  planPrice: { fontSize: 16, lineHeight: 23, fontWeight: '500', color: '#E1E5E7' },
+  cta: { backgroundColor: '#E85D26', borderRadius: 6, minHeight: 60 },
+  ctaText: { fontSize: 17, fontWeight: '800', textTransform: 'uppercase', color: '#FFFFFF' },
+});

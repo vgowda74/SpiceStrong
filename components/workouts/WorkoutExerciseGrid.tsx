@@ -55,7 +55,7 @@ export function WorkoutExerciseGrid({ exercises, onPress, onInfo, onEdit, onSwap
               <Text style={{ fontSize: 10, fontWeight: '700', color: color(Colors.text) }}>Edit</Text>
             </TouchableOpacity>}
             </View>
-            <View pointerEvents="none" style={{ alignSelf: 'stretch', paddingHorizontal: 5, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 12 }}>
+            <View pointerEvents="none" style={{ alignSelf: 'stretch', paddingHorizontal: 5, paddingVertical: 5, backgroundColor: '#C62828', borderRadius: 6 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>{exercise.sets.length} sets{target ? ` · ${target}` : ''}</Text>
             </View>
 

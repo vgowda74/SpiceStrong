@@ -173,7 +173,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
             </TouchableOpacity>
             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Machine photo</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose a photo from the gallery" disabled={galleryOpen || cameraCapturing}
-              onPress={() => void pickFromGallery()} style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#101010BB' }}>
+              onPress={() => void pickFromGallery()} style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 6, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#101010BB' }}>
               <Ionicons name="images-outline" size={20} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Photos</Text>
             </TouchableOpacity>
           </View>
@@ -220,7 +220,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
             {EQUIPMENT.filter(option => option !== 'Other').map(option => <TouchableOpacity key={option} accessibilityRole="radio"
               accessibilityLabel={`Equipment: ${option}`} accessibilityState={{ checked: equipment.toLowerCase() === option.toLowerCase() }}
               onPress={() => { setCustomEquipment(false); setEquipment(option); setLibraryId(undefined); setError(''); }}
-              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, borderWidth: 1,
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 6, borderWidth: 1,
                 borderColor: color(Colors.border), backgroundColor: color(equipment.toLowerCase() === option.toLowerCase() ? Colors.primary : Colors.surface) }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: equipment.toLowerCase() === option.toLowerCase() ? '#FFFFFF' : color(Colors.text) }}>{option}</Text>
             </TouchableOpacity>)}
@@ -244,7 +244,7 @@ export function WorkoutSessionExerciseEditor({ owner, stage, muscle, availableEq
             <WorkoutButton title="Choose photo" disabled={busy} onPress={() => void pickFromGallery()} />
             {!customOnly && <WorkoutImageSearch exercise={{ name, equipment, muscle }} onSaveImage={uri => { setCustomEquipment(true); setLibraryId(undefined); setPhotoUri(uri); }} />}
           </View>
-          {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 14 }} contentFit="cover" />
+          {photoUri && <View style={{ gap: 8 }}><Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 6 }} contentFit="cover" />
             <WorkoutButton title="Remove photo" disabled={busy} onPress={() => setPhotoUri(null)} /></View>}
         </>}
         {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
