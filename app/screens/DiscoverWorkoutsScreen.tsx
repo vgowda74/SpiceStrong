@@ -280,6 +280,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
         equipment={programEquipment} onEquipmentChange={setProgramEquipment} colors={p} />}
     </View>
     {onSelectVideo && <Text style={[s.helper, { color: p.muted }]}>Find a video, then tap + to use it for your exercise.</Text>}
+    {showVideos && <Text style={[s.helper, { color: p.muted }]}>Most viewed first, based on recorded YouTube views. Availability may change.</Text>}
     {!showVideos ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       {programCards}
       {!packagesOpen && <>

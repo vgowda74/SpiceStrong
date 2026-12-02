@@ -70,5 +70,6 @@ export function filterExploreWorkoutVideos(videos: ExploreWorkoutVideo[], catego
         return index >= 0 && video.minutes! * 60 >= DURATION_RANGES[index][0] && video.minutes! * 60 < DURATION_RANGES[index][1];
       }) : selected.some(tag => video.tags.includes(tag))));
   });
-  return [...new Map(matches.map(video => [video.id, video])).values()];
+  return [...new Map(matches.map(video => [video.id, video])).values()]
+    .sort((a, b) => (b.viewCount ?? -1) - (a.viewCount ?? -1));
 }

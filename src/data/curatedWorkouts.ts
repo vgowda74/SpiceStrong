@@ -1,16 +1,20 @@
 import { DURATION_OPTIONS, DURATION_RANGES, type WorkoutCategory, type WorkoutFilters } from './workouts';
+import { EXPANDED_EXPLORE_VIDEOS } from './expandedExploreVideos';
 
 export interface CuratedWorkout {
   id: string;
   category: WorkoutCategory['id'];
   title: string;
   creator: string;
-  /** Creator-advertised session length, not a verified runtime. Null means unknown. */
+  /** Session length in minutes; expanded entries use public runtime metadata. Null means unknown. */
   minutes: number | null;
   tags: string[];
   description: string;
   sourceUrl?: string;
   practiceNote?: string;
+  /** Public YouTube view-count snapshot, not downloads or a live ranking. */
+  viewCount?: number;
+  metadataCheckedAt?: string;
 }
 
 type Entry = [string, string, string, number | null, string[], string, string?, string?];
@@ -132,7 +136,16 @@ const catalog: Record<WorkoutCategory['id'], Entry[]> = {
   ],
 };
 
-export const CURATED_WORKOUTS: CuratedWorkout[] = Object.entries(catalog).flatMap(([category, entries]) => entries.map(([id, title, creator, minutes, tags, description, sourceUrl, practiceNote]) => ({ id, category: category as WorkoutCategory['id'], title, creator, minutes, tags, description, ...(sourceUrl ? { sourceUrl } : {}), ...(practiceNote ? { practiceNote } : {}) })));
+const originalWorkouts: CuratedWorkout[] = Object.entries(catalog).flatMap(([category, entries]) => entries.map(([id, title, creator, minutes, tags, description, sourceUrl, practiceNote]) => ({ id, category: category as WorkoutCategory['id'], title, creator, minutes, tags, description, ...(sourceUrl ? { sourceUrl } : {}), ...(practiceNote ? { practiceNote } : {}) })));
+// Preserve existing IDs for saved schedules and account-specific removals.
+const expandedById = new Map<string, CuratedWorkout>(EXPANDED_EXPLORE_VIDEOS.map(video => [video.id, video]));
+for (const video of originalWorkouts) {
+  const snapshot = expandedById.get(video.id);
+  expandedById.set(video.id, { ...snapshot, ...video,
+    ...(snapshot ? { viewCount: snapshot.viewCount, metadataCheckedAt: snapshot.metadataCheckedAt } : {}) });
+}
+export const CURATED_WORKOUTS: CuratedWorkout[] = [...expandedById.values()]
+  .sort((a, b) => (b.viewCount ?? -1) - (a.viewCount ?? -1));
 export const workoutUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 export function filterCuratedWorkouts(category: WorkoutCategory['id'], search: string, filters: WorkoutFilters) {
   const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);

@@ -1,0 +1,153 @@
+{
+  "zumba": {
+    "count": 100,
+    "filters": {
+      "Reggaeton": 5,
+      "Full class": 22,
+      "Beginner": 8,
+      "Cumbia": 3,
+      "No jumping": 2,
+      "Salsa": 6,
+      "Zumba Gold": 18,
+      "Merengue": 8,
+      "Dance tutorial": 1,
+      "Zumba Step": 4,
+      "Low impact": 2
+    }
+  },
+  "pilates": {
+    "count": 100,
+    "filters": {
+      "Mat Pilates": 41,
+      "Full body": 44,
+      "Beginner": 17,
+      "Core": 15,
+      "Intermediate": 25,
+      "Floor Pilates": 15,
+      "Glutes": 14,
+      "Standing Pilates": 4,
+      "Light weights": 11,
+      "Posture": 3,
+      "Small ball": 3,
+      "Resistance band": 2,
+      "Reformer Pilates": 2
+    }
+  },
+  "running": {
+    "count": 100,
+    "filters": {
+      "Warm up": 16,
+      "Technique drills": 12,
+      "Cool down": 7,
+      "Follow along": 32,
+      "Beginner": 16,
+      "Interval training": 19,
+      "Treadmill": 47,
+      "Easy run": 1,
+      "Tempo run": 2,
+      "Intermediate": 3,
+      "Run walk intervals": 3,
+      "Advanced": 2
+    }
+  },
+  "meditation": {
+    "count": 100,
+    "filters": {
+      "Mindfulness": 38,
+      "Breath awareness": 5,
+      "Self-compassion": 2,
+      "Body awareness": 5
+    }
+  },
+  "yoga": {
+    "count": 100,
+    "filters": {
+      "Beginner": 12,
+      "Relaxation": 18,
+      "Flexibility": 6,
+      "Vinyasa": 14,
+      "Core": 11,
+      "Restorative": 3,
+      "Chair yoga": 3,
+      "Balance": 2,
+      "Yin": 2,
+      "Hatha": 2,
+      "Intermediate": 2
+    }
+  },
+  "stretching": {
+    "count": 100,
+    "filters": {
+      "Mobility": 19,
+      "Full body": 33,
+      "Warm up": 8,
+      "Cool down": 19,
+      "Back": 14,
+      "Shoulders": 5,
+      "Beginner": 15,
+      "Hips": 8,
+      "Dynamic stretching": 5,
+      "Legs": 2,
+      "Static stretching": 2,
+      "Seated": 3,
+      "Standing": 2,
+      "Intermediate": 2
+    }
+  },
+  "calisthenics": {
+    "count": 100,
+    "filters": {
+      "Beginner": 23,
+      "No equipment": 25,
+      "Full body": 8,
+      "Push up": 8,
+      "Pull up bar": 12,
+      "Pull up": 12,
+      "Core": 6,
+      "Handstand": 5,
+      "Gymnastic rings": 9,
+      "Lower body": 7,
+      "Upper body": 2,
+      "Intermediate": 3,
+      "Dips": 2,
+      "Muscle up": 2,
+      "Advanced": 1
+    }
+  },
+  "strength": {
+    "count": 100,
+    "filters": {
+      "Beginner": 11,
+      "Bodyweight": 33,
+      "Core": 22,
+      "Full body": 39,
+      "Upper body": 19,
+      "Dumbbells": 37,
+      "Lower body": 7,
+      "Kettlebells": 8,
+      "Resistance bands": 8,
+      "Follow along": 2,
+      "Advanced": 1,
+      "Circuit": 2,
+      "Barbell": 2
+    }
+  },
+  "cardio": {
+    "count": 100,
+    "filters": {
+      "Walking workout": 26,
+      "Dance cardio": 10,
+      "Beginner": 8,
+      "HIIT": 26,
+      "Intermediate": 2,
+      "Low impact": 18,
+      "No jumping": 9,
+      "Standing only": 4,
+      "Kickboxing": 3,
+      "Advanced": 2,
+      "Aerobics": 2,
+      "High impact": 2,
+      "Floor exercises": 2
+    }
+  }
+}
