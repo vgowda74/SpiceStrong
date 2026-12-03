@@ -55,12 +55,9 @@ export default function WeeklyWorkoutPlanScreen() {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = { bg: light ? '#FFFFFF' : '#0F0F0F', text: light ? '#172334' : '#F8F1E8', muted: light ? '#4C6076' : '#C5B5A5', card: light ? '#F0F4FA' : '#231D18', border: light ? '#D7E0EC' : '#49382D', accent: light ? '#1664D9' : '#A94724' };
-  const tones = [
-    { fill: '#1D5AA9', ink: light ? '#164F96' : '#B3D3FF', soft: light ? '#EDF4FF' : '#1B2A40', border: light ? '#C8DAF5' : '#3C5676' },
-    { fill: '#176F68', ink: light ? '#145E58' : '#A3E4D7', soft: light ? '#EBF8F4' : '#17332E', border: light ? '#BDE2D7' : '#365C52' },
-    { fill: '#6845A6', ink: light ? '#623C9D' : '#DCC7FF', soft: light ? '#F4EFFF' : '#2A203A', border: light ? '#DDCDF5' : '#58456E' },
-    { fill: '#A14726', ink: light ? '#8E3D21' : '#FFC7AC', soft: light ? '#FFF2EA' : '#38251C', border: light ? '#F0D1BF' : '#6A4936' },
-  ];
+  const tones = Array.from({ length: 4 }, () => ({
+    fill: c.accent, ink: c.text, soft: c.card, border: c.border,
+  }));
   const [daysPerWeek, setDaysPerWeek] = useState(3);
   const [workoutType, setWorkoutType] = useState<'strength' | 'running' | null>(null);
   const [editing, setEditing] = useState<WorkoutPlan | null>(null);

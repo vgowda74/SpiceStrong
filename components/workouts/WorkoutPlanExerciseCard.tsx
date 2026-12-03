@@ -80,7 +80,7 @@ export function WorkoutPlanExerciseCard({ exercise, disabled = false, swapDisabl
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: Spacing.md,
+  card: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 6,
     paddingVertical: Spacing.md, paddingHorizontal: 12, gap: Spacing.sm },
   titleButton: { minHeight: 44, justifyContent: 'center' },
   title: { fontFamily: Typography.fontFamily, color: Colors.text, fontSize: Typography.sectionTitle, fontWeight: '700' },

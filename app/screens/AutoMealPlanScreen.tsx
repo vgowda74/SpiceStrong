@@ -15,6 +15,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AppState,
+  Image,
+  type ImageSourcePropType,
   Platform,
   ScrollView,
   StyleSheet,
@@ -52,6 +54,25 @@ const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
 const BORDER = 'rgba(248,241,232,0.12)';
 
+
+
+const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
+  chicken: require('../../assets/images/Protein/Chicken.jpg'),
+  beef: require('../../assets/images/Protein/Beef.jpg'),
+  lamb: require('../../assets/images/Protein/Lamb.jpg'),
+  goat: require('../../assets/images/Protein/goat.jpg'),
+  pork: require('../../assets/images/Protein/Pork.jpg'),
+  fish: require('../../assets/images/Protein/Fish.jpg'),
+  prawns: require('../../assets/images/Protein/Prawn.jpg'),
+  eggs: require('../../assets/images/Protein/Egg.jpg'),
+  paneer: require('../../assets/images/Protein/paneer_small.png'),
+  tofu: require('../../assets/images/Protein/Tofu.jpg'),
+  soy: require('../../assets/images/Protein/Soy.jpg'),
+  beans: require('../../assets/images/Protein/Beans.jpg'),
+  milk: require('../../assets/images/Protein/Dairy.jpg'),
+  whey: require('../../assets/images/Protein/ProteinPowder.jpg'),
+};
+
 type Step = 'dietary-choice' | 'dietary-preference' | 'dietary-goals' | 'dietary-allergens' | 'targets' | 'slots' | 'generating' | 'done';
 
 interface SlotOption {
@@ -69,9 +90,13 @@ const SLOT_OPTIONS: SlotOption[] = [
 ];
 
 const CUISINE_OPTIONS = [
-  'Any', 'Indian', 'South Indian', 'Thai', 'Chinese', 'Korean',
+  'Any', 'Indian', 'Thai', 'Chinese', 'Korean',
   'Japanese', 'Mediterranean', 'Italian', 'Greek', 'American', 'Mexican',
 ];
+
+
+
+const CUISINE_FLAGS: Record<string, string> = { Indian: '🇮🇳', Thai: '🇹🇭', Chinese: '🇨🇳', Korean: '🇰🇷', Japanese: '🇯🇵', Italian: '🇮🇹', Greek: '🇬🇷', American: '🇺🇸', Mexican: '🇲🇽' };
 
 const COOK_TIME_OPTIONS: { key: AutoPlanPreferences['cookTimeOption'] | 'any'; label: string }[] = [
   { key: 'any', label: 'Any time' },
@@ -120,12 +145,12 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     onboardingQuestionCard: { ...themedStyles.onboardingQuestionCard, padding: 16, borderRadius: 6 },
     preferenceTitle: { ...themedStyles.preferenceTitle, fontSize: 16 },
   } : themedStyles;
-  const questionTones = isOnboarding ? preferencePalette(light).map(() => ({
+  const questionTones = preferencePalette(light).map(() => ({
     ink: light ? '#172334' : '#F8F1E8', surface: light ? '#F3F6FA' : '#211D19',
     border: light ? '#D7E0EC' : '#493C32', choice: light ? '#FFFFFF' : '#29231E',
     active: light ? '#1664D9' : '#A94724',
-  })) : preferencePalette(light);
-  const questionCard = (index: number) => ({ backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: isOnboarding ? 1 : 4 });
+  }));
+  const questionCard = (index: number) => ({ backgroundColor: questionTones[index].surface, borderColor: questionTones[index].border, borderLeftWidth: 1 });
   const questionLabel = (index: number) => ({ color: questionTones[index].ink });
   const questionChoice = (index: number, selected: boolean) => ({
     backgroundColor: selected ? questionTones[index].active : questionTones[index].choice,
@@ -596,32 +621,13 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             showsVerticalScrollIndicator={false}
           >
             <View style={[styles.targetsIntro, isOnboarding && styles.onboardingQuestionCard, questionCard(0)]}>
-              {(!isOnboarding || !targetsReady) && <Text style={[styles.targetsIntroText, questionLabel(0)]}>
-                {targetsReady ? 'Meal plan based on your daily targets:'
-                  : targetsStatus === 'loading' ? 'Loading your saved daily targets…'
+              {!targetsReady && <Text style={[styles.targetsIntroText, questionLabel(0)]}>
+                {targetsStatus === 'loading' ? 'Loading your saved daily targets…'
                   : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
                   : 'Could not load your saved targets. Please try again.'}
               </Text>}
-              {targetsReady && savedTargets && (isOnboarding
-                ? <DailyNutritionGoals targets={savedTargets} text={light ? '#172334' : '#F8F1E8'} muted={light ? '#46566B' : '#D8C8B8'} track={light ? '#E8ECF1' : '#352C25'} />
-                : <>{targetsReady && savedTargets && <View style={styles.targetsSummary}>
-                <Text style={[styles.targetCalories, { color: light ? '#19191D' : '#F8F1E8' }, questionLabel(0)]}
-                  accessibilityLabel={`${savedTargets.calories.toLocaleString()} calories daily target`}>
-                  {savedTargets.calories.toLocaleString()} kcal
-                </Text>
-                <View style={styles.targetMacros}>
-                  {[
-                    { label: 'P', name: 'Protein', value: savedTargets.proteinG, color: light ? '#A93250' : '#FF9AAF', background: light ? '#FCECF0' : '#45232D' },
-                    { label: 'C', name: 'Carbs', value: savedTargets.carbsG, color: light ? '#866014' : '#F1C676', background: light ? '#FBF2DE' : '#3D311C' },
-                    { label: 'F', name: 'Fat', value: savedTargets.fatG, color: light ? '#235CA3' : '#9DC6FF', background: light ? '#EAF2FC' : '#20334B' },
-                  ].map(macro => <Text key={macro.label}
-                    accessibilityLabel={`${macro.name}: ${macro.value.toLocaleString()} grams daily target`}
-                    style={[styles.targetMacroBadge, { color: isOnboarding ? questionTones[0].ink : macro.color,
-                      backgroundColor: isOnboarding ? questionTones[0].choice : macro.background }]}>
-                    {macro.value.toLocaleString()}g {macro.label}
-                  </Text>)}
-                </View>
-              </View>}</>)}
+              {targetsReady && savedTargets && <DailyNutritionGoals targets={savedTargets}
+                text={light ? '#172334' : '#F8F1E8'} muted={light ? '#46566B' : '#D8C8B8'} track={light ? '#E8ECF1' : '#352C25'} />}
               {(targetsStatus === 'missing' || targetsStatus === 'error') && <TouchableOpacity accessibilityRole="button" style={styles.profileAction}
                 onPress={() => targetsStatus === 'error' ? setTargetsRetry(value => value + 1) : isOnboarding ? router.replace('/auth/fitness-profile') : router.push('/screens/FitnessProfileScreen')}>
                 <Text style={[styles.profileActionText, questionLabel(0)]}>{targetsStatus === 'error' ? 'Retry' : 'Set Up Fitness Profile'}</Text>
@@ -667,9 +673,11 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                   const selected = selectedProteinIds.includes(protein.id);
                   return <TouchableOpacity key={protein.id} accessibilityRole="button" accessibilityLabel={protein.name} accessibilityState={{ selected }}
                     accessibilityHint="Tap to select or deselect. You can choose more than one protein."
-                    style={[styles.preferenceChip, styles.proteinChip, selected && styles.preferenceChipActive, questionChoice(1, selected)]}
+                    style={[styles.preferenceChip, styles.proteinChip, questionChoice(1, selected)]}
                     onPress={() => toggleProtein(protein.id)}>
-                    <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(1, selected)]}>{protein.name}</Text>
+                    <Image source={PROTEIN_IMAGES[protein.id]} style={styles.proteinPhoto} resizeMode="cover" accessible={false} />
+                    <Text style={[styles.preferenceChipText, { flex: 1, flexShrink: 1 }, questionChoiceLabel(1, selected)]}>{protein.name}</Text>
+                    {selected && <Ionicons accessible={false} name="checkmark" size={17} color="#FFFFFF" />}
                   </TouchableOpacity>;
                 })}
               </View>
@@ -706,11 +714,11 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
                   return (
                     <TouchableOpacity
                       key={c}
-                      style={[styles.preferenceChip, selected && styles.preferenceChipActive, questionChoice(3, selected)]}
+                      style={[styles.preferenceChip, questionChoice(3, selected)]}
                       onPress={() => setCuisineStyle(c)}
                       activeOpacity={0.75}
                     >
-                      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextActive, questionChoiceLabel(3, selected)]}>{c}</Text>
+                      <Text style={[styles.preferenceChipText, questionChoiceLabel(3, selected)]}>{CUISINE_FLAGS[c] ? `${CUISINE_FLAGS[c]}  ${c}` : c}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -845,7 +853,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </TouchableOpacity>
               <TouchableOpacity style={[styles.generateBtn, (!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
                 accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
-                <LinearGradient colors={isOnboarding ? ['#235DC8', '#08796B'] : themeColor(['#A94724', '#742B17'])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
+                <LinearGradient colors={[questionTones[0].active, questionTones[0].active]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>
                   <Text style={[styles.generateBtnText, isOnboarding && { color: '#FFFFFF' }]}>{isOnboarding ? 'Build preview' : checkingPlan ? 'Checking saved meals…' : 'Generate Plan'}</Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -1085,7 +1093,8 @@ const styles = StyleSheet.create({
   },
   proteinActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 8 },
   proteinAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  proteinChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexBasis: '47%', flexGrow: 1, minWidth: 0, gap: 8, minHeight: 48, paddingHorizontal: 14 },
+  proteinPhoto: { width: 42, height: 48, borderRadius: 6 },
+  proteinChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexBasis: '47%', flexGrow: 1, minWidth: 0, gap: 8, minHeight: 66, paddingHorizontal: 8 },
   dietaryOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64,
     padding: 16, borderRadius: 6, borderWidth: 1, marginBottom: 10 },
   dietaryOptionText: { flex: 1, fontFamily: Typography.fontFamily, fontSize: Typography.body, fontWeight: '600', color: '#FFFFFF' },

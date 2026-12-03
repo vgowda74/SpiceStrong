@@ -1,3 +1,4 @@
+import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -85,8 +86,8 @@ export default function OnboardingMealPreviewScreen() {
           </TouchableOpacity>)}
         </View>
         <View style={[styles.dailyMacros, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.calories, { color: palette.ink }]}>{Math.round(totals.calories).toLocaleString()} cal</Text>
-          <Text style={[styles.macros, { color: palette.muted }]}>{Math.round(totals.proteinG)}g protein · {Math.round(totals.carbsG)}g carbs · {Math.round(totals.fatG)}g fat</Text>
+          <DailyNutritionGoals targets={{ calories: Math.round(totals.calories), proteinG: Math.round(totals.proteinG), carbsG: Math.round(totals.carbsG), fatG: Math.round(totals.fatG) }}
+            text={palette.ink} muted={palette.muted} track={palette.border} valueLabel="planned daily total" />
           <Text style={[styles.portionNote, { color: palette.muted }]}>Estimated daily total per person</Text>
         </View>
         {day.meals.map((meal, index) => {

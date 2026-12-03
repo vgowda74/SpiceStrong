@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '@/src/theme/typography';
 import type { MacroTargets } from '@/services/fitnessProfileService';
 
-export function DailyNutritionGoals({ targets, text, muted, track }: {
-  targets: MacroTargets; text: string; muted: string; track: string;
+export function DailyNutritionGoals({ targets, text, muted, track, valueLabel = 'daily goal' }: {
+  targets: Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>; text: string; muted: string; track: string; valueLabel?: string;
 }) {
   const c = { text, muted, blueSoft: track };
   return <View style={s.macroRow}>
@@ -14,7 +14,7 @@ export function DailyNutritionGoals({ targets, text, muted, track }: {
                 { label: 'Protein', value: `${targets.proteinG}g`, color: '#E67B87', icon: 'flash' as const },
                 { label: 'Carbs', value: `${targets.carbsG}g`, color: '#DCA463', icon: 'leaf' as const },
                 { label: 'Fat', value: `${targets.fatG}g`, color: '#739CD9', icon: 'water' as const },
-              ].map(macro => <View key={macro.label} style={s.macroBadge} accessible accessibilityLabel={`${macro.label} daily goal: ${macro.value}`}>
+              ].map(macro => <View key={macro.label} style={s.macroBadge} accessible accessibilityLabel={`${macro.label} ${valueLabel}: ${macro.value}`}>
                 <View style={[s.goalRing, { borderColor: c.blueSoft }]}>
                   <Ionicons name={macro.icon} size={24} color={macro.color} />
                 </View>
