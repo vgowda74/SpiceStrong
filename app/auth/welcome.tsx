@@ -142,7 +142,7 @@ export default function FeatureWelcome() {
     finally { setBusy(false); }
   };
   const skip = () => {
-    if (busy) return;
+    if (busy || (!__DEV__ && !isPreview)) return;
     if (__DEV__ && !isPreview) {
       auth.skipDevelopmentOnboarding();
       router.replace('/auth');
@@ -151,7 +151,7 @@ export default function FeatureWelcome() {
     void finish();
   };
   return <View style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09', paddingTop: insets.top }}>
-    <View style={styles.header}><BrandLockup /><TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : __DEV__ ? 'Skip development onboarding' : 'Skip tour'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity></View>
+    <View style={styles.header}><BrandLockup />{(isPreview || __DEV__) && <TouchableOpacity accessibilityRole="button" accessibilityLabel={isPreview ? 'Close tour' : 'Skip development onboarding'} disabled={busy} onPress={skip} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontWeight: '700' }}>{isPreview ? 'Close' : 'Skip'}</Text></TouchableOpacity>}</View>
     <ScrollView ref={scroll} style={styles.content}
       onLayout={event => {
         const next = event.nativeEvent.layout.height;
