@@ -1579,12 +1579,12 @@ ${cookTimeInstruction}
       >
           <View style={styles.quickActions}>
             <CardButton
-              style={[styles.quickActionPrimary, depth]}
+              style={[styles.quickActionSecondary, depth]}
               onPress={() => router.push({ pathname: '/screens/ScanFoodScreen', params: { date: currentDate } })}
               activeOpacity={0.84}
             >
-              <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.quickActionPrimaryText}>{'Scan\nFood'}</Text>
+              <Ionicons name="camera-outline" size={18} color={themeColor("#FFFFFF")} />
+              <Text style={styles.quickActionSecondaryText}>{'Scan\nFood'}</Text>
             </CardButton>
             <CardButton style={[styles.quickActionSecondary, depth]} onPress={openDiscoverRecipes} activeOpacity={0.78}>
               <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
