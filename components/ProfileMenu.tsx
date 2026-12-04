@@ -221,9 +221,6 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
               <BrandLockup />
               {accountUser && <Text numberOfLines={2} style={{ fontFamily: Typography.fontFamily, color: themeColor('#F8F1E8'), fontSize: Typography.body, fontWeight: '600', lineHeight: 22 }}>{accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.email || 'SpiceStrong member'}</Text>}
             </View>
-            <TouchableOpacity onPress={() => closeMenu()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={24} color={themeColor("rgba(255,255,255,0.50)")} />
-            </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.drawerScroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
