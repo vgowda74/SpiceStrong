@@ -53,7 +53,7 @@ const PROTEIN_IMAGES: Record<string, ImageSourcePropType> = {
 };
 
 const screenWidth = Dimensions.get('window').width;
-const CARD_WIDTH = (screenWidth - 56) / 2;
+const CARD_WIDTH = (screenWidth - 72) / 2;
 const CARD_HEIGHT = 120;
 
 const FILTERS = ['All', 'Non-Veg', 'Vegetarian'] as const;
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   gridRow: {
-    marginBottom: 12,
+    marginBottom: 20,
     justifyContent: 'space-between',
   },
   card: {
