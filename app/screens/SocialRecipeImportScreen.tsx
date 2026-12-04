@@ -212,7 +212,6 @@ export default function SocialRecipeImportScreen() {
             <RecipeImportProgress message={cancelling ? 'Cancelling import…' : progress || 'Preparing your import…'} running={!cancelling && focused && appState === 'active'} />
             <TouchableOpacity accessibilityRole="button" disabled={cancelling} accessibilityState={{ disabled: cancelling }} onPress={() => { setCancelling(true); request.current?.abort(); }} style={styles.secondaryButton}><Text style={{ color: color.danger }}>{cancelling ? 'Cancelling…' : 'Cancel import'}</Text></TouchableOpacity>
           </View> : <TouchableOpacity accessibilityRole="button" onPress={beginImport} disabled={!url.trim()} style={[styles.button, styles.importButton, { backgroundColor: color.primary, opacity: url.trim() ? 1 : 0.5 }]}><Ionicons name="sparkles" size={22} color="#FFFFFF" /><Text style={styles.buttonText}>Import Recipe</Text></TouchableOpacity>}
-          <Text style={[styles.small, { color: color.secondary }]}>Use a public post or recipe website with accessible ingredients, directions, and servings. One AI recipe credit is used after a successful import. Review before saving.</Text>
         </> : !draft ? <>
           <View style={[styles.workoutImportCard, { backgroundColor: color.card, borderColor: color.border }]}>
             <View style={[styles.workoutImportIcon, { backgroundColor: color.background, borderColor: color.border }]}>

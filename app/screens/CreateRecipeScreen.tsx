@@ -31,7 +31,6 @@ export default function CreateRecipeScreen() {
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
     <RecipeCreationHeader title="Create a Recipe" />
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={[styles.subtitle, { color: color.secondary }]}>Three ways to bring something new to your kitchen.</Text>
       {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme), pressed && styles.cardPressed]}>
         <View pointerEvents="none" style={styles.background}>
           <Image source={getRecipeCreationImage(index, visuals[index].image, artworkDiet)} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" />
@@ -53,7 +52,6 @@ export default function CreateRecipeScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingBottom: 30, gap: 16 },
-  subtitle: { fontFamily: Typography.fontFamily, fontSize: 15, lineHeight: 23, marginBottom: 6 },
   card: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 6, padding: 20, shadowColor: '#000000', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 7 },
   cardPressed: { transform: [{ translateY: 3 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
   background: { ...StyleSheet.absoluteFillObject, borderRadius: 6, overflow: 'hidden' },
