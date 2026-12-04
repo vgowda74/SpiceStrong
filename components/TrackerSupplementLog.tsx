@@ -154,7 +154,7 @@ export function TrackerSupplementLog({ date, ink, secondary, track, card, border
 }
 
 const styles = StyleSheet.create({
-  indicator: { width: 72, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  indicator: { width: 72, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 1, transform: [{ translateX: 4 }] },
   label: { fontFamily: Typography.fontFamily, fontSize: 9, fontWeight: '700' },
   amount: { fontFamily: Typography.fontFamily, fontSize: 9, fontVariant: ['tabular-nums'] },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: 18 },
