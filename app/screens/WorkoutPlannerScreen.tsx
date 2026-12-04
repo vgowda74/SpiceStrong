@@ -1,4 +1,6 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
+import { CardButton } from '@/components/CardButton';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -9,7 +11,7 @@ import { Image } from 'expo-image';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { Colors } from '@/src/theme';
 import { HomeButton } from '@/components/HomeButton';
-import { useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
 import { WorkoutButton, workoutStyles } from '@/components/workouts/WorkoutUi';
 import { WorkoutWeekdayPicker } from '@/components/workouts/WorkoutWeekdayPicker';
 import { WorkoutIconButton } from '@/components/workouts/WorkoutIconButton';
@@ -123,6 +125,8 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string | string[]; selection?: string | string[] }>();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
+  const { theme } = useAppTheme();
+  const raisedCard = [s.card, cardDepth(theme)];
   const [initial] = useState(() => {
     const planRows = owner ? peekRecordList<WorkoutPlan>(owner, 'workout_plan') : undefined;
     const sessions = (owner ? peekRecordList<WorkoutSession>(owner, 'workout_session') : undefined)
@@ -401,7 +405,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
   const card = (plan: WorkoutPlan, manage = false, completedToday = false) => {
     const canStart = isToday || active?.plan.id === plan.id;
     const actionLabel = !activeReady ? 'Checking workout…' : active?.plan.id === plan.id ? 'Resume workout' : completedToday ? 'Start again' : 'Start workout';
-    return <View key={plan.id} style={s.card}>
+    return <View key={plan.id} style={raisedCard}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${plan.name}`} accessibilityState={{ disabled: busy || !canStart || !activeReady }} disabled={busy || !canStart || !activeReady} onPress={() => begin(plan)} style={{ gap: 8 }}>
       <Text style={s.heading}>{plan.name}</Text>
       {completedToday && <View style={[s.selected, { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={s.label}>Completed today</Text></View>}
@@ -422,7 +426,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
     </View></View>;
   };
   const openVideo = (videoId: string) => router.push({ pathname: '/screens/ScheduledWorkoutVideoScreen', params: { videoId } } as Href);
-  const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={s.card}>
+  const videoCard = (video: ScheduledWorkoutVideo) => <View key={video.id} style={raisedCard}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Start ${video.title}`} disabled={busy || editingVideo === video.id}
       onPress={() => openVideo(video.videoId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <ScheduledWorkoutThumbnail key={video.url} url={video.url} title={video.title} disabled={busy || editingVideo === video.id} />
@@ -466,18 +470,18 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
         <Ionicons name="chevron-forward" size={19} color="#A65BEE" />
       </TouchableOpacity>}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Explore Workouts & Packages"
+        <CardButton accessibilityRole="button" accessibilityLabel="Explore Workouts & Packages"
           accessibilityHint="Browse workout videos and packages"
-          onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[s.card, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          onPress={() => router.push({ pathname: '/screens/DiscoverWorkoutsScreen', params: { day: String(day) } } as Href)} style={[raisedCard, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
           <PlannerEntryGallery kind="explore" />
           <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700' }]}>Explore Workouts &amp; Packages</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
+        </CardButton>
+        <CardButton accessibilityRole="button" accessibilityLabel="Auto Create My Workout Plan"
           accessibilityHint="Create a plan from your training goals, schedule and equipment"
-          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[s.card, s.primary, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
+          onPress={() => router.push('/screens/WeeklyWorkoutPlanScreen' as Href)} style={[raisedCard, { flex: 1, minHeight: 112, justifyContent: 'flex-start', paddingHorizontal: 10, paddingVertical: 10, gap: 7 }]}>
           <PlannerEntryGallery kind="auto" />
-          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' }]}>Auto Create My Workout Plan</Text>
-        </TouchableOpacity>
+          <Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: 14, lineHeight: 18, fontWeight: '700' }]}>Auto Create My Workout Plan</Text>
+        </CardButton>
       </View>
       {tab === 'plans' && <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: '/screens/CreateWorkoutScreen', params: { day: String(day) } } as Href)} style={[s.card, { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: color(Colors.primary) }]}><Ionicons name="add-circle-outline" size={20} color={color(Colors.primary)} /><Text style={[s.heading, { fontFamily: Typography.fontFamily, fontSize: Typography.body, marginBottom: 0 }]}>Create Custom Workout</Text></TouchableOpacity>}
       <View accessibilityRole="tablist" accessibilityLabel="Workout planner views" style={{ flexDirection: 'row', alignSelf: 'stretch', padding: 4, borderRadius: 6, backgroundColor: color(Colors.surface), gap: 4 }}>
@@ -513,7 +517,7 @@ function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
           {videosReady && !dayPlans.length && !dayVideos.length && !orphan && <Text style={s.muted}>No workout scheduled for {WEEKDAYS[day]}. Create a plan or add a video from Explore Workouts.</Text>}
           {!!upcomingCycles.length && <>
             <Text style={s.heading}>Upcoming alternating workouts</Text>
-            {upcomingCycles.map(({ plan, nextDate }) => <View key={`upcoming:${plan.id}`} style={s.card}>
+            {upcomingCycles.map(({ plan, nextDate }) => <View key={`upcoming:${plan.id}`} style={raisedCard}>
               <Text style={s.heading}>{plan.name}</Text>
               <Text style={s.muted}>Next: {new Date(`${nextDate}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</Text>
               <View style={s.actions}>
