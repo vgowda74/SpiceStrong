@@ -114,7 +114,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
         {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D' }]} />}
         {mode !== 'burned' && <TrackerSupplementLog key={date + '-supplements'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} />}
-        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D', transform: [{ translateX: 5 }] }]} />}
+        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D', transform: [{ translateX: 8 }] }]} />}
         <TrackerWaterLog key={date + '-water'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} waterColor={light ? '#287CB9' : '#86BBED'} />
       </View>
