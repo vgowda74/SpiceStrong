@@ -9,7 +9,7 @@ import { Typography } from '@/src/theme/typography';
 import { ProfileMenu } from './ProfileMenu';
 
 const DESTINATIONS = [
-  { label: 'Home', icon: 'home', outline: 'home-outline', route: '/screens/HomeHubScreen' },
+  { label: 'Recipes', icon: 'restaurant', outline: 'restaurant-outline', route: '/screens/ProteinSelectionScreen' },
   { label: 'Progress', icon: 'stats-chart', outline: 'stats-chart-outline', route: '/screens/ProgressReportScreen' },
   { label: 'Nutrition', icon: 'nutrition', outline: 'nutrition-outline', route: '/screens/MealPlanScreen' },
   { label: 'Workouts', icon: 'barbell', outline: 'barbell-outline', route: '/screens/WorkoutPlannerScreen' },
@@ -17,7 +17,7 @@ const DESTINATIONS = [
 
 export const MAIN_NAVIGATION_ROUTES: readonly string[] = [
   ...DESTINATIONS.map(item => item.route),
-  '/screens/ProteinSelectionScreen', '/screens/RecipeListScreen', '/screens/CreateRecipeScreen',
+  '/screens/HomeHubScreen', '/screens/RecipeListScreen', '/screens/CreateRecipeScreen',
 ];
 
 export function FloatingMainNavigation() {
@@ -54,10 +54,12 @@ export function FloatingMainNavigation() {
           : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.01)', 'rgba(0,0,0,0.12)']}
           locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
       </View>
-      {DESTINATIONS.map(destination => item(destination.label,
-        pathname === destination.route ? destination.icon : destination.outline,
-        pathname === destination.route,
-        () => { if (pathname !== destination.route) router.navigate(destination.route); }))}
+      {DESTINATIONS.map(destination => {
+        const selected = pathname === destination.route || (destination.label === 'Recipes'
+          && ['/screens/RecipeListScreen', '/screens/CreateRecipeScreen'].includes(pathname));
+        return item(destination.label, selected ? destination.icon : destination.outline, selected,
+          () => { if (pathname !== destination.route) router.navigate(destination.route); });
+      })}
       <View style={styles.profile}>
         <ProfileMenu renderTrigger={(open, isOpen) => item('Profile', isOpen ? 'person-circle' : 'person-circle-outline', isOpen, open)} />
       </View>
