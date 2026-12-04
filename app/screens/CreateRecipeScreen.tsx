@@ -1,4 +1,6 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
+import { useAppTheme } from '@/src/theme/AppTheme';
 import { BrandCopy } from '@/components/BrandName';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +17,7 @@ export default function CreateRecipeScreen() {
   const router = useRouter();
   const artworkDiet = useDietaryArtwork();
   const color = useRecipeCreationTheme();
+  const { theme } = useAppTheme();
   const visuals = [
     { image: require('@/assets/images/recipes/pepper-chicken/final.jpg'), tint: '#582711', glow: '#FFD5A1', gradient: ['rgba(49, 20, 9, 0.95)', 'rgba(83, 35, 12, 0.86)', 'rgba(83, 35, 12, 0.48)'] as const },
     { image: require('@/assets/images/recipes/Healthy Paneer Masala/hero.jpg'), tint: '#233E32', glow: '#C7F1CD', gradient: ['rgba(12, 37, 28, 0.95)', 'rgba(24, 64, 45, 0.86)', 'rgba(24, 64, 45, 0.48)'] as const },
@@ -29,7 +32,7 @@ export default function CreateRecipeScreen() {
     <RecipeCreationHeader title="Create a Recipe" />
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={[styles.subtitle, { color: color.secondary }]}>Three ways to bring something new to your kitchen.</Text>
-      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, pressed && styles.cardPressed]}>
+      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme), pressed && styles.cardPressed]}>
         <View pointerEvents="none" style={styles.background}>
           <Image source={getRecipeCreationImage(index, visuals[index].image, artworkDiet)} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" />
           <LinearGradient colors={visuals[index].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFillObject} />
