@@ -2,7 +2,7 @@ import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { AppState, DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -44,6 +44,7 @@ export function TodayOverview() {
 function TodayOverviewContent({ owner }: { owner: string }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const light = theme === 'performance';
+  const compactHeader = useWindowDimensions().width < 370;
   const panelDepth = cardDepth(theme);
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
@@ -250,7 +251,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const adjusted = !!goals && activityExtra > 0;
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
   return <View style={{ gap: 12 }}>
-    <View style={{ alignItems: 'stretch', gap: 4 }}>
+    <View style={{ flexDirection: compactHeader ? 'column' : 'row', alignItems: compactHeader ? 'stretch' : 'center', justifyContent: 'space-between', gap: 4 }}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
         style={[s.heading, { minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
       <TrackingDayCounters owner={owner} />

@@ -78,13 +78,13 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
         </View>
       </TouchableOpacity>)}
     </View>
-    <Text style={s.period}>[ Last 7 days ]</Text>
+    <Text style={s.period}>Last 7 days</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { alignSelf: 'center', maxWidth: '100%', flexShrink: 1 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  container: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%', flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 1, gap: 6 },
   touchTarget: { minHeight: 44, minWidth: 56, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
   badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,
     borderRadius: 6, borderWidth: 1 },
@@ -92,5 +92,5 @@ const styles = StyleSheet.create({
   emblemIcon: { position: 'absolute', left: 4, top: 4 },
   value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
-  period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 9, textAlign: 'center', marginTop: 2 },
+  period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 10, lineHeight: 14, textAlign: 'left', maxWidth: 58, flexShrink: 0 },
 });
