@@ -67,12 +67,13 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
         accessibilityLabel={`${item.label}. ${item.count.status === 'ready'
           ? `${item.count.value} ${item.description} in the last 7 completed days, ending yesterday. ${item.key === 'calories' ? 'Each date counts once.' : 'Each completed session counts once.'}`
           : item.count.status === 'loading' ? 'Loading count for the last 7 days.' : 'Count unavailable.'}`}>
-        <View style={[s.badge, { backgroundColor: item.background, borderColor: item.border }]}>
+        <View style={[s.badge, { backgroundColor: item.background, borderColor: item.border,
+          minWidth: item.count.value != null && item.count.value >= 100 ? 76 : 68 }]}>
           <View style={s.emblem}>
             <Ionicons name="shield" size={22} color={item.shield} />
             <Ionicons name={item.icon} size={14} color={item.iconColor} style={s.emblemIcon} />
           </View>
-          <Text style={s.value}>
+          <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.25}>
             {item.count.status === 'ready' ? item.count.value?.toLocaleString() : item.count.status === 'loading' ? '…' : '—'}
           </Text>
         </View>
@@ -85,12 +86,12 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
 const styles = StyleSheet.create({
   container: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%', flexShrink: 1, marginRight: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 1, gap: 6 },
-  touchTarget: { minHeight: 44, minWidth: 56, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
+  touchTarget: { minHeight: 44, minWidth: 68, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
   badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,
     borderRadius: 6, borderWidth: 1 },
   emblem: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { position: 'absolute', left: 4, top: 4 },
-  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  value: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 14, fontWeight: '800', minWidth: 20, flexGrow: 1, flexShrink: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   unit: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 10, fontWeight: '600' },
   period: { fontFamily: Typography.fontFamily, color: '#999999', fontSize: 10, lineHeight: 14, textAlign: 'left', maxWidth: 58, flexShrink: 0 },
 });
