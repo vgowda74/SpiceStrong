@@ -1,3 +1,4 @@
+import { InventoryHeader } from '@/components/InventoryHeader';
 import { Typography } from '@/src/theme/typography';
 import { HomeButton } from '@/components/HomeButton';
 import { InventoryActionButton } from '@/components/InventoryActionButton';
@@ -225,9 +226,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.header}>
+      <InventoryHeader>
 
-        <View style={styles.tabs} accessibilityRole="tablist">
+        <View style={[styles.tabs, { flex: 0 }]} accessibilityRole="tablist">
           <View style={[styles.tab, styles.activeTab]} accessibilityRole="tab" accessibilityState={{ selected: true }}>
             <Text style={[styles.tabText, styles.activeTabText]}>Shopping List</Text>
           </View>
@@ -235,8 +236,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             <Text style={styles.tabText}>Pantry</Text>
           </TouchableOpacity>
         </View>
-        <HomeButton />
-      </View>
+      </InventoryHeader>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <InventoryActionButton kind="nutrition" disabled={items.length === 0} onPress={handleSmartSummary} />
       {/* Quick add — at top */}

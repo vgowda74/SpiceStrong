@@ -1,3 +1,4 @@
+import { InventoryHeader } from '@/components/InventoryHeader';
 import { Typography } from '@/src/theme/typography';
 import { HomeButton } from '@/components/HomeButton';
 import { InventoryActionButton } from '@/components/InventoryActionButton';
@@ -257,9 +258,9 @@ Keep it under 250 words. Be specific to THEIR items.` }],
 
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.header}>
+      <InventoryHeader>
 
-        <View style={styles.tabs} accessibilityRole="tablist">
+        <View style={[styles.tabs, { flex: 0 }]} accessibilityRole="tablist">
           <TouchableOpacity style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: false }}
             onPress={() => router.navigate('/screens/GroceryListScreen')}>
             <Text style={styles.tabText}>Shopping List</Text>
@@ -268,8 +269,7 @@ Keep it under 250 words. Be specific to THEIR items.` }],
             <Text style={[styles.tabText, styles.activeTabText]}>Pantry</Text>
           </View>
         </View>
-        <HomeButton />
-      </View>
+      </InventoryHeader>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scroll, { paddingBottom: isSelecting ? 24 : insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <InventoryActionButton kind="nutrition" disabled={items.length === 0} onPress={handleNutritionIQ} />
       <InventoryActionButton kind="receipt"
