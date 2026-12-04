@@ -141,7 +141,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
       </View>
       </View>
         <View onLayout={event => recordPageSize(1, { ...event.nativeEvent.layout, height: event.nativeEvent.layout.height + 10 })} style={[styles.nutrientPage, cardStyle, { width: width || undefined, marginBottom: 10 }]}>
-          <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
+          <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
           {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
             <View style={{ flex: 1 }}>
@@ -167,8 +167,8 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
 
 const styles = StyleSheet.create({
   summary: { marginBottom: 0 },
-  nutrientPage: { padding: 20, gap: 12 },
-  nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
+  nutrientPage: { paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
+  nutrientRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingVertical: 6 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 6, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6, paddingHorizontal: 6 },
   calorieCard: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 10, minHeight: 118, flexDirection: 'row', alignItems: 'center', gap: 7 },
