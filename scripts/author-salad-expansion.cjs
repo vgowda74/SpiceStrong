@@ -105,6 +105,25 @@ for (const c of concepts) {
   const ingredients = Object.entries(c.ingredients).map(([key, grams]) => ({ key, name: labels[key], quantity: `${grams} ${key === 'water' ? 'ml' : 'g'}` }));
   if (ingredients.some(i => !i.name)) throw Error('Missing ingredient label');
   const steps = c.mealPrep ? prepSteps(c) : saladSteps(c);
+  // Instructions contain explicit small-tier amounts. Make scaling unambiguous
+  // without pretending that a crowded pan cooks twice as much in the same time.
+  steps[0].description += ' All numeric amounts in these instructions refer to the small tier. For the large tier, double every ingredient and cooking-water amount, use ' + (c.mealPrep ? 'ten containers' : 'five servings') + ', and cook in extra uncrowded batches. Allow additional cooking time; keep all food-safety temperatures unchanged.';
+  if (!c.mealPrep) {
+    const present = keys => keys.filter(key => c.ingredients[key]).map(key => labels[key].toLowerCase());
+    const dressing = steps.find(s => s.title === 'Mix the measured dressing');
+    const liquids = present(['lemon', 'lime', 'vinegar', 'yogurt', 'mustard', 'tahini', 'soySauce']);
+    const aromatics = present(['garlic', 'ginger', 'parsley', 'cilantro', 'mint']);
+    const seasonings = present(['cumin', 'paprika', 'oregano', 'salt', 'peppercorn']);
+    const cooked = ['chicken', 'salmon', 'shrimp', 'pork', 'eggs', 'tofu', 'tvp'].some(key => c.ingredients[key]);
+    dressing.description = [
+      aromatics.length ? 'Finely mince or chop the measured ' + aromatics.join(', ') + '.' : '',
+      'Whisk together all the measured ' + liquids.join(', ') + '.',
+      'Whisk in ' + (cooked ? 'the remaining half of' : 'all') + ' the listed olive oil' + (seasonings.length ? ' and all the measured ' + seasonings.join(', ') : '') + '.',
+      c.ingredients.tahini ? 'Whisk thoroughly until the tahini is smooth; thin with a spoonful of water if needed.' : '',
+      c.ingredients.peanuts ? 'Finely chop the peanuts; stir half into the dressing and reserve half to finish.' : '',
+      'Taste before assembly. No additional oil, sugar or sauces are included in the nutrition estimate.'
+    ].filter(Boolean).join(' ');
+  }
   if (steps.length < 4 || steps.length > 8) throw Error('Step count ' + c.key);
   const fingerprint = generateRecipeFingerprint({ ingredients, steps });
   if (existingNames.has(c.name.toLowerCase().replace(/[^a-z0-9]/g, '')) || existingFingerprints.has(fingerprint)) throw Error('Duplicate ' + c.key);
@@ -117,7 +136,7 @@ for (const c of concepts) {
     steps, perServing, proteinGramsPer100Calories: round(density), allergens: allergens(c),
     estimatedMinutes: steps.reduce((sum, s) => sum + s.timerMinutes, 0),
     storage: c.mealPrep ? storage : steps.at(-1).description,
-    sources: ['https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling', 'https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts'],
+    sources: ['https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling', 'https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts', 'https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures'],
     nutritionEvidence: ingredients.map(i => ({ key: i.key, foodId: foods[i.key].foodId, label: foods[i.key].label, grams: c.ingredients[i.key] })),
     duplicateCheck: { catalogSize: catalog.length, exactNameMatch: false, fingerprintMatch: false, semanticReviewed: false },
     instructionsReviewed: false, imagesReviewed: false, publicationReady: false };
