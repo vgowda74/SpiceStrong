@@ -42,14 +42,14 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const sessions = !nutrition && ready && trainingSessions?.length ? trainingSessions : null;
   const sessionDescription = sessions?.map(row => `${row.label}, ${row.count.toLocaleString()} ${row.count === 1 ? 'session' : 'sessions'}`).join('. ');
 
-  return <View accessible accessibilityLabel={`${award}. ${RANGE_LABELS[period]}. ${sessionDescription ?? headline}. ${encouragement}`}
+  return <View accessible accessibilityLabel={`${nutrition ? `${award}. ` : ''}${RANGE_LABELS[period]}. ${sessionDescription ?? headline}.${nutrition || !ready ? ` ${encouragement}` : ''}`}
     style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }, cardDepth(theme)]}>
     <View style={[styles.medal, { backgroundColor: light ? '#EAF2FF' : '#38251C' }]}>
       <Ionicons name={ready && amount > 0 ? 'trophy' : nutrition ? 'nutrition' : 'barbell'} size={24}
         color={palette.accent} accessible={false} />
     </View>
     <View style={styles.copy}>
-      <Text style={[styles.eyebrow, { color: palette.accent }]}>{award} · {RANGE_LABELS[period]}</Text>
+      {nutrition && <Text style={[styles.eyebrow, { color: palette.accent }]}>{award} · {RANGE_LABELS[period]}</Text>}
       {sessions ? <View style={styles.table}>
         <View style={[styles.tableHeader, { borderBottomColor: palette.border }]}>
           <Text style={[styles.columnHeading, styles.exerciseCell, { color: palette.accent }]}>Exercise</Text>
@@ -61,7 +61,7 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
         </View>)}
       </View>
         : <Text style={[styles.headline, { color: light ? '#172334' : '#F8F1E8' }]}>{headline}</Text>}
-      <Text style={[styles.message, { color: light ? '#46566B' : '#D8C8B8' }]}>{encouragement}</Text>
+      {(nutrition || !ready) && <Text style={[styles.message, { color: light ? '#46566B' : '#D8C8B8' }]}>{encouragement}</Text>}
     </View>
   </View>;
 }
