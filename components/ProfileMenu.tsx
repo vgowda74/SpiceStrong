@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     paddingVertical: 20,
     borderBottomWidth: 1,
     borderBottomColor: BORDER,

@@ -31,6 +31,7 @@ export function BrandLockup({ variant = 'header', style, theme: themeOverride }:
   const { fontSize, logoSize } = variant === 'header' && width < 370 ? BRAND_HEADER_NARROW : BRAND_ROLES[variant];
   const frameStyle: StyleProp<ViewStyle> = [{
     ...cardDepth(theme),
+    alignSelf: variant === 'header' ? 'flex-start' : 'auto',
     flexShrink: 1, minWidth: variant === 'header' ? Math.min(252, Math.max(0, width - 156)) : 0,
     maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 2,
     backgroundColor: light ? '#F3F6FA' : '#1D1814',
