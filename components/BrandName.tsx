@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { cardAccent, cardDepth } from '@/src/theme/cardDepth';
+import { cardDepth } from '@/src/theme/cardDepth';
 import { BRAND_HEADER_NARROW, BRAND_LAYOUT, BRAND_ROLES, type BrandRole } from '@/src/theme/brand';
 import { Typography } from '@/src/theme/typography';
 
@@ -28,19 +28,12 @@ export function BrandLockup({ variant = 'header', style, theme: themeOverride }:
   const light = theme === 'performance';
   const [illuminated, setIlluminated] = useState(true);
   const interactive = variant !== 'preview' && variant !== 'export';
-  const accent = cardAccent(theme);
   const { fontSize, logoSize } = variant === 'header' && width < 370 ? BRAND_HEADER_NARROW : BRAND_ROLES[variant];
   const frameStyle: StyleProp<ViewStyle> = [{
     ...cardDepth(theme),
     flexShrink: 1, minWidth: variant === 'header' ? Math.min(252, Math.max(0, width - 156)) : 0,
-    maxWidth: '100%', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 2,
-    borderTopWidth: 0, borderLeftWidth: 0, borderRightWidth: 1, borderBottomWidth: 4,
-    borderBottomColor: accent,
+    maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 2,
     backgroundColor: light ? '#F3F6FA' : '#1D1814',
-    shadowColor: illuminated ? accent : '#000000',
-    shadowOffset: { width: 0, height: illuminated ? 2 : 1 },
-    shadowOpacity: illuminated ? light ? 0.32 : 0.6 : 0.1,
-    shadowRadius: illuminated ? 9 : 2, elevation: illuminated ? 7 : 1,
   }, style];
   const contents = <>
     <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { overflow: 'hidden', borderRadius: 5 }]}>
