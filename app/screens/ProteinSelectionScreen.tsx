@@ -1,6 +1,8 @@
 import { Typography } from '@/src/theme/typography';
 import { maybeShowRatingPrompt } from '../../services/appRatingPromptService';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
+import { CardButton } from '@/components/CardButton';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -85,14 +87,17 @@ function ProteinCard({
 }) {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
+  const { theme } = useAppTheme();
   const hasImage = !!PROTEIN_IMAGES[item.id];
 
   return (
-    <TouchableOpacity
-      style={[styles.card, disabled && styles.cardDisabled]}
+    <CardButton
+      accessibilityRole="button" accessibilityLabel={item.name} disabled={disabled}
+      style={[styles.card, cardDepth(theme), disabled && styles.cardDisabled]}
       onPress={disabled ? undefined : onPress}
       activeOpacity={disabled ? 1 : 0.8}
     >
+      <View style={{ flex: 1, width: '100%', overflow: 'hidden', borderRadius: 5, alignItems: 'center', justifyContent: 'center' }}>
       {hasImage ? (
         <>
           <Image source={PROTEIN_IMAGES[item.id]} style={styles.cardFullImage} contentFit="cover" transition={200} />
@@ -120,7 +125,8 @@ function ProteinCard({
           <Text style={styles.comingSoonText}>🔒 Coming Soon</Text>
         </View>
       )}
-    </TouchableOpacity>
+      </View>
+    </CardButton>
   );
 }
 
