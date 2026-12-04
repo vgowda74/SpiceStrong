@@ -250,7 +250,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const goals = showingSelectedDay && target ? { ...target, calories: target.calories + activityExtra } : null;
   const adjusted = !!goals && activityExtra > 0;
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
-  return <View style={{ gap: 12 }}>
+  return <View style={{ gap: 8 }}>
     <View style={{ flexDirection: compactHeader ? 'column' : 'row', alignItems: compactHeader ? 'stretch' : 'center', justifyContent: 'space-between', gap: 4 }}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
         style={[s.heading, { minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
@@ -273,7 +273,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </TouchableOpacity>;
       }} />
     <CardButton accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
-      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12 }]}>
+      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 8 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = goals?.[macro.key];
@@ -296,14 +296,14 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <CardButton accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12, gap: 10 }]}>
+      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 8, gap: 6 }]}>
       <Text style={s.text}>{workout}</Text>
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
           {item.video ? item.thumbnail
-            ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 48, borderRadius: 6 }} contentFit="cover" />
+            ? <Image source={{ uri: item.thumbnail }} style={{ width: 80, height: 42, borderRadius: 6 }} contentFit="cover" />
             : <Ionicons name="play-circle-outline" size={44} color="#3488F5" />
-            : <WorkoutPlanCover programId={item.programId} running={item.running} width={80} height={48} />}
+            : <WorkoutPlanCover programId={item.programId} running={item.running} width={80} height={42} />}
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
         </View>)}
       </ScrollView>}
@@ -315,7 +315,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       onPress={openHealthPanel} activeOpacity={0.8}
       style={[panelDepth, { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 6, paddingHorizontal: 4 }]}>
       <View
-        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        style={{ flex: 1, minWidth: 0, minHeight: 70, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="flame-outline" size={17} color="#E85D26" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1}>Cal burned</Text>
@@ -324,7 +324,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <View
-        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        style={{ flex: 1, minWidth: 0, minHeight: 70, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="footsteps-outline" size={17} color="#3488F5" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Steps</Text>
@@ -338,7 +338,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
       </View>
       <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color(Colors.border), marginVertical: 10 }} />
       <View
-        style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
+        style={{ flex: 1, minWidth: 0, minHeight: 70, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="moon-outline" size={17} color="#8F3A1F" />
           <Text style={[s.label, { fontSize: 10, textAlign: 'center' }]}>Sleep</Text>

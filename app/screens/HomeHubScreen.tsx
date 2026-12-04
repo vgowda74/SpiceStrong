@@ -40,7 +40,7 @@ export default function HomeHubScreen() {
   const availableGridHeight = gridHeight ?? height - insets.top - insets.bottom - 88;
   const tileHeight = Math.max(fontScale > 1.25 ? 170 : 118, Math.min(tileWidth * 1.05, (availableGridHeight - 58) / 4));
   useEffect(() => { logScreenView('HomeHubScreen'); }, []);
-  return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
+  return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
     <View style={[styles.header, { width: contentWidth }]}>
       <MainBrandHeader />
     </View>
@@ -77,8 +77,8 @@ export default function HomeHubScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' }, header: { justifyContent: 'center', paddingTop: 6, paddingBottom: 2, minHeight: 64 },
-  grid: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  screen: { flex: 1, alignItems: 'center' }, header: { justifyContent: 'center', paddingTop: 4, paddingBottom: 0, minHeight: 58 },
+  grid: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   modalRoot: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }, backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,12,6,0.5)' },
   dialog: { width: '100%', maxWidth: 420, borderRadius: 6, borderWidth: 1, paddingHorizontal: 20, paddingBottom: 10 },
   dialogHeader: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 8 },

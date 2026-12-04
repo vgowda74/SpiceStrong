@@ -53,7 +53,10 @@ interface MenuSection {
   items: MenuItem[];
 }
 
-export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: number; buttonSize?: number }) {
+export function ProfileMenu({ iconSize = 28, buttonSize = 36, renderTrigger }: {
+  iconSize?: number; buttonSize?: number;
+  renderTrigger?: (open: () => void, isOpen: boolean) => React.ReactNode;
+}) {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const { theme } = useAppTheme();
@@ -185,7 +188,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
   return (
     <>
       {/* Hamburger menu button (top-left) */}
-      <TouchableOpacity
+      {renderTrigger ? renderTrigger(openMenu, open) : <TouchableOpacity
         style={styles.iconBtn}
         accessibilityRole="button"
         accessibilityLabel="Open menu"
@@ -196,7 +199,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
         <View style={[styles.hamburger, { width: buttonSize, height: buttonSize }]}>
           <Ionicons name="menu" size={iconSize} color={themeColor("#FFFFFF")} style={{ transform: [{ scaleY: iconSize > 28 ? 1.15 : 1 }] }} />
         </View>
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       {/* Drawer modal */}
       <Modal
