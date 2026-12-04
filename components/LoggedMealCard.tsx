@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image, type ImageProps } from 'expo-image';
@@ -60,7 +61,7 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
       </View>
     </View>
   </>;
-  return <View style={[styles.card, recent?.compactRecent && styles.compactRecentCard, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }]}>
+  return <View style={[styles.card, recent?.compactRecent && styles.compactRecentCard, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }, tracker && cardDepth(theme)]}>
     {tracker ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${name}. ${Math.round(calories)} calories. ${portion}`}
       accessibilityHint="Opens this meal’s nutrition editor" activeOpacity={0.86} onPress={tracker.onEdit} style={styles.editSurface}>
       {contents}

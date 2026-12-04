@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, FlatList, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -42,9 +43,7 @@ export function TodayOverview() {
 function TodayOverviewContent({ owner }: { owner: string }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const light = theme === 'performance';
-  const panelDepth = (accent: string) => ({ borderWidth: 1, borderBottomWidth: 3, borderColor: light ? '#D7E0EC' : '#49382D',
-    borderBottomColor: accent, shadowColor: light ? '#25374E' : '#000000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: light ? 0.16 : 0.28, shadowRadius: 6, elevation: 5 } as const);
+  const panelDepth = cardDepth(theme);
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
   const todayKey = trackerDateKey(new Date());
@@ -249,7 +248,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const goals = showingSelectedDay && target ? { ...target, calories: target.calories + activityExtra } : null;
   const adjusted = !!goals && activityExtra > 0;
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
-  return <View style={s.card}>
+  return <View style={{ gap: 12 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
         style={[s.heading, { flex: 1, minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
@@ -272,7 +271,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         </TouchableOpacity>;
       }} />
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
-      activeOpacity={0.86} style={[panelDepth('#E85D26'), { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12 }]}>
+      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = goals?.[macro.key];
@@ -295,7 +294,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
-      activeOpacity={0.86} style={[panelDepth('#3488F5'), { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12, gap: 10 }]}>
+      activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12, gap: 10 }]}>
       <Text style={s.text}>{workout}</Text>
       {!!workoutNames.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {workoutNames.map(item => <View key={item.id} style={{ width: 112, gap: 4 }}>
@@ -312,7 +311,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         ? `Open ${healthProvider} for calories burned, steps, and sleep`
         : 'Manage calories, steps, and sleep connections in Health settings'}
       onPress={openHealthPanel} activeOpacity={0.8}
-      style={[panelDepth('#6F8F55'), { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 6, paddingHorizontal: 4 }]}>
+      style={[panelDepth, { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color(Colors.surface), borderRadius: 6, paddingHorizontal: 4 }]}>
       <View
         style={{ flex: 1, minWidth: 0, minHeight: 82, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>

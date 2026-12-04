@@ -11,6 +11,7 @@ import { scaleIngredientQuantity } from '@/src/utils/recipeServings';
 import { scheduleNutritionWidgetRefresh } from '@/services/nutritionWidgetService';
 import { TrackerNutritionSummary } from '../../components/TrackerNutritionSummary';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 /**
  * MealPlanScreen.tsx — SpiceStrong
  * Fancy day-by-day meal plan view.
@@ -346,6 +347,8 @@ export default function MealPlanScreen() {
   const themeColor = useAppThemeColor();
   const themedStyles = useThemedStyles(baseStyles);
   const { theme } = useAppTheme();
+  const depth = cardDepth(theme);
+  const [headerActionsWidth, setHeaderActionsWidth] = useState(42);
   const styles = theme === 'performance' ? {
     ...themedStyles,
     quickActionPrimaryText: { ...themedStyles.quickActionPrimaryText, color: '#FFFFFF' },
@@ -1447,13 +1450,13 @@ ${cookTimeInstruction}
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
-        <View style={[styles.headerCenter, { flex: 1, alignItems: 'flex-start', paddingLeft: 10 }]}>
-          <Text style={styles.headerTitle}>Cal Tracker</Text>
+        <View pointerEvents="none" style={[styles.headerCenter, { position: 'absolute', left: headerActionsWidth + 24, right: headerActionsWidth + 24 }]}>
+          <Text style={[styles.headerTitle, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Cal Tracker</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <View onLayout={event => setHeaderActionsWidth(event.nativeEvent.layout.width)} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           {SPICE_COACH_ENABLED && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Spice Coach" onPress={() => router.push('/screens/SpiceCoachScreen')} style={{ minHeight: 40, paddingHorizontal: 11, borderRadius: 6, borderWidth: 1, borderColor: '#F18A55', backgroundColor: '#A84321', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name="sparkles" size={15} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Spice Coach</Text>
@@ -1575,22 +1578,22 @@ ${cookTimeInstruction}
       >
           <View style={styles.quickActions}>
             <TouchableOpacity
-              style={styles.quickActionPrimary}
+              style={[styles.quickActionPrimary, depth]}
               onPress={() => router.push({ pathname: '/screens/ScanFoodScreen', params: { date: currentDate } })}
               activeOpacity={0.84}
             >
               <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
               <Text style={styles.quickActionPrimaryText}>{'Scan\nFood'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionSecondary} onPress={openDiscoverRecipes} activeOpacity={0.78}>
+            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={openDiscoverRecipes} activeOpacity={0.78}>
               <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Add\nRecipe'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionSecondary} onPress={() => setVoiceMealOpen(true)} activeOpacity={0.78}>
+            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={() => setVoiceMealOpen(true)} activeOpacity={0.78}>
               <Ionicons name="mic-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Voice\nNote'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionSecondary} onPress={() => openManualQuickAdd()} activeOpacity={0.78}>
+            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={() => openManualQuickAdd()} activeOpacity={0.78}>
               <Ionicons name="add-circle-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Quick\nAdd'}</Text>
             </TouchableOpacity>
@@ -1611,7 +1614,7 @@ ${cookTimeInstruction}
             targets={macroTargets ?? { calories: 2000, proteinG: 120, carbsG: 150, fatG: 80 }}
           />
           {!macroTargets && (
-            <TouchableOpacity style={styles.fitnessNudge} onPress={() => router.push('/screens/FitnessProfileScreen')} activeOpacity={0.82}>
+            <TouchableOpacity style={[styles.fitnessNudge, depth]} onPress={() => router.push('/screens/FitnessProfileScreen')} activeOpacity={0.82}>
               <Ionicons name="fitness-outline" size={20} color={themeColor(ORANGE)} />
               <Text style={styles.fitnessNudgeText}>Set your daily calorie and macro goals</Text>
               <Ionicons name="chevron-forward" size={16} color={themeColor('rgba(248,241,232,0.44)')} />

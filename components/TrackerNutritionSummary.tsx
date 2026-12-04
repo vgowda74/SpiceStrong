@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
 import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { aggregateMicronutrients } from '@/src/utils/micronutrients';
@@ -78,7 +79,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
     : 'Extra activity allowance';
   const displayValue = (consumed: number, target: number) => macroMode === 'left' ? Math.abs(target - consumed) : consumed;
   const displayLabel = (consumed: number, target: number) => macroMode === 'left' ? (consumed > target ? 'over' : 'left') : 'consumed';
-  const cardStyle = { backgroundColor: palette.card, borderColor: palette.border };
+  const cardStyle = { backgroundColor: palette.card, ...cardDepth(theme) };
   return (
     <View style={styles.summary} onLayout={event => {
       const next = event.nativeEvent.layout.width;

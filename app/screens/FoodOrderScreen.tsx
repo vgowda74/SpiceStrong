@@ -817,7 +817,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn} onPress={handleBack} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
+          <Ionicons name="arrow-back" size={24} color={themeColor("#FFFFFF")} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
