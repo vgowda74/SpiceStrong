@@ -1,4 +1,10 @@
 /** The restrained blue, teal, purple, and copper accents used by onboarding questions. */
+export function themePreferencePalette(light: boolean) {
+  const tone = { ink: light ? '#1664D9' : '#E8A87C', surface: light ? '#F3F6FA' : '#1D1814',
+    border: light ? '#BCD1F0' : '#49382D', choice: light ? '#FFFFFF' : '#29231E', active: light ? '#1664D9' : '#8F3A1F' };
+  return [tone, tone, tone, tone] as const;
+}
+
 export function preferencePalette(light: boolean) {
   return [
     { ink: light ? '#174B9C' : '#B6D2FF', surface: light ? '#EEF5FF' : '#14243A', border: light ? '#B5CDF3' : '#3E6292', choice: light ? '#FFFFFF' : '#1D314B', active: '#235DC8' },

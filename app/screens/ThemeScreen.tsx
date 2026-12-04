@@ -1,4 +1,7 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth } from '@/src/theme/cardDepth';
+import { CardButton } from '@/components/CardButton';
+import { Ionicons } from '@expo/vector-icons';
 import { BrandLockup } from '@/components/BrandName';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -16,13 +19,13 @@ export default function ThemeScreen() {
     <SafeAreaView style={styles.screen}>
       <StatusBar style={theme === 'classic' ? 'light' : 'dark'} />
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={24} color={theme === 'performance' ? '#172334' : '#F8F1E8'} /></TouchableOpacity>
         <Text style={styles.title}>Theme</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>Choose your cooking atmosphere. Your choice is saved automatically.</Text>
         {APP_THEMES.map(option => (
-          <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, theme === option.id && styles.selected]}>
+          <CardButton key={option.id} accessibilityRole="radio" accessibilityState={{ checked: theme === option.id }} accessibilityLabel={option.name} onPress={() => void setTheme(option.id)} activeOpacity={0.8} style={[styles.option, cardDepth(theme), theme === option.id && styles.selected]}>
             <View style={[styles.preview, { backgroundColor: option.swatches[0] }]}>
               <View style={styles.previewTop}><BrandLockup variant="preview" theme={option.id} /><View style={[styles.previewBadge, { backgroundColor: option.swatches[1] }]}><Text style={[styles.badgeText, { color: '#FFFFFF' }]}>Today</Text></View></View>
               <Text style={{ fontFamily: Typography.fontFamily, color: option.swatches[2], fontSize: Typography.label }}>Your next high-protein meal</Text>
@@ -30,7 +33,7 @@ export default function ThemeScreen() {
             </View>
             <View style={styles.optionHeader}><Text style={styles.optionTitle}>{option.name}</Text><Text style={styles.selection}>{theme === option.id ? '✓ Selected' : 'Choose'}</Text></View>
             <Text style={styles.description}>{option.description}</Text>
-          </TouchableOpacity>
+          </CardButton>
         ))}
       </ScrollView>
     </SafeAreaView>

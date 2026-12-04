@@ -4,7 +4,8 @@ import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-na
 import { accountId, accountPreferences, assertAccount } from '@/services/accountData';
 import * as Notifications from 'expo-notifications';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { preferencePalette } from '@/src/theme/preferencePalette';
+import { themePreferencePalette as preferencePalette } from '@/src/theme/preferencePalette';
+import { cardDepth } from '@/src/theme/cardDepth';
 
 const KEY = 'spicestrong_meal_reminders';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] as const;
@@ -87,7 +88,7 @@ export function MealReminderPreferences() {
     finally { setSaving(false); }
   };
   return <View style={{ marginBottom: 24, padding: 18, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
-    borderColor: tone.border, backgroundColor: tone.surface }}>
+    borderColor: tone.border, backgroundColor: tone.surface, ...cardDepth(theme) }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>Meal Reminders</Text>
     <Text style={{ color: ink, opacity: 0.7, marginVertical: 10 }}>Choose daily reminder times (24-hour, local time).</Text>
     {MEALS.map(meal => <View key={meal} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingVertical: 12 }}>

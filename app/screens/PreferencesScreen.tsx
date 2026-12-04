@@ -8,7 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { NutritionWidgetControl } from '@/components/NutritionWidgetControl';
 import { MealReminderPreferences } from '@/components/MealReminderPreferences';
-import { preferencePalette } from '@/src/theme/preferencePalette';
+import { themePreferencePalette as preferencePalette } from '@/src/theme/preferencePalette';
+import { cardDepth } from '@/src/theme/cardDepth';
 
 export default function PreferencesScreen() {
   const router = useRouter();
@@ -17,8 +18,8 @@ export default function PreferencesScreen() {
   const ink = light ? '#172334' : '#F8F1E8';
   const tones = preferencePalette(light);
   const accent = tones[0].ink;
-  const card = (index: 0 | 1 | 2 | 3, padding = 18) => ({ padding, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
-    borderColor: tones[index].border, backgroundColor: tones[index].surface, marginBottom: 24 });
+  const card = (index: 0 | 1 | 2 | 3, padding = 18) => ({ padding,
+    backgroundColor: tones[index].surface, marginBottom: 24, ...cardDepth(theme) });
   const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [permissionError, setPermissionError] = useState(false);

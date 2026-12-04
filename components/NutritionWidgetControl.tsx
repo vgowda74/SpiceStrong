@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { preferencePalette } from '@/src/theme/preferencePalette';
+import { themePreferencePalette as preferencePalette } from '@/src/theme/preferencePalette';
+import { cardDepth } from '@/src/theme/cardDepth';
 import { isNutritionActivityEnabled, setNutritionActivityEnabled, nutritionActivityStatus, startNutritionActivity } from '@/services/nutritionWidgetService';
 
 export function NutritionWidgetControl() {
@@ -48,7 +49,7 @@ export function NutritionWidgetControl() {
     } finally { setBusy(false); }
   };
   return <View style={{ marginTop: 12, marginBottom: 18, padding: 18, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
-    borderColor: tone.border, backgroundColor: tone.surface, gap: 8 }}>
+    borderColor: tone.border, backgroundColor: tone.surface, gap: 8, ...cardDepth(theme) }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.body, fontWeight: '700' }}>Nutrition on your Lock Screen</Text>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Enabled by default. Show today’s remaining calories and macros when you open SpiceStrong. Turn this off anytime below. iOS controls availability and may end the activity.</Text>
     <TouchableOpacity accessibilityRole="button" disabled={busy || status === 'loading'} onPress={toggle}
