@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 
 export const DEVICE_ID_KEY = 'spicestrong_device_id';
 
-const ENV_ADMIN_DEVICE_IDS = process.env.EXPO_PUBLIC_ADMIN_DEVICE_IDS ?? '';
+const ENV_ADMIN_DEVICE_IDS: string = process.env.EXPO_PUBLIC_ADMIN_DEVICE_IDS ?? '';
 const ENV_ENABLE_ADMIN_TOOLS = process.env.EXPO_PUBLIC_ENABLE_ADMIN_TOOLS ?? '';
 
 // Legacy IDs retained for migration compatibility; they do not grant admin access.

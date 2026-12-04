@@ -765,7 +765,7 @@ async function syncRecipeToSupabase(
   if (!overrideDuplicate) {
     try {
       fingerprint = await generateRecipeFingerprint({
-        ingredients: { ...recipe.ingredients, _servingBasis: recipe.servingBasis, _mealPrep: recipe.mealPrep, _nutritionCalculation: recipe.nutritionCalculation, _manualNutritionPerServing: recipe.manualNutritionPerServing },
+        ingredients: recipe.ingredients,
         steps: recipe.steps,
       });
     } catch (err) {
