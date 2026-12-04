@@ -39,10 +39,15 @@ export default function ThemeScreen() {
             <View accessibilityRole="radiogroup" accessibilityLabel={`${option.name} card style`} style={styles.styleChoices}>
               {CARD_STYLES.map(choice => <Pressable key={choice.id} accessibilityRole="radio" accessibilityLabel={`${option.name}, ${choice.name}`} accessibilityState={{ checked: theme === option.id && cardStyle === choice.id }}
                 onPress={() => { void (async () => { if (theme !== option.id) await setTheme(option.id); await setCardStyle(choice.id); })(); }}
-                style={[styles.styleChoice, { borderColor: theme === option.id && cardStyle === choice.id ? option.swatches[1] : 'transparent' }]}>
-                <View style={[cardDepth(option.id, choice.id), { width: 22, height: 19, borderRadius: choice.id === 'rounded' ? 7 : 2, backgroundColor: option.swatches[0], shadowOpacity: 0, elevation: 0 }]} />
+                style={({ pressed }) => [styles.styleChoice, {
+                  borderColor: theme === option.id && cardStyle === choice.id ? option.swatches[1] : theme === 'performance' ? '#B7C6DA' : '#796656',
+                  backgroundColor: theme === option.id && cardStyle === choice.id ? `${option.swatches[1]}18` : theme === 'performance' ? '#FFFFFF' : '#241D17',
+                  opacity: pressed ? 0.7 : 1,
+                }]}>
+                <View style={[styles.radio, { borderColor: theme === option.id && cardStyle === choice.id ? option.swatches[1] : theme === 'performance' ? '#65758A' : '#C0AB97' }]}>
+                  {theme === option.id && cardStyle === choice.id && <View style={[styles.radioDot, { backgroundColor: option.swatches[1] }]} />}
+                </View>
                 <Text style={[styles.styleLabel, theme === option.id && cardStyle === choice.id && { color: option.swatches[1] }]}>{choice.name}</Text>
-                {theme === option.id && cardStyle === choice.id && <Text style={{ color: option.swatches[1] }}>✓</Text>}
               </Pressable>)}
             </View>
           </View>
@@ -70,6 +75,8 @@ const baseStyles = StyleSheet.create({
   selection: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: 13, fontWeight: '700' },
   styleChoices: { flexDirection: 'row', gap: 6, marginTop: 8 },
   styleChoice: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 4 },
-  styleLabel: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  radioDot: { width: 8, height: 8, borderRadius: 4 },
+  styleLabel: { fontFamily: Typography.fontFamily, color: Premium.color.cream, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   description: { fontFamily: Typography.fontFamily, color: Premium.color.creamMuted, fontSize: Typography.label, lineHeight: 21, marginTop: 8 },
 });
