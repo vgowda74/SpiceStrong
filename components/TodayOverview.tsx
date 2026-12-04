@@ -250,9 +250,9 @@ function TodayOverviewContent({ owner }: { owner: string }) {
   const adjusted = !!goals && activityExtra > 0;
   const calorieGoalDescription = goals && target ? `Calorie goal ${Math.round(goals.calories)} kilocalories. Base target ${Math.round(target.calories)}${adjusted ? ` plus ${Math.round(activityExtra)} activity calories` : ''}. Protein, carbohydrate and fat goals are unchanged.` : 'Calorie goal is not available yet.';
   return <View style={{ gap: 12 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+    <View style={{ alignItems: 'stretch', gap: 4 }}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-        style={[s.heading, { flex: 1, minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+        style={[s.heading, { minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
       <TrackingDayCounters owner={owner} />
     </View>
     <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
