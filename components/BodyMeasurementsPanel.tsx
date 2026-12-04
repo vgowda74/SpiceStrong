@@ -4,7 +4,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
+import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { useAuth } from '@/src/auth/AuthProvider';
 import { assertAccount } from '@/services/accountData';
 import { captureProgressPhoto, type ProgressPhoto } from '@/services/progressPhotoService';
@@ -92,7 +92,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
   const light = theme === 'performance';
   const c = light
     ? { bg: '#F3F5F8', card: '#FFFFFF', ink: '#18202B', muted: '#46566B', line: '#CBD5E1', ruler: '#65758A', accent: '#1664D9', sheet: '#FFFFFF', surface: '#E8EEF6' }
-    : { bg: '#0F0F0F', card: '#171E27', ink: '#F7F8FA', muted: '#A8B0BA', line: '#313B47', ruler: '#87909B', accent: '#E85D26', sheet: '#17212D', surface: '#222D3B' };
+    : { bg: '#0D0B09', card: '#1D1814', ink: '#F8F1E8', muted: '#D8C8B8', line: '#49382D', ruler: '#9D8D7D', accent: '#8F3A1F', sheet: '#1D1814', surface: '#29231E' };
   const [unit, setUnit] = useState<Unit>('in');
   const [selected, setSelected] = useState<Measurement | null>(null);
   const selectedRef = useRef(selected); selectedRef.current = selected;
@@ -315,7 +315,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
   const parsedValue = Number(numberText) || 0;
 
   return <View style={{ gap: 16 }}>
-    <View style={[styles.overview, { backgroundColor: c.card, borderColor: c.line }]}>
+    <View style={[styles.overview, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme)]}>
       <View style={styles.unitTopRow}>
         <View style={[styles.unitSwitch, styles.unitTopSwitch, { backgroundColor: c.surface }]}>
           {(['in', 'cm'] as Unit[]).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: unit === option }} onPress={() => changeUnit(option)} style={[styles.unitOption, styles.unitTopOption, unit === option && { backgroundColor: c.accent }]}><Text style={{ color: unit === option ? '#FFFFFF' : c.ink, fontSize: 11, fontWeight: '800' }}>{option}</Text></TouchableOpacity>)}
@@ -327,7 +327,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
           const value = entry ? entry[measurement.field] : measurement.field === 'weightKg' ? weightKg : profile?.bodyFatPercent;
           return <TouchableOpacity key={measurement.field} accessibilityRole="button" accessibilityLabel={`Add ${measurement.label} measurement`} onPress={() => startMeasurement(measurement)} style={[styles.compositionCard, { backgroundColor: c.surface }]}>
             <Text style={[styles.compositionValue, { color: c.ink }]}>{displayComposition(value, measurement, weightUnit)}</Text>
-            <Text style={[styles.weightLabel, { color: bodyMeasurementAccent(measurement.color, light) }]}>{measurement.label.toUpperCase()}</Text>
+            <Text style={[styles.weightLabel, { color: cardAccent(theme) }]}>{measurement.label.toUpperCase()}</Text>
             <Ionicons name="add-circle" size={16} color={c.accent} />
           </TouchableOpacity>;
         })}
@@ -339,7 +339,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
             <TapePlacementIllustration measurement={measurement} compact />
             <View style={[styles.plusBox, { backgroundColor: c.accent }]}><Ionicons name="add" size={18} color="#FFFFFF" /></View>
             <Text style={[styles.tileValue, { color: c.ink }]}>{displayValue(valueFor(entry, measurement.field), unit)}</Text>
-            <Text style={[styles.tileLabel, { color: bodyMeasurementAccent(measurement.color, light) }]} numberOfLines={1}>{measurement.label.toUpperCase()}</Text>
+            <Text style={[styles.tileLabel, { color: cardAccent(theme) }]} numberOfLines={1}>{measurement.label.toUpperCase()}</Text>
           </TouchableOpacity>;
         })}
       </View>

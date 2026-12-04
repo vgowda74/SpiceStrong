@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { Typography } from '@/src/theme/typography';
 import type { WorkoutProgressRange } from './workouts/WorkoutProgressCharts';
 
@@ -23,9 +24,7 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const nutrition = section === 'nutrition';
-  const palette = nutrition
-    ? { background: light ? '#FFF4E7' : '#302016', border: light ? '#F0C691' : '#87502F', accent: light ? '#9A3D13' : '#FFBE72' }
-    : { background: light ? '#EDF5FF' : '#17283E', border: light ? '#B9D5FB' : '#315A8A', accent: light ? '#1854A8' : '#9ECBFF' };
+  const palette = { background: light ? '#FFFFFF' : '#1D1814', border: light ? '#BCD1F0' : '#49382D', accent: cardAccent(theme) };
   const ready = !loading && count !== null;
   const amount = ready ? Math.max(0, count) : 0;
   const consistent = nutrition && !!totalDays && amount / totalDays >= 0.8;
@@ -44,10 +43,10 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const sessionDescription = sessions?.map(row => `${row.label}, ${row.count.toLocaleString()} ${row.count === 1 ? 'session' : 'sessions'}`).join('. ');
 
   return <View accessible accessibilityLabel={`${award}. ${RANGE_LABELS[period]}. ${sessionDescription ?? headline}. ${encouragement}`}
-    style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }]}>
-    <View style={[styles.medal, { backgroundColor: ready && amount > 0 ? '#FFE4A3' : light ? '#E2E8EF' : '#34404D' }]}>
+    style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }, cardDepth(theme)]}>
+    <View style={[styles.medal, { backgroundColor: light ? '#EAF2FF' : '#38251C' }]}>
       <Ionicons name={ready && amount > 0 ? 'trophy' : nutrition ? 'nutrition' : 'barbell'} size={24}
-        color={ready && amount > 0 ? '#935400' : light ? '#526273' : '#CFD8E2'} accessible={false} />
+        color={palette.accent} accessible={false} />
     </View>
     <View style={styles.copy}>
       <Text style={[styles.eyebrow, { color: palette.accent }]}>{award} · {RANGE_LABELS[period]}</Text>

@@ -1,4 +1,5 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -70,7 +71,12 @@ interface FoodOrderItem {
   fatG: number;
 }
 
-function RestaurantResultCard({ restaurant, index, artworkDiet, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; artworkDiet: ArtworkDiet; onSelect: () => void; onTopFive: () => void }) {
+function RestaurantResultCard({ restaurant, artworkDiet, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; artworkDiet: ArtworkDiet; onSelect: () => void; onTopFive: () => void }) {
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const ink = light ? '#172334' : '#F8F1E8';
+  const muted = light ? '#46566B' : '#D8C8B8';
+  const accent = cardAccent(theme);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
@@ -102,42 +108,42 @@ function RestaurantResultCard({ restaurant, index, artworkDiet, onSelect, onTopF
       await Linking.openURL(menu);
     } catch { Alert.alert('Could not open menu', 'Please try again or visit the restaurant website.'); }
   };
-  const tint = ['#FFE4C7', '#D6F0E6', '#E7DFF7', '#F9DDE5', '#DAEBF7'][index % 5];
-  return <View style={restaurantCardStyles.card}>
-    <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+  const tint = light ? '#EAF2FF' : '#38251C';
+  return <View style={[restaurantCardStyles.card, cardDepth(theme), { backgroundColor: light ? '#FFFFFF' : '#1D1814' }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 5, overflow: 'hidden' }]}>
       <Image source={artworkDiet !== 'mixed' ? getDietaryFeatureImage('eat-out', require('@/assets/images/home-hub/optimized/eat-out.jpg'), artworkDiet) : imageUrl && !imageFailed ? { uri: imageUrl } : hasNonVegText(restaurant.description)
         ? require('@/assets/images/recipes/pepper-chicken/final.jpg')
         : require('@/assets/images/recipes/Healthy Paneer Masala/hero.jpg')}
         style={StyleSheet.absoluteFillObject} contentFit="cover" onError={() => setImageFailed(true)} />
       <View style={[StyleSheet.absoluteFillObject, { backgroundColor: tint, opacity: 0.18 }]} />
-      <LinearGradient colors={['rgba(255,249,240,0.28)', 'rgba(255,249,240,0.93)', 'rgba(255,249,240,0.98)']} locations={[0, 0.48, 1]} style={StyleSheet.absoluteFillObject} />
+      <LinearGradient colors={light ? ['rgba(243,246,250,0.28)', 'rgba(243,246,250,0.93)', 'rgba(243,246,250,0.98)'] : ['rgba(29,24,20,0.28)', 'rgba(29,24,20,0.93)', 'rgba(29,24,20,0.98)']} locations={[0, 0.48, 1]} style={StyleSheet.absoluteFillObject} />
     </View>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Select ${restaurant.name} to find dishes`}
       onPress={onSelect} activeOpacity={0.85} style={restaurantCardStyles.selection}>
-      <Text style={restaurantCardStyles.name}>{restaurant.name}</Text>
-      <Text style={restaurantCardStyles.description}>{restaurant.description}</Text>
-      <Text style={restaurantCardStyles.description}>Open at search time · Based on listed local hours</Text>
+      <Text style={[restaurantCardStyles.name, { color: ink }]}>{restaurant.name}</Text>
+      <Text style={[restaurantCardStyles.description, { color: muted }]}>{restaurant.description}</Text>
+      <Text style={[restaurantCardStyles.description, { color: muted }]}>Open at search time · Based on listed local hours</Text>
     </TouchableOpacity>
     <View style={restaurantCardStyles.footer}>
       <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open Maps for ${restaurant.address}`}
         onPress={() => { void directions(); }} style={restaurantCardStyles.addressButton}>
-        <Ionicons name="location-outline" size={18} color="#58351F" />
-        <Text style={restaurantCardStyles.address}>{restaurant.address}</Text>
+        <Ionicons name="location-outline" size={18} color={accent} />
+        <Text style={[restaurantCardStyles.address, { color: muted }]}>{restaurant.address}</Text>
       </TouchableOpacity>
       <View style={restaurantCardStyles.actions}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Get driving directions to ${restaurant.name}`}
-        onPress={() => { void directions(); }} activeOpacity={0.8} style={restaurantCardStyles.directions}>
+        onPress={() => { void directions(); }} activeOpacity={0.8} style={[restaurantCardStyles.directions, { backgroundColor: accent }]}>
         <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
         <Text style={restaurantCardStyles.directionsText}>Get Directions</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Open ${restaurant.name} menu in browser`}
-        onPress={() => { void openMenu(); }} activeOpacity={0.8} style={restaurantCardStyles.menu}>
-        <Ionicons name="book-outline" size={16} color="#58351F" />
-        <Text style={restaurantCardStyles.menuText}>{restaurant.menuUrl ? 'Menu' : 'Find Menu'}</Text>
+        onPress={() => { void openMenu(); }} activeOpacity={0.8} style={[restaurantCardStyles.menu, { backgroundColor: light ? '#EAF2FF' : '#38251C', borderColor: light ? '#BCD1F0' : '#49382D' }]}>
+        <Ionicons name="book-outline" size={16} color={accent} />
+        <Text style={[restaurantCardStyles.menuText, { color: ink }]}>{restaurant.menuUrl ? 'Menu' : 'Find Menu'}</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Find top five food choices at ${restaurant.name}`}
-        onPress={onTopFive} activeOpacity={0.8} style={restaurantCardStyles.menu}>
-        <Text style={restaurantCardStyles.menuText}>Top 5</Text>
+        onPress={onTopFive} activeOpacity={0.8} style={[restaurantCardStyles.menu, { backgroundColor: light ? '#EAF2FF' : '#38251C', borderColor: light ? '#BCD1F0' : '#49382D' }]}>
+        <Text style={[restaurantCardStyles.menuText, { color: ink }]}>Top 5</Text>
       </TouchableOpacity>
       </View>
     </View>
@@ -843,7 +849,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
           <Text style={styles.heroText}>Find restaurants near you, then check their best high-protein dishes. Or enter a restaurant name to search its menu.</Text>
         </View>
 
-        <View style={styles.formCard}>
+        <View style={[styles.formCard, cardDepth(theme)]}>
           <Text style={styles.fieldLabel}>Restaurant name <Text style={styles.optionalLabel}>(optional)</Text></Text>
           <View style={styles.restaurantRow}>
             <TextInput
@@ -1004,7 +1010,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
               const isSaving = savingId === item.id;
 
               return (
-                <View key={item.id} style={styles.itemCard}>
+                <View key={item.id} style={[styles.itemCard, cardDepth(theme)]}>
                   <View style={styles.itemSummary}>
                   <View style={styles.heroImgWrap}>
                     {heroImage ? (
@@ -1106,7 +1112,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             {heroImages[selectedDish.id] && <Image source={{ uri: heroImages[selectedDish.id].uri }} style={styles.detailsImage} contentFit="cover" />}
             <Text style={styles.detailsDishName}>{cleanMenuText(selectedDish.name)}</Text>
             <View style={styles.detailsMacros}><Text style={styles.detailsCalories}>{selectedDish.calories} kcal</Text><MacroPill value={selectedDish.proteinG} unit="P" /><MacroPill value={selectedDish.carbsG} unit="C" /><MacroPill value={selectedDish.fatG} unit="F" /></View>
-            <LinearGradient colors={['#542313', '#8F3A1F', '#A94B27']} style={styles.orderCard}>
+            <LinearGradient colors={theme === 'performance' ? ['#FFFFFF', '#F3F6FA', '#E8EEF6'] : ['#1D1814', '#241B15', '#2A211B']} style={[styles.orderCard, cardDepth(theme)]}>
               <View style={styles.orderHeader}>
                 <View style={styles.orderIcon}><Ionicons name="chatbubble-ellipses" size={20} color="#35170D" /></View>
                 <View style={styles.orderHeadingWrap}>

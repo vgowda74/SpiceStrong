@@ -6,6 +6,7 @@ import type { BodyStatsEntry, FitnessProfile } from '@/services/fitnessProfileSe
 import { Colors } from '@/src/theme';
 import { Typography } from '@/src/theme/typography';
 import { useAppTheme, useAppThemeColor, useThemedStyles } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 import type { WorkoutProgressRange } from './workouts/WorkoutProgressCharts';
 
 type Props = {
@@ -89,7 +90,7 @@ export function BodyProgressSummary({ history, profile, range, progress, loading
   const percent = fraction === null ? null : Math.round(fraction * 100);
   const size = 64, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
 
-  return <View style={s.box}>
+  return <View style={[s.box, cardDepth(theme)]}>
     <Text accessibilityRole="header" style={s.title}>Overall body progress</Text>
     <View style={s.columns}>
       {metrics.map((metric, index) => {

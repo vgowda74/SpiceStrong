@@ -1,7 +1,8 @@
 import { Typography } from '@/src/theme/typography';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import { BrandLockup, BrandName } from '@/components/BrandName';
-import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
+import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 /**
  * ProfileMenu.tsx
  * Full-screen left slide-out drawer menu (like Oura app).
@@ -55,6 +56,7 @@ interface MenuSection {
 export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: number; buttonSize?: number }) {
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -226,7 +228,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
 
           <ScrollView style={styles.drawerScroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
             {SECTIONS.map((section, sIdx) => (
-              <View key={sIdx} style={styles.section}>
+              <View key={sIdx} style={[styles.section, cardDepth(theme), { marginHorizontal: 12, marginTop: 12, backgroundColor: themeColor(SURFACE) }]}>
                 {section.title && (
                   <TouchableOpacity
                     style={styles.menuItem}
@@ -251,7 +253,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36 }: { iconSize?: num
                   >
                     <Ionicons name={item.icon} size={22} color={themeColor("rgba(255,255,255,0.55)")} />
                     <Text style={styles.menuLabel}>{item.label}</Text>
-                    {item.badge && <View style={styles.badge} />}
+                    {item.badge && <View style={[styles.badge, { backgroundColor: cardAccent(theme) }]} />}
                   </TouchableOpacity>
                 ))}
               </View>
@@ -339,11 +341,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 44,
     paddingHorizontal: 16,
-    marginHorizontal: 12,
+    marginHorizontal: 0,
     marginVertical: 0,
     borderRadius: 6,
-    backgroundColor: SURFACE,
-    borderWidth: 1,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
     borderColor: 'rgba(248,241,232,0.08)',
     gap: 16,
   },

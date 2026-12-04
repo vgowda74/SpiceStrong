@@ -1,10 +1,10 @@
 import { Typography } from '@/src/theme/typography';
+import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { assertAccount, listRecords } from '@/services/accountData';
 import { captureProgressPhoto, getProgressPhotoThisWeek, readProgressPhotos, type ProgressPhoto } from '@/services/progressPhotoService';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
-import { bodyMeasurementAccent } from '@/src/theme/bodyMeasurements';
 import { useAuth } from '@/src/auth/AuthProvider';
 /**
  * ProgressReportScreen.tsx — SpiceStrong
@@ -151,12 +151,32 @@ function formatDiff(value: number, unit = ''): string {
   return `${value > 0 ? '+' : ''}${value}${unit}`;
 }
 
+function useProgressReportStyles() {
+  const themed = useThemedStyles(baseStyles);
+  const { theme } = useAppTheme();
+  const light = theme === 'performance';
+  const surface = light ? '#FFFFFF' : '#1D1814';
+  return { ...themed,
+    macroAverageCard: { ...themed.macroAverageCard, backgroundColor: surface, ...cardDepth(theme) },
+    bodyTrendCard: { ...themed.bodyTrendCard, backgroundColor: surface, ...cardDepth(theme) },
+    comparisonCard: { ...themed.comparisonCard, ...cardDepth(theme) },
+    ratingCard: { ...themed.ratingCard, backgroundColor: surface, ...cardDepth(theme) },
+    dailyCard: { ...themed.dailyCard, ...cardDepth(theme) },
+    bodyCard: { ...themed.bodyCard, ...cardDepth(theme) },
+    assessmentButton: { ...themed.assessmentButton, backgroundColor: surface, ...cardDepth(theme) },
+    macroAverageItem: { ...themed.macroAverageItem, backgroundColor: light ? '#F3F6FA' : '#29231E' },
+  };
+}
+
 function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; targets: MacroTargets; period: Period }) {
+  const styles = useProgressReportStyles();
+  const { theme } = useAppTheme();
+  const accent = cardAccent(theme);
   const metrics = [
-    { label: 'Calories', value: stats.avgCalories, target: targets.calories, unit: 'cal', color: '#F06A3A', icon: 'flame' as const },
-    { label: 'Protein', value: stats.avgProteinG, target: targets.proteinG, unit: 'g', color: '#E64FA6', icon: 'barbell-outline' as const },
-    { label: 'Carbs', value: stats.avgCarbsG, target: targets.carbsG, unit: 'g', color: '#E9AA24', icon: 'leaf-outline' as const },
-    { label: 'Fat', value: stats.avgFatG, target: targets.fatG, unit: 'g', color: '#398EEA', icon: 'water-outline' as const },
+    { label: 'Calories', value: stats.avgCalories, target: targets.calories, unit: 'cal', color: accent, icon: 'flame' as const },
+    { label: 'Protein', value: stats.avgProteinG, target: targets.proteinG, unit: 'g', color: accent, icon: 'barbell-outline' as const },
+    { label: 'Carbs', value: stats.avgCarbsG, target: targets.carbsG, unit: 'g', color: accent, icon: 'leaf-outline' as const },
+    { label: 'Fat', value: stats.avgFatG, target: targets.fatG, unit: 'g', color: accent, icon: 'water-outline' as const },
   ];
   return <View style={styles.macroAverageCard}>
     <Text style={styles.cardTitle}>Daily averages · {period}</Text>
@@ -170,7 +190,7 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
         return <View key={metric.label} style={styles.macroAverageItem}>
           <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
+              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={theme === 'performance' ? '#D7E0EC' : '#49382D'} strokeWidth={stroke} />
               {progress > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={metric.color} strokeWidth={stroke}
                 strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - progress)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
             </Svg>
@@ -262,7 +282,7 @@ function bodyGoalProgress(profile: FitnessProfile | null, history: BodyStatsEntr
 }
 
 function NutritionProgressSummary({ stats, period, loading }: { stats: PeriodStats | null; period: Period; loading: boolean }) {
-  const styles = useThemedStyles(baseStyles); const themeColor = useAppThemeColor();
+  const styles = useProgressReportStyles(); const themeColor = useAppThemeColor();
   const { width } = useWindowDimensions();
   const ringSize = Math.max(48, Math.min(72, (width - 88) / 3));
   const ready = !loading && stats !== null;
@@ -318,7 +338,7 @@ const BODY_TREND_METRICS = [
 ] as const;
 
 function BodyMeasurementTrendCharts({ history, period }: { history: BodyStatsEntry[]; period: Period }) {
-  const styles = useThemedStyles(baseStyles);
+  const styles = useProgressReportStyles();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const cutoff = period === 'All' ? 0 : shiftDate(new Date(), -PERIOD_DAYS[period] + 1).setHours(0, 0, 0, 0);
@@ -347,8 +367,8 @@ function BodyMeasurementTrendCharts({ history, period }: { history: BodyStatsEnt
         y: 82 - ((point.value - min) / span) * 62,
       }));
       const latest = points[points.length - 1];
-      const metricColor = bodyMeasurementAccent(metric.color, light);
-      return <View key={metric.field} style={[styles.bodyTrendCard, light && { backgroundColor: '#FFFFFF', borderColor: '#CBD5E1' }]}>
+      const metricColor = cardAccent(theme);
+      return <View key={metric.field} style={styles.bodyTrendCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text style={styles.bodyTrendTitle}>{metric.label}</Text>
           <Text style={[styles.bodyTrendValue, { color: metricColor }]}>{latest ? `${Number(latest.value.toFixed(1))} ${metric.unit}` : '—'}</Text>
@@ -589,7 +609,7 @@ function ProgressReportShareSlide({
 
 export default function ProgressReportScreen() {
   const themeColor = useAppThemeColor();
-  const styles = useThemedStyles(baseStyles);
+  const styles = useProgressReportStyles();
   const router = useRouter();
   const focused = useIsFocused();
   const params = useLocalSearchParams<{ section?: string | string[]; selection?: string | string[] }>();

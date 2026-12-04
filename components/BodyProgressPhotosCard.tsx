@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 import { Typography } from '@/src/theme/typography';
 import type { ProgressPhoto } from '@/services/progressPhotoService';
 
@@ -18,7 +19,7 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
   const light = theme === 'performance';
   const c = light
     ? { card: '#FFFFFF', ink: '#172334', muted: '#526273', line: '#CBD5E1', surface: '#EDF2F7', accent: '#1664D9', accentSoft: '#E3EEFF' }
-    : { card: '#171E27', ink: '#F8F1E8', muted: '#A8B5C1', line: '#344351', surface: '#101820', accent: '#F2B58F', accentSoft: '#33261F' };
+    : { card: '#1D1814', ink: '#F8F1E8', muted: '#D8C8B8', line: '#49382D', surface: '#29231E', accent: '#E8A87C', accentSoft: '#38251C' };
   // The storage order breaks same-day ties without inventing a capture time.
   const ordered = photos.map((photo, index) => ({ photo, index }))
     .sort((a, b) => a.photo.date.localeCompare(b.photo.date) || a.index - b.index).map(item => item.photo);
@@ -31,7 +32,7 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
   const elapsed = before && after ? Math.max(0, calendarDay(after) - calendarDay(before)) : null;
   const daysApart = elapsed !== null && Number.isFinite(elapsed) ? elapsed : null;
 
-  return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>
+  return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme)]}>
     <View style={s.header}>
       <View style={s.headingCopy}><Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>Your progress, side by side</Text>
         <Text style={[s.subtitle, { color: c.muted }]}>{daysApart !== null ? `Your latest two photos, ${daysApart} ${daysApart === 1 ? 'day' : 'days'} apart`
