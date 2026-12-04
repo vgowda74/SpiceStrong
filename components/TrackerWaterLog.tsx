@@ -1,3 +1,4 @@
+import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -141,7 +142,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
 
   return (
     <>
-      <TouchableOpacity style={[styles.indicator, { borderLeftColor: border }]} accessibilityRole="button"
+      <CardButton style={[styles.indicator, { borderLeftColor: border }]} accessibilityRole="button"
         accessibilityLabel={ready ? `Water, ${amountText(total, unit)} of ${amountText(goal, unit)} ${unit}` : 'Water'}
         accessibilityHint="Opens the water log" onPress={() => { selectMode('add'); setVisible(true); }}>
         <WaterCup progress={ready ? total / goal : 0} color={waterColor} track={track} />
@@ -149,7 +150,7 @@ export function TrackerWaterLog({ date, ink, secondary, track, accent, card, bor
         <Text style={[styles.indicatorAmount, { color: secondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
           {progressText}
         </Text>
-      </TouchableOpacity>
+      </CardButton>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />

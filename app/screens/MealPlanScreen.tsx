@@ -1,3 +1,4 @@
+import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import { accountId, assertAccount } from '@/services/accountData';
@@ -1577,26 +1578,26 @@ ${cookTimeInstruction}
         showsVerticalScrollIndicator={false}
       >
           <View style={styles.quickActions}>
-            <TouchableOpacity
+            <CardButton
               style={[styles.quickActionPrimary, depth]}
               onPress={() => router.push({ pathname: '/screens/ScanFoodScreen', params: { date: currentDate } })}
               activeOpacity={0.84}
             >
               <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
               <Text style={styles.quickActionPrimaryText}>{'Scan\nFood'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={openDiscoverRecipes} activeOpacity={0.78}>
+            </CardButton>
+            <CardButton style={[styles.quickActionSecondary, depth]} onPress={openDiscoverRecipes} activeOpacity={0.78}>
               <Ionicons name="book-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Add\nRecipe'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={() => setVoiceMealOpen(true)} activeOpacity={0.78}>
+            </CardButton>
+            <CardButton style={[styles.quickActionSecondary, depth]} onPress={() => setVoiceMealOpen(true)} activeOpacity={0.78}>
               <Ionicons name="mic-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Voice\nNote'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.quickActionSecondary, depth]} onPress={() => openManualQuickAdd()} activeOpacity={0.78}>
+            </CardButton>
+            <CardButton style={[styles.quickActionSecondary, depth]} onPress={() => openManualQuickAdd()} activeOpacity={0.78}>
               <Ionicons name="add-circle-outline" size={18} color={themeColor("#FFFFFF")} />
               <Text style={styles.quickActionSecondaryText}>{'Quick\nAdd'}</Text>
-            </TouchableOpacity>
+            </CardButton>
           </View>
 
           {loading && (

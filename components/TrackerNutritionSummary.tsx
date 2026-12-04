@@ -1,3 +1,4 @@
+import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
 import React, { useRef, useState } from 'react';
@@ -98,7 +99,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
         {mode === 'burned' ? (
           <TrackerBurnedCalories key={date} date={date} ink={palette.ink} secondary={palette.secondary} />
         ) : (
-          <ActivityAllowanceSettings key={date} summary={allowanceSummary} renderTrigger={open => <TouchableOpacity
+          <ActivityAllowanceSettings key={date} summary={allowanceSummary} renderTrigger={open => <CardButton
             style={styles.calorieGroup} onPress={open} disabled={!open} activeOpacity={0.75}
             accessible accessibilityRole={open ? 'button' : undefined} accessibilityHint={open ? 'Opens calorie allowance settings' : undefined}
             accessibilityLabel={`${Math.round(displayValue(calories, calorieGoal))} calories ${displayLabel(calories, calorieGoal)}. ${Math.round(calories)} of ${Math.round(calorieGoal)} consumed.${adjusted ? ` Adjusted with ${activityExtra} estimated activity calories above the base goal of ${Math.round(baseCalorieGoal)}.` : ''}`}>
@@ -109,7 +110,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
               <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()}`}</Text>
             </View>
             <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
-          </TouchableOpacity>} />
+          </CardButton>} />
         )}
         {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D' }]} />}
         {mode !== 'burned' && <TrackerSupplementLog key={date + '-supplements'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}

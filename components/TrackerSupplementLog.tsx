@@ -1,3 +1,4 @@
+import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -102,11 +103,11 @@ export function TrackerSupplementLog({ date, ink, secondary, track, card, border
   ]);
 
   return <>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Supplements, ${countText} checked for ${date}`} accessibilityHint="Opens today's supplement checklist" onPress={() => setVisible(true)} style={styles.indicator}>
+    <CardButton accessibilityRole="button" accessibilityLabel={`Supplements, ${countText} checked for ${date}`} accessibilityHint="Opens today's supplement checklist" onPress={() => setVisible(true)} style={styles.indicator}>
       <CapsuleFill progress={progress} track={track} fill={accent} border={border} />
       <Text style={[styles.label, { color: ink }]} numberOfLines={1}>Supplements</Text>
       <Text style={[styles.amount, { color: secondary }]} numberOfLines={1}>{countText}</Text>
-    </TouchableOpacity>
+    </CardButton>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
       <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => setVisible(false)} />

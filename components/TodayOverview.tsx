@@ -1,3 +1,4 @@
+import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -270,7 +271,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           </View>
         </TouchableOpacity>;
       }} />
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
+    <CardButton accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
       activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
@@ -290,9 +291,9 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           </View>;
         })}
       </View>
-    </TouchableOpacity>
+    </CardButton>
     {!totals && <Text style={s.muted}>{nutrition}</Text>}
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Workout Planner"
+    <CardButton accessibilityRole="button" accessibilityLabel="Open Workout Planner"
       onPress={() => router.push({ pathname: '/screens/WorkoutPlannerScreen', params: { day: String(selectedDate.getDay()), selection: String(Date.now()) } })}
       activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), borderRadius: 6, padding: 12, gap: 10 }]}>
       <Text style={s.text}>{workout}</Text>
@@ -305,8 +306,8 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 11, lineHeight: 14 }]} numberOfLines={2}>{item.name}</Text>
         </View>)}
       </ScrollView>}
-    </TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button"
+    </CardButton>
+    <CardButton accessibilityRole="button"
       accessibilityLabel={allHealthConnectionsEnabled
         ? `Open ${healthProvider} for calories burned, steps, and sleep`
         : 'Manage calories, steps, and sleep connections in Health settings'}
@@ -353,7 +354,7 @@ function TodayOverviewContent({ owner }: { owner: string }) {
           <Text style={[s.label, { color: color(Colors.primary), fontSize: Typography.caption }]}>Reconnect</Text>
         </TouchableOpacity> : <Text style={[s.muted, { fontSize: Typography.label, textAlign: 'center', fontWeight: sleep === 'Good' || sleep === 'Average' || sleep === 'Bad' ? '800' : '700', color: sleep === 'Good' ? '#173B75' : sleep === 'Average' ? '#E2A400' : sleep === 'Bad' ? '#D62828' : light ? '#46566B' : '#F8F1E8' }]} numberOfLines={2}>{sleep}</Text>}
       </View>
-    </TouchableOpacity>
+    </CardButton>
   </View>;
 }
 
