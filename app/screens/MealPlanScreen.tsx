@@ -347,10 +347,11 @@ function formatDisplayDate(dateStr: string): string {
 }
 
 export default function MealPlanScreen() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themeColor = useAppThemeColor();
   const themedStyles = useThemedStyles(baseStyles);
   const { theme } = useAppTheme();
-  const depth = cardDepth(theme);
+  const depth = cardDepth(theme, selectedCardStyle);
   const [headerActionsWidth, setHeaderActionsWidth] = useState(42);
   const styles = theme === 'performance' ? {
     ...themedStyles,

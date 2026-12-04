@@ -57,6 +57,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36, renderTrigger }: {
   iconSize?: number; buttonSize?: number;
   renderTrigger?: (open: () => void, isOpen: boolean) => React.ReactNode;
 }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles);
   const { theme } = useAppTheme();
@@ -228,7 +229,7 @@ export function ProfileMenu({ iconSize = 28, buttonSize = 36, renderTrigger }: {
 
           <ScrollView style={styles.drawerScroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
             {SECTIONS.map((section, sIdx) => (
-              <View key={sIdx} style={[styles.section, cardDepth(theme), { marginHorizontal: 12, marginTop: 12, backgroundColor: themeColor(SURFACE) }]}>
+              <View key={sIdx} style={[styles.section, cardDepth(theme, selectedCardStyle), { marginHorizontal: 12, marginTop: 12, backgroundColor: themeColor(SURFACE) }]}>
                 {section.title && (
                   <TouchableOpacity
                     style={styles.menuItem}

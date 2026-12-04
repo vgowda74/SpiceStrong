@@ -154,18 +154,19 @@ function formatDiff(value: number, unit = ''): string {
 }
 
 function useProgressReportStyles() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themed = useThemedStyles(baseStyles);
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const surface = light ? '#FFFFFF' : '#1D1814';
   return { ...themed,
-    macroAverageCard: { ...themed.macroAverageCard, backgroundColor: surface, ...cardDepth(theme) },
-    bodyTrendCard: { ...themed.bodyTrendCard, backgroundColor: surface, ...cardDepth(theme) },
-    comparisonCard: { ...themed.comparisonCard, ...cardDepth(theme) },
-    ratingCard: { ...themed.ratingCard, backgroundColor: surface, ...cardDepth(theme) },
-    dailyCard: { ...themed.dailyCard, ...cardDepth(theme) },
-    bodyCard: { ...themed.bodyCard, ...cardDepth(theme) },
-    assessmentButton: { ...themed.assessmentButton, backgroundColor: surface, ...cardDepth(theme) },
+    macroAverageCard: { ...themed.macroAverageCard, backgroundColor: surface, ...cardDepth(theme, selectedCardStyle) },
+    bodyTrendCard: { ...themed.bodyTrendCard, backgroundColor: surface, ...cardDepth(theme, selectedCardStyle) },
+    comparisonCard: { ...themed.comparisonCard, ...cardDepth(theme, selectedCardStyle) },
+    ratingCard: { ...themed.ratingCard, backgroundColor: surface, ...cardDepth(theme, selectedCardStyle) },
+    dailyCard: { ...themed.dailyCard, ...cardDepth(theme, selectedCardStyle) },
+    bodyCard: { ...themed.bodyCard, ...cardDepth(theme, selectedCardStyle) },
+    assessmentButton: { ...themed.assessmentButton, backgroundColor: surface, ...cardDepth(theme, selectedCardStyle) },
     macroAverageItem: { ...themed.macroAverageItem, backgroundColor: light ? '#F3F6FA' : '#29231E' },
   };
 }

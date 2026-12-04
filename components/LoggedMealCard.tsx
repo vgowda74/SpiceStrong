@@ -18,6 +18,7 @@ type TrackerActions = {
 type RecentFoodAction = { onAdd: () => void; onHide?: () => void; onPin?: () => void; pinned?: boolean; adding: boolean; disabled: boolean; compactRecent?: boolean };
 
 export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFoodAction)) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { name, image, emoji, illustrated, calories, proteinG, carbsG, fatG, portion } = props;
   const tracker = 'onOpen' in props ? props : null;
   const recent = 'onAdd' in props ? props : null;
@@ -61,7 +62,7 @@ export function LoggedMealCard(props: CardDetails & (TrackerActions | RecentFood
       </View>
     </View>
   </>;
-  return <View style={[styles.card, recent?.compactRecent && styles.compactRecentCard, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }, tracker && cardDepth(theme)]}>
+  return <View style={[styles.card, recent?.compactRecent && styles.compactRecentCard, { backgroundColor: light ? '#FFFFFF' : '#1D1814', borderColor: light ? '#E4E6EB' : '#44352B' }, tracker && cardDepth(theme, selectedCardStyle)]}>
     {tracker ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${name}. ${Math.round(calories)} calories. ${portion}`}
       accessibilityHint="Opens this meal’s nutrition editor" activeOpacity={0.86} onPress={tracker.onEdit} style={styles.editSurface}>
       {contents}

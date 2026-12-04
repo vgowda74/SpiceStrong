@@ -21,6 +21,7 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   loading: boolean;
   trainingSessions?: readonly TrainingSessionCount[];
 }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const nutrition = section === 'nutrition';
@@ -39,7 +40,7 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const sessionDescription = sessions?.map(row => `${row.label}, ${row.count.toLocaleString()} ${row.count === 1 ? 'session' : 'sessions'}`).join('. ');
 
   return <View accessible accessibilityLabel={`${RANGE_LABELS[period]}. ${sessionDescription ?? headline}.${nutrition || !ready ? ` ${encouragement}` : ''}`}
-    style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }, cardDepth(theme)]}>
+    style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }, cardDepth(theme, selectedCardStyle)]}>
     <View style={[styles.medal, { backgroundColor: light ? '#EAF2FF' : '#38251C' }]}>
       <Ionicons name={ready && amount > 0 ? 'trophy' : nutrition ? 'nutrition' : 'barbell'} size={24}
         color={palette.accent} accessible={false} />

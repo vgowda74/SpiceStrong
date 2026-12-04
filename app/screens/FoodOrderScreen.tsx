@@ -74,6 +74,7 @@ interface FoodOrderItem {
 }
 
 function RestaurantResultCard({ restaurant, artworkDiet, onSelect, onTopFive }: { restaurant: NearbyRestaurant; index: number; artworkDiet: ArtworkDiet; onSelect: () => void; onTopFive: () => void }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#172334' : '#F8F1E8';
@@ -111,7 +112,7 @@ function RestaurantResultCard({ restaurant, artworkDiet, onSelect, onTopFive }: 
     } catch { Alert.alert('Could not open menu', 'Please try again or visit the restaurant website.'); }
   };
   const tint = light ? '#EAF2FF' : '#38251C';
-  return <View style={[restaurantCardStyles.card, cardDepth(theme), { backgroundColor: light ? '#FFFFFF' : '#1D1814' }]}>
+  return <View style={[restaurantCardStyles.card, cardDepth(theme, selectedCardStyle), { backgroundColor: light ? '#FFFFFF' : '#1D1814' }]}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 5, overflow: 'hidden' }]}>
       <Image source={artworkDiet !== 'mixed' ? getDietaryFeatureImage('eat-out', require('@/assets/images/home-hub/optimized/eat-out.jpg'), artworkDiet) : imageUrl && !imageFailed ? { uri: imageUrl } : hasNonVegText(restaurant.description)
         ? require('@/assets/images/recipes/pepper-chicken/final.jpg')
@@ -313,6 +314,7 @@ async function fetchMenuDetailsFromUrls(info: string): Promise<string> {
 }
 
 export default function FoodOrderScreen() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const owner = useAuth().session?.user.id;
   const artworkDiet = useDietaryArtwork();
   const themeColor = useAppThemeColor();
@@ -849,7 +851,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
           <Text style={styles.heroText}>Find restaurants near you, then check their best high-protein dishes. Or enter a restaurant name to search its menu.</Text>
         </View>
 
-        <View style={[styles.formCard, cardDepth(theme)]}>
+        <View style={[styles.formCard, cardDepth(theme, selectedCardStyle)]}>
           <Text style={styles.fieldLabel}>Restaurant name <Text style={styles.optionalLabel}>(optional)</Text></Text>
           <View style={styles.restaurantRow}>
             <TextInput
@@ -1010,7 +1012,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
               const isSaving = savingId === item.id;
 
               return (
-                <View key={item.id} style={[styles.itemCard, cardDepth(theme)]}>
+                <View key={item.id} style={[styles.itemCard, cardDepth(theme, selectedCardStyle)]}>
                   <View style={styles.itemSummary}>
                   <View style={styles.heroImgWrap}>
                     {heroImage ? (
@@ -1112,7 +1114,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
             {heroImages[selectedDish.id] && <Image source={{ uri: heroImages[selectedDish.id].uri }} style={styles.detailsImage} contentFit="cover" />}
             <Text style={styles.detailsDishName}>{cleanMenuText(selectedDish.name)}</Text>
             <View style={styles.detailsMacros}><Text style={styles.detailsCalories}>{selectedDish.calories} kcal</Text><MacroPill value={selectedDish.proteinG} unit="P" /><MacroPill value={selectedDish.carbsG} unit="C" /><MacroPill value={selectedDish.fatG} unit="F" /></View>
-            <LinearGradient colors={theme === 'performance' ? ['#FFFFFF', '#F3F6FA', '#E8EEF6'] : ['#1D1814', '#241B15', '#2A211B']} style={[styles.orderCard, cardDepth(theme)]}>
+            <LinearGradient colors={theme === 'performance' ? ['#FFFFFF', '#F3F6FA', '#E8EEF6'] : ['#1D1814', '#241B15', '#2A211B']} style={[styles.orderCard, cardDepth(theme, selectedCardStyle)]}>
               <View style={styles.orderHeader}>
                 <View style={styles.orderIcon}><Ionicons name="chatbubble-ellipses" size={20} color="#35170D" /></View>
                 <View style={styles.orderHeadingWrap}>

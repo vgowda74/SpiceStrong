@@ -15,6 +15,7 @@ const photoDate = (photo: ProgressPhoto) => {
 };
 
 export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: Props) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = light
@@ -32,7 +33,7 @@ export function BodyProgressPhotosCard({ photos, addingPhoto = false, onAdd }: P
   const elapsed = before && after ? Math.max(0, calendarDay(after) - calendarDay(before)) : null;
   const daysApart = elapsed !== null && Number.isFinite(elapsed) ? elapsed : null;
 
-  return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme)]}>
+  return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme, selectedCardStyle)]}>
     <View style={s.header}>
       <View style={s.headingCopy}><Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>Your progress, side by side</Text>
         <Text style={[s.subtitle, { color: c.muted }]}>{daysApart !== null ? `Your latest two photos, ${daysApart} ${daysApart === 1 ? 'day' : 'days'} apart`

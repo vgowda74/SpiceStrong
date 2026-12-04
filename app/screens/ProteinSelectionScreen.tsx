@@ -85,6 +85,7 @@ function ProteinCard({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themeColor = useAppThemeColor();
   const styles = useThemedStyles(baseStyles, ["proteinNameOverlay","scanFridgeTitle","scanFridgeSub"]);
   const { theme } = useAppTheme();
@@ -93,11 +94,11 @@ function ProteinCard({
   return (
     <CardButton
       accessibilityRole="button" accessibilityLabel={item.name} disabled={disabled}
-      style={[styles.card, cardDepth(theme), disabled && styles.cardDisabled]}
+      style={[styles.card, cardDepth(theme, selectedCardStyle), disabled && styles.cardDisabled]}
       onPress={disabled ? undefined : onPress}
       activeOpacity={disabled ? 1 : 0.8}
     >
-      <View style={{ flex: 1, width: '100%', overflow: 'hidden', borderRadius: 5, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, width: '100%', overflow: 'hidden', borderRadius: selectedCardStyle === 'rounded' ? 21 : 5, alignItems: 'center', justifyContent: 'center' }}>
       {hasImage ? (
         <>
           <Image source={PROTEIN_IMAGES[item.id]} style={styles.cardFullImage} contentFit="cover" transition={200} />

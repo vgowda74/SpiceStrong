@@ -57,6 +57,7 @@ function NutritionRing({ consumed, target, size, color, track, icon }: {
 }
 
 export function TrackerNutritionSummary({ date, totals, targets, micronutrients, hasSavedTargets = true }: { date: string; totals: NutritionTotals; targets: NutritionTotals; micronutrients: ReturnType<typeof aggregateMicronutrients>; hasSavedTargets?: boolean }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const pager = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -86,7 +87,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
     : 'Extra activity allowance';
   const displayValue = (consumed: number, target: number) => macroMode === 'left' ? Math.abs(target - consumed) : consumed;
   const displayLabel = (consumed: number, target: number) => macroMode === 'left' ? (consumed > target ? 'over' : 'left') : 'consumed';
-  const cardStyle = { backgroundColor: palette.card, ...cardDepth(theme) };
+  const cardStyle = { backgroundColor: palette.card, ...cardDepth(theme, selectedCardStyle) };
   return (
     <View style={styles.summary} onLayout={event => {
       const next = event.nativeEvent.layout.width;

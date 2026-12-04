@@ -3,6 +3,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 
 const TILE_TONES = {
   copper: { wash: 'rgba(113,54,21,0.13)', bottom: 'rgba(49,22,9,0.91)', edge: '#B77B52', glow: '#AD652E', base: '#382013' },
@@ -21,11 +23,13 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
   title: string; image: ImageSourcePropType; artwork?: TileArtwork; width: number; height?: number; tone?: FeatureTileTone; accent?: string; screenImage?: ImageSourcePropType; preview?: boolean; onPress: () => void;
 }) {
   const { fontScale } = useWindowDimensions();
+  const { theme, cardStyle } = useAppTheme();
+  const rounded = cardStyle === 'rounded';
   const colors = TILE_TONES[tone];
   const scale = artwork ? Math.max(width / artwork.width, (height - 2) / artwork.height) : 1;
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-    style={({ pressed }) => [styles.raised, { width, minHeight: height, backgroundColor: accent || colors.base, shadowColor: accent || colors.glow }, pressed && styles.pressed]}>
-    <View style={[styles.face, { minHeight: height - 2, borderColor: accent || colors.edge, backgroundColor: accent || colors.base }]}>
+    style={({ pressed }) => [styles.raised, { width, minHeight: height, backgroundColor: accent || colors.base, shadowColor: accent || colors.glow }, rounded && cardDepth(theme, cardStyle), rounded && { paddingBottom: 0 }, pressed && styles.pressed]}>
+    <View style={[styles.face, { minHeight: height - 2, borderColor: accent || colors.edge, backgroundColor: accent || colors.base }, rounded && { borderRadius: 21, borderWidth: 0 }]}>
       {screenImage ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 31 }]}>
         <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 6, borderWidth: 3, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }}>
           <Image source={screenImage} cachePolicy="memory-disk" contentFit="cover" contentPosition="top" accessible={false} style={{ width: '100%', height: '100%' }} />
@@ -44,7 +48,7 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
       {accent && <View pointerEvents="none" style={{ position: 'absolute', top: 9, left: 9, width: 23, height: 4, borderRadius: 6, backgroundColor: accent }} />}
       {preview && <Text style={{ fontFamily: Typography.fontFamily, position: 'absolute', top: 8, right: 7, color: '#FFFFFF', backgroundColor: '#152032CC', paddingHorizontal: 4, fontSize: 9 }}>Example result</Text>}
       <Text style={styles.title} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit={fontScale <= 1.25} minimumFontScale={0.85}>{title}</Text>
-      <View pointerEvents="none" style={[styles.bevel, { borderBottomColor: (accent || colors.edge) + '55' }]} />
+      {!rounded && <View pointerEvents="none" style={[styles.bevel, { borderBottomColor: (accent || colors.edge) + '55' }]} />}
     </View>
   </Pressable>;
 }

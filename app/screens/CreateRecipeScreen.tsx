@@ -14,6 +14,7 @@ import { getRecipeCreationImage } from '@/src/data/dietaryArtwork';
 import { useDietaryArtwork } from '@/hooks/useDietaryArtwork';
 
 export default function CreateRecipeScreen() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const router = useRouter();
   const artworkDiet = useDietaryArtwork();
   const color = useRecipeCreationTheme();
@@ -31,12 +32,12 @@ export default function CreateRecipeScreen() {
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
     <RecipeCreationHeader title="Create a Recipe" />
     <ScrollView contentContainerStyle={styles.content}>
-      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme), pressed && styles.cardPressed]}>
-        <View pointerEvents="none" style={styles.background}>
+      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme, selectedCardStyle), pressed && styles.cardPressed]}>
+        <View pointerEvents="none" style={[styles.background, selectedCardStyle === 'rounded' && { borderRadius: 21 }]}>
           <Image source={getRecipeCreationImage(index, visuals[index].image, artworkDiet)} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" />
           <LinearGradient colors={visuals[index].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFillObject} />
-          <View style={styles.highlight} />
-          <View style={styles.bottomEdge} />
+          {selectedCardStyle === 'glass' && <View style={styles.highlight} />}
+          {selectedCardStyle === 'glass' && <View style={styles.bottomEdge} />}
         </View>
         <View style={styles.topRow}>
           <View style={styles.icon}>

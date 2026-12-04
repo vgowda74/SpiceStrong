@@ -123,12 +123,13 @@ export default function WorkoutPlannerScreen() {
 }
 
 function WorkoutPlannerContent({ owner }: { owner: string | undefined }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const [watchSetupOpen, setWatchSetupOpen] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string | string[]; selection?: string | string[] }>();
   const insets = useSafeAreaInsets(); const s = useThemedStyles(workoutStyles); const color = useAppThemeColor();
   const { theme } = useAppTheme();
-  const raisedCard = [s.card, cardDepth(theme)];
+  const raisedCard = [s.card, cardDepth(theme, selectedCardStyle)];
   const [initial] = useState(() => {
     const planRows = owner ? peekRecordList<WorkoutPlan>(owner, 'workout_plan') : undefined;
     const sessions = (owner ? peekRecordList<WorkoutSession>(owner, 'workout_session') : undefined)

@@ -22,6 +22,7 @@ export function BrandName({ style, theme: themeOverride, numberOfLines, maxFontS
 }
 
 export function BrandLockup({ variant = 'header', style, theme: themeOverride }: { variant?: BrandRole; style?: StyleProp<ViewStyle>; theme?: 'classic' | 'performance' }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { width } = useWindowDimensions();
   const { theme: appTheme } = useAppTheme();
   const theme = themeOverride ?? appTheme;
@@ -30,18 +31,18 @@ export function BrandLockup({ variant = 'header', style, theme: themeOverride }:
   const interactive = variant !== 'preview' && variant !== 'export';
   const { fontSize, logoSize } = variant === 'header' && width < 370 ? BRAND_HEADER_NARROW : BRAND_ROLES[variant];
   const frameStyle: StyleProp<ViewStyle> = [{
-    ...cardDepth(theme),
+    ...cardDepth(theme, selectedCardStyle),
     alignSelf: variant === 'header' ? 'flex-start' : 'auto',
     flexShrink: 1, minWidth: variant === 'header' ? Math.min(252, Math.max(0, width - 156)) : 0,
     maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 2,
     backgroundColor: light ? '#F3F6FA' : '#1D1814',
   }, style];
   const contents = <>
-    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { overflow: 'hidden', borderRadius: 5 }]}>
-      <LinearGradient colors={illuminated
+    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { overflow: 'hidden', borderRadius: selectedCardStyle === 'rounded' ? 21 : 5 }]}>
+      <LinearGradient colors={illuminated && selectedCardStyle === 'glass'
         ? ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.06)']
         : ['transparent', 'transparent']}
-        locations={illuminated ? [0, 0.48, 1] : [0, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject} />
+        locations={illuminated && selectedCardStyle === 'glass' ? [0, 0.48, 1] : [0, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject} />
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: BRAND_LAYOUT.gap, minWidth: 0 }}>
       {/* The source has ~14% white padding. Zoom into its rounded dark tile,

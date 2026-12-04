@@ -14,6 +14,7 @@ import { themePreferencePalette as preferencePalette } from '@/src/theme/prefere
 import { cardDepth } from '@/src/theme/cardDepth';
 
 export default function PreferencesScreen() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const router = useRouter();
   const { theme } = useAppTheme();
   const light = theme === 'performance';
@@ -21,7 +22,7 @@ export default function PreferencesScreen() {
   const tones = preferencePalette(light);
   const accent = tones[0].ink;
   const card = (index: 0 | 1 | 2 | 3, padding = 18) => ({ padding,
-    backgroundColor: tones[index].surface, marginBottom: 24, ...cardDepth(theme) });
+    backgroundColor: tones[index].surface, marginBottom: 24, ...cardDepth(theme, selectedCardStyle) });
   const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [permissionError, setPermissionError] = useState(false);

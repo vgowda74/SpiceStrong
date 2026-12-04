@@ -75,6 +75,7 @@ function Sparkline({ readings, color }: { readings: Reading[]; color: string }) 
 
 /** Saved body trends plus the user's weight-goal progress, never a health score. */
 export function BodyProgressSummary({ history, profile, range, progress, loading = false }: Props) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const s = useThemedStyles(styles); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const neutral = color(Colors.textSecondary);
   const green = theme === 'performance' ? '#237B62' : '#55D18E';
@@ -90,7 +91,7 @@ export function BodyProgressSummary({ history, profile, range, progress, loading
   const percent = fraction === null ? null : Math.round(fraction * 100);
   const size = 64, stroke = 5, radius = (size - stroke) / 2, circumference = 2 * Math.PI * radius;
 
-  return <View style={[s.box, cardDepth(theme)]}>
+  return <View style={[s.box, cardDepth(theme, selectedCardStyle)]}>
     <Text accessibilityRole="header" style={s.title}>Overall body progress</Text>
     <View style={s.columns}>
       {metrics.map((metric, index) => {

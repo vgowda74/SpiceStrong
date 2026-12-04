@@ -8,6 +8,7 @@ import { cardDepth } from '@/src/theme/cardDepth';
 import { isNutritionActivityEnabled, setNutritionActivityEnabled, nutritionActivityStatus, startNutritionActivity } from '@/services/nutritionWidgetService';
 
 export function NutritionWidgetControl() {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
@@ -49,7 +50,7 @@ export function NutritionWidgetControl() {
     } finally { setBusy(false); }
   };
   return <View style={{ marginTop: 12, marginBottom: 18, padding: 18, borderRadius: 6, borderWidth: 1, borderLeftWidth: 4,
-    borderColor: tone.border, backgroundColor: tone.surface, gap: 8, ...cardDepth(theme) }}>
+    borderColor: tone.border, backgroundColor: tone.surface, gap: 8, ...cardDepth(theme, selectedCardStyle) }}>
     <Text style={{ fontFamily: Typography.fontFamily, color: tone.ink, fontSize: Typography.body, fontWeight: '700' }}>Nutrition on your Lock Screen</Text>
     <Text style={{ fontFamily: Typography.fontFamily, color: light ? '#46566B' : '#D8C8B8', fontSize: Typography.caption, lineHeight: 18 }}>Enabled by default. Show today’s remaining calories and macros when you open SpiceStrong. Turn this off anytime below. iOS controls availability and may end the activity.</Text>
     <TouchableOpacity accessibilityRole="button" disabled={busy || status === 'loading'} onPress={toggle}

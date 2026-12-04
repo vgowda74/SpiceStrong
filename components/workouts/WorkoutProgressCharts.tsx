@@ -54,8 +54,9 @@ function activityMetrics(history: WorkoutSession[], additionalCompletedWorkouts 
 }
 
 function ActivitySummary({ history }: { history: WorkoutSession[] }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themed = useThemedStyles(workoutStyles); const { theme } = useAppTheme();
-  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme) } }; const color = useAppThemeColor();
+  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme, selectedCardStyle) } }; const color = useAppThemeColor();
   const metrics = activityMetrics(history);
   return <View style={[s.card, { padding: 16, gap: 16 }]}>
     <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -71,8 +72,9 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
   history: WorkoutSession[]; range: WorkoutProgressRange; progress: number | null; loading?: boolean; additionalCompletedWorkouts?: number; additionalTimedSeconds?: number;
   calories: { totalKcal: number | null; recordedWorkouts: number; totalWorkouts: number };
 }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themed = useThemedStyles(workoutStyles); const { theme } = useAppTheme();
-  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme) } }; const color = useAppThemeColor();
+  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme, selectedCardStyle) } }; const color = useAppThemeColor();
   const { width } = useWindowDimensions();
   // The achievement card above already shows completed workouts. Use this slot
   // for recorded workout calories, preserving hours and lifting volume.
@@ -116,8 +118,9 @@ export function WorkoutActivitySummary({ history, range, progress, calories, loa
 }
 
 function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: number; onGoal: () => void; onHide: () => void }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themed = useThemedStyles(workoutStyles); const { theme } = useAppTheme();
-  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme) } }; const color = useAppThemeColor();
+  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme, selectedCardStyle) } }; const color = useAppThemeColor();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const entries = [...item.entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -171,8 +174,9 @@ function ExerciseGraph({ item, goal, onGoal, onHide }: { item: Series; goal?: nu
 }
 
 export function WorkoutProgressCharts({ history, range: controlledRange, onRangeChange, showSummary = true }: { history: WorkoutSession[]; range?: WorkoutProgressRange; onRangeChange?: (range: WorkoutProgressRange) => void; showSummary?: boolean }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const themed = useThemedStyles(workoutStyles); const { theme } = useAppTheme();
-  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme) } }; const color = useAppThemeColor();
+  const s = { ...themed, card: { ...themed.card, ...cardDepth(theme, selectedCardStyle) } }; const color = useAppThemeColor();
   const [internalPeriod, setInternalPeriod] = useState<Period>('All');
   const period = controlledRange ?? internalPeriod;
   const setPeriod = (next: Period) => { setInternalPeriod(next); onRangeChange?.(next); };

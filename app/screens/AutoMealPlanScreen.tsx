@@ -136,8 +136,9 @@ export default function AutoMealPlanScreen() {
 }
 
 function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefined; isOnboarding: boolean }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
-  const raisedPanel = cardDepth(theme);
+  const raisedPanel = cardDepth(theme, selectedCardStyle);
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
   const themedStyles = useThemedStyles(baseStyles);

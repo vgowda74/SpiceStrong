@@ -81,6 +81,7 @@ export function RecipeCard({
   nutrition,
   onMealPlan,
 }: RecipeCardProps) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const cleanName = name.replace(/^High-Protein\s+/i, '');
   const nameParts = cleanName.includes(' (') ? cleanName.split(/ \((.+)\)$/) : [cleanName, ''];
   const recipeTitle = nameParts[0]?.trim() ?? cleanName;
@@ -95,7 +96,7 @@ export function RecipeCard({
       onPress={isBuilding ? undefined : onPress} onLongPress={isBuilding ? undefined : onLongPress} disabled={isBuilding}
       style={({ pressed }) => [{ marginHorizontal: 16, marginVertical: 10, borderRadius: 6, borderWidth: 1,
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
-        flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }, cardDepth(theme), pressed && !isBuilding && {
+        flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }, cardDepth(theme, selectedCardStyle), pressed && !isBuilding && {
           transform: [{ translateY: 3 }, { scale: 0.985 }], shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 1,
         }]}>
       <View style={{ width: '40%', alignSelf: 'stretch', borderTopLeftRadius: 5, borderBottomLeftRadius: 5, overflow: 'hidden', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>

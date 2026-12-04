@@ -68,6 +68,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
   profile: FitnessProfile | null; history: BodyStatsEntry[]; onSaved: (entry: BodyStatsEntry) => void;
   onPhotosSaved?: (photos: ProgressPhoto[]) => void; offerPhotoAfterSave?: boolean;
 }) {
+  const { cardStyle: selectedCardStyle } = useAppTheme();
   const { theme } = useAppTheme();
   const { session: authSession } = useAuth();
   const owner = authSession?.user.id;
@@ -315,7 +316,7 @@ export function BodyMeasurementsPanel({ profile, history, onSaved, onPhotosSaved
   const parsedValue = Number(numberText) || 0;
 
   return <View style={{ gap: 16 }}>
-    <View style={[styles.overview, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme)]}>
+    <View style={[styles.overview, { backgroundColor: c.card, borderColor: c.line }, cardDepth(theme, selectedCardStyle)]}>
       <View style={styles.unitTopRow}>
         <View style={[styles.unitSwitch, styles.unitTopSwitch, { backgroundColor: c.surface }]}>
           {(['in', 'cm'] as Unit[]).map(option => <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: unit === option }} onPress={() => changeUnit(option)} style={[styles.unitOption, styles.unitTopOption, unit === option && { backgroundColor: c.accent }]}><Text style={{ color: unit === option ? '#FFFFFF' : c.ink, fontSize: 11, fontWeight: '800' }}>{option}</Text></TouchableOpacity>)}

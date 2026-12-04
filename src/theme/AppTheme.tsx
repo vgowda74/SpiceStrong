@@ -4,6 +4,12 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Alert } from 'react-native';
 
 export type ThemeId = 'classic' | 'performance';
+export type CardStyleId = 'glass' | 'rounded';
+export const CARD_STYLES = [
+  { id: 'glass' as const, name: 'Raised Glass' },
+  { id: 'rounded' as const, name: 'Rounded' },
+];
+const CARD_STYLE_KEY = 'spicestrong_card_style';
 export const DEFAULT_APP_THEME: ThemeId = 'performance';
 const STORAGE_KEY = 'spicestrong_theme';
 export const APP_THEMES = [
@@ -31,11 +37,12 @@ function recolor(value: unknown, property?: string): unknown {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, recolor(entry, key)]));
   return value;
 }
-const ThemeContext = createContext<{ theme: ThemeId; ready: boolean; setTheme: (theme: ThemeId) => Promise<void> }>({
-  theme: DEFAULT_APP_THEME, ready: false, setTheme: async (_theme: ThemeId) => {},
+const ThemeContext = createContext<{ theme: ThemeId; cardStyle: CardStyleId; ready: boolean; setTheme: (theme: ThemeId) => Promise<void>; setCardStyle: (style: CardStyleId) => Promise<void> }>({
+  theme: DEFAULT_APP_THEME, cardStyle: 'glass', ready: false, setTheme: async (_theme: ThemeId) => {}, setCardStyle: async () => {},
 });
 export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, updateTheme] = useState<ThemeId>(DEFAULT_APP_THEME);
+  const [cardStyle, updateCardStyle] = useState<CardStyleId>('glass');
   const [ready, setReady] = useState(false);
   const { session, ready: accountReady } = useAuth();
   const owner = session?.user.id;
@@ -44,9 +51,12 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     setReady(false);
     if (!accountReady) return;
     updateTheme(DEFAULT_APP_THEME);
+    updateCardStyle('glass');
     if (!owner) { setReady(true); return; }
-    accountPreferences.getItem(STORAGE_KEY).then(saved => {
-      if (active && (saved === 'classic' || saved === 'performance')) updateTheme(saved);
+    Promise.all([accountPreferences.getItem(STORAGE_KEY), accountPreferences.getItem(CARD_STYLE_KEY)]).then(([saved, savedStyle]) => {
+      if (!active) return;
+      if (saved === 'classic' || saved === 'performance') updateTheme(saved);
+      if (savedStyle === 'glass' || savedStyle === 'rounded') updateCardStyle(savedStyle);
     }).catch(() => {}).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, [owner, accountReady]);
@@ -54,7 +64,11 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     try { await accountPreferences.setItem(STORAGE_KEY, next); updateTheme(next); }
     catch { Alert.alert('Could not save theme', 'Please try again.'); }
   };
-  return <ThemeContext.Provider value={{ theme, ready, setTheme }}>{children}</ThemeContext.Provider>;
+  const setCardStyle = async (next: CardStyleId) => {
+    try { await accountPreferences.setItem(CARD_STYLE_KEY, next); updateCardStyle(next); }
+    catch { Alert.alert('Could not save card style', 'Please try again.'); }
+  };
+  return <ThemeContext.Provider value={{ theme, cardStyle, ready, setTheme, setCardStyle }}>{children}</ThemeContext.Provider>;
 }
 export const useAppTheme = () => useContext(ThemeContext);
 export function useThemedStyles<T>(styles: T, photoLabels: readonly string[] = []): T {
