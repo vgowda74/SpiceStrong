@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -163,9 +164,7 @@ export default function FeedbackScreen() {
     <View style={styles.bg}>
       <View style={[StyleSheet.absoluteFillObject, { backgroundColor: themeColor('rgba(0,0,0,0.75)') }]} />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton onPress={() => router.back()} style={styles.backBtn} />
         <Text style={styles.title}>Recipe Feedback</Text>
         <HomeButton />
       </View>

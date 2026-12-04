@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React from 'react';
 import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -14,7 +15,7 @@ export default function ThirdPartyContentTermsScreen() {
   const ink = light ? '#172334' : '#F8F1E8';
   const accent = light ? '#1664D9' : '#E8A87C';
   return <ScrollView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
-    <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: Typography.fontFamily, color: accent, fontSize: 17 }}>← Back</Text></TouchableOpacity>
+    <BackButton accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }} />
     <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 25, fontWeight: '700', marginVertical: 20 }}>Third-Party Content Terms</Text>
     <View style={{ gap: 18 }}>
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle, fontWeight: '700' }}>AI body-scan photo processing</Text>

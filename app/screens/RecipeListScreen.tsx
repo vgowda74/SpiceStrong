@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -1003,9 +1004,7 @@ export default function RecipeListScreen() {
       <View style={styles.screenContent}>
         <View style={[styles.header, styles.headerOrange]}>
           <View style={styles.headerControls}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-              <Text style={styles.backText}>←</Text>
-            </TouchableOpacity>
+            <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8} />
             <View style={[styles.headerHero, stackHeader && styles.headerHeroStacked]}>
               {!isDiscovery && <View style={styles.headerProteinIconWrap}>
                 <LinearGradient

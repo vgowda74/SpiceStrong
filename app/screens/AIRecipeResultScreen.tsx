@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 /**
@@ -104,9 +105,7 @@ export default function AIRecipeResultScreen() {
       <View style={styles.overlay} />
       <View style={styles.container}>
         {/* Back button */}
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Text style={styles.backBtnText}>{'\u2190'}</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8} />
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* Hero section */}
@@ -248,9 +247,7 @@ export default function AIRecipeResultScreen() {
 
         {/* Bottom buttons */}
         <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
-            <Text style={styles.backButtonText}>{'\u2190'} Back</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8} />
           <TouchableOpacity
             style={styles.startButton}
             onPress={() => {

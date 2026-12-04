@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { BrandCopy } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -151,14 +152,7 @@ export default function RecipeOverviewScreen() {
       <View style={styles.overlay} />
       <View style={styles.container}>
         {/* Back button */}
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => router.back()}
-          activeOpacity={0.8}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
-          <Text style={styles.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* Hero section */}
@@ -277,9 +271,7 @@ export default function RecipeOverviewScreen() {
 
         {/* Bottom buttons */}
         <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
-            <Text style={styles.backButtonText}>← Back</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8} />
           <TouchableOpacity
             style={styles.startButton}
             onPress={() => {

@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -152,9 +153,7 @@ const handleSave = async () => {
         backgroundColor: themeColor('rgba(0,0,0,0.45)'),
       }} />
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-        <Text style={styles.backText}>←</Text>
-      </TouchableOpacity>
+      <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
 
       <Text style={styles.header}>{existingId ? 'Edit' : 'New'} {proteinEmoji} {proteinName} Recipe</Text>
 

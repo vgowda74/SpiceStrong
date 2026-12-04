@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { saveMealNutrition } from '@/services/mealPlanService';
 import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
@@ -278,9 +279,7 @@ export default function EditMealNutritionScreen() {
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={26} color={themeColor("#FFFFFF")} />
-        </TouchableOpacity>
+        <BackButton style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8} />
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
           <Text style={styles.headerTitle}>Edit Food</Text>

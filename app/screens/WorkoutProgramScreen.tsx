@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -165,9 +166,7 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
 
   const panel = { backgroundColor: colors.card, borderColor: colors.border };
   const header = <View style={[styles.header, { borderBottomColor: colors.border }]}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout programs" onPress={() => router.back()} style={[styles.back, panel]}>
-      <Ionicons name="arrow-back" size={24} color={colors.text} />
-    </TouchableOpacity>
+    <BackButton accessibilityRole="button" accessibilityLabel="Back to workout programs" onPress={() => router.back()} style={[styles.back, panel]} />
     <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]}>Workout program</Text>
     <HomeButton />
   </View>;

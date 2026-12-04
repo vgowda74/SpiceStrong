@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -142,9 +143,7 @@ export function WorkoutVideoSuggestions({ exercise, onSaveVideoUrl }: { exercise
     <Modal visible={browserOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { videoLoadRequest.current += 1; setBrowserOpen(false); }}>
       <View style={[s.browser, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.browserHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Back from ${browserPlatform} video`} onPress={goBack} style={s.closeButton}>
-            <Ionicons name="arrow-back" size={27} color={Colors.text} />
-          </TouchableOpacity>
+          <BackButton accessibilityRole="button" accessibilityLabel={`Back from ${browserPlatform} video`} onPress={goBack} style={s.closeButton} />
           <BrandLockup theme={theme} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Save this ${browserPlatform} video to the current exercise`} disabled={!selectedVideoUrl}
             onPress={saveVideo} style={[s.headerSaveButton, !selectedVideoUrl && s.disabled]}>

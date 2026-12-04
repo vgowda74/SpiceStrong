@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -1078,9 +1079,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.back}>←</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>Scan Label</Text>
         <HomeButton />
       </View>

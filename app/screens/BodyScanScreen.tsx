@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { accountId, latestRecord, readRecord, saveRecords } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
@@ -1579,7 +1580,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
 
   if (!hasPhotoConsent && showHistory) return <PremiumScreen>
     <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to scan setup" style={styles.backBtn} onPress={() => setShowHistory(false)}><Text style={styles.back}>←</Text></TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Back to scan setup" style={styles.backBtn} onPress={() => setShowHistory(false)} />
       <Text style={styles.headerTitle}>Scan history</Text>
     </View>
     <ScrollView contentContainerStyle={[styles.reviewScroll, { paddingBottom: insets.bottom + 24 }]}><BodyScanHistory owner={owner} refreshKey={historyRefresh} /></ScrollView>
@@ -1603,14 +1604,14 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
     {ENABLE_LEGACY_BODY_SCAN && <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />}
     {(!liveStage || showGuidedRecovery) && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
+      <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
         if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }
         else if (screen === 'frontCheck') { resetScan(); setScreen('start'); }
         else if (screen === 'clothingGuide') { guideCameraStarted.current = true; stopCapture(); setScreen('start'); }
         else if (screen === 'rotation') { void cancelRotationCapture(); }
         else if (screen === 'review' && !scanning) { setPose('front'); setScreen('start'); }
         else { stopCapture(); router.back(); }
-      }}><Text style={styles.back}>←</Text></TouchableOpacity>
+      }} />
       <Text style={styles.headerTitle}>{BODY_SCAN_FLOW_NAME}</Text><HomeButton />
     </View>}
     {ENABLE_LEGACY_BODY_SCAN && screen === 'start' && renderStart()}

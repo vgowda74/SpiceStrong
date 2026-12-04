@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -197,7 +198,7 @@ export default function WeeklyWorkoutPlanScreen() {
     </View>;
   };
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Auto Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
+    <View style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon} /><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Auto Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</View>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 26, lineHeight: 33 }]}>Let's build your workout plan</Text>

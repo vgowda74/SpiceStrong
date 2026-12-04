@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -28,7 +29,7 @@ export function WorkoutExerciseLibraryPicker({ options, muscles, equipment, onSe
   const choices = options.filter(item => !query
     || `${item.name} ${item.aliases.join(' ')} ${item.requiredEquipment.join(' ')}`.toLocaleLowerCase().includes(query));
   return <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={s.screen}>
-    <View style={w.header}><WorkoutButton title="Back" onPress={onClose} /><Text accessibilityRole="header" style={w.title}>Choose exercise</Text></View>
+    <View style={w.header}><BackButton onPress={onClose} /><Text accessibilityRole="header" style={w.title}>Choose exercise</Text></View>
     <FlatList data={choices} keyExtractor={item => item.id} numColumns={2}
       initialNumToRender={10} maxToRenderPerBatch={10} windowSize={5}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"

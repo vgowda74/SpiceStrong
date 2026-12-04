@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
@@ -1451,9 +1452,7 @@ ${cookTimeInstruction}
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Ionicons name="arrow-back" size={24} color={themeColor("#FFFFFF")} />
-        </TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <View pointerEvents="none" style={[styles.headerCenter, { position: 'absolute', left: headerActionsWidth + 24, right: headerActionsWidth + 24 }]}>
           <Text style={[styles.headerTitle, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Cal Tracker</Text>
         </View>

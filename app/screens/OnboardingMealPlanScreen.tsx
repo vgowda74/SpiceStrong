@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -72,9 +73,7 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
   };
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={() => void reviewTargets()} style={s.back}>
-        <Ionicons name="arrow-back" size={25} color={c.text} />
-      </TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={() => void reviewTargets()} style={s.back} />
       <Text style={[s.headerTitle, { color: c.text }]}>Your meal plan</Text>
     </View>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>

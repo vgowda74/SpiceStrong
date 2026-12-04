@@ -1,7 +1,7 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { HomeButton } from '@/components/HomeButton';
@@ -17,9 +17,7 @@ export function RecipeCreationHeader({ title, titleSize = 25 }: { title: string;
   const color = useRecipeCreationTheme();
   return <View style={styles.header}>
     <View style={styles.control}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.back, { backgroundColor: color.card, borderColor: color.border }]}>
-        <Ionicons name="arrow-back" size={24} color={color.text} />
-      </TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.back, { backgroundColor: color.card, borderColor: color.border }]} />
     </View>
     <Text accessibilityRole="header" accessibilityLabel={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
       style={[styles.title, { fontFamily: Typography.fontFamily, color: color.text, fontSize: titleSize }]}>{title}</Text>

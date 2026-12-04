@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useMemo, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -61,9 +62,7 @@ export function WorkoutPreferenceSelector({ title, options, selected, minimumSel
   return <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
     <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={[s.header, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Back from ${title}; discard changes`} onPress={onClose} style={s.back}>
-          <Ionicons name="arrow-back" size={26} color={colors.text} />
-        </TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel={`Back from ${title}; discard changes`} onPress={onClose} style={s.back} />
         <Text accessibilityRole="header" style={[s.title, { color: colors.text }]}>{title}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Done; apply ${actualSelected.length} selected choices`}
           accessibilityState={{ disabled: !canApply }} disabled={!canApply} onPress={apply} style={[s.done, !canApply && s.disabled]}>

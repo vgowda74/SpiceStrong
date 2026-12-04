@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -276,9 +277,7 @@ export default function OrderGroceryScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
       <View style={{ paddingTop: insets.top, flex: 1 }}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color={themeColor(Premium.color.cream)} />
-        </TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton} />
         <Text style={styles.headerTitle}>Smart Shopping</Text>
         <HomeButton />
       </View>

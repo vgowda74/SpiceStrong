@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -160,8 +161,7 @@ export default function JoinAfterPreview() {
   if (completePreview && !draft?.nutritionOnboardingComplete) return <Redirect href="/auth/meal-choice" />;
   return <ScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={[s.content, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24 }]}>
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={step === 'offer' ? 'Back to workout preview' : 'Back to membership plans'} disabled={!!busy}
-        onPress={() => step === 'offer' ? router.replace('/auth/workout-preview') : reviewPlans()} style={s.back}><Ionicons name="arrow-back" size={25} color={c.text} /></TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel={step === 'offer' ? 'Back to workout preview' : 'Back to membership plans'} disabled={!!busy} onPress={() => step === 'offer' ? router.replace('/auth/workout-preview') : reviewPlans()} style={s.back} />
       <BrandLockup />
     </View>
     {step === 'offer' ? <>

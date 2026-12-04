@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
@@ -76,7 +77,7 @@ export default function HealthConnectionScreen() {
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
     <ScrollView contentContainerStyle={{ padding: 22, gap: 22 }}>
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}><Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.sectionTitle }}>← Back</Text></TouchableOpacity>
+      <BackButton accessibilityRole="button" onPress={() => router.back()} />
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 28, fontWeight: '700' }}>{healthProvider}</Text>
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Apple Health integration · HealthKit</Text>}
       {Platform.OS === 'ios' && <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: Typography.body, lineHeight: 24 }}>Choose which Apple Health data to share: active calories for Cal Tracker, steps for Home, and sleep duration. These optional phone connections request read access only. The Apple Watch companion requests separate permission when you start a workout to read heart rate and active calories and save workouts and active energy to Apple Health.</Text>}

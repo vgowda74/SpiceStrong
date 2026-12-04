@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppTheme } from '@/src/theme/AppTheme';
 /**
@@ -469,9 +470,7 @@ export default function FitnessProfileScreen() {
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.back}>←</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>Fitness Profile</Text>
         {!isOnboardingReplay && <HomeButton />}
       </View>
@@ -479,7 +478,7 @@ export default function FitnessProfileScreen() {
       <Modal visible={editingTargets} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditingTargets(false)}>
         <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: performanceTheme ? '#FFFFFF' : '#0D0B09' }]}>
           <View style={styles.header}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)}><Text style={[styles.back, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>←</Text></TouchableOpacity>
+            <BackButton accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)} />
             <Text style={[styles.headerTitle, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>Edit & Adjust</Text>
             <View style={{ width: 32 }} />
           </View>

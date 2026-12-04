@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -259,7 +260,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const back = () => { if (scheduleLock.current) return; setError(''); if (category || search.trim()) { setCategory(null); setSearch(''); setFilters({}); }
     else if (packagesOpen) setPackagesOpen(false); else if (onClose) onClose(); else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon}><Ionicons name="arrow-back" size={26} color={p.ink} /></TouchableOpacity><Text style={[s.title, text]}>{packagesOpen ? 'SpiceStrong Packages' : category?.name ?? title}</Text>
+    <View style={s.header}><BackButton accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon} /><Text style={[s.title, text]}>{packagesOpen ? 'SpiceStrong Packages' : category?.name ?? title}</Text>
       {category && !onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout Planner"
         accessibilityHint="View your schedule and start or resume a workout"
         style={[s.icon, { borderRadius: 6, borderWidth: 1, borderColor: p.accent }]}

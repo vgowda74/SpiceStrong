@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -80,9 +81,7 @@ function WorkoutPreviewContent() {
   const goBack = () => router.replace('/auth/workout-plan');
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout questions" onPress={goBack} style={s.back}>
-        <Ionicons name="arrow-back" size={25} color={c.text} />
-      </TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Back to workout questions" onPress={goBack} style={s.back} />
       <BrandLockup style={{ flex: 1 }} />
     </View>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { paddingBottom: 24 }]}>

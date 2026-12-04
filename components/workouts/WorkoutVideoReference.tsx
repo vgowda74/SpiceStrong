@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -132,10 +133,7 @@ export function WorkoutVideoReference({ url, title, compact = false, disabled = 
     <Modal visible={viewerOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={closeViewer}>
       <View style={[s.viewer, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.viewerHeader}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout"
-            disabled={completionAction?.saving} onPress={closeViewer} style={[s.backButton, completionAction?.saving && s.disabled]}>
-            <Ionicons name="arrow-back" size={27} color={color(Colors.text)} />
-          </TouchableOpacity>
+          <BackButton accessibilityRole="button" accessibilityLabel="Back to SpiceStrong workout" disabled={completionAction?.saving} onPress={closeViewer} style={[s.backButton, completionAction?.saving && s.disabled]} />
           <BrandLockup theme={theme} />
           {completionAction && <TouchableOpacity accessibilityRole="button"
             accessibilityLabel={completionAction.completed ? 'Already completed today' : 'Mark this session completed'}

@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -94,9 +95,7 @@ export function WorkoutImageSearch({ exercise, onSaveImage }: { exercise: ImageS
     <Modal visible={open} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setOpen(false)}>
       <View style={[s.browser, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={s.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back from image search" onPress={goBack} style={s.backButton}>
-            <Ionicons name="arrow-back" size={27} color={Colors.text} />
-          </TouchableOpacity>
+          <BackButton accessibilityRole="button" accessibilityLabel="Back from image search" onPress={goBack} style={s.backButton} />
           <BrandLockup theme={theme} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save selected image to this exercise" disabled={!selectedUrl || saving}
             onPress={() => void saveImage()} style={[s.saveButton, (!selectedUrl || saving) && s.disabled]}>

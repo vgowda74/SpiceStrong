@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { supabase } from '@/services/supabase';
 import { BrandName } from '@/components/BrandName';
@@ -1030,9 +1031,7 @@ export default function CookingModeScreen() {
     <View style={styles.container}>
       {/* Header: back button only */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleExit} style={styles.headerBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.headerBackText}>←</Text>
-        </TouchableOpacity>
+        <BackButton onPress={handleExit} style={styles.headerBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle} numberOfLines={1}>{recipe.name}</Text>
         <HomeButton />
       </View>
@@ -1315,14 +1314,7 @@ export default function CookingModeScreen() {
       </ScrollView>
       {/* Navigation row - pinned at bottom */}
       <View style={styles.navRow}>
-          <TouchableOpacity
-            style={[styles.navPrevBtn, currentStep === 0 && styles.navBtnDisabled]}
-            onPress={goPrev}
-            disabled={currentStep === 0}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.navPrevBtnText}>← Prev</Text>
-          </TouchableOpacity>
+          <BackButton style={[styles.navPrevBtn, currentStep === 0 && styles.navBtnDisabled]} onPress={goPrev} disabled={currentStep === 0} activeOpacity={0.8} />
           <TouchableOpacity style={styles.navNextBtn} onPress={goNext} activeOpacity={0.8}>
             <Text style={styles.navNextBtnText}>
               {currentStep === totalSteps - 1 ? 'Finish 🎉' : 'Next Step →'}

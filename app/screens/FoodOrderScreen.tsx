@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -822,9 +823,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn} onPress={handleBack} activeOpacity={0.8}>
-          <Ionicons name="arrow-back" size={24} color={themeColor("#FFFFFF")} />
-        </TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn} onPress={handleBack} activeOpacity={0.8} />
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
           <Text style={styles.headerTitle}>Eat out Smart</Text>
@@ -1105,7 +1104,7 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
       <Modal visible={!!selectedDish} animationType="slide" onRequestClose={closeDishDetails}>
         {selectedDish && <View style={[styles.detailsScreen, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 10 }]}>
           <View style={styles.detailsHeader}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to dish list" onPress={closeDishDetails} style={styles.detailsClose}><Ionicons name="chevron-back" size={25} color="#FFFFFF" /></TouchableOpacity>
+            <BackButton accessibilityRole="button" accessibilityLabel="Back to dish list" onPress={closeDishDetails} style={styles.detailsClose} />
             <View style={{ flex: 1 }}><Text style={styles.detailsEyebrow}>{restaurantName || 'Restaurant order'}</Text><Text style={styles.detailsTitle}>Order details</Text></View>
           </View>
           <ScrollView contentContainerStyle={styles.detailsContent}>

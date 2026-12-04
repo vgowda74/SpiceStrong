@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useState } from 'react';
 import { AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -75,10 +76,7 @@ export function WorkoutExerciseFormGuide({ exercise, active, onClose, guestPrevi
         </>}
       </ScrollView>
       <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close form guide and return to workout" onPress={close} style={s.backButton}>
-          <Text style={s.backButtonText}>Back to workout</Text>
-          <Ionicons name="arrow-forward" size={21} color="#FFFFFF" />
-        </TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel="Close form guide and return to workout" onPress={close} style={s.backButton} />
       </View>
     </View>
   </Modal>;

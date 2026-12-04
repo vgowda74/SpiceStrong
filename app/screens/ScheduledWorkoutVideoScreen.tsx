@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -129,8 +130,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
       && (isMeditation ? !completedToday && finishedAt.current === null : tracking.run?.status === 'active' && tracking.run.videoId === video.id)
       && <SessionKeepAwake scope="workout-video" />}
     <View style={s.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back}
-        style={[s.back, (saving || tracking.busy) && s.disabled]}><Ionicons name="arrow-back" size={26} color={color(Colors.text)} /></TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back} style={[s.back, (saving || tracking.busy) && s.disabled]} />
       <View style={s.brand}><BrandLockup theme={theme} /></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={completedToday ? 'Already completed today' : 'Mark this session completed'}
         accessibilityState={{ disabled: !owner || !video || checking || saving || tracking.busy || completedToday, busy: saving }}

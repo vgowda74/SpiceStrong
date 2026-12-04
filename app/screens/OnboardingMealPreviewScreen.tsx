@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -63,9 +64,7 @@ export default function OnboardingMealPreviewScreen() {
 
   return <View style={[styles.screen, { backgroundColor: palette.background, paddingTop: insets.top }]}>
     <View style={[styles.header, { borderBottomColor: palette.border }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to meal preferences" style={styles.headerBack} onPress={() => router.replace('/auth/meal-plan')}>
-        <Text style={[styles.back, { color: palette.ink }]}>←</Text>
-      </TouchableOpacity>
+      <BackButton accessibilityRole="button" accessibilityLabel="Back to meal preferences" style={styles.headerBack} onPress={() => router.replace('/auth/meal-plan')} />
       <Text style={[styles.title, { color: palette.ink }]}>Your meal plan</Text>
       <View style={styles.headerBack} />
     </View>

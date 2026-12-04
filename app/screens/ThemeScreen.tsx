@@ -1,10 +1,10 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
 import { CardButton } from '@/components/CardButton';
-import { Ionicons } from '@expo/vector-icons';
 import { BrandLockup } from '@/components/BrandName';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -19,7 +19,7 @@ export default function ThemeScreen() {
     <SafeAreaView style={styles.screen}>
       <StatusBar style={theme === 'classic' ? 'light' : 'dark'} />
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={24} color={theme === 'performance' ? '#172334' : '#F8F1E8'} /></TouchableOpacity>
+        <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back} />
         <Text style={styles.title}>Theme</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>

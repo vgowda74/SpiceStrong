@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -187,9 +188,7 @@ export default function EditIngredientScreen() {
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={24} color={themeColor("#FFFFFF")} />
-        </TouchableOpacity>
+        <BackButton style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8} />
         <Text style={styles.headerTitle}>Edit Ingredient</Text>
         <TouchableOpacity style={styles.headerBtn} onPress={handleDelete} activeOpacity={0.8}>
           <Ionicons name="trash-outline" size={20} color={themeColor("#EF6A6A")} />

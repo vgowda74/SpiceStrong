@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { Alert } from 'react-native';
 import { accountPreferences } from '@/services/accountData';
@@ -287,9 +288,7 @@ export default function IngredientChecklistScreen() {
       <View style={styles.screen}>
         {overlay}
         <View style={[styles.container, { paddingTop: 60 }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }}>
-            <Text style={styles.backText}>←</Text>
-          </TouchableOpacity>
+          <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />
           <Text style={styles.errorTitle}>Could not open recipe</Text>
           <Text style={styles.errorSubtitle}>
             {loadError || 'This recipe may have been deleted or the link is invalid.'}
@@ -434,9 +433,7 @@ export default function IngredientChecklistScreen() {
       {overlay}
       <View style={styles.wrapper}>
         {/* Fixed back button */}
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={styles.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
 
         {/* Fixed home button */}
         <TouchableOpacity style={styles.homeBtn} onPress={() => router.dismissTo('/screens/HomeHubScreen')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.75}>

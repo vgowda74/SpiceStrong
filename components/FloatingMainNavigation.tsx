@@ -15,7 +15,10 @@ const DESTINATIONS = [
   { label: 'Workouts', icon: 'barbell', outline: 'barbell-outline', route: '/screens/WorkoutPlannerScreen' },
 ] as const;
 
-export const MAIN_NAVIGATION_ROUTES: readonly string[] = DESTINATIONS.map(item => item.route);
+export const MAIN_NAVIGATION_ROUTES: readonly string[] = [
+  ...DESTINATIONS.map(item => item.route),
+  '/screens/ProteinSelectionScreen', '/screens/RecipeListScreen', '/screens/CreateRecipeScreen',
+];
 
 export function FloatingMainNavigation() {
   const pathname = usePathname();

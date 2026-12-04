@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -532,9 +533,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={[styles.header, isOnboarding && { borderBottomColor: questionTones[0].border }]}>
-        <TouchableOpacity style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan || savingDietary} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={[styles.back, questionLabel(0)]}>←</Text>
-        </TouchableOpacity>
+        <BackButton style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan || savingDietary} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={[styles.headerTitle, questionLabel(0)]}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
         {isOnboarding && step !== 'generating' && step !== 'done' ? <TouchableOpacity
           accessibilityRole="button" accessibilityLabel="Skip this meal planning step"
@@ -598,9 +597,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
           <View style={styles.footerRow}>
-            <TouchableOpacity accessibilityRole="button" disabled={savingDietary} style={[styles.backBtn, questionCard(0)]} onPress={goBack}>
-              <Text style={[styles.backBtnText, questionLabel(0)]}>← Back</Text>
-            </TouchableOpacity>
+            <BackButton accessibilityRole="button" disabled={savingDietary} style={[styles.backBtn, questionCard(0)]} onPress={goBack} />
             <TouchableOpacity accessibilityRole="button" disabled={savingDietary || !draftReady}
               accessibilityState={{ disabled: savingDietary || !draftReady, busy: savingDietary }}
               style={[styles.nextBtn, { flex: 2, backgroundColor: questionTones[0].active }, (savingDietary || !draftReady) && styles.disabled]}
@@ -850,9 +847,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }, isOnboarding && { backgroundColor: light ? '#F8FBFF' : '#0F0F0F', borderTopColor: questionTones[0].border }]}>
             <View style={styles.footerRow}>
-              <TouchableOpacity style={[styles.backBtn, questionCard(0)]} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75}>
-                <Text style={[styles.backBtnText, questionLabel(0)]}>← Back</Text>
-              </TouchableOpacity>
+              <BackButton style={[styles.backBtn, questionCard(0)]} disabled={checkingPlan} onPress={() => setStep('targets')} activeOpacity={0.75} />
               <TouchableOpacity style={[styles.generateBtn, (!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)) && styles.disabled]} disabled={!targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast)}
                 accessibilityRole="button" accessibilityState={{ disabled: !targetsReady || !proteinsReady || checkingPlan || (!isOnboarding && selectedDateIsPast), busy: checkingPlan }} onPress={startGeneration} activeOpacity={0.8}>
                 <LinearGradient colors={[questionTones[0].active, questionTones[0].active]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGradient}>

@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -142,7 +143,7 @@ function WorkoutHistoryContent({ owner, id }: { owner: string | undefined; id: s
       if (mounted.current && focusedRef.current) Alert.alert('Could not share workout', failure instanceof Error ? failure.message : 'Please try sharing the PDF again.');
     } finally { sharingRef.current = false; if (mounted.current) setSharing(false); }
   };
-  return <View style={[s.screen, { paddingTop: insets.top }]}><View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} /><Text style={s.title}>Workout record</Text></View>
+  return <View style={[s.screen, { paddingTop: insets.top }]}><View style={s.header}><BackButton onPress={() => router.back()} /><Text style={s.title}>Workout record</Text></View>
     <ScrollView contentContainerStyle={s.content}>{loading && <ActivityIndicator color={color(Colors.primary)} />}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {session && totals && <>
