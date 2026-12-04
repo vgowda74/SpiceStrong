@@ -111,10 +111,10 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
             <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
           </TouchableOpacity>} />
         )}
-        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: palette.border }]} />}
+        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D' }]} />}
         {mode !== 'burned' && <TrackerSupplementLog key={date + '-supplements'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} />}
-        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: palette.border }]} />}
+        {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D' }]} />}
         <TrackerWaterLog key={date + '-water'} date={date} ink={palette.ink} secondary={palette.secondary} track={palette.track}
           card={palette.card} border={palette.border} accent={light ? '#1664D9' : '#8F3A1F'} waterColor={light ? '#287CB9' : '#86BBED'} />
       </View>
