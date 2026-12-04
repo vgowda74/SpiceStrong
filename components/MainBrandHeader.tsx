@@ -13,12 +13,11 @@ export function MainBrandHeader({ showHome = false }: { showHome?: boolean }) {
     <View style={styles.brand}>
       <BrandLockup />
     </View>
-    {showHome ? <HomeButton /> : <View accessible={false} style={styles.homeSpace} />}
+    <HomeButton decorative={!showHome} />
   </HeaderFrame>;
 }
 
 const styles = StyleSheet.create({
   row: { width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, minHeight: 46, gap: 8 },
   brand: { flex: 1, minWidth: 0, alignItems: 'center' },
-  homeSpace: { width: 46, height: 46 },
 });

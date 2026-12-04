@@ -1,12 +1,15 @@
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles } from '@/src/theme/AppTheme';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-export function HomeButton() {
+export function HomeButton({ decorative = false }: { decorative?: boolean }) {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
+  if (decorative) return <View style={styles.btn} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Text style={styles.icon}>🏠</Text>
+  </View>;
   return (
     <TouchableOpacity
       style={styles.btn}
