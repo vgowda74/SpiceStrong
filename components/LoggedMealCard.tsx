@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   card: { width: '100%', flexDirection: 'row', borderRadius: 6, borderWidth: 1, overflow: 'hidden', marginBottom: 14, minHeight: 160 },
   compactRecentCard: { minHeight: 132, marginBottom: 10 },
   editSurface: { flex: 1, flexDirection: 'row', minHeight: 160 },
-  photo: { width: '40%', alignSelf: 'stretch' },
+  photo: { width: '40%', alignSelf: 'stretch', borderTopLeftRadius: 5, borderBottomLeftRadius: 5, overflow: 'hidden' },
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   details: { flex: 1, minWidth: 0, padding: 10, gap: 4 },
   compactRecentDetails: { padding: 8, gap: 3 },

@@ -87,7 +87,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
     }}>
       <ScrollView ref={pager} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(PAGES.length - 1, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
-      <View style={{ width: width || undefined, gap: 12 }}>
+      <View style={{ width: width || undefined, gap: 12, paddingBottom: 10 }}>
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
         {(['left', 'consumed', 'burned'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'burned' ? 'Calories burned' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => { setMode(option); if (option !== 'burned') setMacroMode(option); }}
           style={[styles.toggleOption, mode === option && { backgroundColor: light ? '#1664D9' : '#8F3A1F' }]}>
@@ -132,7 +132,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
         })}
       </View>
       </View>
-        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined }]}>
+        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined, marginBottom: 10 }]}>
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
           {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
