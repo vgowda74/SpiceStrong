@@ -83,7 +83,7 @@ export function TrackingDayCounters({ owner }: { owner: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%', flexShrink: 1 },
+  container: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%', flexShrink: 1, marginRight: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 1, gap: 6 },
   touchTarget: { minHeight: 44, minWidth: 56, flexShrink: 1, maxWidth: '100%', justifyContent: 'center' },
   badge: { flexDirection: 'row', minHeight: 38, maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5,

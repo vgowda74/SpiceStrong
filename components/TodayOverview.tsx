@@ -44,7 +44,11 @@ export function TodayOverview() {
 function TodayOverviewContent({ owner }: { owner: string }) {
   const s = useThemedStyles(workoutStyles); const router = useRouter(); const color = useAppThemeColor(); const { theme } = useAppTheme();
   const light = theme === 'performance';
-  const compactHeader = useWindowDimensions().width < 370;
+  const { width: windowWidth } = useWindowDimensions();
+  const compactHeader = windowWidth < 370;
+  const [dateStripWidth, setDateStripWidth] = useState(() => Math.max(1, Math.min(windowWidth, 720) - 40));
+  const visibleDateCount = Math.min(7, Math.max(1, Math.floor(dateStripWidth / 44)));
+  const dateCellWidth = dateStripWidth / visibleDateCount;
   const panelDepth = cardDepth(theme);
   const [selectedDay, setSelectedDay] = useState(() => trackerDateKey(new Date()));
   const selectedDate = new Date(`${selectedDay}T12:00:00`);
@@ -256,16 +260,18 @@ function TodayOverviewContent({ owner }: { owner: string }) {
         style={[s.heading, { minWidth: 0, fontSize: 18 }]}>{selectedDay === todayKey ? 'Today' : selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
       <TrackingDayCounters owner={owner} />
     </View>
-    <FlatList key={`dashboard-date-strip-${todayKey}`} horizontal showsHorizontalScrollIndicator style={{ height: 58, flexGrow: 0 }}
+    <FlatList key={`dashboard-date-strip-${todayKey}-${dateCellWidth}`} horizontal showsHorizontalScrollIndicator={false} style={{ height: 58, flexGrow: 0, width: '100%' }}
+      onLayout={event => { const next = event.nativeEvent.layout.width; if (next > 0 && next !== dateStripWidth) setDateStripWidth(next); }}
+      snapToInterval={dateCellWidth} snapToAlignment="start" decelerationRate="fast" bounces={false}
       data={dateRange} extraData={selectedDay} keyExtractor={date => trackerDateKey(date)}
       initialScrollIndex={Math.max(0, todayIndex)} initialNumToRender={10} maxToRenderPerBatch={12} windowSize={5}
-      getItemLayout={(_, index) => ({ length: 48, offset: index * 48, index })}
+      getItemLayout={(_, index) => ({ length: dateCellWidth, offset: index * dateCellWidth, index })}
       contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }} accessibilityLabel="Daily dashboard dates, six months of history"
       renderItem={({ item: date }) => {
         const key = trackerDateKey(date); const selected = key === selectedDay;
         return <TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: 'full' })} onPress={() => setSelectedDay(key)}
-          style={{ width: 48, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
+          style={{ width: dateCellWidth, alignItems: 'center', gap: 3, minHeight: 54, justifyContent: 'center' }}>
           <Text style={[s.muted, { fontFamily: Typography.fontFamily, fontSize: 10 }, selected && { fontWeight: '900', color: color(Colors.primary) }]}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           <View style={[s.button, { width: 30, height: 30, minHeight: 30, paddingHorizontal: 0, paddingVertical: 0, borderRadius: 15 }, selected && s.selected]}>
             <Text style={[s.label, { fontFamily: Typography.fontFamily, fontSize: Typography.caption }]}>{date.getDate()}</Text>
