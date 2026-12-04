@@ -70,7 +70,7 @@ export function peekWorkoutVideoCompletions(owner: string): WorkoutVideoCompleti
   return rows ? completionsFromRows(rows) : undefined;
 }
 
-function completionsFromRows(rows: AccountRecord<unknown>[]): WorkoutVideoCompletion[] {
+export function completionsFromRows(rows: AccountRecord<unknown>[]): WorkoutVideoCompletion[] {
   const completed = new Map<string, WorkoutVideoCompletion>();
   for (const row of rows) {
     const entry = parseCompletion(row.value, row.id, row.day);

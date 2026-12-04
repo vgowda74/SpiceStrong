@@ -3,6 +3,7 @@ import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
 import { assertAccount, listRecords } from '@/services/accountData';
+import { peekProgressSummary, readProgressSummary, type ProgressSnapshot } from '@/services/progressSummaryService';
 import { captureProgressPhoto, getProgressPhotoThisWeek, readProgressPhotos, type ProgressPhoto } from '@/services/progressPhotoService';
 import { BrandLockup, BrandName } from '@/components/BrandName';
 import { useSharePalette } from '@/src/theme/shareTheme';
@@ -23,6 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import {
   Alert,
+  ActivityIndicator,
   Modal,
   Platform,
   ScrollView,
@@ -625,10 +627,11 @@ export default function ProgressReportScreen() {
   const [period, setPeriod] = useState<Period>('All');
   const owner = useAuth().session?.user.id;
   const loadGeneration = useRef(0);
-  const loadContext = `${owner ?? ''}:${period}`;
+  const loadContext = `${owner ?? ''}:${period}:${formatDate(new Date())}`;
   const loadContextRef = useRef(loadContext);
   loadContextRef.current = loadContext;
   const [loadedContext, setLoadedContext] = useState('');
+  const displayedContext = useRef('');
   const [activeSection, setActiveSection] = useState<ProgressSection>(requestedSection ?? 'nutrition');
   // A new badge tap also selects its section if the router reuses this screen.
   // Manual tab changes remain available after the navigation request is applied.
@@ -768,18 +771,21 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
 
   const loadData = useCallback(async () => {
     const generation = ++loadGeneration.current;
-    const context = `${owner ?? ''}:${period}`;
+    const context = `${owner ?? ''}:${period}:${formatDate(new Date())}`;
     const current = () => photoScreenActive.current && loadGeneration.current === generation && loadContextRef.current === context;
-    setLoading(true);
-    setTrainingLoadedContext('');
-    setCurrentStats(null);
-    setPreviousStats(null);
-    setProfile(null);
-    setWorkoutHistory([]);
-    setWorkoutAttempts([]);
-    setWorkoutVideoCompletions([]);
-    setBodyHistory([]);
-    setPhotos([]);
+    const retainingReport = displayedContext.current === context;
+    setLoading(!retainingReport);
+    if (!retainingReport) {
+      setTrainingLoadedContext('');
+      setCurrentStats(null);
+      setPreviousStats(null);
+      setProfile(null);
+      setWorkoutHistory([]);
+      setWorkoutAttempts([]);
+      setWorkoutVideoCompletions([]);
+      setBodyHistory([]);
+      setPhotos([]);
+    }
     if (!owner) {
       if (current()) { setLoadedContext(context); setTrainingLoadedContext(context); setLoading(false); }
       return;
@@ -805,6 +811,51 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       ? Array.from({ length: daysBack }, (_, index) => formatDate(shiftDate(today, -daysBack * 2 + 1 + index)))
       : [];
 
+    const publishSummary = async (snapshot: ProgressSnapshot, prof: FitnessProfile | null) => {
+      const dates = [...currentDates];
+      if (period === 'All') {
+        const firstDay = snapshot.days.find(day => day.nutrition.consumedEntries > 0)?.day ?? todayKey;
+        const first = new Date(`${firstDay}T00:00:00`);
+        // Step over civil dates rather than dividing by milliseconds across DST.
+        for (let day = first; formatDate(day) <= todayKey; day = shiftDate(day, 1)) dates.push(formatDate(day));
+      }
+      const byDay = new Map<string, MealPlanEntry[]>();
+      for (const day of snapshot.days) byDay.set(day.day, [{
+        id: `summary:${day.day}`, date: day.day, slot: 'others', recipeId: '', recipeName: '', proteinName: '', proteinEmoji: '',
+        consumptionStatus: 'consumed', nutritionSnapshot: JSON.stringify(day.nutrition),
+      }]);
+      const [currentS, previousS] = await Promise.all([
+        calculatePeriodStats(dates, prof, byDay, getRecipeById),
+        calculatePeriodStats(previousDates, prof, byDay, getRecipeById),
+      ]);
+      if (!current()) return;
+      snapshot.profile = prof;
+      setProfile(prof); setCurrentStats(currentS); setPreviousStats(previousS);
+      setWorkoutAttempts(snapshot.workouts);
+      setWorkoutHistory(snapshot.workouts.filter(session => session.status === 'completed').sort((a,b) => b.startedAt.localeCompare(a.startedAt)));
+      setWorkoutVideoCompletions(snapshot.videos); setBodyHistory(snapshot.measurements);
+      displayedContext.current = context;
+      setLoadedContext(context); setTrainingLoadedContext(context); setLoading(false);
+    };
+    const summaryFrom = period === 'All' ? currentStart : previousStart;
+    const cachedSummary = peekProgressSummary(owner, summaryFrom, todayKey);
+    const summaryRequest = readProgressSummary(owner, summaryFrom, todayKey);
+    // Attach immediately so a slower profile read cannot leave a rejected
+    // summary promise temporarily unhandled.
+    const guardedSummary = summaryRequest.then(value => ({ value }), error => ({ error }));
+    if (cachedSummary?.profile !== undefined) await publishSummary(cachedSummary, cachedSummary.profile);
+    const profForSummary = await getFitnessProfile(owner);
+    if (!current()) return;
+    if (cachedSummary) await publishSummary(cachedSummary, profForSummary);
+    const result = await guardedSummary;
+    if ('error' in result) throw result.error;
+    const preparedSummary = result.value;
+    if (!current()) return;
+    if (preparedSummary) {
+      await publishSummary(preparedSummary, profForSummary);
+      return;
+    }
+
     // Publish training as soon as its own records arrive, independently of meals,
     // body measurements, and recipe-based nutrition calculations.
     const trainingRequest = Promise.all([
@@ -823,7 +874,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       throw error;
     });
     const [prof, rows, history] = await Promise.all([
-      getFitnessProfile(owner),
+      Promise.resolve(profForSummary),
       getMealsForRange(period === 'All' ? currentStart : previousStart, todayKey, { includePhotos: false }),
       getBodyStatsHistory(owner),
       trainingRequest,
@@ -861,6 +912,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
     setPreviousStats(previousS);
 
     setBodyHistory(history);
+    displayedContext.current = context;
     setLoadedContext(context);
     setLoading(false);
 
@@ -1090,7 +1142,7 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
       </View>
 
       {activeSection === 'nutrition' && (reportLoading ? (
-        <View style={styles.center}><ProcessingRing label="Loading your progress…" expectedMs={3000} /></View>
+        <View style={styles.center}><ActivityIndicator accessibilityLabel="Loading saved nutrition" /><Text style={styles.ratingEyebrow}>Loading saved nutrition…</Text></View>
       ) : (
         <View style={styles.scroll}>
 
@@ -1183,14 +1235,14 @@ Start with a grade emoji (🅰️ 🅱️ 🆎 etc). Mention specific improvemen
         </View>
       ))}
       {activeSection === 'training' && (trainingLoading ? (
-        <View style={styles.center}><ProcessingRing label="Loading your workout progress…" expectedMs={3000} /></View>
+        <View style={styles.center}><ActivityIndicator accessibilityLabel="Loading saved training" /><Text style={styles.ratingEyebrow}>Loading saved training…</Text></View>
       ) : (
         <View style={styles.scroll}>
           <WorkoutProgressCharts history={workoutHistory} range={period} showSummary={false} />
         </View>
       ))}
       {activeSection === 'body' && (reportLoading ? (
-        <View style={styles.center}><ProcessingRing label="Loading your body measurements…" expectedMs={3000} /></View>
+        <View style={styles.center}><ActivityIndicator accessibilityLabel="Loading saved measurements" /><Text style={styles.ratingEyebrow}>Loading saved measurements…</Text></View>
       ) : (
         <View style={styles.scroll}>
           <View style={styles.fitnessBodySection}>
