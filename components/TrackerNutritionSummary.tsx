@@ -60,6 +60,11 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
   const pager = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
+  const [pageSizes, setPageSizes] = useState<Record<number, { width: number; height: number }>>({});
+  const recordPageSize = (index: number, size: { width: number; height: number }) => {
+    setPageSizes(previous => previous[index]?.width === size.width && previous[index]?.height === size.height
+      ? previous : { ...previous, [index]: { width: size.width, height: size.height } });
+  };
   const [mode, setMode] = useState<'left' | 'consumed' | 'burned'>('left');
   const [macroMode, setMacroMode] = useState<'left' | 'consumed'>('left');
   const { theme } = useAppTheme();
@@ -87,8 +92,10 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
       if (next !== width) { setWidth(next); pager.current?.scrollTo({ x: page * next, animated: false }); }
     }}>
       <ScrollView ref={pager} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}
+        style={{ height: pageSizes[page]?.width === width ? pageSizes[page].height : undefined }}
+        contentContainerStyle={{ alignItems: 'flex-start' }}
         onMomentumScrollEnd={event => { if (width) setPage(Math.max(0, Math.min(PAGES.length - 1, Math.round(event.nativeEvent.contentOffset.x / width)))); }}>
-      <View style={{ width: width || undefined, gap: 12, paddingBottom: 10 }}>
+      <View onLayout={event => recordPageSize(0, event.nativeEvent.layout)} style={{ width: width || undefined, gap: 12, paddingBottom: 10 }}>
       <View style={[styles.toggle, { backgroundColor: palette.track }]} accessibilityRole="radiogroup" accessibilityLabel="Nutrition display">
         {(['left', 'consumed', 'burned'] as const).map(option => <TouchableOpacity key={option} accessibilityRole="radio" accessibilityState={{ checked: mode === option }} accessibilityLabel={option === 'burned' ? 'Calories burned' : option === 'left' ? 'Nutrition left' : 'Nutrition consumed'} onPress={() => { setMode(option); if (option !== 'burned') setMacroMode(option); }}
           style={[styles.toggleOption, mode === option && { backgroundColor: light ? '#1664D9' : '#8F3A1F' }]}>
@@ -133,7 +140,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
         })}
       </View>
       </View>
-        <View style={[styles.nutrientPage, cardStyle, { width: width || undefined, marginBottom: 10 }]}>
+        <View onLayout={event => recordPageSize(1, { ...event.nativeEvent.layout, height: event.nativeEvent.layout.height + 10 })} style={[styles.nutrientPage, cardStyle, { width: width || undefined, marginBottom: 10 }]}>
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: 22, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
           {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
@@ -146,11 +153,11 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
           <Text style={{ fontFamily: Typography.fontFamily, color: palette.secondary, fontSize: Typography.caption, lineHeight: 18 }}>Based on available recipe nutrition. Missing nutrients are not counted as zero. These totals have no daily targets.</Text>
         </View>
       </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -40 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: -6 }}>
         {PAGES.map((label, index) => <TouchableOpacity key={label}
           accessibilityRole="button" accessibilityLabel={`Show ${label}, page ${index + 1} of ${PAGES.length}`} accessibilityState={{ selected: page === index }}
           onPress={() => { setPage(index); pager.current?.scrollTo({ x: index * width, animated: true }); }}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          hitSlop={{ top: 8, bottom: 8 }} style={{ width: 44, height: 28, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: page === index ? palette.ink : palette.border }} />
         </TouchableOpacity>)}
       </View>
