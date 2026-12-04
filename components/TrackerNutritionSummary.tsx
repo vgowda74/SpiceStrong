@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 6, gap: 4 },
   toggleOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6, paddingHorizontal: 6 },
   calorieCard: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 10, minHeight: 124, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  divider: { width: 1, height: 74 },
+  divider: { width: 1, alignSelf: 'stretch', marginVertical: -10 },
   calorieGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   calorieCopy: { flex: 1, minWidth: 0 },
   calorieNumber: { fontFamily: Typography.fontFamily, fontSize: 31, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
