@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 8,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "beef sirloin, raw, trimmed, thin strips",
+    "olive oil",
+    "green cabbage, shredded",
+    "carrots, grated",
+    "fresh ginger, grated",
+    "garlic, minced",
+    "reduced sodium soy sauce",
+    "rice vinegar",
+    "spring onions, sliced"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -216,5 +228,11 @@
       "weightG": 15,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Confirm raw trimmed sirloin strips. Exclude ground beef, veal and prepared teriyaki strips."
+  }
 }

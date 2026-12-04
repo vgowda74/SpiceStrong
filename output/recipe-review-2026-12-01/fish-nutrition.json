@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 13.1,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "cod fillets, raw",
+    "Dijon mustard",
+    "olive oil",
+    "cooked lentils, drained",
+    "cucumber, diced",
+    "cherry tomatoes, halved",
+    "lemon juice",
+    "fresh dill, chopped",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -209,5 +221,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Choose an explicitly raw cod fillet record; exclude cod liver, battered fish and different species."
+  }
 }

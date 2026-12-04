@@ -18,6 +18,19 @@
   },
   "proteinGramsPer100Calories": 12,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "shrimp, raw, peeled and deveined",
+    "canned chickpeas, drained",
+    "canned chopped tomatoes",
+    "red bell pepper, diced",
+    "olive oil",
+    "garlic, minced",
+    "smoked paprika",
+    "lemon juice",
+    "parsley, chopped",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -230,5 +243,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "First candidate is canned shrimp despite a raw-shrimp query. Reject it; an explicitly raw crustacean candidate is available for further verification."
+  }
 }

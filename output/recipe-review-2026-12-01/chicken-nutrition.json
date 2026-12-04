@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 13.2,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "skinless chicken breast, raw, thin cutlets",
+    "olive oil",
+    "garlic, minced",
+    "canned white beans, drained",
+    "lemon juice",
+    "capers, drained",
+    "baby spinach",
+    "parsley, chopped",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -216,5 +228,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "A raw, skinless, boneless breast candidate exists. Preserve the raw weight and do not select seasoned branded chicken."
+  }
 }

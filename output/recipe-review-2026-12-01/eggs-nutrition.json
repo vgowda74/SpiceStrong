@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 12.1,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "whole eggs, raw, without shells",
+    "pasteurized liquid egg whites",
+    "silken tofu, drained",
+    "baby spinach",
+    "mushrooms, sliced",
+    "reduced sodium soy sauce",
+    "fresh ginger, grated",
+    "sesame oil",
+    "spring onions, sliced"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -216,5 +228,11 @@
       "weightG": 15,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "An explicitly whole raw fresh egg candidate exists. Use shell-free grams and keep egg-white nutrition separate."
+  }
 }

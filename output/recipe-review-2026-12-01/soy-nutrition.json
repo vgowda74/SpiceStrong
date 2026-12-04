@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 9.3,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "textured soy protein chunks, dry",
+    "bell peppers, halved and deseeded",
+    "canned chopped tomatoes",
+    "onion, diced",
+    "olive oil",
+    "garlic, minced",
+    "dried oregano",
+    "part skim mozzarella, grated",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -216,5 +228,11 @@
       "query": "1000 g water",
       "nutrients": {}
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Confirm dry textured soy chunks before hydration, not prepared chili or a cooked soy weight."
+  }
 }

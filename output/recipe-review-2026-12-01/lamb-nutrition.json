@@ -18,6 +18,19 @@
   },
   "proteinGramsPer100Calories": 10.7,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "lamb leg, raw, lean meat only, finely minced",
+    "red lentils, dry, rinsed",
+    "carrots, diced",
+    "onion, diced",
+    "olive oil",
+    "garlic, minced",
+    "ground cumin",
+    "canned chopped tomatoes",
+    "salt",
+    "lemon juice"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -237,5 +250,11 @@
       "weightG": 20,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "First candidate has 14.4 g fat per 100 g and does not establish lean-only raw leg. Do not approve it for the specified lean mince."
+  }
 }

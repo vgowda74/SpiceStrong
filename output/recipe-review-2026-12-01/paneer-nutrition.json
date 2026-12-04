@@ -2,22 +2,24 @@
   "protein": "paneer",
   "source": "Edamam ingredient queries",
   "portions": 2.5,
-  "status": "provider_estimate_requires_match_review",
-  "nutritionEstimate": {
-    "calories": 278.6,
-    "protein": 23.3,
-    "carbs": 31.3,
-    "fat": 7.9,
-    "fiber": 7.9,
-    "sugar": 16.1,
-    "sodium": 820.6,
-    "cholesterol": 19.2,
-    "saturatedFat": 2.6,
-    "iron": 3.2,
-    "calcium": 254.9
-  },
-  "proteinGramsPer100Calories": 8.4,
-  "highProteinDensityPass": true,
+  "status": "unresolved_ingredient_matches",
+  "nutritionEstimate": null,
+  "proteinGramsPer100Calories": 0,
+  "highProteinDensityPass": false,
+  "matchReviewRequired": [
+    "low fat paneer, diced",
+    "green peas, frozen",
+    "onion, diced",
+    "tomato, diced",
+    "olive oil",
+    "fresh ginger, grated",
+    "ground cumin",
+    "garam masala",
+    "romaine lettuce leaves, washed and dried",
+    "lemon juice",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -39,7 +41,8 @@
         "calcium": 444.00000000000006
       },
       "weightG": 400,
-      "matchedFoods": []
+      "matchedFoods": [],
+      "error": "Unverified paneer identity: replace generic query with a named manufacturer label and drained weight"
     },
     {
       "name": "green peas, frozen",
@@ -251,5 +254,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Generic result is 81 kcal and 10.4 g protein per 100 g; this does not establish the named high-protein paneer product. A complete manufacturer panel is still needed."
+  }
 }

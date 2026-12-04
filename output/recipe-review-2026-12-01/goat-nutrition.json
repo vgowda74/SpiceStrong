@@ -18,6 +18,20 @@
   },
   "proteinGramsPer100Calories": 15.1,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "ground goat meat, raw, lean",
+    "onion, finely minced",
+    "garlic, minced",
+    "ground cumin",
+    "salt",
+    "olive oil",
+    "plain nonfat Greek yogurt",
+    "fresh mint, chopped",
+    "lemon juice",
+    "cucumber, sliced",
+    "tomatoes, sliced"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -251,5 +265,11 @@
       "weightG": 200,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "An explicitly raw goat candidate exists. Confirm the specified lean ground-meat basis; exclude goat cheeses."
+  }
 }

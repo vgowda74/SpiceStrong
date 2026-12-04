@@ -2,22 +2,22 @@
   "protein": "whey",
   "source": "Edamam ingredient queries",
   "portions": 2.5,
-  "status": "provider_estimate_requires_match_review",
-  "nutritionEstimate": {
-    "calories": 477.1,
-    "protein": 48.8,
-    "carbs": 47.9,
-    "fat": 12.1,
-    "fiber": 7.3,
-    "sugar": 11.9,
-    "sodium": 297.2,
-    "cholesterol": 164.9,
-    "saturatedFat": 3.8,
-    "iron": 3.9,
-    "calcium": 494
-  },
-  "proteinGramsPer100Calories": 10.2,
-  "highProteinDensityPass": true,
+  "status": "unresolved_ingredient_matches",
+  "nutritionEstimate": null,
+  "proteinGramsPer100Calories": 0,
+  "highProteinDensityPass": false,
+  "matchReviewRequired": [
+    "whey protein powder, chocolate flavored",
+    "rolled oats, dry",
+    "whole eggs, raw, without shells",
+    "plain nonfat Greek yogurt",
+    "milk, skim",
+    "banana, peeled and mashed",
+    "cocoa powder, unsweetened",
+    "baking powder",
+    "olive oil"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -39,7 +39,8 @@
         "calcium": 375.20000000000005
       },
       "weightG": 80,
-      "matchedFoods": []
+      "matchedFoods": [],
+      "error": "Generic whey query omits chocolate flavor and brand; choose a named product label"
     },
     {
       "name": "rolled oats, dry",
@@ -209,5 +210,11 @@
       "weightG": 5,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Generic powder does not establish chocolate flavor or brand. Use a complete named manufacturer label; do not substitute chocolate confectionery."
+  }
 }

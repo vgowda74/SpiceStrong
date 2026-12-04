@@ -18,6 +18,18 @@
   },
   "proteinGramsPer100Calories": 9.7,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "plain nonfat Greek yogurt",
+    "canned chickpeas, drained",
+    "cucumber, diced",
+    "cherry tomatoes, halved",
+    "olive oil",
+    "lemon juice",
+    "fresh dill, chopped",
+    "ground cumin",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -209,5 +221,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "First generic label does not establish nonfat Greek yogurt. Select a verified plain nonfat product."
+  }
 }

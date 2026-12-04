@@ -6,6 +6,8 @@ export const RESTAURANT_PREFERENCES = [
   { id: 'chipotle', searchName: 'Chipotle', aliases: ['chipotle'], tier: 0, sourceUrl: '', basis: 'User preference' },
   { id: 'teriyaki', searchName: 'Teriyaki', aliases: ['teriyaki'], tier: 0, sourceUrl: '', basis: 'User preference; category rather than a chain' },
   { id: 'mod-pizza', searchName: 'MOD Pizza', aliases: ['mod pizza'], tier: 0, sourceUrl: '', basis: 'User preference' },
+  { id: 'taco-bell', searchName: 'Taco Bell', aliases: ['taco bell'], tier: 1, sourceUrl: '', basis: 'User preference; evaluate supported customizations, not a guarantee of qualifying dishes' },
+  { id: 'mcdonalds', searchName: "McDonald's", aliases: ['mcdonalds', 'mc donalds', 'mcdonald s'], tier: 1, sourceUrl: '', basis: 'User preference; use the local menu and evaluate supported customizations' },
   { id: 'chick-fil-a', searchName: 'Chick-fil-A', aliases: ['chick fil a', 'chickfila'], tier: 1,
     sourceUrl: 'https://www.chick-fil-a.com/stories/high-protein-meals', basis: 'Official high-protein menu guide includes grilled chicken and nuggets' },
   { id: 'qdoba', searchName: 'QDOBA', aliases: ['qdoba'], tier: 1,

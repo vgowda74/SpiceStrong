@@ -1,18 +1,30 @@
 {
-  "status": "14_authored_drafts_not_published",
+  "status": "14_drafts_retained_pending_verified_ingredient_selection_and_images",
+  "checkedAt": "2026-12-03T08:02:17.397Z",
   "regularRecipeCount": 14,
-  "liveNewMealPrepCount": 2,
-  "recipeDirectory": "output\\recipe-review-2026-12-01",
-  "nutritionEvidence": "*-nutrition.json and protein-nutrition-summary.json",
-  "heroImagesReady": [
-    "chicken"
-  ],
+  "liveCatalogRows": 355,
+  "validatedCount": 0,
+  "publishedThisRun": 0,
+  "newDraftsThisRun": 0,
+  "quantityTierErrors": 0,
+  "exactDuplicateMatches": 0,
+  "nutrition": "12 provisional ingredient-based totals remain unapproved; paneer and whey totals withheld. Primary ingredient candidates are now recorded for all 14 categories; mismatched preparation, fat level and branded identity must be resolved before recalculation.",
   "remaining": [
-    "Review provider ingredient matches; correct paneer mismatch and brand-specific whey",
-    "Review semantic duplicates against 355 catalog records",
-    "Verify recipe timing and step instructions",
-    "Generate and inspect 13 remaining hero images and all step images",
-    "Publish only after quality checks pass"
+    "Verify provider ingredient identities and named paneer/whey labels",
+    "Complete semantic duplicate and safety/allergen review",
+    "Create missing hero and step images; review image consistency",
+    "Verify public images and import only records passing every gate"
   ],
-  "scheduledProduction": "Daily at 8am America/Los_Angeles for ten runs; automation expand-spicestrong-recipe-catalog"
+  "manufacturerEvidence": {
+    "paneer": {
+      "url": "https://shop.amul.com/en/product/amul-high-protein-paneer-400-g-or-pack-of-24",
+      "per50g": {
+        "calories": 85,
+        "proteinG": 12.5,
+        "fatG": 3
+      },
+      "note": "Manufacturer evidence confirms generic paneer query cannot be treated as this product; no unverified carb or micronutrient values substituted."
+    }
+  },
+  "primaryFoodCandidatesResearched": 14
 }

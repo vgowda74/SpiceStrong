@@ -18,6 +18,20 @@
   },
   "proteinGramsPer100Calories": 8.7,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "extra firm tofu, drained and cubed",
+    "red lentils, dry, rinsed",
+    "light coconut milk",
+    "canned chopped tomatoes",
+    "onion, diced",
+    "baby spinach",
+    "olive oil",
+    "fresh ginger, grated",
+    "ground cumin",
+    "turmeric",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -258,5 +272,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "First candidate is water-packed firm tofu, not an established match for the requested extra-firm product. Select a named product and use drained edible weight."
+  }
 }

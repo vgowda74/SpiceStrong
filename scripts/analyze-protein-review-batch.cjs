@@ -54,22 +54,39 @@ async function main() {
         if (rateLimited) break;
       }
     }
+    // This generic query currently resolves to a cottage-cheese-like profile
+    // (81 kcal / 10.4 g protein per 100 g), not a verified low-fat paneer label.
+    // Keep the raw evidence for review but withhold the recipe total.
+    if (concept.protein === 'paneer') {
+      const paneer = evidence.find(item => item.name === 'low fat paneer, diced');
+      if (paneer) paneer.error = 'Unverified paneer identity: replace generic query with a named manufacturer label and drained weight';
+    }
+    if (concept.protein === 'whey') {
+      const whey = evidence.find(item => item.name === 'whey protein powder, chocolate flavored');
+      if (whey) whey.error = 'Generic whey query omits chocolate flavor and brand; choose a named product label';
+    }
     const unresolved = evidence.filter(item => item.error);
     if (rateLimited) { console.log('Rate limit reached; cached evidence retained. Resume later.'); return; }
-    const nutrition = Object.fromEntries(Object.keys(keys).map(key => [key,
-      Math.round(evidence.reduce((sum, item) => sum + (item.nutrients?.[key] || 0), 0) / 2.5 * 10) / 10]));
-    const density = nutrition.calories ? nutrition.protein / nutrition.calories * 100 : 0;
-    const report = { protein: concept.protein, source: 'Edamam ingredient queries', portions: 2.5,
+    // Never represent missing ingredients as zero and publish a partial batch total.
+    const nutrition = unresolved.length ? null : Object.fromEntries(Object.keys(keys).map(key => [key,
+      Math.round(evidence.reduce((sum, item) => sum + (item.nutrients?.[key] || 0), 0) / record.recipe.servings * 10) / 10]));
+    const density = nutrition?.calories ? nutrition.protein / nutrition.calories * 100 : 0;
+    const matchReviewRequired = evidence.filter(item => item.name !== 'water' && !item.matchedFoods?.length).map(item => item.name);
+    const report = { protein: concept.protein, source: 'Edamam ingredient queries', portions: record.recipe.servings,
       status: unresolved.length ? 'unresolved_ingredient_matches' : 'provider_estimate_requires_match_review',
       nutritionEstimate: nutrition, proteinGramsPer100Calories: Math.round(density * 10) / 10,
-      highProteinDensityPass: !unresolved.length && density >= 6.4,
+      highProteinDensityPass: !unresolved.length && density >= 6.5,
+      matchReviewRequired,
+      publicationReady: false,
       note: 'Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.',
       ingredients: evidence };
     fs.writeFileSync(path.join(dir, concept.protein + '-nutrition.json'), JSON.stringify(report, null, 2));
     summaries.push({ protein: concept.protein, status: report.status, unresolved: unresolved.map(item => item.name),
       highProteinDensityPass: report.highProteinDensityPass, nutritionEstimate: nutrition });
     fs.writeFileSync(path.join(dir, 'protein-nutrition-summary.json'), JSON.stringify(summaries, null, 2));
-    console.log(`${concept.protein}: ${unresolved.length} unmatched ingredients; ${Math.round(nutrition.calories)} kcal, ${nutrition.protein} g protein estimated per serving`);
+    console.log(nutrition
+      ? `${concept.protein}: ${Math.round(nutrition.calories)} kcal, ${nutrition.protein} g protein estimated per serving; ingredient identity still requires review`
+      : `${concept.protein}: ${unresolved.length} unmatched ingredients; totals withheld`);
   }
 }
 main().catch(() => { console.error('Nutrition batch stopped; saved evidence can be resumed.'); process.exitCode = 1; });

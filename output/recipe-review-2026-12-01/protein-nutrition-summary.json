@@ -153,22 +153,12 @@
   },
   {
     "protein": "paneer",
-    "status": "provider_estimate_requires_match_review",
-    "unresolved": [],
-    "highProteinDensityPass": true,
-    "nutritionEstimate": {
-      "calories": 278.6,
-      "protein": 23.3,
-      "carbs": 31.3,
-      "fat": 7.9,
-      "fiber": 7.9,
-      "sugar": 16.1,
-      "sodium": 820.6,
-      "cholesterol": 19.2,
-      "saturatedFat": 2.6,
-      "iron": 3.2,
-      "calcium": 254.9
-    }
+    "status": "unresolved_ingredient_matches",
+    "unresolved": [
+      "low fat paneer, diced"
+    ],
+    "highProteinDensityPass": false,
+    "nutritionEstimate": null
   },
   {
     "protein": "tofu",
@@ -248,21 +238,11 @@
   },
   {
     "protein": "whey",
-    "status": "provider_estimate_requires_match_review",
-    "unresolved": [],
-    "highProteinDensityPass": true,
-    "nutritionEstimate": {
-      "calories": 477.1,
-      "protein": 48.8,
-      "carbs": 47.9,
-      "fat": 12.1,
-      "fiber": 7.3,
-      "sugar": 11.9,
-      "sodium": 297.2,
-      "cholesterol": 164.9,
-      "saturatedFat": 3.8,
-      "iron": 3.9,
-      "calcium": 494
-    }
+    "status": "unresolved_ingredient_matches",
+    "unresolved": [
+      "whey protein powder, chocolate flavored"
+    ],
+    "highProteinDensityPass": false,
+    "nutritionEstimate": null
   }
 ]

@@ -18,6 +18,19 @@
   },
   "proteinGramsPer100Calories": 9.3,
   "highProteinDensityPass": true,
+  "matchReviewRequired": [
+    "cooked lentils, drained",
+    "edamame, shelled, frozen",
+    "portobello mushrooms, stems removed",
+    "plain nonfat Greek yogurt",
+    "onion, diced",
+    "olive oil",
+    "garlic, minced",
+    "lemon juice",
+    "parsley, chopped",
+    "salt"
+  ],
+  "publicationReady": false,
   "note": "Generic matches are estimates, not brand-specific or kitchen tested. Review matched foods, lean percentages, drained weights and cooking yield before publication.",
   "ingredients": [
     {
@@ -230,5 +243,11 @@
       "weightG": 2,
       "matchedFoods": []
     }
-  ]
+  ],
+  "primaryIngredientReview": {
+    "checkedAt": "2026-12-03T08:02:17.397Z",
+    "sourceFile": "primary-food-identity-evidence.json",
+    "identityApproved": false,
+    "note": "Confirm boiled cooked lentils, drained, not dry or sprouted lentils. Edamame remains a separate ingredient."
+  }
 }
