@@ -19,6 +19,7 @@ import { PlannedSetRows } from '@/components/workouts/PlannedSetRows';
 import { COOLDOWN_EXERCISE_TEMPLATES } from '@/src/workouts/cooldowns';
 import { WorkoutExerciseHeading } from '@/components/workouts/WorkoutExerciseHeading';
 import { WorkoutSwapPicker } from '@/components/workouts/WorkoutSwapPicker';
+import { WorkoutEquipmentField } from '@/components/workouts/WorkoutEquipmentField';
 import { WorkoutEquipmentSelector } from '@/components/workouts/WorkoutEquipmentSelector';
 import { WorkoutExerciseLibraryPicker } from '@/components/workouts/WorkoutExerciseLibraryPicker';
 import { applyExerciseSwap, normalizeSwapEquipment } from '@/src/workouts/swaps';
@@ -202,7 +203,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     if (!creating && !plan.exercises.some(value => value.id === originalId)) throw new Error('This exercise is no longer in your plan. Reopen the workout and try again.');
     const next = { ...plan,
       ...(exercise.stage === 'strength' && (creating || exercise.id === originalId) ? { availableEquipment: [...new Set([...(plan.availableEquipment ?? []),
-        ...(plan.customTemplate && creating ? selectedEquipment ?? [] : []), EQUIPMENT.includes(exercise.equipment) ? exercise.equipment : 'Other', ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}),
+        ...(creating ? selectedEquipment ?? [] : []), EQUIPMENT.includes(exercise.equipment) ? exercise.equipment : 'Other', ...(getMovementProfile(exercise.libraryId)?.requiredEquipment ?? [])])] } : {}),
       exercises: creating ? [...plan.exercises, exercise] : plan.exercises.map(value => value.id === originalId ? exercise : value),
     };
     saving.current = true; setBusy(true);
@@ -376,9 +377,9 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     {!plan.customTemplate && editing && editing.stage !== 'warmup' && editing.stage !== 'cooldown' && editing.stage !== 'cardio' && owner && <ExerciseEditor owner={owner} key={editing.id} exercise={editing}
       muscles={creating && editing.muscle.trim()
         ? [...(MUSCLE_FOCUS_OPTIONS.find(option => (option.muscles as readonly string[]).includes(editing.muscle))?.muscles ?? [editing.muscle])]
-        : exerciseMuscles} availableEquipment={plan.customTemplate && creating ? undefined : plan.availableEquipment} savedExercises={savedExercises}
+        : exerciseMuscles} availableEquipment={creating ? undefined : plan.availableEquipment} savedExercises={savedExercises}
       healthRestrictions={plan.healthRestrictions}
-      graphicalLibrary={plan.customTemplate === true && creating} initialLibraryEquipment={plan.availableEquipment}
+      graphicalLibrary={creating && editing.stage === 'strength'} initialLibraryEquipment={plan.availableEquipment}
       onDelete={!creating ? () => Alert.alert('Delete exercise?', `Remove “${editing.name}” from your plan?`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => {
@@ -390,11 +391,13 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
   </View>;
 }
 
-function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExercises, healthRestrictions, graphicalLibrary = false, initialLibraryEquipment, onSave, onCancel, onDelete }: {
+function ExerciseEditor({ owner, exercise, muscles: allowedMuscles, availableEquipment, savedExercises, healthRestrictions, graphicalLibrary = false, initialLibraryEquipment, onSave, onCancel, onDelete }: {
   exercise: WorkoutExercise; muscles: string[]; availableEquipment?: string[]; savedExercises: WorkoutExercise[];
   owner: string; healthRestrictions?: HealthRestrictionId[]; graphicalLibrary?: boolean; initialLibraryEquipment?: readonly string[];
   onSave: (exercise: WorkoutExercise, selectedEquipment?: readonly string[]) => void | Promise<void>; onCancel: () => void; onDelete?: () => void;
 }) {
+  const [libraryMuscles, setLibraryMuscles] = useState<string[]>([]);
+  const muscles = graphicalLibrary ? libraryMuscles : allowedMuscles;
   const addingExercise = !exercise.name.trim();
   const [draft, setDraft] = useState<WorkoutExercise>(() => {
     const initial = JSON.parse(JSON.stringify(exercise)) as WorkoutExercise;
@@ -436,9 +439,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
   const matchingTemplates = exerciseTemplates.filter(item => !exerciseSearch.trim()
     || `${item.name} ${item.equipment}`.toLocaleLowerCase().includes(exerciseSearch.trim().toLocaleLowerCase()));
   const [error, setError] = useState('');
-  const [templates, setTemplates] = useState(!exercise.name.trim() && (exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
+  const [templates, setTemplates] = useState(!exercise.name.trim() && (graphicalLibrary || exercise.stage === 'cardio' || exercise.stage === 'cooldown'));
   const [selectedEquipment, setSelectedEquipment] = useState<string[] | undefined>(undefined);
-  const [customDetails, setCustomDetails] = useState(false);
   const [choosingEquipment, setChoosingEquipment] = useState(false);
   const [savedPickerOpen, setSavedPickerOpen] = useState(false);
   const s = useThemedStyles(workoutStyles); const color = useAppThemeColor(); const insets = useSafeAreaInsets();
@@ -452,7 +454,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
     return [item.equipment, ...item.requiredEquipment, ...(getMovementProfile(item.id)?.requiredEquipment ?? [])].every(value => keys.has(equipmentKey(value)));
   };
   const libraryChoices = graphicalLibrary && selectedEquipment !== undefined
-    ? exerciseTemplates.filter(item => fitsEquipment(item, selectedEquipment)) : [];
+    ? exerciseTemplates.filter(item => muscles.length > 0 && fitsEquipment(item, selectedEquipment)) : [];
   const fitsSavedEquipment = (item: WorkoutExercise, values: readonly string[]) => {
     const keys = new Set(normalizeSwapEquipment(values).map(equipmentKey));
     // Saved custom names and edited labels may still resolve to a library demo.
@@ -488,6 +490,8 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
     // Editing sets preserves legacy media; new exercises cannot inherit external links.
     const video = addingExercise ? null : exercise.video;
     const result = { ...candidate, video, name: candidate.name.trim(), description: candidate.description.trim() };
+    if (graphicalLibrary && !muscles.length) throw new Error('Select at least one muscle group.');
+    if (graphicalLibrary && !result.libraryId) throw new Error('Choose an exercise from the library.');
     if (graphicalLibrary && selectedEquipment === undefined) throw new Error('Choose your equipment first.');
     if (graphicalLibrary && result.libraryId && !libraryChoices.some(item => item.id === result.libraryId)) {
       throw new Error('Choose an exercise that matches this muscle group and your selected equipment.');
@@ -520,30 +524,26 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
   };
   const dismiss = graphicalLibrary && choosingEquipment ? () => setChoosingEquipment(false)
     : graphicalLibrary && templates ? () => setTemplates(false) : close;
-  if (customDetails) return <WorkoutSessionExerciseEditor owner={owner} stage="strength" muscle={draft.muscle}
-    customOnly initialExercise={draft} healthRestrictions={healthRestrictions} onClose={() => setCustomDetails(false)}
-    onSave={async custom => { await onSave({ ...custom, id: exercise.id, addedDuringSession: exercise.addedDuringSession }); }} />;
   return <Modal animationType="slide" onRequestClose={dismiss}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { paddingTop: insets.top }]}>
     <View pointerEvents={applying ? 'none' : 'auto'} style={{ flex: 1 }}>
     {graphicalLibrary && choosingEquipment ? <WorkoutEquipmentSelector embedded alwaysIncludeBodyweight
-      selected={selectedEquipment ?? initialLibraryEquipment ?? []} onClose={() => setChoosingEquipment(false)} onApply={applyEquipment} />
-      : graphicalLibrary && templates && selectedEquipment !== undefined ? <WorkoutExerciseLibraryPicker options={libraryChoices} muscles={muscles} equipment={selectedEquipment}
+      selected={selectedEquipment ?? []} onClose={() => setChoosingEquipment(false)} onApply={applyEquipment} />
+      : graphicalLibrary && templates ? <WorkoutExerciseLibraryPicker options={libraryChoices} muscles={muscles} equipment={selectedEquipment ?? []} equipmentReady={selectedEquipment !== undefined}
+        onMuscles={values => { setLibraryMuscles(values); setDraft(current => ({ ...current, libraryId: undefined, name: '', description: '' })); setError(''); }}
         onSelect={chooseTemplate} onEquipment={() => setChoosingEquipment(true)} onClose={() => setTemplates(false)} /> : <>
     <View style={s.header}><WorkoutButton title="Cancel" onPress={close} /><Text style={s.title}>Exercise details</Text></View>
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
       {graphicalLibrary && <View style={s.card}>
         <Text style={s.heading}>1. Choose equipment</Text>
-        <WorkoutButton title={selectedEquipment === undefined ? 'Choose equipment' : 'Change equipment'} onPress={() => setChoosingEquipment(true)} />
+        <WorkoutEquipmentField selected={selectedEquipment ?? []} onPress={() => setChoosingEquipment(true)} />
         <Text style={s.muted}>{selectedEquipment?.join(' · ') ?? 'Select the equipment you will use. Bodyweight is always included.'}</Text>
-        <WorkoutButton title="Custom equipment · add your own exercise" onPress={() => { setChoosingEquipment(false); setCustomDetails(true); }} />
         <Text style={s.heading}>2. Choose an exercise</Text>
         <WorkoutButton title="Choose an exercise template" disabled={selectedEquipment === undefined} onPress={() => { setSavedPickerOpen(false); setTemplates(true); }} />
-        <WorkoutButton title="Add your own exercise details" disabled={selectedEquipment === undefined} onPress={() => setCustomDetails(true)} />
         <Text style={s.muted}>{selectedEquipment === undefined ? 'Choose equipment first to see exercises for this muscle group.' : `Visual choices for ${muscles.join(', ')} and your selected equipment.`}</Text>
       </View>}
       {(!graphicalLibrary || selectedEquipment !== undefined) && <>
       {draft.stage === 'strength' && <WorkoutExerciseHeading exercise={draft} showInstructions={false} />}
-      {addingExercise && !!reusableChoices.length && <>
+      {!graphicalLibrary && addingExercise && !!reusableChoices.length && <>
         <WorkoutButton title={savedPickerOpen ? 'Hide my saved exercises' : 'Use an exercise from my plans'} onPress={() => setSavedPickerOpen(value => !value)} />
         {savedPickerOpen && <View style={s.card}>
           <Text style={s.muted}>Choose one to reuse its name, equipment, instructions, and set setup. Review the targets before applying.</Text>
@@ -568,7 +568,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
           ...('description' in item && typeof item.description === 'string' ? { description: item.description } : {}),
           sets: old.sets.map(set => ({ ...set, ...(old.stage === 'cardio' || old.stage === 'cooldown' || TIMED_EXERCISE_IDS.has(item.id) ? { reps: null, seconds: set.seconds ?? 30 } : { reps: set.reps ?? 10, seconds: null }), weight: null, basis: exerciseTracksWeight({ stage: old.stage, name: item.name, libraryId: item.id, equipment: item.equipment }) ? 'unspecified' : 'bodyweight' })) })); setTemplates(false);
       }} />)}</View>}
-      {!exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => {
+      {!graphicalLibrary && !exercise.name.trim() ? <><Text style={s.label}>Exercise name</Text><TextInput accessibilityLabel="Exercise name" value={draft.name} maxLength={120} style={s.input} onChangeText={name => {
         setDraft(current => {
           // Whitespace and known aliases still describe the same catalog demo.
           // Keep its target type rather than changing a carry/hold into reps.
@@ -582,7 +582,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
         });
       }} /></>
         : draft.stage !== 'strength' ? <><Text style={s.label}>Exercise name</Text><Text style={s.label}>{draft.name}</Text></> : null}
-      {addingExercise && draft.stage === 'strength' && !draft.libraryId && <>
+      {!graphicalLibrary && addingExercise && draft.stage === 'strength' && !draft.libraryId && <>
         <Text style={s.label}>Equipment</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
           {[...new Set([...(graphicalLibrary ? selectedEquipment ?? [] : EQUIPMENT), draft.equipment])].filter(Boolean).map(equipment => <TouchableOpacity key={equipment} accessibilityRole="radio"
@@ -612,7 +612,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       <WorkoutButton title="+ Add set" primary disabled={draft.sets.length >= 20} onPress={() => setDraft({ ...draft, sets: [...draft.sets, { ...draft.sets[draft.sets.length - 1], id: newId() }] })} />
       <Text style={s.label}>Default rest (seconds)</Text><Text style={s.muted}>Used when a set has no individual rest value.</Text><TextInput accessibilityLabel="Default rest seconds" keyboardType="number-pad" value={Number.isNaN(draft.restSeconds) ? '' : String(draft.restSeconds)} style={s.input} onChangeText={text => setDraft({ ...draft, restSeconds: text.trim() ? readNumber(text) ?? NaN : 0 })} />
       </>)}
-      {addingExercise && !draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
+      {!graphicalLibrary && addingExercise && !draft.libraryId && <><Text style={s.label}>Your instructions or notes</Text><TextInput accessibilityLabel="Exercise instructions" multiline value={draft.description} maxLength={2000} style={[s.input, s.note]} onChangeText={description => setDraft({ ...draft, description })} /></>}
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
       {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${exercise.name}`} onPress={onDelete}
         style={[s.button, { flexDirection: 'row', gap: 8, borderColor: color(Colors.primaryLight) }]}>
@@ -623,7 +623,7 @@ function ExerciseEditor({ owner, exercise, muscles, availableEquipment, savedExe
       <View style={{ height: Spacing.md }} />
     </ScrollView>
     {(!graphicalLibrary || selectedEquipment !== undefined) && <WorkoutActionFooter>
-      <WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying} primary onPress={() => void save()} />
+      <WorkoutButton title={applying ? 'Saving…' : 'Apply exercise'} disabled={applying || graphicalLibrary && !draft.libraryId} primary onPress={() => void save()} />
     </WorkoutActionFooter>}
     </>}
     </View>
