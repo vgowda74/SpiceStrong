@@ -230,7 +230,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     finally { if (mounted.current) setBusy(false); saving.current = false; }
   };
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><WorkoutButton title="Back" onPress={() => router.back()} disabled={busy} /><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
+    <View style={s.header}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: busy }} onPress={() => router.back()} disabled={busy} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}><Ionicons name="arrow-back" size={24} color={color(Colors.text)} /></TouchableOpacity><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
     {!owner ? <View style={s.content}><Text style={s.text}>Sign in to create and save your workouts.</Text></View>
       : !id && plan.customTemplate && !hasSaved && busy ? <View style={s.content}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.text}>Saving template to your schedule…</Text></View>
       : loading ? <ActivityIndicator color={color(Colors.primary)} />
