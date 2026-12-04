@@ -45,12 +45,12 @@ export function BrandLockup({ variant = 'header', style, theme: themeOverride }:
         locations={illuminated && selectedCardStyle === 'glass' ? [0, 0.48, 1] : [0, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject} />
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: BRAND_LAYOUT.gap, minWidth: 0 }}>
-      {/* The source has ~14% white padding. Zoom into its rounded dark tile,
-          then clip its corners so the white matte never shows on either theme. */}
-      <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize / 2, overflow: 'hidden', flexShrink: 0 }}>
+      {/* Preserve the wide chili and dumbbell instead of clipping them to a circle.
+          The source's white matte stays outside this rounded-square tile. */}
+      <View style={{ width: logoSize, height: logoSize, borderRadius: logoSize * 0.2, overflow: 'hidden', flexShrink: 0, backgroundColor: '#26100B', borderWidth: 1, borderColor: light ? '#B8C3D1' : '#96715C' }}>
         <Image
           source={require('@/assets/images/home-hub/optimized/header-logo.png')}
-          style={{ width: logoSize, height: logoSize, transform: [{ scale: BRAND_LAYOUT.cropScale }] }}
+          style={{ width: '100%', height: '100%', transform: [{ scale: BRAND_LAYOUT.cropScale }] }}
           resizeMode="contain"
           accessible={false}
         />
