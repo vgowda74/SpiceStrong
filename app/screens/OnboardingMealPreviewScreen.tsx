@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
@@ -63,11 +64,11 @@ export default function OnboardingMealPreviewScreen() {
   }, { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 });
 
   return <View style={[styles.screen, { backgroundColor: palette.background, paddingTop: insets.top }]}>
-    <View style={[styles.header, { borderBottomColor: palette.border }]}>
+    <HeaderFrame style={[styles.header, { borderBottomColor: palette.border }]}>
       <BackButton accessibilityRole="button" accessibilityLabel="Back to meal preferences" style={styles.headerBack} onPress={() => router.replace('/auth/meal-plan')} />
       <Text style={[styles.title, { color: palette.ink }]}>Your meal plan</Text>
       <View style={styles.headerBack} />
-    </View>
+    </HeaderFrame>
 
     {loading ? <View style={styles.center}><ActivityIndicator color={palette.accent} /><Text style={[styles.note, { color: palette.muted }]}>Loading your preview…</Text></View>
       : error ? <View style={styles.center}><Text style={[styles.note, { color: palette.ink }]}>{error}</Text>

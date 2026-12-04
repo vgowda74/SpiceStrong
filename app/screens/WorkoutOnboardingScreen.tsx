@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
@@ -362,9 +363,9 @@ function WorkoutJourney({ owner, initialStep }: { owner: string | null; initialS
   if (loading || !draftId) return <View style={[s.loading, { backgroundColor: c.background }]}>{loading ? <ActivityIndicator color={c.highlight} /> : <>
     <Text accessibilityRole="alert" style={[s.detail, { color: c.error }]}>{error}</Text>{link('Try again', () => setRetry(value => value + 1))}</>}</View>;
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
-    <View style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} disabled={busy} style={s.back} />
+    <HeaderFrame style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} disabled={busy} style={s.back} />
       <BrandLockup style={{ flex: 1 }} />
-    </View>
+    </HeaderFrame>
     <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: STEPS.length, now: step + 1 }} style={[s.progress, { backgroundColor: c.border }]}>
       <View style={[s.progressFill, { width: `${(step + 1) / STEPS.length * 100}%`, backgroundColor: c.accent }]} /></View>
     {usesWheel ? <View style={[s.content, { flex: 1 }]}>{stepContent}</View>

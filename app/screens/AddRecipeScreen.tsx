@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { accountId, assertAccount } from '@/services/accountData';
@@ -559,13 +560,13 @@ export default function AddRecipeScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Header */}
-        <View style={styles.header}>
+        <HeaderFrame style={styles.header}>
           <BackButton onPress={goBack} style={styles.backBtn} />
           <Text style={styles.headerTitle}>
             {currentStepIndex === 4 ? 'Review Recipe' : isEditing ? `${proteinEmoji} Edit Recipe` : `${proteinEmoji} Add Your Recipe`}
           </Text>
           <HomeButton />
-        </View>
+        </HeaderFrame>
 
         {/* Progress Bar */}
         <View style={styles.progressBar}>

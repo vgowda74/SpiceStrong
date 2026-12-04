@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -165,11 +166,11 @@ function WorkoutProgramContent({ owner, programId, openScheduleOnArrival, isOwne
   };
 
   const panel = { backgroundColor: colors.card, borderColor: colors.border };
-  const header = <View style={[styles.header, { borderBottomColor: colors.border }]}>
+  const header = <HeaderFrame style={[styles.header, { borderBottomColor: colors.border }]}>
     <BackButton accessibilityRole="button" accessibilityLabel="Back to workout programs" onPress={() => router.back()} style={[styles.back, panel]} />
     <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]}>Workout program</Text>
     <HomeButton />
-  </View>;
+  </HeaderFrame>;
 
   if (!program || preview.error) return <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
     {header}

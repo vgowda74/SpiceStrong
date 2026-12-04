@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React from 'react';
@@ -15,14 +16,14 @@ export function useRecipeCreationTheme() {
 export function RecipeCreationHeader({ title, titleSize = 25 }: { title: string; titleSize?: number }) {
   const router = useRouter();
   const color = useRecipeCreationTheme();
-  return <View style={styles.header}>
+  return <HeaderFrame style={styles.header}>
     <View style={styles.control}>
       <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.back, { backgroundColor: color.card, borderColor: color.border }]} />
     </View>
     <Text accessibilityRole="header" accessibilityLabel={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
       style={[styles.title, { fontFamily: Typography.fontFamily, color: color.text, fontSize: titleSize }]}>{title}</Text>
     <View style={styles.control}><HomeButton /></View>
-  </View>;
+  </HeaderFrame>;
 }
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, gap: 10 },

@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth, cardAccent } from '@/src/theme/cardDepth';
@@ -822,14 +823,14 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn} onPress={handleBack} activeOpacity={0.8} />
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
           <Text style={styles.headerTitle}>Eat out Smart</Text>
         </View>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
@@ -1103,10 +1104,10 @@ Find qualifying SpiceStrong menu options first, then verified dietary-compatible
       </KeyboardAvoidingView>
       <Modal visible={!!selectedDish} animationType="slide" onRequestClose={closeDishDetails}>
         {selectedDish && <View style={[styles.detailsScreen, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 10 }]}>
-          <View style={styles.detailsHeader}>
+          <HeaderFrame style={styles.detailsHeader}>
             <BackButton accessibilityRole="button" accessibilityLabel="Back to dish list" onPress={closeDishDetails} style={styles.detailsClose} />
             <View style={{ flex: 1 }}><Text style={styles.detailsEyebrow}>{restaurantName || 'Restaurant order'}</Text><Text style={styles.detailsTitle}>Order details</Text></View>
-          </View>
+          </HeaderFrame>
           <ScrollView contentContainerStyle={styles.detailsContent}>
             {heroImages[selectedDish.id] && <Image source={{ uri: heroImages[selectedDish.id].uri }} style={styles.detailsImage} contentFit="cover" />}
             <Text style={styles.detailsDishName}>{cleanMenuText(selectedDish.name)}</Text>

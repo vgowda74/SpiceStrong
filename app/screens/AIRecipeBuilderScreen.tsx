@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -1340,7 +1341,7 @@ Return ONLY the JSON, no explanation.`,
       <View style={styles.overlay} />
 
       <View style={styles.container}>
-        <View style={styles.header}>
+        <HeaderFrame style={styles.header}>
           <BackButton style={styles.backBtn} onPress={() => {
             if (screenMode === 'review') {
               // Return to AI creation from an import review.
@@ -1358,7 +1359,7 @@ Return ONLY the JSON, no explanation.`,
           }} activeOpacity={0.8} />
           <Text style={styles.title}>SpiceBuilder</Text>
           <HomeButton />
-        </View>
+        </HeaderFrame>
 
         {/* ── Entry screen: Choose mode ── */}
         {screenMode === 'choose' && !generating && (

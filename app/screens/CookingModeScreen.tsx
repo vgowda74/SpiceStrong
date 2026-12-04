@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { supabase } from '@/services/supabase';
@@ -1030,11 +1031,11 @@ export default function CookingModeScreen() {
       ) : null}
     <View style={styles.container}>
       {/* Header: back button only */}
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton onPress={handleExit} style={styles.headerBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle} numberOfLines={1}>{recipe.name}</Text>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       {/* Segmented progress bar */}
       <View style={styles.progressRow}>

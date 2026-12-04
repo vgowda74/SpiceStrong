@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BrandLockup } from '@/components/BrandName';
@@ -7,13 +8,13 @@ import { HomeButton } from '@/components/HomeButton';
 /** Identical brand/menu dimensions and available title width on Home and Recipes. */
 export function MainBrandHeader({ showHome = false }: { showHome?: boolean }) {
   const compact = useWindowDimensions().width < 370;
-  return <View style={styles.row}>
+  return <HeaderFrame style={styles.row}>
     <ProfileMenu iconSize={compact ? 34 : 40} buttonSize={44} />
     <View style={styles.brand}>
       <BrandLockup />
     </View>
     {showHome ? <HomeButton /> : <View accessible={false} style={styles.homeSpace} />}
-  </View>;
+  </HeaderFrame>;
 }
 
 const styles = StyleSheet.create({

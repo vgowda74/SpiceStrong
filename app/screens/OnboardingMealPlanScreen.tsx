@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import React, { useCallback, useState } from 'react';
@@ -72,10 +73,10 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
     } catch { setStatus('error'); }
   };
   return <View style={[s.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
-    <View style={s.header}>
+    <HeaderFrame style={s.header}>
       <BackButton accessibilityRole="button" accessibilityLabel="Review fitness goals" onPress={() => void reviewTargets()} style={s.back} />
       <Text style={[s.headerTitle, { color: c.text }]}>Your meal plan</Text>
-    </View>
+    </HeaderFrame>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}>
       <View style={s.introLabel}>
         <View style={[s.icon, { backgroundColor: c.blueSoft }]}><Ionicons name="restaurant-outline" size={34} color={c.blueInk} /></View>

@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -281,7 +282,7 @@ function RunningSession({ owner, id }: { owner?: string; id?: string }) {
         onPress={() => void change('finish')} style={[s.button, s.primary, styles.headerItem]}>
         <Text style={[s.primaryText, styles.headerLabel, { color: '#FFFFFF' }]}>Finish</Text>
       </TouchableOpacity>
-    </View> : <View style={s.header}><BackButton onPress={() => router.back()} /><Text style={s.title}>Running</Text></View>}
+    </View> : <HeaderFrame style={s.header}><BackButton onPress={() => router.back()} /><Text style={s.title}>Running</Text></HeaderFrame>}
     <ScrollView showsVerticalScrollIndicator={false}
       contentContainerStyle={[s.content, { flexGrow: 1, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + 12 }]}>
       {loading && <ActivityIndicator color={color(Colors.primary)} />}

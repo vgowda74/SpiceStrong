@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -50,10 +51,10 @@ export default function PreferencesScreen() {
     finally { setBusy(false); }
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: light ? '#FFFFFF' : '#0F0F0F' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
+    <HeaderFrame style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
       <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ padding: 10 }} />
       <Text style={{ fontFamily: Typography.fontFamily, color: ink, fontSize: 26, fontWeight: '700' }}>App Preferences</Text>
-    </View>
+    </HeaderFrame>
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
       <View style={card(0, 6)}>
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/screens/ThemeScreen')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 54 }}>

@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor, useAppTheme } from '@/src/theme/AppTheme';
@@ -1002,8 +1003,8 @@ export default function RecipeListScreen() {
       }} />
       <View style={styles.container}>
       <View style={styles.screenContent}>
-        <View style={[styles.header, styles.headerOrange]}>
-          <View style={styles.headerControls}>
+        <HeaderFrame style={[styles.header, styles.headerOrange]}>
+          <HeaderFrame style={styles.headerControls}>
             <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8} />
             <View style={[styles.headerHero, stackHeader && styles.headerHeroStacked]}>
               {!isDiscovery && <View style={styles.headerProteinIconWrap}>
@@ -1024,9 +1025,9 @@ export default function RecipeListScreen() {
               <Text style={[styles.headerProteinName, isDiscovery && { fontFamily: Typography.fontFamily, fontSize: 26 }]} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.65}>{isDiscovery ? 'Discover Recipes' : proteinName}</Text>
             </View>
             <View style={styles.headerHome}><HomeButton /></View>
-          </View>
+          </HeaderFrame>
           <Text style={styles.headerSubtitle}>{isDiscovery ? 'Recipes for your preferences' : 'High-protein recipes'}</Text>
-        </View>
+        </HeaderFrame>
 
         {isDiscovery && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 10 }}>
           <TextInput accessibilityLabel="Search all recipes" value={search} onChangeText={setSearch} placeholder="Search recipes…" placeholderTextColor={themeColor('#999999')} returnKeyType="search" autoCorrect={false}

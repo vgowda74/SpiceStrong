@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
@@ -1451,7 +1452,7 @@ ${cookTimeInstruction}
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
 
       {/* Header */}
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <View pointerEvents="none" style={[styles.headerCenter, { position: 'absolute', left: headerActionsWidth + 24, right: headerActionsWidth + 24 }]}>
           <Text style={[styles.headerTitle, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Cal Tracker</Text>
@@ -1463,7 +1464,7 @@ ${cookTimeInstruction}
           </TouchableOpacity>}
           <HomeButton />
         </View>
-      </View>
+      </HeaderFrame>
 
       {/* Day navigator */}
       <View style={styles.dayNav}>

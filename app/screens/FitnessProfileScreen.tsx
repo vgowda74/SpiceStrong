@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppTheme } from '@/src/theme/AppTheme';
@@ -469,19 +470,19 @@ export default function FitnessProfileScreen() {
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.backBtn} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>Fitness Profile</Text>
         {!isOnboardingReplay && <HomeButton />}
-      </View>
+      </HeaderFrame>
 
       <Modal visible={editingTargets} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditingTargets(false)}>
         <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: performanceTheme ? '#FFFFFF' : '#0D0B09' }]}>
-          <View style={styles.header}>
+          <HeaderFrame style={styles.header}>
             <BackButton accessibilityRole="button" accessibilityLabel="Cancel target edits" onPress={() => setEditingTargets(false)} />
             <Text style={[styles.headerTitle, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>Edit & Adjust</Text>
             <View style={{ width: 32 }} />
-          </View>
+          </HeaderFrame>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
               <Text style={[styles.stepTitle, { color: performanceTheme ? '#172334' : '#FFFFFF' }]}>Your Daily Targets</Text>

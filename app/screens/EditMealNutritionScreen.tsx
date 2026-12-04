@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { saveMealNutrition } from '@/services/mealPlanService';
@@ -278,14 +279,14 @@ export default function EditMealNutritionScreen() {
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8} />
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
           <Text style={styles.headerTitle}>Edit Food</Text>
         </View>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 112 }]} showsVerticalScrollIndicator={false}>
         <TextInput

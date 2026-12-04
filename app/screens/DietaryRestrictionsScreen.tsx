@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
@@ -165,7 +166,7 @@ export default function DietaryRestrictionsScreen() {
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>Dietary Choices</Text>
         {totalSelected > 0 ? (
@@ -175,7 +176,7 @@ export default function DietaryRestrictionsScreen() {
         ) : (
           <HomeButton />
         )}
-      </View>
+      </HeaderFrame>
 
       {loading ? (
         <View style={styles.center}>

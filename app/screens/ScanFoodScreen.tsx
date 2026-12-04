@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { ingredientMicronutrients, ingredientNutritionText, updateIngredientMicronutrients } from '@/src/utils/micronutrients';
@@ -668,14 +669,14 @@ export default function ScanFoodScreen() {
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8} />
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerEyebrow}>Daily Cal Tracker</Text>
           <Text style={styles.headerTitle}>Scan Food</Text>
         </View>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (analysis ? 104 : 34) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.scanHero}>

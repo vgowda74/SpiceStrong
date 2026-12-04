@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { accountId, latestRecord, readRecord, saveRecords } from '@/services/accountData';
@@ -1579,10 +1580,10 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
   const showGuidedRecovery = !ENABLE_LEGACY_BODY_SCAN && (screen === 'start' || screen === 'photo' || ((liveStage || screen === 'review') && !guidedCameraAvailable));
 
   if (!hasPhotoConsent && showHistory) return <PremiumScreen>
-    <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+    <HeaderFrame style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <BackButton accessibilityRole="button" accessibilityLabel="Back to scan setup" style={styles.backBtn} onPress={() => setShowHistory(false)} />
       <Text style={styles.headerTitle}>Scan history</Text>
-    </View>
+    </HeaderFrame>
     <ScrollView contentContainerStyle={[styles.reviewScroll, { paddingBottom: insets.bottom + 24 }]}><BodyScanHistory owner={owner} refreshKey={historyRefresh} /></ScrollView>
   </PremiumScreen>;
   if (!hasPhotoConsent) return <BodyScanConsent flowName={BODY_SCAN_FLOW_NAME} automaticAnalysis={!ENABLE_LEGACY_BODY_SCAN}
@@ -1603,7 +1604,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
     {isFocused && appActive && (screen === 'clothingGuide' || screen === 'camera' || screen === 'rotation' || scanning || checkingFrontPhoto) && <ScanKeepAwake />}
     <PaywallModal visible={paywallCheck !== null} limitCheck={paywallCheck} onClose={() => setPaywallCheck(null)} onUpgrade={() => setPaywallCheck(null)} />
     {ENABLE_LEGACY_BODY_SCAN && <BodyScanSamplesModal visible={samplesVisible} initialPose={pose} onClose={() => setSamplesVisible(false)} />}
-    {(!liveStage || showGuidedRecovery) && <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+    {(!liveStage || showGuidedRecovery) && <HeaderFrame style={[styles.header, { paddingTop: insets.top + 4 }]}>
       <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => {
         if (screen === 'photo') { stopCapture(); setPendingPhoto(null); setScreen('start'); }
         else if (screen === 'frontCheck') { resetScan(); setScreen('start'); }
@@ -1613,7 +1614,7 @@ function BodyScanContent({ owner }: { owner: string | undefined }) {
         else { stopCapture(); router.back(); }
       }} />
       <Text style={styles.headerTitle}>{BODY_SCAN_FLOW_NAME}</Text><HomeButton />
-    </View>}
+    </HeaderFrame>}
     {ENABLE_LEGACY_BODY_SCAN && screen === 'start' && renderStart()}
     {showGuidedRecovery && renderGuidedRestart()}
     {screen === 'clothingGuide' && renderClothingGuide()}

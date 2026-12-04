@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { Alert } from 'react-native';
@@ -287,7 +288,7 @@ export default function IngredientChecklistScreen() {
     return (
       <View style={styles.screen}>
         {overlay}
-        <View style={[styles.container, { paddingTop: 60 }]}>
+        <HeaderFrame style={[styles.container, { paddingTop: 60 }]}>
           <BackButton accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/screens/HomeHubScreen'); }} />
           <Text style={styles.errorTitle}>Could not open recipe</Text>
           <Text style={styles.errorSubtitle}>
@@ -296,7 +297,7 @@ export default function IngredientChecklistScreen() {
           <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ padding: 14 }}>
             <Text style={styles.loadingText}>Try Again</Text>
           </TouchableOpacity>
-        </View>
+        </HeaderFrame>
       </View>
     );
   }

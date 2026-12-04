@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -276,11 +277,11 @@ export default function OrderGroceryScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
       <View style={{ paddingTop: insets.top, flex: 1 }}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton} />
         <Text style={styles.headerTitle}>Smart Shopping</Text>
         <HomeButton />
-      </View>
+      </HeaderFrame>
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={styles.savingsCard}>
           <View style={styles.savingsIcon}><Ionicons name="pricetag-outline" size={22} color={themeColor(Premium.color.spice)} /></View>

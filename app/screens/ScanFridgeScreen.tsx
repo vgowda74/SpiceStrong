@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -390,11 +391,11 @@ export default function ScanFridgeScreen() {
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>{modeConfig.title}</Text>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       {/* Step 1: Photo Capture */}
       {step === 'capture' && (

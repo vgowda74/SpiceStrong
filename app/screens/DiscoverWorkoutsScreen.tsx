@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -260,7 +261,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
   const back = () => { if (scheduleLock.current) return; setError(''); if (category || search.trim()) { setCategory(null); setSearch(''); setFilters({}); }
     else if (packagesOpen) setPackagesOpen(false); else if (onClose) onClose(); else router.back(); };
   return <View style={[s.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-    <View style={s.header}><BackButton accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon} /><Text style={[s.title, text]}>{packagesOpen ? 'SpiceStrong Packages' : category?.name ?? title}</Text>
+    <HeaderFrame style={s.header}><BackButton accessibilityLabel="Back" accessibilityRole="button" onPress={back} style={s.icon} /><Text style={[s.title, text]}>{packagesOpen ? 'SpiceStrong Packages' : category?.name ?? title}</Text>
       {category && !onSelectVideo && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout Planner"
         accessibilityHint="View your schedule and start or resume a workout"
         style={[s.icon, { borderRadius: 6, borderWidth: 1, borderColor: p.accent }]}
@@ -269,7 +270,7 @@ function WorkoutDiscoveryContent({ owner, title, onSelectVideo, onClose }: Disco
       </TouchableOpacity>}
       {onClose ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Return to exercise" disabled={savingSchedule} style={s.icon} onPress={onClose}><Ionicons name="close" size={25} color={p.ink} /></TouchableOpacity> : <>
         {!packagesOpen && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Import a workout video" style={s.icon} onPress={() => router.push({ pathname: '/screens/SocialRecipeImportScreen', params: { mode: 'workout' } })}><Ionicons name="add-circle-outline" size={27} color={p.accent} /></TouchableOpacity>}<HomeButton />
-      </>}</View>
+      </>}</HeaderFrame>
     <View style={s.searchRow}>
       <View style={[s.searchBox, panel]}><Ionicons name="search-outline" size={20} color={p.muted} />
         <TextInput accessibilityLabel={packagesOpen ? 'Search SpiceStrong Packages' : 'Search workouts'} placeholder={packagesOpen ? 'Search packages' : category ? `Search ${category.name.toLowerCase()}` : 'Search workouts, videos or muscle groups'} placeholderTextColor={p.muted}

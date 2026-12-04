@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -129,7 +130,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
     {owner && video && focused && appState === 'active'
       && (isMeditation ? !completedToday && finishedAt.current === null : tracking.run?.status === 'active' && tracking.run.videoId === video.id)
       && <SessionKeepAwake scope="workout-video" />}
-    <View style={s.header}>
+    <HeaderFrame style={s.header}>
       <BackButton accessibilityRole="button" accessibilityLabel="Back to workout planner" disabled={saving || tracking.busy} onPress={back} style={[s.back, (saving || tracking.busy) && s.disabled]} />
       <View style={s.brand}><BrandLockup theme={theme} /></View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={completedToday ? 'Already completed today' : 'Mark this session completed'}
@@ -138,7 +139,7 @@ function ScheduledVideoContent({ owner, videoId }: { owner: string | undefined; 
         style={[s.done, (!owner || !video || checking || saving || tracking.busy || completedToday) && s.disabled]}>
         <Text style={s.doneText}>{saving ? 'Saving…' : 'Completed'}</Text>
       </TouchableOpacity>
-    </View>
+    </HeaderFrame>
     {loadingVideo ? <View style={s.message}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.muted}>Loading workout…</Text></View>
       : videoError ? <View style={s.message}><Text accessibilityRole="alert" style={s.error}>{videoError}</Text><WorkoutButton title="Try again" onPress={() => setVideoAttempt(value => value + 1)} /></View>
       : !owner || !video ? <View style={s.message}>

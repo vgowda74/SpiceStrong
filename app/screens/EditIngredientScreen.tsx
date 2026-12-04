@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { NutritionInputPager, extraNutritionFrom, readExtraNutrition, type ExtraNutritionFields } from '@/components/NutritionInputPager';
@@ -187,13 +188,13 @@ export default function EditIngredientScreen() {
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.headerBtn} onPress={() => router.back()} activeOpacity={0.8} />
         <Text style={styles.headerTitle}>Edit Ingredient</Text>
         <TouchableOpacity style={styles.headerBtn} onPress={handleDelete} activeOpacity={0.8}>
           <Ionicons name="trash-outline" size={20} color={themeColor("#EF6A6A")} />
         </TouchableOpacity>
-      </View>
+      </HeaderFrame>
 
       <ScrollView
         style={{ flex: 1 }}

@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -231,7 +232,7 @@ function WorkoutBuilderContent({ owner, params }: { owner: string | undefined; p
     finally { if (mounted.current) setBusy(false); saving.current = false; }
   };
   return <View style={[s.screen, { paddingTop: insets.top }]}>
-    <View style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: busy }} onPress={() => router.back()} disabled={busy} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surfaceLight), alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }} /><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></View>
+    <HeaderFrame style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: busy }} onPress={() => router.back()} disabled={busy} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color(Colors.border), backgroundColor: color(Colors.surfaceLight), alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }} /><Text style={s.title}>{id ? 'Edit workout' : template === '1' ? 'Create empty template' : recommend === '1' ? 'Review workout' : 'Create workout'}</Text><HomeButton /></HeaderFrame>
     {!owner ? <View style={s.content}><Text style={s.text}>Sign in to create and save your workouts.</Text></View>
       : !id && plan.customTemplate && !hasSaved && busy ? <View style={s.content}><ActivityIndicator color={color(Colors.primary)} /><Text style={s.text}>Saving template to your schedule…</Text></View>
       : loading ? <ActivityIndicator color={color(Colors.primary)} />

@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { BrandName } from '@/components/BrandName';
@@ -163,11 +164,11 @@ export default function FeedbackScreen() {
   return (
     <View style={styles.bg}>
       <View style={[StyleSheet.absoluteFillObject, { backgroundColor: themeColor('rgba(0,0,0,0.75)') }]} />
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton onPress={() => router.back()} style={styles.backBtn} />
         <Text style={styles.title}>Recipe Feedback</Text>
         <HomeButton />
-      </View>
+      </HeaderFrame>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}

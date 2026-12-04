@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
@@ -285,11 +286,11 @@ function SpiceCoachContent({ owner }: { owner: string }) {
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['top', 'left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top}>
-      <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: palette.border, gap: 12 }}>
+      <HeaderFrame style={{ height: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: palette.border, gap: 12 }}>
         <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }} />
         <View style={{ flex: 1 }}><Text style={{ color: palette.text, fontFamily: Typography.fontFamily, fontWeight: '800', fontSize: 19 }}>Spice Coach</Text><Text style={{ color: palette.muted, fontSize: 11 }}>Your data, your goals, one conversation</Text></View>
         {conversation && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Start a new conversation" onPress={startNewConversation} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add-circle-outline" size={27} color={palette.accent} /></TouchableOpacity>}
-      </View>
+      </HeaderFrame>
 
       <View style={{ minHeight: 36, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {contextLoading ? <ActivityIndicator size="small" color={palette.accent} /> : <Ionicons name={contextError ? 'cloud-offline-outline' : 'checkmark-circle-outline'} size={16} color={palette.muted} />}

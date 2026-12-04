@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import { Typography } from '@/src/theme/typography';
@@ -532,7 +533,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={[styles.header, isOnboarding && { borderBottomColor: questionTones[0].border }]}>
+      <HeaderFrame style={[styles.header, isOnboarding && { borderBottomColor: questionTones[0].border }]}>
         <BackButton style={[styles.headerBackBtn, isOnboarding && { backgroundColor: questionTones[0].surface, borderColor: questionTones[0].border }]} disabled={checkingPlan || savingDietary} onPress={goBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={[styles.headerTitle, questionLabel(0)]}>{isOnboarding ? 'Your meal preview' : 'Auto Meal Plan'}</Text>
         {isOnboarding && step !== 'generating' && step !== 'done' ? <TouchableOpacity
@@ -544,7 +545,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             opacity: !draftReady || checkingPlan || savingDietary ? 0.5 : 1 }]}>
           <Text style={[styles.headerSkipText, questionLabel(0)]}>Skip</Text>
         </TouchableOpacity> : isOnboarding || checkingPlan ? <View style={{ width: 46 }} /> : <HomeButton />}
-      </View>
+      </HeaderFrame>
 
       {isOnboarding && step === 'dietary-choice' && <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>

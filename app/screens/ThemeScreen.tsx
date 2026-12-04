@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
@@ -18,10 +19,10 @@ export default function ThemeScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style={theme === 'classic' ? 'light' : 'dark'} />
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back} />
         <Text style={styles.title}>Theme</Text>
-      </View>
+      </HeaderFrame>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>Choose your cooking atmosphere. Your choice is saved automatically.</Text>
         {APP_THEMES.map(option => (

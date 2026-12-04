@@ -1,3 +1,4 @@
+import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppThemeColor } from '@/src/theme/AppTheme';
@@ -239,11 +240,11 @@ Estimate portions as typically served at restaurants (larger than home portions)
 
   return (
     <PremiumScreen style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <HeaderFrame style={styles.header}>
         <BackButton style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} />
         <Text style={styles.headerTitle}>Scan Menu</Text>
         <HomeButton />
-      </View>
+      </HeaderFrame>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
 
