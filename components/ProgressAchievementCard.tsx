@@ -27,10 +27,6 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const palette = { background: light ? '#FFFFFF' : '#1D1814', border: light ? '#BCD1F0' : '#49382D', accent: cardAccent(theme) };
   const ready = !loading && count !== null;
   const amount = ready ? Math.max(0, count) : 0;
-  const consistent = nutrition && !!totalDays && amount / totalDays >= 0.8;
-  const award = !ready ? 'Your progress' : amount === 0 ? 'A fresh start'
-    : amount === 1 ? 'First step' : consistent ? 'Consistency star'
-    : amount >= 25 ? 'Milestone maker' : amount >= 5 ? 'Building momentum' : 'Great work';
   const headline = loading ? 'Loading your activity…' : !ready ? 'Activity unavailable'
     : nutrition
       ? period === 'All' ? `${amount.toLocaleString()} ${amount === 1 ? 'day' : 'days'} logged`
@@ -42,14 +38,13 @@ export function ProgressAchievementCard({ section, period, count, totalDays, loa
   const sessions = !nutrition && ready && trainingSessions?.length ? trainingSessions : null;
   const sessionDescription = sessions?.map(row => `${row.label}, ${row.count.toLocaleString()} ${row.count === 1 ? 'session' : 'sessions'}`).join('. ');
 
-  return <View accessible accessibilityLabel={`${nutrition ? `${award}. ` : ''}${RANGE_LABELS[period]}. ${sessionDescription ?? headline}.${nutrition || !ready ? ` ${encouragement}` : ''}`}
+  return <View accessible accessibilityLabel={`${RANGE_LABELS[period]}. ${sessionDescription ?? headline}.${nutrition || !ready ? ` ${encouragement}` : ''}`}
     style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }, cardDepth(theme)]}>
     <View style={[styles.medal, { backgroundColor: light ? '#EAF2FF' : '#38251C' }]}>
       <Ionicons name={ready && amount > 0 ? 'trophy' : nutrition ? 'nutrition' : 'barbell'} size={24}
         color={palette.accent} accessible={false} />
     </View>
     <View style={styles.copy}>
-      {nutrition && <Text style={[styles.eyebrow, { color: palette.accent }]}>{award} · {RANGE_LABELS[period]}</Text>}
       {sessions ? <View style={styles.table}>
         <View style={[styles.tableHeader, { borderBottomColor: palette.border }]}>
           <Text style={[styles.columnHeading, styles.exerciseCell, { color: palette.accent }]}>Exercise</Text>
