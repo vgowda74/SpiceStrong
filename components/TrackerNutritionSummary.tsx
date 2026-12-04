@@ -142,9 +142,10 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
       </View>
       </View>
       <View onLayout={event => recordPageSize(1, event.nativeEvent.layout)} style={{ width: width || undefined, gap: 12, paddingBottom: 10 }}>
-        <View accessible={false} style={{ height: toggleHeight }} />
+        <View style={{ height: toggleHeight, justifyContent: 'center', paddingHorizontal: 4 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
+        </View>
         <View style={[styles.nutrientPage, cardStyle]}>
-          <Text style={{ fontFamily: Typography.fontFamily, color: palette.ink, fontSize: Typography.cardTitle, fontWeight: '700' }}>Fiber, Sugar & Sodium</Text>
           <Text style={{ color: palette.secondary }}>Consumed · selected day</Text>
           {micronutrients.filter(field => ['fiberG', 'sugarG', 'sodiumMg'].includes(field.key)).map(field => <View key={field.key} style={[styles.nutrientRow, { borderColor: palette.border }]}>
             <View style={{ flex: 1 }}>
