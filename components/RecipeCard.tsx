@@ -1,5 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import { useAppTheme } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 /**
  * RecipeCard.tsx — SpiceStrong
  * Split recipe card: 40% photo, 60% per-serving nutrition and actions.
@@ -94,8 +95,10 @@ export function RecipeCard({
       onPress={isBuilding ? undefined : onPress} onLongPress={isBuilding ? undefined : onLongPress} disabled={isBuilding}
       style={({ pressed }) => [{ marginHorizontal: 16, marginVertical: 10, borderRadius: 6, borderWidth: 1,
         borderColor: light ? '#E4E6EB' : '#44352B', backgroundColor: light ? '#FFFFFF' : '#1D1814',
-        overflow: 'hidden', flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }]}>
-      <View style={{ width: '40%', alignSelf: 'stretch', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
+        flexDirection: 'row', minHeight: 170, opacity: pressed ? 0.85 : 1 }, cardDepth(theme), pressed && !isBuilding && {
+          transform: [{ translateY: 3 }, { scale: 0.985 }], shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 1,
+        }]}>
+      <View style={{ width: '40%', alignSelf: 'stretch', borderTopLeftRadius: 5, borderBottomLeftRadius: 5, overflow: 'hidden', backgroundColor: light ? '#EEF1F5' : '#352C25', justifyContent: 'center', alignItems: 'center' }}>
         {imageSource ? <Image source={imageSource} style={StyleSheet.absoluteFill} contentFit={imageFit} cachePolicy="memory-disk" priority={imagePriority} transition={200} /> : <Text style={{ fontFamily: Typography.fontFamily, fontSize: 48 }}>{emoji}</Text>}
         {!isBuilding && <>
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>

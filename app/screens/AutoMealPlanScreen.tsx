@@ -1,6 +1,7 @@
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
 import { Typography } from '@/src/theme/typography';
 import { useThemedStyles, useAppTheme, useAppThemeColor } from '@/src/theme/AppTheme';
+import { cardDepth } from '@/src/theme/cardDepth';
 /**
  * AutoMealPlanScreen.tsx — SpiceStrong
  * Wizard for auto-generating a 7-day meal plan.
@@ -134,6 +135,7 @@ export default function AutoMealPlanScreen() {
 
 function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefined; isOnboarding: boolean }) {
   const { theme } = useAppTheme();
+  const raisedPanel = cardDepth(theme);
   const light = theme === 'performance';
   const themeColor = useAppThemeColor();
   const themedStyles = useThemedStyles(baseStyles);
@@ -547,7 +549,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
 
       {isOnboarding && step === 'dietary-choice' && <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>
-        <View style={[styles.preferenceCard, styles.onboardingQuestionCard, questionCard(1)]}>
+        <View style={[styles.preferenceCard, styles.onboardingQuestionCard, questionCard(1), raisedPanel]}>
           <Text style={[styles.stepTitle, questionLabel(1)]}>Make your meal plan yours</Text>
           <Text style={[styles.stepHint, questionLabel(1)]}>Add dietary preferences, or skip ahead and choose from all proteins.</Text>
           <TouchableOpacity accessibilityRole="button" disabled={!draftReady || savingDietary}
@@ -620,7 +622,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (isOnboarding ? 160 : 100) }]}
             showsVerticalScrollIndicator={false}
           >
-            <View style={[styles.targetsIntro, isOnboarding && styles.onboardingQuestionCard, questionCard(0)]}>
+            <View style={[styles.targetsIntro, isOnboarding && styles.onboardingQuestionCard, questionCard(0), raisedPanel, { padding: 16 }]}>
               {!targetsReady && <Text style={[styles.targetsIntroText, questionLabel(0)]}>
                 {targetsStatus === 'loading' ? 'Loading your saved daily targets…'
                   : targetsStatus === 'missing' ? 'Complete your Fitness Profile so we can plan meals around your daily targets.'
@@ -634,7 +636,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </TouchableOpacity>}
             </View>
 
-            {!isOnboarding && <View style={styles.preferenceCard}>
+            {!isOnboarding && <View style={[styles.preferenceCard, raisedPanel]}>
               <Text style={[styles.preferenceTitle, questionLabel(0)]}>Meal plan start date</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel="Meal plan start date" style={styles.calendarDates}>
                 {visibleDates.map(key => {
@@ -656,7 +658,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </Text>}
             </View>}
 
-            <View style={[styles.preferenceCard, questionCard(1)]}>
+            <View style={[styles.preferenceCard, questionCard(1), raisedPanel]}>
               <Text style={[styles.preferenceTitle, questionLabel(1)]}>Protein selection</Text>
               <View style={[styles.proteinCategoryTabs, { backgroundColor: light ? '#E8ECF1' : '#100E0C', borderColor: questionTones[1].border }]} accessibilityRole="tablist" accessibilityLabel="Protein category">
                 {([{ key: 'VEG', label: 'Vegetarian' }, { key: 'NON-VEG', label: 'Non-vegetarian' }] as const).map(option => {
@@ -690,7 +692,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
             </View>
 
             {/* Servings */}
-            <View style={[styles.servingsCard, questionCard(2)]}>
+            <View style={[styles.servingsCard, questionCard(2), raisedPanel]}>
               <Text style={[styles.targetLabel, questionLabel(2)]}>How many people?</Text>
               <View style={styles.servingsRow}>
                 {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -706,7 +708,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </View>
             </View>
 
-            <View style={[styles.preferenceCard, questionCard(3)]}>
+            <View style={[styles.preferenceCard, questionCard(3), raisedPanel]}>
               <Text style={[styles.preferenceTitle, questionLabel(3)]}>Cuisine Style</Text>
               <View style={styles.preferenceChipRow}>
                 {CUISINE_OPTIONS.map((c) => {
@@ -725,7 +727,7 @@ function AutoMealPlanContent({ owner, isOnboarding }: { owner: string | undefine
               </View>
             </View>
 
-            <View style={[styles.preferenceCard, questionCard(0)]}>
+            <View style={[styles.preferenceCard, questionCard(0), raisedPanel]}>
               <Text style={[styles.preferenceTitle, questionLabel(0)]}>Cook Time</Text>
               <View style={styles.preferenceChipRow}>
                 {COOK_TIME_OPTIONS.map((opt) => {
