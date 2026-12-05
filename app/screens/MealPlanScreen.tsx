@@ -1,3 +1,4 @@
+import { TrackerDateStrip } from '@/components/TrackerDateStrip';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { CardButton } from '@/components/CardButton';
@@ -1474,20 +1475,13 @@ ${cookTimeInstruction}
         </View>
       </HeaderFrame>
 
-      {/* Day navigator */}
-      <View style={styles.dayNav}>
-        <TouchableOpacity style={styles.dayArrowBtn} onPress={goToPrev} hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}>
-          <Ionicons name="chevron-back" size={21} color={themeColor("#FFFFFF")} />
+      {/* Dashboard-style weekday dates, with calendar access for distant dates. */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose a date from the calendar" onPress={openCalendar} activeOpacity={0.7} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Text style={styles.dayLabel}>{formatDisplayDate(currentDate)}</Text>
+          <Ionicons name="calendar-outline" size={16} color={themeColor(ORANGE)} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.dayCenter} onPress={openCalendar} activeOpacity={0.7}>
-          <View style={styles.dayLabelRow}>
-            <Text style={styles.dayLabel}>{formatDisplayDate(currentDate)}</Text>
-            <Ionicons name="calendar-outline" size={15} color={themeColor(ORANGE)} />
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.dayArrowBtn} onPress={goToNext} hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}>
-          <Ionicons name="chevron-forward" size={21} color={themeColor("#FFFFFF")} />
-        </TouchableOpacity>
+        <TrackerDateStrip selected={currentDate} onSelect={setCurrentDate} />
       </View>
 
       {/* Month calendar picker modal */}
