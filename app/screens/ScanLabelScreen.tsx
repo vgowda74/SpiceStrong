@@ -53,16 +53,14 @@ import { HomeButton } from '../../components/HomeButton';
 import { ProcessingRing } from '../../components/ProcessingRing';
 import { invokeAnthropicMessages } from '../../services/anthropicService';
 
-const ANTHROPIC_MODEL = 'claude-sonnet-4-6';
+import { FoodSearchModal } from '@/components/FoodSearchModal';
+import { lookupBarcodeFood } from '@/services/foodSearchService';
+import { normalizeLabelPhoto, type FoodMatch } from '@/src/utils/foodPortions';
 
-async function fetchWithRetry(url: string, options: RequestInit, maxRetries = 2): Promise<Response> {
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const res = await fetch(url, options);
-    if (res.ok || res.status < 500 || attempt === maxRetries) return res;
-    await new Promise(r => setTimeout(r, 1200 * (attempt + 1)));
-  }
-  return fetch(url, options);
-}
+const LABEL_NUTRIENTS = ['calories','proteinG','carbsG','fatG','saturatedFatG','transFatG','fiberG','sugarG','addedSugarG','sodiumMg','cholesterolMg'];
+const hasHealthData = (label: LabelData) => LABEL_NUTRIENTS.every(key => label.knownNutrients?.includes(key)) && label.ingredients.length > 0 && label.foodMatch?.source === 'label_photo';
+
+const ANTHROPIC_MODEL = 'claude-sonnet-4-6';
 
 const ORANGE = '#8F3A1F';
 const SURFACE = 'rgba(248,241,232,0.08)';
@@ -80,6 +78,8 @@ const DIET_BADGE: Record<DietType, { emoji: string; label: string; color: string
 };
 
 interface LabelData {
+  knownNutrients?: string[];
+  foodMatch?: FoodMatch;
   productName: string;
   servingSize: string;
   calories: number;
@@ -165,6 +165,9 @@ export default function ScanLabelScreen() {
   const nextPhotoOperation = useRef(0);
   const analysisGeneration = useRef(0);
   const initialCameraRequested = useRef(false);
+  const [foodLogOpen, setFoodLogOpen] = useState(false);
+  const now = new Date();
+  const foodLogDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [labelData, setLabelData] = useState<LabelData | null>(null);
   const [healthScore, setHealthScore] = useState<HealthScore | null>(null);
   const [dietaryViolations, setDietaryViolations] = useState<string[]>([]);
@@ -502,6 +505,7 @@ If the image is NOT a nutrition label, return: {"identified": false}
 Rules:
 - Read EXACT values from the label — do not estimate
 - Use per-serving values
+- Return null for any nutrient that is absent, unreadable, or not explicitly stated. Never replace missing values with zero; zero is allowed only when printed on the label.
 - CRITICAL: Read the ENTIRE ingredients list — this is just as important as the nutrition numbers. Look for the fine print text that starts with "Ingredients:" and list EVERY single ingredient.
 - Separate out additives from the ingredients: artificial colors (Red 40, Yellow 5, Blue 1), preservatives (sodium benzoate, potassium sorbate, BHA, BHT), artificial sweeteners (sucralose, aspartame, acesulfame potassium), emulsifiers, and chemical-sounding additives go in "additives"
 - List allergen warnings in "allergens" (look for "Contains:" or bold allergens in ingredients)
@@ -568,6 +572,8 @@ Rules:
         dietType: normalizeDietType(parsed.dietType),
         dietReason: typeof parsed.dietReason === 'string' ? parsed.dietReason : '',
       };
+      label.knownNutrients = LABEL_NUTRIENTS.filter(key => (typeof parsed[key] === 'number' || (typeof parsed[key] === 'string' && parsed[key].trim() !== '')) && Number.isFinite(Number(parsed[key])) && Number(parsed[key]) >= 0);
+      label.foodMatch = normalizeLabelPhoto({ ...label }, label.knownNutrients);
       setLabelData(label);
       await recordUsage('scan');
       if (!current()) return;
@@ -600,7 +606,7 @@ Rules:
       }
 
       // Step 5: Generate AI health summary
-      if (!await isPremium() || !current()) return;
+      if (!await isPremium() || !current() || !hasHealthData(label)) return;
       const summaryData = await invokeAnthropicMessages({
         model: ANTHROPIC_MODEL,
         max_tokens: 300,
@@ -635,21 +641,15 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
     }
   };
 
-  // Map Open Food Facts ingredients-analysis tags → our DietType.
-  const dietTypeFromOFFTags = (tags?: string[]): DietType => {
-    if (!Array.isArray(tags)) return 'unknown';
-    if (tags.includes('en:non-vegetarian')) return 'non-vegetarian';
-    if (tags.includes('en:vegan')) return 'vegan';
-    if (tags.includes('en:vegetarian')) return 'vegetarian';
-    return 'unknown';
-  };
-
   // ── Health Score Calculation ──
   // ── Barcode lookup via Edamam Food Database ──
   const handleBarcodeScan = async (barcode: string) => {
     if (scanLockRef.current) return;
+    const barcodeOwner = ownerRef.current;
+    const barcodeCurrent = () => mounted.current && focusedRef.current && barcodeOpenRef.current && ownerRef.current === barcodeOwner;
     // Freemium limit check
     const limitResult = await checkLimit('scan');
+    if (!barcodeCurrent()) return;
     if (!limitResult.allowed) { setPaywallCheck(limitResult); setPaywallVisible(true); setBarcodeOpen(false); return; }
 
     scanLockRef.current = true;
@@ -659,181 +659,24 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
     setError(null);
 
     try {
-      const appId = process.env.EXPO_PUBLIC_EDAMAM_FOOD_APP_ID;
-      const appKey = process.env.EXPO_PUBLIC_EDAMAM_FOOD_APP_KEY;
-      if (!appId || !appKey) throw new Error('Edamam Food DB keys not configured');
-
-      console.log(`[SpiceStrong] Barcode lookup: ${barcode}`);
-
-      let label: LabelData | null = null;
-
-      // ── Check Supabase cache first (instant, free) ──
-      try {
-        const { supabase } = require('../../services/supabase');
-        const { data: cached } = await supabase.from('barcode_cache').select('*').eq('barcode', barcode).maybeSingle();
-        if (cached && cached.product_name) {
-          console.log(`[SpiceStrong] Barcode cache HIT: ${cached.product_name}`);
-          label = {
-            productName: cached.product_name,
-            servingSize: cached.serving_size || '1 serving',
-            calories: cached.calories || 0,
-            proteinG: cached.protein_g || 0,
-            carbsG: cached.carbs_g || 0,
-            fatG: cached.fat_g || 0,
-            saturatedFatG: cached.saturated_fat_g || 0,
-            transFatG: cached.trans_fat_g || 0,
-            fiberG: cached.fiber_g || 0,
-            sugarG: cached.sugar_g || 0,
-            addedSugarG: 0,
-            sodiumMg: cached.sodium_mg || 0,
-            cholesterolMg: cached.cholesterol_mg || 0,
-            ingredients: cached.ingredients || [],
-            additives: cached.additives || [],
-            allergens: cached.allergens || [],
-            dietType: normalizeDietType(cached.diet_type),
-            dietReason: cached.diet_reason || '',
-          };
-        }
-      } catch (e) {
-        console.log('[SpiceStrong] Barcode cache lookup failed (non-blocking):', e);
-      }
-
-      // Helper: scale per-100g values to per-serving
-      const scale100gToServing = (per100g: number, servingGrams: number) =>
-        Math.round((per100g * servingGrams / 100) * 10) / 10;
-
-      // ── Try Edamam Food Database (only if not cached) ──
-      if (!label) try {
-        const url = `https://api.edamam.com/api/food-database/v2/parser?app_id=${appId}&app_key=${appKey}&upc=${barcode}`;
-        const res = await fetch(url);
-        console.log(`[SpiceStrong] Edamam status: ${res.status}`);
-        if (res.status === 429) console.warn('[SpiceStrong] Edamam RATE LIMIT hit — check your monthly quota at developer.edamam.com');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.hints && data.hints.length > 0) {
-            const food = data.hints[0].food;
-            const nutrients = food.nutrients || {};
-            // Edamam nutrients are per 100g; convert to per-serving
-            const servingInfo = food.servingSizes?.[0];
-            const servingG = servingInfo?.quantity || 100;
-            const servingLabel = servingInfo?.label || '100g';
-            label = {
-              productName: food.label || food.knownAs || 'Unknown Product',
-              servingSize: servingLabel,
-              calories: Math.round((nutrients.ENERC_KCAL || 0) * servingG / 100),
-              proteinG: scale100gToServing(nutrients.PROCNT || 0, servingG),
-              carbsG: scale100gToServing(nutrients.CHOCDF || 0, servingG),
-              fatG: scale100gToServing(nutrients.FAT || 0, servingG),
-              saturatedFatG: scale100gToServing(nutrients.FASAT || 0, servingG),
-              transFatG: scale100gToServing(nutrients.FATRN || 0, servingG),
-              fiberG: scale100gToServing(nutrients.FIBTG || 0, servingG),
-              sugarG: scale100gToServing(nutrients.SUGAR || 0, servingG),
-              addedSugarG: 0,
-              sodiumMg: Math.round((nutrients.NA || 0) * servingG / 100),
-              cholesterolMg: Math.round((nutrients.CHOLE || 0) * servingG / 100),
-              ingredients: [],
-              additives: [],
-              allergens: food.foodContentsLabel ? food.foodContentsLabel.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean) : [],
-              dietType: 'unknown',
-              dietReason: '',
-            };
-            console.log(`[SpiceStrong] Edamam hit: ${label.productName} (serving: ${servingG}g)`);
-          }
-        }
-      } catch (e) {
-        console.log('[SpiceStrong] Edamam lookup failed, trying fallback', e);
-      }
-
-      // ── Fallback: Open Food Facts (free, huge barcode DB) ──
-      if (!label) {
-        try {
-          const offRes = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
-          if (offRes.ok) {
-            const offData = await offRes.json();
-            if (offData.status === 1 && offData.product) {
-              const p = offData.product;
-              const n = p.nutriments || {};
-              // Prefer per-serving fields; fall back to scaling per-100g
-              const hasServing = !!(n['energy-kcal_serving'] || n.proteins_serving);
-              const servingG = parseFloat(p.serving_quantity) || 100;
-              label = {
-                productName: p.product_name || p.generic_name || 'Unknown Product',
-                servingSize: p.serving_size || p.quantity || '100g',
-                calories: Math.round(hasServing
-                  ? (n['energy-kcal_serving'] || (n.energy_serving ? n.energy_serving / 4.184 : 0))
-                  : ((n['energy-kcal_100g'] || (n.energy_100g ? n.energy_100g / 4.184 : 0)) * servingG / 100)),
-                proteinG: hasServing
-                  ? Math.round((n.proteins_serving || 0) * 10) / 10
-                  : scale100gToServing(n.proteins_100g || 0, servingG),
-                carbsG: hasServing
-                  ? Math.round((n.carbohydrates_serving || 0) * 10) / 10
-                  : scale100gToServing(n.carbohydrates_100g || 0, servingG),
-                fatG: hasServing
-                  ? Math.round((n.fat_serving || 0) * 10) / 10
-                  : scale100gToServing(n.fat_100g || 0, servingG),
-                saturatedFatG: hasServing
-                  ? Math.round((n['saturated-fat_serving'] || 0) * 10) / 10
-                  : scale100gToServing(n['saturated-fat_100g'] || 0, servingG),
-                transFatG: hasServing
-                  ? Math.round((n['trans-fat_serving'] || 0) * 10) / 10
-                  : scale100gToServing(n['trans-fat_100g'] || 0, servingG),
-                fiberG: hasServing
-                  ? Math.round((n.fiber_serving || 0) * 10) / 10
-                  : scale100gToServing(n.fiber_100g || 0, servingG),
-                sugarG: hasServing
-                  ? Math.round((n.sugars_serving || 0) * 10) / 10
-                  : scale100gToServing(n.sugars_100g || 0, servingG),
-                addedSugarG: 0,
-                sodiumMg: hasServing
-                  ? Math.round((n.sodium_serving || 0) * 1000)
-                  : Math.round((n.sodium_100g || 0) * 1000 * servingG / 100),
-                cholesterolMg: hasServing
-                  ? Math.round((n.cholesterol_serving || 0) * 1000)
-                  : Math.round((n.cholesterol_100g || 0) * 1000 * servingG / 100),
-                ingredients: p.ingredients_text ? p.ingredients_text.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean) : [],
-                additives: p.additives_tags ? p.additives_tags.map((t: string) => t.replace('en:', '')) : [],
-                allergens: p.allergens_tags ? p.allergens_tags.map((t: string) => t.replace('en:', '')) : [],
-                dietType: dietTypeFromOFFTags(p.ingredients_analysis_tags),
-                dietReason: '',
-              };
-              console.log(`[SpiceStrong] Open Food Facts hit: ${label.productName} (serving: ${p.serving_size || 'per 100g'})`);
-            }
-          }
-        } catch (e) {
-          console.log('[SpiceStrong] Open Food Facts lookup failed', e);
-        }
-      }
-
-      if (!label) throw new Error('not_food');
-
-      // Save to Supabase cache (non-blocking, saves cost for future scans)
-      try {
-        const { supabase } = require('../../services/supabase');
-        supabase.from('barcode_cache').upsert({
-          barcode,
-          product_name: label.productName,
-          serving_size: label.servingSize,
-          calories: label.calories,
-          protein_g: label.proteinG,
-          carbs_g: label.carbsG,
-          fat_g: label.fatG,
-          saturated_fat_g: label.saturatedFatG,
-          trans_fat_g: label.transFatG,
-          fiber_g: label.fiberG,
-          sugar_g: label.sugarG,
-          sodium_mg: label.sodiumMg,
-          cholesterol_mg: label.cholesterolMg,
-          ingredients: label.ingredients,
-          additives: label.additives,
-          allergens: label.allergens,
-          diet_type: label.dietType,
-          diet_reason: label.dietReason,
-          source: 'api',
-        }, { onConflict: 'barcode' }).then(({ error }: any) => {
-          if (error) console.warn('[SpiceStrong] Barcode cache save failed:', error.message);
-          else console.log(`[SpiceStrong] Barcode cached: ${barcode} → ${label!.productName}`);
-        });
-      } catch {}
+      const food = await lookupBarcodeFood(barcode);
+      if (!barcodeCurrent()) return;
+      if (!food) throw new Error('not_food');
+      // Older cache rows do not preserve nutrient coverage or a trustworthy basis.
+      // Use the shared adapter instead of mixing serving and per-100g fields.
+      const label: LabelData = {
+        productName: food.name,
+        servingSize: `${food.basis.amount} ${food.basis.unit}`,
+        calories: food.nutrients.calories ?? 0, proteinG: food.nutrients.proteinG ?? 0,
+        carbsG: food.nutrients.carbsG ?? 0, fatG: food.nutrients.fatG ?? 0,
+        saturatedFatG: food.nutrients.saturatedFatG ?? 0, transFatG: food.nutrients.transFatG ?? 0,
+        fiberG: food.nutrients.fiberG ?? 0, sugarG: food.nutrients.sugarG ?? 0,
+        addedSugarG: food.nutrients.addedSugarG ?? 0, sodiumMg: food.nutrients.sodiumMg ?? 0,
+        cholesterolMg: food.nutrients.cholesterolMg ?? 0,
+        ingredients: food.ingredients ? food.ingredients.split(/[,;]/).map(item => item.trim()).filter(Boolean) : [],
+        additives: [], allergens: food.allergens, dietType: 'unknown', dietReason: '',
+        knownNutrients: Object.keys(food.nutrients), foodMatch: food,
+      };
 
       // Lookup succeeded — close the camera and show results
       scanLockRef.current = true;
@@ -841,6 +684,7 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
       setBarcodeLookupError(null);
       setLabelData(label);
       await recordUsage('scan');
+      if (ownerRef.current !== barcodeOwner || !focusedRef.current) return;
       trackEvent('scan_label', { screen: 'ScanLabelScreen', metadata: { method: 'barcode', dietType: label.dietType } });
       const score = calculateHealthScore(label);
       setHealthScore(score);
@@ -864,7 +708,7 @@ Be direct. Start with ✅ if good choice or ⚠️ if concerning. Mention specif
       } catch (e) { console.log('[SpiceStrong] Macro targets failed', e); }
 
       try {
-        if (!await isPremium()) return;
+        if (!await isPremium() || !hasHealthData(label)) return;
         const sd = await invokeAnthropicMessages({
           model: ANTHROPIC_MODEL,
           max_tokens: 300,
@@ -892,7 +736,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
         setAiSummary(sd.content?.[0]?.text || '');
       } catch (e) { console.log('[SpiceStrong] AI summary failed', e); }
     } catch (err: any) {
-      if (!barcodeOpenRef.current) return;
+      if (!barcodeCurrent()) return;
       setBarcodeScanned(false);
       setBarcodeReady(false);
       scanLockRef.current = false;
@@ -1148,7 +992,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             )}
 
             {/* Health Score Card */}
-            {premium && <View style={[styles.scoreCard, { borderColor: themeColor(healthScore.color + '50') }]}>
+            {premium && hasHealthData(labelData) && <View style={[styles.scoreCard, { borderColor: themeColor(healthScore.color + '50') }]}>
               <View style={styles.scoreHeader}>
                 <Text style={styles.scoreEmoji}>{healthScore.emoji}</Text>
                 <View>
@@ -1219,7 +1063,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               <Text style={styles.servingSize}>Upgrade to Pro for unlimited access.</Text>
             </TouchableOpacity>}
             {/* SpiceStrong Protein Check */}
-            {(() => {
+            {labelData.knownNutrients?.includes('calories') && labelData.knownNutrients?.includes('proteinG') && (() => {
               const density = labelData.calories > 0 ? (labelData.proteinG / labelData.calories) * 100 : 0;
               const passes = density >= 6.4;
               return (
@@ -1232,7 +1076,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             })()}
 
             {/* Protein Tier Badge */}
-            {premium && (() => {
+            {premium && hasHealthData(labelData) && (() => {
               const tier = getProductTier(labelData.productName, labelData.proteinG, labelData.calories);
               const calPer25g = labelData.proteinG > 0 ? Math.round((25 / labelData.proteinG) * labelData.calories) : 0;
               return (
@@ -1258,7 +1102,11 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             {/* Nutrition Facts */}
             <View style={styles.nutritionCard}>
               <Text style={styles.cardTitle}>Nutrition Facts</Text>
-              <Text style={styles.servingSize}>Serving: {labelData.servingSize}</Text>
+              <Text style={styles.cardTitle}>{labelData.productName}</Text>
+              <Text style={styles.servingSize}>Nutrition basis: {labelData.servingSize || 'Label serving'}</Text>
+              <Text style={styles.servingSize}>{labelData.foodMatch?.attribution}</Text>
+              {!hasHealthData(labelData) && <Text style={styles.servingSize}>No health grade calculated: a complete label and ingredient assessment is unavailable.</Text>}
+              {!!labelData.foodMatch && <TouchableOpacity accessibilityRole="button" style={styles.proteinCard} onPress={() => setFoodLogOpen(true)}><Text style={styles.cardTitle}>Choose amount &amp; log food</Text></TouchableOpacity>}
 
               {/* Diet type — shown for all users (e.g. checking if a protein powder is vegan) */}
               {(() => {
@@ -1277,30 +1125,30 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
               })()}
 
               {[
-                { label: 'Calories', value: `${labelData.calories}`, unit: 'kcal', pct: dailyPct?.calories },
-                { label: 'Protein', value: `${labelData.proteinG}g`, unit: '', pct: dailyPct?.proteinG, highlight: true },
-                { label: 'Total Carbs', value: `${labelData.carbsG}g`, unit: '', pct: dailyPct?.carbsG },
-                { label: 'Total Fat', value: `${labelData.fatG}g`, unit: '', pct: dailyPct?.fatG },
-                { label: 'Saturated Fat', value: `${labelData.saturatedFatG}g`, unit: '', indent: true },
-                { label: 'Trans Fat', value: `${labelData.transFatG}g`, unit: '', indent: true },
-                { label: 'Fiber', value: `${labelData.fiberG}g`, unit: '' },
-                { label: 'Sugar', value: `${labelData.sugarG}g`, unit: '' },
-                { label: 'Added Sugar', value: `${labelData.addedSugarG}g`, unit: '', indent: true },
-                { label: 'Sodium', value: `${labelData.sodiumMg}mg`, unit: '' },
-                { label: 'Cholesterol', value: `${labelData.cholesterolMg}mg`, unit: '' },
+                { nutrientKey: 'calories', label: 'Calories', value: `${labelData.calories}`, unit: 'kcal', pct: dailyPct?.calories },
+                { nutrientKey: 'proteinG', label: 'Protein', value: `${labelData.proteinG}g`, unit: '', pct: dailyPct?.proteinG, highlight: true },
+                { nutrientKey: 'carbsG', label: 'Total Carbs', value: `${labelData.carbsG}g`, unit: '', pct: dailyPct?.carbsG },
+                { nutrientKey: 'fatG', label: 'Total Fat', value: `${labelData.fatG}g`, unit: '', pct: dailyPct?.fatG },
+                { nutrientKey: 'saturatedFatG', label: 'Saturated Fat', value: `${labelData.saturatedFatG}g`, unit: '', indent: true },
+                { nutrientKey: 'transFatG', label: 'Trans Fat', value: `${labelData.transFatG}g`, unit: '', indent: true },
+                { nutrientKey: 'fiberG', label: 'Fiber', value: `${labelData.fiberG}g`, unit: '' },
+                { nutrientKey: 'sugarG', label: 'Sugar', value: `${labelData.sugarG}g`, unit: '' },
+                { nutrientKey: 'addedSugarG', label: 'Added Sugar', value: `${labelData.addedSugarG}g`, unit: '', indent: true },
+                { nutrientKey: 'sodiumMg', label: 'Sodium', value: `${labelData.sodiumMg}mg`, unit: '' },
+                { nutrientKey: 'cholesterolMg', label: 'Cholesterol', value: `${labelData.cholesterolMg}mg`, unit: '' },
               ].map((row, i) => (
                 <View key={i} style={[styles.nutritionRow, row.indent && { paddingLeft: 24 }]}>
                   <Text style={[styles.nutritionLabel, row.highlight && { fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontWeight: '700' }]}>{row.label}</Text>
                   <View style={styles.nutritionRight}>
-                    <Text style={[styles.nutritionValue, row.highlight && { color: themeColor(ORANGE) }]}>{row.value}</Text>
-                    {row.pct != null && <Text style={styles.nutritionPct}>{row.pct}% daily</Text>}
+                    <Text style={[styles.nutritionValue, row.highlight && { color: themeColor(ORANGE) }]}>{labelData.knownNutrients?.includes(row.nutrientKey) ? row.value : 'Unknown'}</Text>
+                    {labelData.knownNutrients?.includes(row.nutrientKey) && row.pct != null && <Text style={styles.nutritionPct}>{row.pct}% daily</Text>}
                   </View>
                 </View>
               ))}
             </View>
 
             {/* Processing Level */}
-            {premium && (() => {
+            {premium && hasHealthData(labelData) && (() => {
               const proc = getProcessingLevel(labelData.additives);
               return (
                 <View style={styles.processingCard}>
@@ -1332,7 +1180,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
             )}
 
             {/* AI Health Summary */}
-            {premium && aiSummary ? (
+            {premium && hasHealthData(labelData) && aiSummary ? (
               <View style={styles.summaryCard}>
                 <Text style={styles.cardTitle}>🤖 AI Health Assessment</Text>
                 <Text style={styles.summaryText}>{aiSummary}</Text>
@@ -1346,6 +1194,7 @@ Start with ✅ if good (S/A tier) or ⚠️ if concerning (B or below).` }],
           </>
         )}
       </ScrollView>
+      <FoodSearchModal visible={foodLogOpen && focused} onClose={() => setFoodLogOpen(false)} date={foodLogDate} initialFood={labelData?.foodMatch} onSaved={() => Alert.alert('Food logged', 'Saved to Cal Tracker.')} />
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} limitCheck={paywallCheck} onUpgrade={() => { setPaywallVisible(false); isPremium().then(setPremium).catch(() => setPremium(false)); }} />
     </PremiumScreen>
   );

@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,StyleSheet,Switch,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,StyleSheet,Switch,Text,TextInput,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {useAppTheme} from '@/src/theme/AppTheme';
 import {Typography} from '@/src/theme/typography';
@@ -7,7 +7,7 @@ import {cardDepth} from '@/src/theme/cardDepth';
 import {useAuth} from '@/src/auth/AuthProvider';
 import {searchFoods,logDatabaseFood} from '@/services/foodSearchService';
 import {SLOT_LABELS,type MealSlot} from '@/services/mealPlanService';
-import {completeMacros,preparationWarning,scaleFood,type FoodMatch,type FoodUnit} from '@/src/utils/foodPortions';
+import {completeMacros,preparationWarning,scaleFood,type FoodMatch} from '@/src/utils/foodPortions';
 
 export function FoodSearchModal({visible,onClose,onSaved,date,initialSlot='others',initialFood}: {
  visible:boolean;onClose:()=>void;onSaved?:()=>void;date:string;initialSlot?:MealSlot;initialFood?:FoodMatch|null;

@@ -1,5 +1,5 @@
 import { normalizeEdamam, normalizeOpenFoodFacts, preparationWarning, scaleFood, completeMacros, type FoodMatch, type FoodUnit } from '@/src/utils/foodPortions';
-import { accountId, assertAccount } from './accountData';
+import { assertAccount } from './accountData';
 import { addToMealPlan, type MealSlot } from './mealPlanService';
 import { sanitizeMicronutrients } from '@/src/utils/micronutrients';
 
@@ -14,7 +14,7 @@ async function json(url:string, signal?:AbortSignal) {
   if(signal?.aborted)controller.abort();
   const timer=setTimeout(abort,15000);
   try {
-    const response=await fetch(url,{signal:controller.signal});
+    const response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json',...(url.includes('openfoodfacts.org')?{'User-Agent':'SpiceStrong/1.0 (nutrition search; spicestrong.support@gmail.com)'}:{})}});
     if(!response.ok)throw Error(response.status===429?'Food database is busy. Please try again shortly.':'Food database is temporarily unavailable.');
     return await response.json();
   } finally {clearTimeout(timer);signal?.removeEventListener('abort',abort);}
@@ -47,9 +47,11 @@ export async function lookupBarcodeFood(barcode:string,signal?:AbortSignal):Prom
   if(!/^\d{8,14}$/.test(barcode))throw Error('This is not a supported food barcode.');
   let partial:FoodMatch|null=null;
   try {const data=await json(edamamUrl(barcode,true),signal);for(const hint of data.hints||[]){const food=normalizeEdamam(hint);if(food&&completeMacros(food.nutrients))return food;if(food)partial=food;}}catch {if(signal?.aborted)throw Error('Lookup cancelled.');}
-  const data=await json(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${fields}`,signal);
-  const food=data.status===1?normalizeOpenFoodFacts(data.product):null;
-  return food||partial;
+  try {
+    const data=await json(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${fields}`,signal);
+    const food=data.status===1?normalizeOpenFoodFacts(data.product):null;
+    return food||partial;
+  } catch(error) {if(signal?.aborted || !partial)throw error;return partial;}
 }
 export async function logDatabaseFood(input:{food:FoodMatch;amount:number;unit:FoodUnit|'oz';date:string;slot:MealSlot;consumed:boolean;owner:string}) {
   await assertAccount(input.owner);

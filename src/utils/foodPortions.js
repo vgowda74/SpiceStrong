@@ -24,7 +24,8 @@ function normalizeEdamam(hint) {
   if(perUnit){serving={id:'serving',label:`${entry.quantity} ${entry.label||matching?.label||'serving'}`,amount:entry.quantity*perUnit,unit:'g'};break;}
  }
  if(serving)measures.unshift(serving);
- return {id:food.foodId,name:food.label,brand:text(food.brand),source:'edamam',basis:{amount:100,unit:'g'},nutrients,measures,defaultMeasure:serving?.id,ingredients:text(food.foodContentsLabel),allergens:[],attribution:'Edamam'};
+ const uniqueMeasures=[...new Map(measures.map(measure=>[measure.id,measure])).values()];
+ return {id:food.foodId,name:food.label,brand:text(food.brand),source:'edamam',basis:{amount:100,unit:'g'},nutrients,measures:uniqueMeasures,defaultMeasure:serving?.id,ingredients:text(food.foodContentsLabel),allergens:[],attribution:'Edamam'};
 }
 function normalizeOpenFoodFacts(product) {
  if(!product||!text(product.product_name||product.generic_name))return null;
@@ -32,7 +33,7 @@ function normalizeOpenFoodFacts(product) {
  // OFF's standardized _100g fields also represent 100 ml for liquid products.
  // Only offer a volume basis when the product explicitly identifies ml.
  const servingUnit=text(product.serving_quantity_unit).toLowerCase();
- const liquid=servingUnit==='ml'||text(product.nutrition_data_per).toLowerCase()==='100ml';
+ const liquid=servingUnit==='ml'||text(product.nutrition_data_per).toLowerCase()==='100ml'||servingFromText(product.serving_size)?.unit==='ml';
  const unit=liquid?'ml':'g';
  for(const [key,field] of Object.entries(OFF)){
   let value=number(n[field+'_100g']);
@@ -59,7 +60,7 @@ function scaleFood(food, amount, unit) {
  else if(unit!==food.basis.unit)throw Error('This unit needs a confirmed food-specific conversion.');
  if(!positive(food.basis.amount))throw Error('Nutrition basis is unavailable.');
  const factor=quantity/food.basis.amount,result={};
- for(const [key,value] of Object.entries(food.nutrients)){if(number(value)!==undefined){const scaled=value*factor;if(!Number.isFinite(scaled))throw Error('Amount is too large.');result[key]=Math.round(scaled*100)/100;}}
+ for(const [key,value] of Object.entries(food.nutrients)){if(number(value)!==undefined){const scaled=value*factor;if(!Number.isFinite(scaled))throw Error('Amount is too large.');const rounded=Math.round(scaled*100)/100;if(!Number.isFinite(rounded))throw Error('Amount is too large.');result[key]=rounded;}}
  return result;
 }
 function completeMacros(nutrients){return ['calories','proteinG','carbsG','fatG'].every(k=>number(nutrients[k])!==undefined);}
