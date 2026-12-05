@@ -702,6 +702,7 @@ export default function MealPlanScreen() {
   // ── Quick Add Meal state ──
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
+  const [foodSearchDate, setFoodSearchDate] = useState(currentDate);
   const [foodSearchQuery, setFoodSearchQuery] = useState('');
   const [foodSearchSlot, setFoodSearchSlot] = useState<MealSlot>('others');
   const [voiceMealOpen, setVoiceMealOpen] = useState(false);
@@ -1827,6 +1828,10 @@ ${cookTimeInstruction}
       </Modal>
       {recentTarget && <RecentFoodsModal slot={recentTarget.slot} date={recentTarget.date}
         onClose={() => setRecentTarget(null)}
+        onSearchDatabase={(query) => {
+          setFoodSearchQuery(query); setFoodSearchSlot(recentTarget.slot); setFoodSearchDate(recentTarget.date);
+          setRecentTarget(null); setFoodSearchOpen(true);
+        }}
         onAdded={() => {
           if (visibleDate.current === recentTarget.date) void loadEntries(recentTarget.date);
         }} />}
@@ -1834,7 +1839,7 @@ ${cookTimeInstruction}
       {/* Voice meal entry */}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
 
-      <FoodSearchModal visible={foodSearchOpen && screenFocused} onClose={() => setFoodSearchOpen(false)} date={currentDate} initialSlot={foodSearchSlot} initialQuery={foodSearchQuery} onSaved={() => { void loadEntries(currentDate); }} />
+      <FoodSearchModal visible={foodSearchOpen && screenFocused} onClose={() => setFoodSearchOpen(false)} date={foodSearchDate} initialSlot={foodSearchSlot} initialQuery={foodSearchQuery} onSaved={() => { if (visibleDate.current === foodSearchDate) void loadEntries(foodSearchDate); }} />
       {/* Quick Add Meal Modal */}
       <Modal visible={quickAddOpen && screenFocused} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -2285,33 +2290,6 @@ ${cookTimeInstruction}
               </>
             )}
 
-            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: themeColor('rgba(255,255,255,0.20)'), marginTop: 18, paddingTop: 14 }}>
-              <Text style={{ fontFamily: Typography.fontFamily, fontSize: 14, color: themeColor('#FFFFFF'), marginBottom: 10 }}>Or search the food database</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderWidth: 1, borderColor: themeColor('rgba(255,255,255,0.15)'), borderRadius: 10, backgroundColor: themeColor('rgba(255,255,255,0.06)'), flex: 1, paddingHorizontal: 12 }}>
-              <Ionicons name="search-outline" size={20} color={themeColor('#FFFFFF')} />
-              <TextInput
-                accessibilityLabel="Search food database"
-                placeholder="Search foods or brands"
-                placeholderTextColor={themeColor('rgba(255,255,255,0.50)')}
-                value={foodSearchQuery}
-                onChangeText={setFoodSearchQuery}
-                maxLength={120}
-                returnKeyType="search"
-                onSubmitEditing={() => {
-                  if (foodSearchQuery.trim().length < 2) return;
-                  setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
-                }}
-                style={{ flex: 1, minHeight: 48, paddingHorizontal: 10, fontFamily: Typography.fontFamily, fontSize: 16, color: themeColor('#FFFFFF') }}
-              />
-            </View>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search foods" disabled={foodSearchQuery.trim().length < 2} onPress={() => {
-                setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
-              }} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: themeColor('#8F3A1F'), opacity: foodSearchQuery.trim().length < 2 ? 0.45 : 1 }}>
-                <Text style={{ fontFamily: Typography.fontFamily, fontWeight: '700', color: '#FFFFFF' }}>Search</Text>
-              </TouchableOpacity>
-              </View>
-            </View>
           </Pressable>
           </ScrollView>
         </Pressable>

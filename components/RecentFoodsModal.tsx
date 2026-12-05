@@ -10,8 +10,8 @@ import { addRecentTrackerMeal, getHiddenRecentFoodNames, getPinnedRecentFoodName
 import { createMealCardLoader, fallbackMealSnapshot, mealCardDetails, type EnrichedEntry } from '@/services/trackerMealCards';
 import { LoggedMealCard } from './LoggedMealCard';
 
-export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
-  slot: MealSlot; date: string; onClose: () => void; onAdded: () => void;
+export function RecentFoodsModal({ slot, date, onClose, onAdded, onSearchDatabase }: {
+  slot: MealSlot; date: string; onClose: () => void; onAdded: () => void; onSearchDatabase?: (query: string) => void;
 }) {
   const owner = useAuth().session?.user.id;
   const light = useAppTheme().theme === 'performance';
@@ -178,9 +178,9 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
       </View>}
       <View style={[styles.searchField, { backgroundColor: light ? '#F4F6F9' : '#1D1814', borderColor: light ? '#D9DEE7' : '#44352B' }]}>
         <Ionicons name="search-outline" size={18} color={secondary} />
-        <TextInput accessibilityLabel="Search recent foods by name or protein" value={searchQuery} onChangeText={setSearchQuery}
-          placeholder="Search recent foods" placeholderTextColor={secondary} returnKeyType="search" style={[styles.searchInput, { color: ink }]} />
-        {!!searchQuery && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear recent foods search" onPress={() => setSearchQuery('')} style={styles.searchClear}>
+        <TextInput accessibilityLabel="Search any food" value={searchQuery} onChangeText={setSearchQuery}
+          placeholder="Search any food" placeholderTextColor={secondary} returnKeyType="search" style={[styles.searchInput, { color: ink }]} />
+        {!!searchQuery && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear food search" onPress={() => setSearchQuery('')} style={styles.searchClear}>
           <Ionicons name="close-circle" size={19} color={secondary} />
         </TouchableOpacity>}
       </View>
@@ -190,7 +190,15 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded }: {
         renderItem={({ item }) => <LoggedMealCard {...mealCardDetails(item)} compactRecent onHide={() => confirmHide(item)}
           onPin={() => void togglePin(item)} pinned={pinnedNames.has(normalizeRecentFoodName(item.recipeName))}
           onAdd={() => void add(item)} adding={adding === item.id} disabled={!!adding} />}
-        ListEmptyComponent={!loading && !loadError ? <Text style={{ color: secondary }}>{normalizedSearch ? `No recent foods match “${searchQuery.trim()}”.` : 'No foods logged in Cal Tracker in the last 30 days.'}</Text> : null}
+        ListEmptyComponent={!loading && !loadError ? <View style={{ gap: 12 }}>
+          <Text style={{ color: secondary }}>{normalizedSearch ? `No recent foods match “${searchQuery.trim()}”.` : 'No foods logged in Cal Tracker in the last 30 days.'}</Text>
+          {!!normalizedSearch && onSearchDatabase && <View style={{ padding: 16, gap: 10, borderWidth: 1, borderColor: light ? '#D9DEE7' : '#44352B', borderRadius: 10 }}>
+            <Text style={{ color: ink, fontFamily: Typography.fontFamily }}>Not in your recent foods. Search the food database?</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search food database" disabled={normalizedSearch.length < 2 || !!adding} onPress={() => onSearchDatabase(searchQuery.trim())} style={[styles.retry, { opacity: normalizedSearch.length < 2 ? 0.45 : 1 }]}>
+              <Text style={{ color: accent, fontFamily: Typography.fontFamily, fontWeight: '700' }}>Search database</Text>
+            </TouchableOpacity>
+          </View>}
+        </View> : null}
         ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>
           <Text accessibilityRole="alert" style={{ color: secondary }}>{loadError}</Text>
           <TouchableOpacity accessibilityRole="button" disabled={!!adding} onPress={() => setAttempt(value => value + 1)} style={styles.retry}>
