@@ -1399,7 +1399,7 @@ const styles = StyleSheet.create({
   macroAverageValue: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums', 'lining-nums'], marginTop: 2 },
   macroAverageUnit: { color: 'rgba(255,255,255,0.68)', fontSize: 9, fontWeight: '600' },
   macroAverageLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
-  macroAverageTarget: { color: 'rgba(255,255,255,0.56)', fontSize: 8, lineHeight: 11, marginTop: 1 },
+  macroAverageTarget: { color: 'rgba(255,255,255,0.72)', fontSize: 11, lineHeight: 15, fontWeight: '600', marginTop: 3 },
   fitnessBodySection: { marginTop: 24, gap: 8 },
   bodyTrendCard: { backgroundColor: '#17212D', borderRadius: 6, borderWidth: 1, borderColor: '#313B47', padding: 14, gap: 7 },
   bodyTrendTitle: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
