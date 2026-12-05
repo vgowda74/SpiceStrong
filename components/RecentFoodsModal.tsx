@@ -1,6 +1,6 @@
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,13 +8,15 @@ import { useAuth } from '@/src/auth/AuthProvider';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { addRecentTrackerMeal, getHiddenRecentFoodNames, getPinnedRecentFoodNames, getRecentTrackerRows, hideRecentFoodName, normalizeRecentFoodName, readTrackerEntry, removeFromMealPlan, togglePinnedRecentFoodName, type MealSlot } from '@/services/mealPlanService';
 import { createMealCardLoader, fallbackMealSnapshot, mealCardDetails, type EnrichedEntry } from '@/services/trackerMealCards';
+import { cardDepth, cardPressedDepth } from '@/src/theme/cardDepth';
 import { LoggedMealCard } from './LoggedMealCard';
 
 export function RecentFoodsModal({ slot, date, onClose, onAdded, onSearchDatabase }: {
   slot: MealSlot; date: string; onClose: () => void; onAdded: () => void; onSearchDatabase?: (query: string) => void;
 }) {
   const owner = useAuth().session?.user.id;
-  const light = useAppTheme().theme === 'performance';
+  const { theme, cardStyle } = useAppTheme();
+  const light = theme === 'performance';
   const insets = useSafeAreaInsets();
   const ink = light ? '#172334' : '#F8F1E8';
   const secondary = light ? '#46566B' : '#D8C8B8';
@@ -190,12 +192,29 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded, onSearchDatabas
           onAdd={() => void add(item)} adding={adding === item.id} disabled={!!adding} />}
         ListEmptyComponent={!loading && !loadError ? <View style={{ gap: 12 }}>
           <Text style={{ color: secondary }}>{normalizedSearch ? `No recent foods match “${searchQuery.trim()}”.` : 'No foods logged in Cal Tracker in the last 30 days.'}</Text>
-          {!!normalizedSearch && onSearchDatabase && <View style={{ padding: 16, gap: 10, borderWidth: 1, borderColor: light ? '#D9DEE7' : '#44352B', borderRadius: 10 }}>
-            <Text style={{ color: ink, fontFamily: Typography.fontFamily }}>Not in your recent foods. Search the food database?</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search food database" disabled={normalizedSearch.length < 2 || !!adding} onPress={() => onSearchDatabase(searchQuery.trim())} style={[styles.retry, { opacity: normalizedSearch.length < 2 ? 0.45 : 1 }]}>
-              <Text style={{ color: accent, fontFamily: Typography.fontFamily, fontWeight: '700' }}>Search database</Text>
-            </TouchableOpacity>
-          </View>}
+          {!!normalizedSearch && onSearchDatabase && <Pressable
+            accessibilityRole="button" accessibilityLabel={`Search the food database for ${searchQuery.trim()}`}
+            accessibilityState={{ disabled: normalizedSearch.length < 2 || !!adding }}
+            disabled={normalizedSearch.length < 2 || !!adding}
+            onPress={() => onSearchDatabase(searchQuery.trim())}
+            style={({ pressed }) => [cardDepth(theme, cardStyle), { padding: 18, gap: 14, backgroundColor: light ? '#F3F7FF' : '#211A16', opacity: normalizedSearch.length < 2 ? 0.5 : 1 }, pressed && cardPressedDepth(cardStyle)]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: light ? '#E0EBFF' : '#3A281D' }}>
+                <Ionicons name="search-outline" size={30} color={accent} />
+                <View style={{ position: 'absolute', right: -3, bottom: -3, borderRadius: 10, padding: 4, backgroundColor: light ? '#FFFFFF' : '#211A16' }}>
+                  <Ionicons name="restaurant-outline" size={14} color={accent} />
+                </View>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ color: ink, fontFamily: Typography.fontFamily, fontSize: 18, fontWeight: '800' }}>Find your next bite</Text>
+                <Text style={{ color: secondary, fontFamily: Typography.fontFamily, fontSize: 13, lineHeight: 19 }}>Look up foods and brands beyond your recent meals.</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: light ? '#1664D9' : '#8F3A1F' }}>
+              <Text style={{ flex: 1, color: '#FFFFFF', fontFamily: Typography.fontFamily, fontWeight: '700' }}>Search food database</Text>
+              <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+            </View>
+          </Pressable>}
         </View> : null}
         ListFooterComponent={loading ? <ActivityIndicator accessibilityLabel="Loading recent foods" color={accent} /> : loadError ? <View>
           <Text accessibilityRole="alert" style={{ color: secondary }}>{loadError}</Text>
