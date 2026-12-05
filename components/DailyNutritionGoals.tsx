@@ -1,3 +1,4 @@
+import { NUTRIENT_STYLE } from '@/src/theme/nutrition';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,9 +12,9 @@ export function DailyNutritionGoals({ targets, text, muted, track, valueLabel = 
   return <View style={s.macroRow}>
               {[
                 { label: 'Calories', value: targets.calories.toLocaleString(), color: c.text, icon: 'flame' as const },
-                { label: 'Protein', value: `${targets.proteinG}g`, color: '#E67B87', icon: 'flash' as const },
-                { label: 'Carbs', value: `${targets.carbsG}g`, color: '#DCA463', icon: 'leaf' as const },
-                { label: 'Fat', value: `${targets.fatG}g`, color: '#739CD9', icon: 'water' as const },
+                { label: 'Protein', value: `${targets.proteinG}g`, ...NUTRIENT_STYLE.proteinG },
+                { label: 'Carbs', value: `${targets.carbsG}g`, ...NUTRIENT_STYLE.carbsG },
+                { label: 'Fat', value: `${targets.fatG}g`, ...NUTRIENT_STYLE.fatG },
               ].map(macro => <View key={macro.label} style={s.macroBadge} accessible accessibilityLabel={`${macro.label} ${valueLabel}: ${macro.value}`}>
                 <View style={[s.goalRing, { borderColor: c.blueSoft }]}>
                   <Ionicons name={macro.icon} size={24} color={macro.color} />

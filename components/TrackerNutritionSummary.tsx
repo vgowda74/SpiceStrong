@@ -1,3 +1,4 @@
+import { NUTRIENT_STYLE, calorieRingColor } from '@/src/theme/nutrition';
 import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
@@ -21,9 +22,9 @@ interface NutritionTotals {
 }
 
 const MACROS = [
-  { key: 'proteinG', label: 'Protein', color: '#E67B87', icon: 'barbell-outline' },
-  { key: 'carbsG', label: 'Carbs', color: '#DCA463', icon: 'leaf-outline' },
-  { key: 'fatG', label: 'Fat', color: '#739CD9', icon: 'water-outline' },
+  { key: 'proteinG', label: 'Protein', ...NUTRIENT_STYLE.proteinG },
+  { key: 'carbsG', label: 'Carbs', ...NUTRIENT_STYLE.carbsG },
+  { key: 'fatG', label: 'Fat', ...NUTRIENT_STYLE.fatG },
 ] as const;
 
 const safeAmount = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -118,7 +119,7 @@ export function TrackerNutritionSummary({ date, totals, targets, micronutrients,
               {adjusted && <Text style={[styles.adjustmentLabel, { color: adjustmentColor }]}>(Adjusted)</Text>}
               <Text style={[styles.goalCaption, { color: palette.secondary }]}>{`${Math.round(calories).toLocaleString()} / ${Math.round(calorieGoal).toLocaleString()}`}</Text>
             </View>
-            <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={palette.ink} track={palette.track} icon="flame" />
+            <NutritionRing consumed={calories} target={calorieGoal} size={width < 345 ? 58 : 78} color={calorieRingColor(light)} track={palette.track} icon="flame" />
           </CardButton>} />
         )}
         {mode !== 'burned' && <View style={[styles.divider, { backgroundColor: light ? '#A9CFFA' : '#C9713D' }]} />}

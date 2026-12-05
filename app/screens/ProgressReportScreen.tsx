@@ -1,3 +1,4 @@
+import { NUTRIENT_STYLE, calorieRingColor } from '@/src/theme/nutrition';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
@@ -176,12 +177,11 @@ function useProgressReportStyles() {
 function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; targets: MacroTargets; period: Period }) {
   const styles = useProgressReportStyles();
   const { theme } = useAppTheme();
-  const accent = cardAccent(theme);
   const metrics = [
-    { label: 'Calories', value: stats.avgCalories, target: targets.calories, unit: 'cal', color: accent, icon: 'flame' as const },
-    { label: 'Protein', value: stats.avgProteinG, target: targets.proteinG, unit: 'g', color: accent, icon: 'barbell-outline' as const },
-    { label: 'Carbs', value: stats.avgCarbsG, target: targets.carbsG, unit: 'g', color: accent, icon: 'leaf-outline' as const },
-    { label: 'Fat', value: stats.avgFatG, target: targets.fatG, unit: 'g', color: accent, icon: 'water-outline' as const },
+    { label: 'Calories', value: stats.avgCalories, target: targets.calories, unit: 'cal', color: calorieRingColor(theme === 'performance'), icon: 'flame' as const },
+    { label: 'Protein', value: stats.avgProteinG, target: targets.proteinG, unit: 'g', ...NUTRIENT_STYLE.proteinG },
+    { label: 'Carbs', value: stats.avgCarbsG, target: targets.carbsG, unit: 'g', ...NUTRIENT_STYLE.carbsG },
+    { label: 'Fat', value: stats.avgFatG, target: targets.fatG, unit: 'g', ...NUTRIENT_STYLE.fatG },
   ];
   return <View style={styles.macroAverageCard}>
     <Text style={styles.cardTitle}>Daily averages · {period}</Text>
@@ -195,7 +195,7 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
         return <View key={metric.label} style={styles.macroAverageItem}>
           <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={theme === 'performance' ? '#D7E0EC' : '#49382D'} strokeWidth={stroke} />
+              <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={theme === 'performance' ? '#F0F0F2' : '#352C25'} strokeWidth={stroke} />
               {progress > 0 && <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={metric.color} strokeWidth={stroke}
                 strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - progress)} strokeLinecap="round" rotation={-90} origin={`${size / 2},${size / 2}`} />}
             </Svg>

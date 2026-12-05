@@ -1,3 +1,4 @@
+import { NUTRIENT_STYLE, calorieRingColor } from '@/src/theme/nutrition';
 import { CardButton } from '@/components/CardButton';
 import { Typography } from '@/src/theme/typography';
 import { cardDepth } from '@/src/theme/cardDepth';
@@ -282,14 +283,14 @@ function TodayOverviewContent({ owner }: { owner: string }) {
     <CardButton accessibilityRole="button" accessibilityLabel={`Open calorie and macro summary for ${selectedDay}. ${calorieGoalDescription}`} onPress={() => router.push('/screens/MealPlanScreen')}
       activeOpacity={0.86} style={[panelDepth, { backgroundColor: color(Colors.surface), padding: 8 }]}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        {([{ key: 'calories', label: 'Calories', color: '#E85D26', icon: 'flame' }, { key: 'proteinG', label: 'Protein', color: '#EC4899', icon: 'flash' }, { key: 'carbsG', label: 'Carbs', color: '#F59E0B', icon: 'leaf' }, { key: 'fatG', label: 'Fat', color: '#3488F5', icon: 'water' }] as const).map(macro => {
+        {([{ key: 'calories', label: 'Calories', color: calorieRingColor(light), icon: 'flame' }, { key: 'proteinG', label: 'Protein', ...NUTRIENT_STYLE.proteinG }, { key: 'carbsG', label: 'Carbs', ...NUTRIENT_STYLE.carbsG }, { key: 'fatG', label: 'Fat', ...NUTRIENT_STYLE.fatG }] as const).map(macro => {
           const value = totals?.[macro.key]; const goal = goals?.[macro.key];
           const progress = value !== undefined && goal && goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
           const difference = value !== undefined && goal !== undefined ? goal - value : null;
           return <View key={macro.key} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
             <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={48} height={48} style={{ position: 'absolute' }}>
-                <Circle cx={24} cy={24} r={20} fill="none" stroke={macro.color} strokeOpacity={0.15} strokeWidth={4} />
+                <Circle cx={24} cy={24} r={20} fill="none" stroke={light ? '#F0F0F2' : '#352C25'} strokeWidth={4} />
                 <Circle cx={24} cy={24} r={20} fill="none" stroke={macro.color} strokeWidth={4} strokeDasharray={`${2 * Math.PI * 20}`} strokeDashoffset={2 * Math.PI * 20 * (1 - progress)} strokeLinecap="round" rotation={-90} origin="24,24" />
               </Svg><Ionicons name={macro.icon} size={18} color={macro.color} />
             </View>
