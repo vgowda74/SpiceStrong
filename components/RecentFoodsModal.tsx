@@ -144,9 +144,7 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded, onSearchDatabas
   return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!addingRef.current) onClose(); }}>
     <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: light ? '#FFFFFF' : '#0D0B09' }]}>
       <View style={styles.header}>
-        <View style={styles.heading}>
-          <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>Recent foods</Text>
-        </View>
+        <View style={{ flex: 1 }} />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Done adding foods" onPress={onClose} disabled={!!adding} style={[styles.done, { borderColor: accent }]}>
           <Text style={{ color: accent, fontWeight: '800', fontSize: 14 }}>Done</Text>
           <Ionicons name="checkmark" size={18} color={accent} />
@@ -178,8 +176,8 @@ export function RecentFoodsModal({ slot, date, onClose, onAdded, onSearchDatabas
       </View>}
       <View style={[styles.searchField, { backgroundColor: light ? '#F4F6F9' : '#1D1814', borderColor: light ? '#D9DEE7' : '#44352B' }]}>
         <Ionicons name="search-outline" size={18} color={secondary} />
-        <TextInput accessibilityLabel="Search any food" value={searchQuery} onChangeText={setSearchQuery}
-          placeholder="Search any food" placeholderTextColor={secondary} returnKeyType="search" style={[styles.searchInput, { color: ink }]} />
+        <TextInput accessibilityLabel="Search your food" accessibilityHint="Find recent foods, or search the food database if there is no match" value={searchQuery} onChangeText={setSearchQuery}
+          placeholder="Search your food" placeholderTextColor={secondary} returnKeyType="search" style={[styles.searchInput, { color: ink }]} />
         {!!searchQuery && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear food search" onPress={() => setSearchQuery('')} style={styles.searchClear}>
           <Ionicons name="close-circle" size={19} color={secondary} />
         </TouchableOpacity>}
