@@ -713,6 +713,7 @@ export default function MealPlanScreen() {
   const [quickAddPhotos, setQuickAddPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [quickAddScanning, setQuickAddScanning] = useState(false);
   const [quickAddLabelMode, setQuickAddLabelMode] = useState(false);
+  const [quickAddNoteOpen, setQuickAddNoteOpen] = useState(false);
   const [quickAddManualMode, setQuickAddManualMode] = useState(false);
   const [quickAddEstimated, setQuickAddEstimated] = useState(false);
   const [quickAddExtras, setQuickAddExtras] = useState<ExtraNutritionFields>({});
@@ -839,6 +840,7 @@ export default function MealPlanScreen() {
   }, []);
 
   const openQuickAdd = (slot: MealSlot) => {
+    setQuickAddNoteOpen(false);
     quickAddSession.current += 1;
     quickAddVisible.current = true;
     invalidateQuickAddAnalysis();
@@ -1844,8 +1846,8 @@ ${cookTimeInstruction}
       <Modal visible={quickAddOpen && screenFocused} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.cmBackdrop} onPress={() => { Keyboard.dismiss(); closeQuickAdd(); }}>
-          <ScrollView>
-          <Pressable style={styles.cmSheet} onPress={() => Keyboard.dismiss()}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 16 }}>
+          <Pressable style={[styles.cmSheet, quickAddManualMode && { padding: 16, paddingBottom: 20 }]} onPress={() => Keyboard.dismiss()}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
               <Text style={{ fontFamily: Typography.fontFamily, color: themeColor('#FFFFFF'), fontSize: Typography.cardTitle, fontWeight: '700' }}>Quick Add</Text>
               <TouchableOpacity
@@ -1858,17 +1860,13 @@ ${cookTimeInstruction}
               </TouchableOpacity>
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.qaSlotPicker}
-            >
+            <View style={[styles.qaSlotPicker, { flexWrap: 'wrap', gap: 6, marginTop: 0, marginBottom: 12 }]}>
               {SLOT_ORDER.map((slot) => {
                 const active = quickAddSlot === slot;
                 return (
                   <TouchableOpacity
                     key={slot}
-                    style={[styles.qaSlotOption, active && styles.qaSlotOptionActive]}
+                    style={[styles.qaSlotOption, { minWidth: 0, paddingHorizontal: 10 }, active && styles.qaSlotOptionActive]}
                     onPress={() => selectQuickAddSlot(slot)}
                     activeOpacity={0.82}
                   >
@@ -1878,17 +1876,21 @@ ${cookTimeInstruction}
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
+            </View>
 
             {/* Meal name */}
             <TextInput
               style={styles.qaNameInput}
               value={quickAddName}
               onChangeText={setQuickAddName}
-              placeholder="Food title (e.g., Chicken rice bowl)"
+              placeholder="Food name"
               placeholderTextColor={themeColor("rgba(255,255,255,0.30)")}
               returnKeyType="done"
             />
+            {quickAddManualMode && <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: quickAddNoteOpen }} onPress={() => setQuickAddNoteOpen(!quickAddNoteOpen)} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: Typography.fontFamily, color: themeColor(ORANGE), fontSize: 13 }}>{quickAddNoteOpen ? 'Hide note' : '+ Add note (optional)'}</Text>
+            </TouchableOpacity>}
+            {(!quickAddManualMode || quickAddNoteOpen) && (
             <TextInput
               style={[styles.qaNameInput, styles.qaDescriptionInput]}
               value={quickAddDescription}
@@ -1899,6 +1901,7 @@ ${cookTimeInstruction}
               textAlignVertical="top"
               returnKeyType="done"
             />
+            )}
 
             {!quickAddManualMode && !quickAddEstimated && !quickAddScanning && (
               <>
@@ -2229,11 +2232,11 @@ ${cookTimeInstruction}
             )}
 
             {/* Macro inputs */}
-            <NutritionInputPager value={quickAddExtras} onChange={setQuickAddExtras}><View style={styles.cmManualGrid}>
+            <NutritionInputPager compact={quickAddManualMode} value={quickAddExtras} onChange={setQuickAddExtras}><View style={styles.cmManualGrid}>
               <View style={styles.cmManualField}>
                 <Text style={styles.cmManualLabel}>Calories</Text>
                 <TextInput
-                  style={styles.cmManualInput}
+                  style={[styles.cmManualInput, quickAddManualMode && { fontSize: 18, paddingVertical: 10, minHeight: 44 }]}
                   value={quickAddMacros.calories}
                   onChangeText={(v) => setQuickAddMacros((p) => ({ ...p, calories: v }))}
                   keyboardType="numeric"
@@ -2248,7 +2251,7 @@ ${cookTimeInstruction}
               <View style={styles.cmManualField}>
                 <Text style={[styles.cmManualLabel, { color: themeColor(ORANGE) }]}>Protein (g)</Text>
                 <TextInput
-                  style={styles.cmManualInput}
+                  style={[styles.cmManualInput, quickAddManualMode && { fontSize: 18, paddingVertical: 10, minHeight: 44 }]}
                   value={quickAddMacros.proteinG}
                   onChangeText={(v) => setQuickAddMacros((p) => ({ ...p, proteinG: v }))}
                   keyboardType="numeric"
@@ -2260,7 +2263,7 @@ ${cookTimeInstruction}
               <View style={styles.cmManualField}>
                 <Text style={styles.cmManualLabel}>Carbs (g)</Text>
                 <TextInput
-                  style={styles.cmManualInput}
+                  style={[styles.cmManualInput, quickAddManualMode && { fontSize: 18, paddingVertical: 10, minHeight: 44 }]}
                   value={quickAddMacros.carbsG}
                   onChangeText={(v) => setQuickAddMacros((p) => ({ ...p, carbsG: v }))}
                   keyboardType="numeric"
@@ -2272,7 +2275,7 @@ ${cookTimeInstruction}
               <View style={styles.cmManualField}>
                 <Text style={styles.cmManualLabel}>Fat (g)</Text>
                 <TextInput
-                  style={styles.cmManualInput}
+                  style={[styles.cmManualInput, quickAddManualMode && { fontSize: 18, paddingVertical: 10, minHeight: 44 }]}
                   value={quickAddMacros.fatG}
                   onChangeText={(v) => setQuickAddMacros((p) => ({ ...p, fatG: v }))}
                   keyboardType="numeric"

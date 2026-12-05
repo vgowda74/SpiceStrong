@@ -20,17 +20,32 @@ export function readExtraNutrition(fields: ExtraNutritionFields) {
 }
 
 /** Keep both pages mounted so swiping never discards an unfinished input. */
-export function NutritionInputPager({ children, value, onChange, disabled = false }: {
-  children: React.ReactNode; value: ExtraNutritionFields; onChange: (value: ExtraNutritionFields) => void; disabled?: boolean;
+export function NutritionInputPager({ children, value, onChange, disabled = false, compact = false }: {
+  children: React.ReactNode; value: ExtraNutritionFields; onChange: (value: ExtraNutritionFields) => void; disabled?: boolean; compact?: boolean;
 }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#172334' : '#F8F1E8';
   const secondary = light ? '#536174' : '#D8C8B8';
   const primary = light ? '#1664D9' : '#E85D26';
+  const [expanded, setExpanded] = useState(false);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const scroll = useRef<ScrollView>(null);
+  if (compact) return <View style={{ gap: 8 }}>
+    {children}
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Text style={{ color: primary, fontFamily: Typography.fontFamily, fontWeight: '600' }}>{expanded ? 'Hide extra nutrients' : '+ Extra nutrients (optional)'}</Text>
+    </TouchableOpacity>
+    {expanded && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 8 }}>
+      {([{ key: 'sodiumMg', label: 'Sodium (mg)' }, { key: 'fiberG', label: 'Fiber (g)' }, { key: 'sugarG', label: 'Sugar (g)' }] as const).map(field => <View key={field.key} style={{ width: '47%', gap: 4 }}>
+        <Text style={{ color: secondary, fontFamily: Typography.fontFamily, fontSize: 12 }}>{field.label}</Text>
+        <TextInput accessibilityLabel={field.label} value={value[field.key] ?? ''} editable={!disabled} keyboardType="decimal-pad" maxLength={10}
+          onChangeText={text => onChange({ ...value, [field.key]: text })} placeholder="Optional" placeholderTextColor={secondary}
+          style={{ minHeight: 44, padding: 10, borderWidth: 1, borderRadius: 6, borderColor: light ? '#D7E0EC' : '#49382D', color: ink, fontFamily: Typography.fontFamily }} />
+      </View>)}
+    </View>}
+  </View>;
   return <View onLayout={event => {
     const next = event.nativeEvent.layout.width;
     if (next !== width) setWidth(next);
