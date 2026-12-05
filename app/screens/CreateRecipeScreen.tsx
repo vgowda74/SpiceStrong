@@ -1,5 +1,5 @@
 import { Typography } from '@/src/theme/typography';
-import { cardDepth } from '@/src/theme/cardDepth';
+import { cardDepth, cardPressedDepth } from '@/src/theme/cardDepth';
 import { useAppTheme } from '@/src/theme/AppTheme';
 import { BrandCopy } from '@/components/BrandName';
 import React from 'react';
@@ -32,7 +32,7 @@ export default function CreateRecipeScreen() {
   return <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]}>
     <RecipeCreationHeader title="Create a Recipe" />
     <ScrollView contentContainerStyle={styles.content}>
-      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme, selectedCardStyle), pressed && styles.cardPressed]}>
+      {options.map((option, index) => <Pressable key={option.title} accessibilityRole="button" onPress={option.onPress} style={({ pressed }) => [styles.card, { backgroundColor: visuals[index].tint }, cardDepth(theme, selectedCardStyle), pressed && cardPressedDepth(selectedCardStyle)]}>
         <View pointerEvents="none" style={[styles.background, selectedCardStyle === 'rounded' && { borderRadius: 21 }]}>
           <Image source={getRecipeCreationImage(index, visuals[index].image, artworkDiet)} cachePolicy="memory-disk" style={StyleSheet.absoluteFillObject} contentFit="cover" />
           <LinearGradient colors={visuals[index].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFillObject} />
@@ -54,7 +54,6 @@ export default function CreateRecipeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { paddingHorizontal: 20, paddingBottom: 30, gap: 16 },
   card: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 6, padding: 20, shadowColor: '#000000', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 7 },
-  cardPressed: { transform: [{ translateY: 3 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
   background: { ...StyleSheet.absoluteFillObject, borderRadius: 6, overflow: 'hidden' },
   highlight: { position: 'absolute', top: 0, left: 12, right: 12, height: 1, backgroundColor: 'rgba(255,255,255,0.4)' },
   bottomEdge: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 5, backgroundColor: 'rgba(0,0,0,0.24)' },

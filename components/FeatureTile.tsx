@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourc
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { cardDepth } from '@/src/theme/cardDepth';
+import { cardDepth, cardPressedDepth } from '@/src/theme/cardDepth';
 
 const TILE_TONES = {
   copper: { wash: 'rgba(113,54,21,0.13)', bottom: 'rgba(49,22,9,0.91)', edge: '#B77B52', glow: '#AD652E', base: '#382013' },
@@ -28,8 +28,8 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
   const colors = TILE_TONES[tone];
   const scale = artwork ? Math.max(width / artwork.width, (height - 2) / artwork.height) : 1;
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-    style={({ pressed }) => [styles.raised, { width, minHeight: height, backgroundColor: accent || colors.base, shadowColor: accent || colors.glow }, rounded && cardDepth(theme, cardStyle), rounded && { paddingBottom: 0 }, pressed && styles.pressed]}>
-    <View style={[styles.face, { minHeight: height - 2, borderColor: accent || colors.edge, backgroundColor: accent || colors.base }, rounded && { borderRadius: 21, borderWidth: 0 }]}>
+    style={({ pressed }) => [styles.raised, cardDepth(theme, cardStyle), { width, minHeight: height, backgroundColor: accent || colors.base, paddingBottom: 0 }, pressed && cardPressedDepth(cardStyle)]}>
+    <View style={[styles.face, { minHeight: height - (rounded ? 2 : 7), borderWidth: 0, backgroundColor: accent || colors.base }, rounded && { borderRadius: 21 }]}>
       {screenImage ? <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { alignItems: 'center', paddingTop: 6, paddingBottom: 31 }]}>
         <View style={{ height: '100%', aspectRatio: 0.49, borderRadius: 6, borderWidth: 3, borderColor: '#152032', overflow: 'hidden', backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }}>
           <Image source={screenImage} cachePolicy="memory-disk" contentFit="cover" contentPosition="top" accessible={false} style={{ width: '100%', height: '100%' }} />
@@ -54,7 +54,6 @@ export function FeatureTile({ title, image, artwork, width, height = 158, tone =
 }
 const styles = StyleSheet.create({
   raised: { borderRadius: 6, backgroundColor: '#28180F', paddingBottom: 2, shadowColor: '#8F4D24', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 },
-  pressed: { transform: [{ translateY: 4 }, { scale: 0.985 }], shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 2, elevation: 1 },
   face: { overflow: 'hidden', borderRadius: 6, backgroundColor: '#2A1C14', borderWidth: 1, borderColor: '#AD7857', justifyContent: 'flex-end', paddingHorizontal: 10, paddingTop: 38, paddingBottom: 12 },
   title: { fontFamily: Typography.fontFamily, color: '#FFFFFF', fontSize: Typography.body, lineHeight: 21, fontWeight: '700', textAlign: 'left', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   bevel: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderTopColor: 'rgba(255,255,255,0.65)', borderLeftColor: 'rgba(255,255,255,0.18)', borderRightColor: 'rgba(255,255,255,0.12)', borderBottomColor: 'rgba(255,200,130,0.18)', borderRadius: 6 },

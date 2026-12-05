@@ -4,6 +4,15 @@ import type { ThemeId, CardStyleId } from './AppTheme';
 // Shared card appearance across dashboard, nutrition, workouts, recipes, and settings.
 export const cardAccent = (theme: ThemeId) => theme === 'performance' ? '#1664D9' : '#8F3A1F';
 
+/** Shared pressed state; transforms do not change the surrounding layout. */
+export function cardPressedDepth(style: CardStyleId = 'glass'): ViewStyle {
+  return {
+    transform: [{ translateY: style === 'rounded' ? 1.5 : 3 }, { scale: 0.985 }],
+    shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1,
+    shadowRadius: 2, elevation: 1,
+  };
+}
+
 export function cardDepth(theme: ThemeId, style: CardStyleId = 'glass'): ViewStyle {
   const light = theme === 'performance';
   if (style === 'rounded') return {

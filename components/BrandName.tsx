@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '@/src/theme/AppTheme';
-import { cardDepth } from '@/src/theme/cardDepth';
+import { cardDepth, cardPressedDepth } from '@/src/theme/cardDepth';
 import { BRAND_HEADER_NARROW, BRAND_LAYOUT, BRAND_ROLES, type BrandRole } from '@/src/theme/brand';
 import { Typography } from '@/src/theme/typography';
 
@@ -61,7 +61,7 @@ export function BrandLockup({ variant = 'header', style, theme: themeOverride }:
   return interactive ? <Pressable accessibilityRole="switch" accessibilityLabel="SpiceStrong display light"
     accessibilityHint="Turns the glass frame light on or off" accessibilityState={{ checked: illuminated }}
     onPress={() => setIlluminated(value => !value)}
-    style={({ pressed }) => [frameStyle, pressed && { transform: [{ translateY: 1 }], shadowRadius: 3 }]}>
+    style={({ pressed }) => [frameStyle, pressed && cardPressedDepth(selectedCardStyle)]}>
     {contents}
   </Pressable> : <View style={frameStyle}>{contents}</View>;
 }
