@@ -201,9 +201,8 @@ function MacroAverageRings({ stats, targets, period }: { stats: PeriodStats; tar
             </Svg>
             <Ionicons name={metric.icon} size={17} color={metric.color} />
           </View>
-          <Text style={styles.macroAverageValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{metric.value.toLocaleString()}</Text>
+          <Text style={styles.macroAverageValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{Math.round(metric.value).toLocaleString()}{metric.unit === 'g' ? 'g' : ''}</Text>
           <Text style={styles.macroAverageLabel} numberOfLines={1}>{metric.label}</Text>
-          <Text style={styles.macroAverageUnit} numberOfLines={1}>{metric.unit}/day</Text>
           <Text style={styles.macroAverageTarget} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>Target {Math.round(metric.target).toLocaleString()}</Text>
         </View>;
       })}
