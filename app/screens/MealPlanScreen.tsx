@@ -1853,23 +1853,6 @@ ${cookTimeInstruction}
               </TouchableOpacity>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderWidth: 1, borderColor: themeColor('rgba(255,255,255,0.15)'), borderRadius: 10, backgroundColor: themeColor('rgba(255,255,255,0.06)'), marginBottom: 12, paddingHorizontal: 12 }}>
-              <Ionicons name="search-outline" size={20} color={themeColor('#FFFFFF')} />
-              <TextInput
-                accessibilityLabel="Search food database"
-                placeholder="Search foods or brands"
-                placeholderTextColor={themeColor('rgba(255,255,255,0.50)')}
-                value={foodSearchQuery}
-                onChangeText={setFoodSearchQuery}
-                maxLength={120}
-                returnKeyType="search"
-                onSubmitEditing={() => {
-                  if (foodSearchQuery.trim().length < 2) return;
-                  setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
-                }}
-                style={{ flex: 1, minHeight: 48, paddingHorizontal: 10, fontFamily: Typography.fontFamily, fontSize: 16, color: themeColor('#FFFFFF') }}
-              />
-            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -2301,6 +2284,34 @@ ${cookTimeInstruction}
             </TouchableOpacity>
               </>
             )}
+
+            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: themeColor('rgba(255,255,255,0.20)'), marginTop: 18, paddingTop: 14 }}>
+              <Text style={{ fontFamily: Typography.fontFamily, fontSize: 14, color: themeColor('#FFFFFF'), marginBottom: 10 }}>Or search the food database</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderWidth: 1, borderColor: themeColor('rgba(255,255,255,0.15)'), borderRadius: 10, backgroundColor: themeColor('rgba(255,255,255,0.06)'), flex: 1, paddingHorizontal: 12 }}>
+              <Ionicons name="search-outline" size={20} color={themeColor('#FFFFFF')} />
+              <TextInput
+                accessibilityLabel="Search food database"
+                placeholder="Search foods or brands"
+                placeholderTextColor={themeColor('rgba(255,255,255,0.50)')}
+                value={foodSearchQuery}
+                onChangeText={setFoodSearchQuery}
+                maxLength={120}
+                returnKeyType="search"
+                onSubmitEditing={() => {
+                  if (foodSearchQuery.trim().length < 2) return;
+                  setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
+                }}
+                style={{ flex: 1, minHeight: 48, paddingHorizontal: 10, fontFamily: Typography.fontFamily, fontSize: 16, color: themeColor('#FFFFFF') }}
+              />
+            </View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search foods" disabled={foodSearchQuery.trim().length < 2} onPress={() => {
+                setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
+              }} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: themeColor('#8F3A1F'), opacity: foodSearchQuery.trim().length < 2 ? 0.45 : 1 }}>
+                <Text style={{ fontFamily: Typography.fontFamily, fontWeight: '700', color: '#FFFFFF' }}>Search</Text>
+              </TouchableOpacity>
+              </View>
+            </View>
           </Pressable>
           </ScrollView>
         </Pressable>
