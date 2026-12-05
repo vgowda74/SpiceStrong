@@ -702,6 +702,7 @@ export default function MealPlanScreen() {
   // ── Quick Add Meal state ──
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
+  const [foodSearchQuery, setFoodSearchQuery] = useState('');
   const [foodSearchSlot, setFoodSearchSlot] = useState<MealSlot>('others');
   const [voiceMealOpen, setVoiceMealOpen] = useState(false);
   const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch');
@@ -1833,7 +1834,7 @@ ${cookTimeInstruction}
       {/* Voice meal entry */}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
 
-      <FoodSearchModal visible={foodSearchOpen && screenFocused} onClose={() => setFoodSearchOpen(false)} date={currentDate} initialSlot={foodSearchSlot} onSaved={() => { void loadEntries(currentDate); }} />
+      <FoodSearchModal visible={foodSearchOpen && screenFocused} onClose={() => setFoodSearchOpen(false)} date={currentDate} initialSlot={foodSearchSlot} initialQuery={foodSearchQuery} onSaved={() => { void loadEntries(currentDate); }} />
       {/* Quick Add Meal Modal */}
       <Modal visible={quickAddOpen && screenFocused} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -1852,12 +1853,23 @@ ${cookTimeInstruction}
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search the food database" onPress={() => {
-              setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
-            }} style={[styles.cmAnalyzeBtn, { marginBottom: 12 }]} activeOpacity={0.8}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderWidth: 1, borderColor: themeColor('rgba(255,255,255,0.15)'), borderRadius: 10, backgroundColor: themeColor('rgba(255,255,255,0.06)'), marginBottom: 12, paddingHorizontal: 12 }}>
               <Ionicons name="search-outline" size={20} color={themeColor('#FFFFFF')} />
-              <Text style={styles.cmAnalyzeBtnText}>Search food database</Text>
-            </TouchableOpacity>
+              <TextInput
+                accessibilityLabel="Search food database"
+                placeholder="Search foods or brands"
+                placeholderTextColor={themeColor('rgba(255,255,255,0.50)')}
+                value={foodSearchQuery}
+                onChangeText={setFoodSearchQuery}
+                maxLength={120}
+                returnKeyType="search"
+                onSubmitEditing={() => {
+                  if (foodSearchQuery.trim().length < 2) return;
+                  setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
+                }}
+                style={{ flex: 1, minHeight: 48, paddingHorizontal: 10, fontFamily: Typography.fontFamily, fontSize: 16, color: themeColor('#FFFFFF') }}
+              />
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}

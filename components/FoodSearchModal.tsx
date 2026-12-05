@@ -9,8 +9,8 @@ import {searchFoods,logDatabaseFood} from '@/services/foodSearchService';
 import {SLOT_LABELS,type MealSlot} from '@/services/mealPlanService';
 import {completeMacros,preparationWarning,scaleFood,type FoodMatch} from '@/src/utils/foodPortions';
 
-export function FoodSearchModal({visible,onClose,onSaved,date,initialSlot='others',initialFood}: {
- visible:boolean;onClose:()=>void;onSaved?:()=>void;date:string;initialSlot?:MealSlot;initialFood?:FoodMatch|null;
+export function FoodSearchModal({visible,onClose,onSaved,date,initialSlot='others',initialFood,initialQuery=''}: {
+ visible:boolean;onClose:()=>void;onSaved?:()=>void;date:string;initialSlot?:MealSlot;initialFood?:FoodMatch|null;initialQuery?:string;
 }) {
  const {theme,cardStyle}=useAppTheme(),light=theme==='performance',owner=useAuth().session?.user.id;
  const ink=light?'#172334':'#F8F1E8',muted=light?'#526175':'#D8C8B8',surface=light?'#FFFFFF':'#1D1814',accent=light?'#1664D9':'#8F3A1F';
@@ -22,19 +22,20 @@ export function FoodSearchModal({visible,onClose,onSaved,date,initialSlot='other
   setMeasureId(measure?.id||food.basis.unit);setAmount(measure?'1':String(food.basis.amount));setError('');};
  useEffect(()=>{
   active.current=visible;generation.current++;controller.current?.abort();saveLock.current=false;
-  setSaving(false);setSearching(false);setError('');setNotice('');setResults([]);setQuery('');setSlot(initialSlot);
+  setSaving(false);setSearching(false);setError('');setNotice('');setResults([]);setQuery(initialQuery);setSlot(initialSlot);
   const now=new Date(),today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
   setConsumed(date<=today);setSelected(null);if(visible&&initialFood)choose(initialFood);
   return ()=>{active.current=false;generation.current++;controller.current?.abort();};
- },[visible,date,initialSlot,initialFood,owner]);
+ },[visible,date,initialSlot,initialFood,initialQuery,owner]);
  const close=()=>{if(!saveLock.current){controller.current?.abort();onClose();}};
- const search=async()=>{
-  if(query.trim().length<2){setError('Enter at least two characters.');return;}
+ const search=async(searchQuery=query)=>{
+  if(searchQuery.trim().length<2){setError('Enter at least two characters.');return;}
   const request=++generation.current;controller.current?.abort();controller.current=new AbortController();setSearching(true);setError('');setNotice('');setResults([]);
-  try{const response=await searchFoods(query,controller.current.signal);if(active.current&&generation.current===request){setResults(response.foods);setNotice(response.notice||(!response.foods.length?'No matching foods. Try the brand or scan the nutrition label.':''));}}
+  try{const response=await searchFoods(searchQuery,controller.current.signal);if(active.current&&generation.current===request){setResults(response.foods);setNotice(response.notice||(!response.foods.length?'No matching foods. Try the brand or scan the nutrition label.':''));}}
   catch(e){if(active.current&&generation.current===request)setError((e as Error).message);}
   finally{if(active.current&&generation.current===request)setSearching(false);}
  };
+ useEffect(()=>{if(visible&&!initialFood&&initialQuery.trim().length>=2)void search(initialQuery);},[visible,date,initialSlot,initialFood,initialQuery,owner]);
  const measures=selected?[{id:selected.basis.unit,label:selected.basis.unit,amount:1,unit:selected.basis.unit},
   ...(selected.basis.unit==='g'?[{id:'oz',label:'oz',amount:1,unit:'oz' as const}]:[]),
   ...selected.measures.filter(m=>m.id!==selected.basis.unit&&m.id!=='oz')]:[];
@@ -59,8 +60,8 @@ export function FoodSearchModal({visible,onClose,onSaved,date,initialSlot='other
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12,paddingBottom:28}}>
     {!selected?<>
      <Text style={{color:muted}}>Search a food, brand or dish. Include “raw”, “cooked” or “drained” when relevant.</Text>
-     <TextInput accessibilityLabel="Food, brand or dish" value={query} onChangeText={setQuery} maxLength={120} placeholder="e.g. cooked rice or Greek yogurt" placeholderTextColor={muted} returnKeyType="search" onSubmitEditing={search} style={[s.input,{color:ink,borderColor:muted}]}/>
-     {button(searching?'Searching…':'Search',search,searching)}
+     <TextInput accessibilityLabel="Food, brand or dish" value={query} onChangeText={setQuery} maxLength={120} placeholder="e.g. cooked rice or Greek yogurt" placeholderTextColor={muted} returnKeyType="search" onSubmitEditing={()=>void search()} style={[s.input,{color:ink,borderColor:muted}]}/>
+     {button(searching?'Searching…':'Search',()=>void search(),searching)}
      {searching&&<ActivityIndicator color={accent} accessibilityLabel="Searching food databases"/>}
      {results.map(food=><Pressable key={`${food.source}:${food.id}`} accessibilityRole="button" onPress={()=>choose(food)} style={[s.result,cardDepth(theme,cardStyle)]}>
       <Text style={{fontFamily:Typography.fontFamily,color:ink,fontSize:17,fontWeight:'700'}}>{food.name}</Text>
