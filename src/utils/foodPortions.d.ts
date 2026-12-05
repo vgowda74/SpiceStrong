@@ -1,0 +1,11 @@
+export type FoodNutrients = Partial<Record<'calories'|'proteinG'|'carbsG'|'fatG'|'fiberG'|'sugarG'|'sodiumMg'|'saturatedFatG'|'cholesterolMg'|'calciumMg'|'ironMg'|'transFatG'|'addedSugarG',number>>;
+export type FoodUnit = 'g'|'ml'|'serving';
+export type FoodMeasure = {id:string;label:string;amount:number;unit:FoodUnit};
+export type FoodMatch = {id:string;name:string;brand:string;source:'edamam'|'open_food_facts'|'label_photo';basis:{amount:number;unit:FoodUnit};nutrients:FoodNutrients;measures:FoodMeasure[];defaultMeasure?:string;ingredients:string;allergens:string[];attribution:string};
+export function normalizeEdamam(hint:unknown):FoodMatch|null;
+export function normalizeOpenFoodFacts(product:unknown):FoodMatch|null;
+export function normalizeLabelPhoto(label:Record<string,unknown>,knownKeys?:string[]):FoodMatch;
+export function scaleFood(food:FoodMatch,amount:number,unit:FoodUnit|'oz'):FoodNutrients;
+export function completeMacros(nutrients:FoodNutrients):boolean;
+export function preparationWarning(query:string,name:string):string;
+export function servingFromText(text:string):{amount:number;unit:'g'|'ml'}|undefined;

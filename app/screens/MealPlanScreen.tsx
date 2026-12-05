@@ -1,6 +1,7 @@
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { CardButton } from '@/components/CardButton';
+import { FoodSearchModal } from '@/components/FoodSearchModal';
 import { Typography } from '@/src/theme/typography';
 import { SPICE_COACH_ENABLED } from '@/src/config/releaseFeatures';
 import { accountId, assertAccount } from '@/services/accountData';
@@ -700,6 +701,8 @@ export default function MealPlanScreen() {
 
   // ── Quick Add Meal state ──
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [foodSearchOpen, setFoodSearchOpen] = useState(false);
+  const [foodSearchSlot, setFoodSearchSlot] = useState<MealSlot>('others');
   const [voiceMealOpen, setVoiceMealOpen] = useState(false);
   const [quickAddSlot, setQuickAddSlot] = useState<MealSlot>('lunch');
   const quickAddSlotRef = useRef<MealSlot>('lunch');
@@ -1830,6 +1833,7 @@ ${cookTimeInstruction}
       {/* Voice meal entry */}
       <VoiceMealModal visible={voiceMealOpen} date={currentDate} onClose={() => setVoiceMealOpen(false)} onSaved={() => { void loadEntries(currentDate); }} />
 
+      <FoodSearchModal visible={foodSearchOpen && screenFocused} onClose={() => setFoodSearchOpen(false)} date={currentDate} initialSlot={foodSearchSlot} onSaved={() => { void loadEntries(currentDate); }} />
       {/* Quick Add Meal Modal */}
       <Modal visible={quickAddOpen && screenFocused} transparent animationType="fade" onRequestClose={() => { Keyboard.dismiss(); closeQuickAdd(); }} statusBarTranslucent>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -1848,6 +1852,12 @@ ${cookTimeInstruction}
               </TouchableOpacity>
             </View>
 
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search the food database" onPress={() => {
+              setFoodSearchSlot(quickAddSlot); closeQuickAdd(); setFoodSearchOpen(true);
+            }} style={[styles.cmAnalyzeBtn, { marginBottom: 12 }]} activeOpacity={0.8}>
+              <Ionicons name="search-outline" size={20} color={themeColor('#FFFFFF')} />
+              <Text style={styles.cmAnalyzeBtnText}>Search food database</Text>
+            </TouchableOpacity>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
