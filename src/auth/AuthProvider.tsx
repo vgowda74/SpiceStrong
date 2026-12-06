@@ -1,7 +1,8 @@
 import { clearProgressPhotos } from '@/services/progressPhotoService';
 import { clearWorkoutReportFiles } from '@/services/workoutReportFiles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
+import { observeAuthRefresh } from './authRefreshLifecycle';
 import { offerDeviceImport } from '@/services/importDeviceData';
 import type { Session } from '@supabase/supabase-js';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
@@ -34,6 +35,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [onboardingStarted, setOnboardingStarted] = useState(false);
   const [onboardingComplete, setOnboardingComplete] = useState(false);
   const [developmentOnboardingSkipped, setDevelopmentOnboardingSkipped] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    return observeAuthRefresh(AppState, supabase.auth, () => {
+      if (__DEV__) console.warn('[Auth] Could not update session refresh. It will retry on the next app-state change.');
+    });
+  }, []);
   useEffect(() => {
     let active = true; let sessionChanged = false; let savedOnboardingComplete = false;
     let observedOwner: string | null | undefined;
