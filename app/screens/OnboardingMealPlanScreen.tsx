@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from '@/src/theme/screenBackground';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { DailyNutritionGoals } from '@/components/DailyNutritionGoals';
@@ -23,7 +24,7 @@ function MealPlanChoice({ owner }: { owner: string | undefined }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const c = {
-    background: light ? '#F7F8FB' : '#100E0C',
+    background: light ? LIGHT_SCREEN_BACKGROUND : '#100E0C',
     card: light ? '#FFFFFF' : '#1A1714',
     text: light ? '#172334' : '#F8F1E8',
     muted: light ? '#46566B' : '#D8C8B8',

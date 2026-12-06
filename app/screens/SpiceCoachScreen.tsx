@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from '@/src/theme/screenBackground';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
@@ -58,7 +59,7 @@ function SpiceCoachContent({ owner }: { owner: string }) {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const palette = {
-    background: light ? '#F6F8FC' : '#0F0F0F',
+    background: light ? LIGHT_SCREEN_BACKGROUND : '#0F0F0F',
     surface: light ? '#FFFFFF' : '#1A1A1A',
     text: light ? '#172334' : '#F8F1E8',
     muted: light ? '#65758A' : '#A99D91',

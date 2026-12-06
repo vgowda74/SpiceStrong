@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from './screenBackground';
 import { accountPreferences } from '@/services/accountData';
 import { useAuth } from '@/src/auth/AuthProvider';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
@@ -22,7 +23,7 @@ const blueColors: Record<string, string> = {
   '#8f3a1f': '#1664D9', '#a94724': '#1255BC', '#e85d26': '#1664D9',
   '#f8f1e8': '#172334', '#d8c8b8': '#46566B', '#9d8d7d': '#65758A',
   '#999999': '#65758A', '#333333': '#D7E0EC', '#b98a47': '#1664D9', '#6f8f55': '#237B62',
-  '#2a1005': '#FFFFFF', '#faf7f2': '#F8FAFD',
+  '#2a1005': '#FFFFFF', '#faf7f2': LIGHT_SCREEN_BACKGROUND,
 };
 function recolor(value: unknown, property?: string): unknown {
   if (typeof value === 'string') {
@@ -79,6 +80,10 @@ export function useThemedStyles<T>(styles: T, photoLabels: readonly string[] = [
     const mapped = recolor(styles) as Record<string, Record<string, unknown>>;
     const original = styles as Record<string, Record<string, unknown>>;
     const preserve = new Set(photoLabelKey.split(','));
+    for (const name of ['screen', 'safeArea', 'page', 'bg']) {
+      const style = mapped[name];
+      if (style?.flex === 1 && style.backgroundColor && style.backgroundColor !== 'transparent') mapped[name] = { ...style, backgroundColor: LIGHT_SCREEN_BACKGROUND };
+    }
     for (const [name, style] of Object.entries(original)) {
       if (preserve.has(name) && style) {
         mapped[name] = { ...style, ...(style.color ? { color: '#FFFFFF' } : {}) };

@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from '@/src/theme/screenBackground';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
@@ -200,7 +201,7 @@ export default function WeeklyWorkoutPlanScreen() {
   };
   return <View style={[s.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
     <HeaderFrame style={s.header}><BackButton accessibilityRole="button" accessibilityLabel="Back" disabled={isOnboarding && saving} onPress={goBack} style={s.icon} /><Text style={[s.title, { color: c.text }]}>{isOnboarding ? 'Your Workout Plan' : 'Auto Create My Workout Plan'}</Text>{!isOnboarding && <HomeButton />}</HeaderFrame>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? '#F7F8FB' : '#100E0C', paddingBottom: 24 }]}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.content, { gap: 17, backgroundColor: light ? LIGHT_SCREEN_BACKGROUND : '#100E0C', paddingBottom: 24 }]}>
       {isOnboarding && <>
         <Text accessibilityRole="header" style={[s.title, { color: c.text, fontSize: 26, lineHeight: 33 }]}>Let's build your workout plan</Text>
         <Text style={[s.intro, { color: c.muted }]}>Choose your training style, schedule, and experience. Preview your plan before creating an account.</Text>

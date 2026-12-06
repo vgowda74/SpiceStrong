@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from '@/src/theme/screenBackground';
 import { HeaderFrame } from '@/components/HeaderFrame';
 import { BackButton } from '@/components/BackButton';
 import { Typography } from '@/src/theme/typography';
@@ -385,7 +386,7 @@ export default function FitnessProfileScreen() {
   const stepIndex = STEPS.indexOf(step);
   const progress = (stepIndex + 1) / STEPS.length;
   const palette = {
-    background: performanceTheme ? '#F7F8FB' : '#100E0C',
+    background: performanceTheme ? LIGHT_SCREEN_BACKGROUND : '#100E0C',
     card: performanceTheme ? '#FFFFFF' : '#1B1815',
     ink: performanceTheme ? '#172334' : '#F8F1E8',
     muted: performanceTheme ? '#4C6076' : '#D3C6B9',

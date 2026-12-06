@@ -1,3 +1,4 @@
+import { LIGHT_SCREEN_BACKGROUND } from '@/src/theme/screenBackground';
 import { Typography } from '@/src/theme/typography';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -27,7 +28,7 @@ export default function HomeHubScreen() {
   const { theme } = useAppTheme();
   const light = theme === 'performance';
   const ink = light ? '#332015' : '#F8F1E8';
-  const background = light ? '#FFF9F2' : '#0D0B09';
+  const background = light ? LIGHT_SCREEN_BACKGROUND : '#0D0B09';
   const card = light ? '#FFFCF7' : '#201811';
   const border = light ? '#E9D8C6' : '#58402C';
   const [profileOpen, setProfileOpen] = useState(false);
