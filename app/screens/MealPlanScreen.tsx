@@ -1475,12 +1475,8 @@ ${cookTimeInstruction}
         </View>
       </HeaderFrame>
 
-      {/* Dashboard-style weekday dates, with calendar access for distant dates. */}
+      {/* Scrollable weekday dates. */}
       <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose a date from the calendar" onPress={openCalendar} activeOpacity={0.7} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={styles.dayLabel}>{formatDisplayDate(currentDate)}</Text>
-          <Ionicons name="calendar-outline" size={16} color={themeColor(ORANGE)} />
-        </TouchableOpacity>
         <TrackerDateStrip selected={currentDate} onSelect={setCurrentDate} />
       </View>
 
